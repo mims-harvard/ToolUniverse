@@ -19,11 +19,26 @@ Subcommands:
 import argparse
 import contextlib
 import difflib
+import inspect
 import json
 import os
 import sys
+import threading
+import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+# Shared with the platform tool, so the two cannot name different sites or key variables.
+from tooluniverse.remote_connections import (
+    BORROWER_KEY_ENV,
+)
+from tooluniverse.remote_connections import (
+    SITE_FOR_SERVICE as _SITE_FOR_SERVICE,
+)
+from tooluniverse.remote_connections import (
+    api_keys_page as _api_keys_page,
+)
 
 try:
     from importlib.metadata import version as _pkg_version
@@ -44,6 +59,46 @@ os.environ.setdefault("TOOLUNIVERSE_STDIO_MODE", "1")
 os.environ.setdefault("TOOLUNIVERSE_LIGHT_IMPORT", "1")
 
 _TRUNC = 60  # max description chars in table output
+
+
+def _schema_describes_envelope(schema, _depth=0):
+    """True when *schema* describes the {"status", "data"} envelope itself.
+
+    A schema that declares its own `data` property is describing the envelope,
+    so unwrapping before validation would leave that property absent from the
+    object being checked -- and with nothing `required`, it then passes
+    whatever the tool returned.
+
+    The check looked only at top-level `properties`, which missed every schema
+    declaring `data` inside a oneOf/anyOf/allOf branch -- 138 of them. All six
+    unified_guideline tools reported "Schema Mismatch: At root: [...]" while
+    both the tool and its schema were correct, because the envelope was
+    unwrapped and the bare payload then checked against a schema that only
+    ever described envelopes.
+
+    Recursing alone is not enough, and this is the part that took three
+    attempts. A branch can declare `data` because the *payload* has a field of
+    that name: IDR's API answers {"data": [...], "meta": {...}} and the Art
+    Institute's answers {"config", "data", "info", "pagination"}. Treating
+    those as envelopes stops the unwrap that should happen, and measuring it
+    showed exactly that -- one category fixed, idr and artic broken, the same
+    pair a previous attempt at this broke.
+
+    `status` is what separates them. The envelope is the thing that carries a
+    status, so a branch describes it only when it declares `status` and `data`
+    together. Measured across the 13 affected categories: unified_guideline
+    fixed, idr and artic unchanged.
+    """
+    if not isinstance(schema, dict) or _depth > 4:
+        return False
+    properties = schema.get("properties") or {}
+    if "data" in properties and "status" in properties:
+        return True
+    for keyword in ("oneOf", "anyOf", "allOf"):
+        for branch in schema.get(keyword) or []:
+            if _schema_describes_envelope(branch, _depth + 1):
+                return True
+    return False
 
 
 def _non_neg_int(value: str) -> int:
@@ -92,6 +147,19 @@ def _get_tu():
     if not tu.all_tool_dict:
         tu._auto_load_tools_if_empty()
     return tu
+
+
+def _ask_catalogue(tu, name, arguments):
+    """Call one of the tools that describe other tools.
+
+    The arguments come from argparse, which has already checked them against the
+    same choices and types; checking them again would import jsonschema for it.
+    A profile can leave the tool itself out: then the full check explains that.
+    """
+    return tu.run_one_function(
+        {"name": name, "arguments": arguments},
+        validate=name not in tu.all_tool_dict,
+    )
 
 
 @contextlib.contextmanager
@@ -477,9 +545,26 @@ def _render_info(d: dict) -> str:
                 )
 
     # Full-detail sections: shown when get_tool_info returns the complete tool config
-    pkgs = d.get("required_packages") or d.get("required_api_keys")
-    if pkgs and isinstance(pkgs, list):
-        lines.append(f"\n  Required: {', '.join(str(p) for p in pkgs)}")
+    # `or` between these showed only the first: a tool needing both a package
+    # and a credential reported only the package. And required_binaries -- the
+    # system programs mmseqs/foldseek that pip cannot install -- was not shown
+    # at all, so `tu info` could not tell a caller what to install.
+    requirements = []
+    for key in ("required_packages", "required_api_keys", "required_binaries"):
+        value = d.get(key)
+        if not isinstance(value, list):
+            continue
+        for item in value:
+            if isinstance(item, dict):
+                name = item.get("name")
+                variable = item.get("env_var")
+                if not name:
+                    continue
+                requirements.append(f"{name} (or ${variable})" if variable else name)
+            elif item:
+                requirements.append(str(item))
+    if requirements:
+        lines.append(f"\n  Required: {', '.join(requirements)}")
 
     examples = d.get("test_examples")
     if examples and isinstance(examples, list):
@@ -572,7 +657,14 @@ def _render_run(d: dict) -> str:
     # bad parameter VALUE, not a bad tool name. A genuine unknown-tool-name
     # error is reliably tagged error_details.type == "ToolUnavailableError"
     # (confirmed live); use that structured signal instead of the message text.
-    is_not_found = details.get("type") == "ToolUnavailableError"
+    # The type alone also covers a tool that exists but whose remote connection could not
+    # load -- a machine whose owner is offline, a rejected key. Spelling tips are wrong there;
+    # requiring "not found" as well keeps them for genuinely unknown names. This is stricter
+    # than either test alone, so it cannot reintroduce the R18A-2 false positive above.
+    is_not_found = (
+        details.get("type") == "ToolUnavailableError"
+        and "not found" in short_err.lower()
+    )
     is_api_key_error = "requires api key" in short_err.lower()
     suggestions = d.get("suggestions") or details.get("suggestions") or []
     if is_api_key_error:
@@ -682,7 +774,7 @@ def _print_result(result: Any, args: argparse.Namespace, render_fn=None) -> None
             print(result)
             return
     if args.raw:
-        print(json.dumps(result, ensure_ascii=False))
+        print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     elif args.json or render_fn is None:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
@@ -949,20 +1041,19 @@ def cmd_list(args: argparse.Namespace) -> None:
         _cat_unknown = False
         if args.categories:
             args.categories, _cat_unknown = _resolve_categories(tu, args.categories)
-        result = tu.run_one_function(
-            {
-                "name": "list_tools",
-                "arguments": _compact(
-                    {
-                        "mode": mode,
-                        "categories": args.categories,
-                        "fields": args.fields,
-                        "limit": args.limit,
-                        "offset": args.offset,
-                        "group_by_category": args.group_by_category,
-                    }
-                ),
-            }
+        result = _ask_catalogue(
+            tu,
+            "list_tools",
+            _compact(
+                {
+                    "mode": mode,
+                    "categories": args.categories,
+                    "fields": args.fields,
+                    "limit": args.limit,
+                    "offset": args.offset,
+                    "group_by_category": args.group_by_category,
+                }
+            ),
         )
     # Feature-22A-09: warn when custom mode fields didn't match any tool attribute
     if (
@@ -1029,20 +1120,19 @@ def cmd_grep(args: argparse.Namespace) -> None:
         _cat_unknown = False
         if args.categories:
             args.categories, _cat_unknown = _resolve_categories(tu, args.categories)
-        result = tu.run_one_function(
-            {
-                "name": "grep_tools",
-                "arguments": _compact(
-                    {
-                        "pattern": args.pattern,
-                        "field": args.field,
-                        "search_mode": args.search_mode,
-                        "limit": args.limit,
-                        "offset": args.offset,
-                        "categories": args.categories,
-                    }
-                ),
-            }
+        result = _ask_catalogue(
+            tu,
+            "grep_tools",
+            _compact(
+                {
+                    "pattern": args.pattern,
+                    "field": args.field,
+                    "search_mode": args.search_mode,
+                    "limit": args.limit,
+                    "offset": args.offset,
+                    "categories": args.categories,
+                }
+            ),
         )
     # Feature-R14A-05/R15A-03: always inject categories_filtered so grep JSON schema
     # matches find (which always emits "categories_filtered": null when not filtered).
@@ -1107,14 +1197,13 @@ def cmd_info(args: argparse.Namespace) -> None:
         # rather than a flat dict for single-tool requests.
         # Feature-R17B-02: "brief" is the user-facing alias for the API's "description" level.
         detail_level = "description" if args.detail == "brief" else args.detail
-        result = tu.run_one_function(
+        result = _ask_catalogue(
+            tu,
+            "get_tool_info",
             {
-                "name": "get_tool_info",
-                "arguments": {
-                    "tool_names": args.tool_names,
-                    "detail_level": detail_level,
-                },
-            }
+                "tool_names": args.tool_names,
+                "detail_level": detail_level,
+            },
         )
     # R22B-04: inject "did you mean" suggestions into each not-found error entry so
     # _render_info can display them without needing direct access to `tu`.
@@ -1368,6 +1457,161 @@ def cmd_status(args: argparse.Namespace) -> None:
     _print_result(status, args, _render_status)
 
 
+def _render_report(report: dict) -> str:
+    """The human rendering: the verdict first, because it is usually "do not file"."""
+    lines = []
+    verdict = report.get("verdict", "unknown")
+    subject = report.get("subject") or report.get("tool", "")
+    label = "Skill:" if report.get("subject_type") == "skill" else "Tool: "
+    lines.append(f"{label}       {subject}")
+    lines.append(f"Verdict:     {verdict} - {report.get('why', '')}")
+    lines.append(f"Next step:   {report.get('next_step', '')}")
+    if report.get("redactions"):
+        lines.append(
+            f"Redacted:    {report['redactions']} value(s) "
+            "(credentials, addresses, home paths)"
+        )
+    lines.append(f"Fingerprint: {report.get('fingerprint', '')}")
+    if report.get("worth_reporting"):
+        lines.append("")
+        is_suggestion = (report.get("why") or "").startswith("a suggestion")
+        _LEAD_BY_VERDICT = {
+            "upstream": (
+                "This is the service, not ToolUniverse's own code, but it is "
+                "worth telling the maintainers so they can delist the tool or "
+                "add a fallback."
+            ),
+            "caller": (
+                "The call was rejected. If you followed the tool's description "
+                "and it still refused you, that description is ambiguous -- "
+                "worth reporting."
+            ),
+        }
+        if is_suggestion:
+            lead = "This is a suggestion for ToolUniverse."
+        else:
+            lead = _LEAD_BY_VERDICT.get(
+                verdict, "This looks like a defect in ToolUniverse."
+            )
+        lines.append(
+            f"{lead} Here is the whole report. "
+            "Nothing has been sent, and reading it here sends nothing:"
+        )
+        lines.append("")
+        lines.append("--- issue body ---")
+        lines.append(report.get("report_body") or "")
+        lines.append("--- end ---")
+        lines.append("")
+        lines.append("Paste it into the blank issue form:")
+        lines.append("")
+        lines.append(f"  {report.get('report_url', '')}")
+        if report.get("prefilled_report_url"):
+            lines.append("")
+            lines.append(
+                "Prefilled form, as you asked. Opening this link sends the "
+                "report above to GitHub before you press Submit, and forwarding "
+                "the link forwards the report with it:"
+            )
+            lines.append("")
+            lines.append(f"  {report['prefilled_report_url']}")
+    else:
+        lines.append("")
+        lines.append("No issue is needed for this. Nothing has been sent.")
+    return "\n".join(lines)
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    """Classify a tool problem and, when it is ours, prefill an issue for review.
+
+    Reproduces the call by default: a report whose failure was pasted from
+    memory is the kind a maintainer cannot act on. ``--no-run`` is for a tool
+    that cannot safely be called again, or when the caller already holds the
+    exact payload.
+    """
+    import json as _json
+
+    tool_name = args.tool
+    skill_name = getattr(args, "skill", None)
+    if not tool_name and not skill_name:
+        raise SystemExit(
+            "name a subject: a tool as the positional argument, or a skill with --skill"
+        )
+    arguments = {}
+    if args.arguments:
+        try:
+            arguments = _json.loads(args.arguments)
+        except ValueError as exc:
+            raise SystemExit(f"--arguments is not valid JSON: {exc}")
+    if not isinstance(arguments, dict):
+        raise SystemExit("--arguments must be a JSON object")
+
+    failure = None
+    if args.failure:
+        try:
+            failure = _json.loads(args.failure)
+        except ValueError as exc:
+            raise SystemExit(f"--failure is not valid JSON: {exc}")
+
+    with _status_to_stderr():
+        tu = _get_tu()
+        known = False
+        if tool_name:
+            tu.load_tools(include_tools=[tool_name])
+            known = tool_name in (tu.all_tool_dict or {})
+        # Only borrow the tool's own example when the call is about to be made.
+        # Filling it in under --no-run would put a call into the report that
+        # nobody ever ran, which is worse than an empty field.
+        if known and not arguments and not args.no_run and failure is None:
+            config = (tu.all_tool_dict or {}).get(tool_name) or {}
+            examples = config.get("test_examples") or []
+            # `tu test` treats each entry as a FLAT dict of arguments and says
+            # so in its own error message. A few configs use the nested
+            # {"arguments": {...}} shape instead, so accept that too rather
+            # than reproducing a call with no arguments and reporting the
+            # validation error that follows as if it were the tool's defect.
+            for example in examples:
+                if not isinstance(example, dict):
+                    continue
+                nested = example.get("arguments")
+                candidate = nested if isinstance(nested, dict) else example
+                if candidate:
+                    arguments = candidate
+                    break
+        if known and failure is None and not args.no_run:
+            failure = tu.run({"name": tool_name, "arguments": arguments})
+
+        tu.load_tools(include_tools=["ToolUniverse_report_problem"])
+        result = tu.run(
+            {
+                "name": "ToolUniverse_report_problem",
+                "arguments": {
+                    "tool_name": tool_name or "",
+                    "skill_name": skill_name or "",
+                    "failure": failure if isinstance(failure, dict) else None,
+                    "arguments": arguments,
+                    "what_went_wrong": args.note or "",
+                    "expected": args.expected or "",
+                    "kind": args.kind,
+                    "prefill_url": bool(args.prefill_url),
+                },
+            }
+        )
+
+    if not isinstance(result, dict) or result.get("status") != "success":
+        raise SystemExit(_tool_error_message(result) or "could not assemble a report")
+    payload = dict(result.get("data") or {})
+    payload["subject"] = skill_name or tool_name
+    payload["subject_type"] = "skill" if skill_name else "tool"
+    payload["tool"] = tool_name or ""
+    if tool_name and not known:
+        payload["next_step"] = (
+            f"No tool named {tool_name!r} is registered in this installation. "
+            "Check the spelling with `tu grep`, or report the name you expected "
+            "to find if a document told you it exists."
+        )
+    _print_result(payload, args, _render_report)
+
+
 def _tool_error_message(result: Any) -> str | None:
     """The error text when ``run()`` returned an error payload, else ``None``.
 
@@ -1561,6 +1805,14 @@ def cmd_test(args: argparse.Namespace) -> None:
         is_success_envelope = (
             isinstance(result, dict) and result.get("status") == "success"
         )
+        # Only a result that actually carries a `data` key is a wrapper around
+        # an inner payload. Many tools use `status` as a field of their own
+        # payload and never emit `data` at all: FAERS returns
+        # {"status", "reports", "total_available", ...} and its return_schema
+        # lists `status` among its own properties, so the schema describes the
+        # whole object. Unwrapping those produced None and reported every
+        # healthy call as "None is not of type 'object'".
+        wraps_inner_payload = is_success_envelope and "data" in result
 
         if t["expect_status"] and isinstance(result, dict):
             got = result.get("status")
@@ -1584,18 +1836,46 @@ def cmd_test(args: argparse.Namespace) -> None:
             failures.append(f"result is an empty {type(result).__name__}")
 
         # return_schema validation (auto, from tool definition).
-        # For the {"status", "data"} envelope the schema describes the inner
-        # `data` payload, not the envelope (issue #246). Tools returning a bare
+        # For the {"status", "data"} envelope the schema usually describes the
+        # inner `data` payload, not the envelope (issue #246); a `status` result
+        # with no `data` key is not that envelope and is validated whole, and a
+        # schema that declares `data` itself is taken at its word (see below). Tools returning a bare
         # list from run() have no envelope and their configs declare the list
         # itself (top-level {"type": "array"}, e.g. CORE_search_papers), so the
         # whole result is the payload there. Reaching here with a list also
         # means it is non-empty and not an error payload.
-        if not failures and (is_success_envelope or isinstance(result, list)):
+        # Any result that reaches here with no failures is a healthy one: None,
+        # an empty dict or list, and an error payload each added a failure above.
+        # The condition used to be `is_success_envelope or isinstance(result,
+        # list)`, which skipped validation for every shape that is neither the
+        # {"status", "data"} envelope nor a bare list -- so the 61 AgenticTool and
+        # ComposeTool declarations were never checked by this command. Those tools
+        # answer with the model's text or with {"success", "result", "metadata"},
+        # which carries `success`, not `status`. Their schemas are detailed, with
+        # oneOf branches and $defs per tool; none of it was ever validated.
+        if not failures:
             return_schema = (
                 tool_def.get("return_schema") if isinstance(tool_def, dict) else None
             )
             if return_schema:
-                payload = result.get("data") if is_success_envelope else result
+                # Validate what the schema says it describes. A schema whose own
+                # top level declares `data` is describing the {"status","data"}
+                # envelope, so unwrapping first leaves the declared property
+                # absent from the object being checked -- and since nothing is
+                # `required`, it then passes no matter what the tool returned.
+                # 262 tools ship such a schema; the measured effect is that
+                # OpenTargets_get_target_genomic_location_by_ensemblID declared
+                # `strand` as an integer, returned 'NEGATIVE', and passed.
+                # Also true when `data` is declared inside a oneOf/anyOf/
+                # allOf branch, which 139 schemas do -- missing those unwrapped
+                # the envelope and checked a bare payload against a schema that
+                # only described envelopes.
+                describes_envelope = _schema_describes_envelope(return_schema)
+                payload = (
+                    result["data"]
+                    if wraps_inner_payload and not describes_envelope
+                    else result
+                )
                 try:
                     import jsonschema
 
@@ -1756,7 +2036,7 @@ def _resolve_private_connection_key(
         _write_stored_remote_key(key)
         return key
     try:
-        return getpass.getpass("Private connection key: ").strip()
+        return getpass.getpass("Connection key: ").strip()
     except (EOFError, KeyboardInterrupt):
         return ""
 
@@ -1824,6 +2104,16 @@ def _read_private_bytes(path: Path, *, maximum: int = 1 << 16) -> bytes:
         return content
     finally:
         os.close(descriptor)
+
+
+# The website calls the account key a "connection key". This computer's own key, from
+# `tu remote login`, is a different kind that can only share this machine, so messages about it
+# say "sign-in" rather than reuse that name and send people to make the wrong one.
+NOT_SIGNED_IN_REASON = (
+    "this computer is not signed in to ToolUniverse yet. Run `tu remote login` once "
+    "(it shows a link to approve in any browser), then run this command again."
+)
+NOT_SIGNED_IN = "Error: " + NOT_SIGNED_IN_REASON
 
 
 def _valid_remote_key(key: str) -> bool:
@@ -1943,15 +2233,29 @@ def _connection_key_for_share(service: str, *, no_browser: bool = False) -> str:
         _validate_remote_connection_key(service, key)
         return key
     except RuntimeError as exc:
+        if not (isinstance(exc, _PlatformHTTPError) and exc.status in (401, 403)):
+            # Only the platform refusing the key means the key is the problem. An unreachable
+            # platform, or one having a bad moment, said "the key is no longer accepted --
+            # remove it" about a key that was fine, and on a terminal started a new sign-in.
+            raise
         # Explicit environment configuration wins: silently replacing it would leave the next
         # process broken again. Non-interactive jobs also fail fast instead of waiting on a browser.
         if not sys.stdin.isatty() or os.getenv("TOOLUNIVERSE_SERVICE_KEY", "").strip():
+            if os.getenv("TOOLUNIVERSE_SERVICE_KEY", "").strip():
+                # The variable wins over a stored sign-in, so logging in again would not help.
+                raise RuntimeError(
+                    f"the key in TOOLUNIVERSE_SERVICE_KEY is no longer accepted ({exc}). "
+                    "Remove it from this shell and from "
+                    + str(_global_env_path())
+                    + ", or replace it "
+                    "with a current key, then run this command again."
+                ) from exc
             raise RuntimeError(
-                "TU Platform connection-key validation failed before provider "
-                f"startup: {exc}. Run `tu remote login` to replace an expired or "
-                "revoked key."
+                f"this computer's sign-in is no longer accepted ({exc}) -- it was revoked on "
+                "the website or has expired. Run `tu remote login` to sign this computer in "
+                "again, then run this command again."
             ) from exc
-        print("Stored connection expired or was revoked; re-authorizing...")
+        print("This computer's sign-in expired or was revoked; signing in again...")
         key = _device_authorization_login(service, no_browser=no_browser)
         _write_stored_remote_key(key)
         return key
@@ -1973,6 +2277,29 @@ def _device_authorization_login(service: str, *, no_browser: bool = False) -> st
                 flush=True,
             )
     raise AssertionError("unreachable")
+
+
+def _graphical_session_available() -> bool:
+    """Is there a desktop here that could show a browser window?
+
+    Python's webbrowser falls back to terminal browsers -- www-browser, links, lynx, w3m --
+    which lab servers often have, and GenericBrowser.open waits for them to exit. Measured
+    against a live platform with a stand-in text browser and no DISPLAY: the person approved
+    the code in their laptop's browser, and `tu remote login` still never finished, because it
+    only starts polling for the approval after the browser call returns. The login was never
+    stored. `tu serve --share` reaches this same function when no key is stored yet, so a
+    first share over SSH hung the same way.
+
+    tuplatform-connect has the same guard (its #96); this copy exists because ToolUniverse
+    cannot assume that package is installed. macOS and Windows always have a window server,
+    and `open` and `start` do not block.
+    """
+    if sys.platform in {"darwin", "win32"}:
+        return True
+    return bool(
+        os.environ.get("DISPLAY", "").strip()
+        or os.environ.get("WAYLAND_DISPLAY", "").strip()
+    )
 
 
 def _device_authorization_attempt(service: str, *, no_browser: bool = False) -> str:
@@ -2023,7 +2350,16 @@ def _device_authorization_attempt(service: str, *, no_browser: bool = False) -> 
     print(f"  {verification_url}")
     print(f"Code: {user_code}")
     print("Waiting for approval (Ctrl-C to cancel)...", flush=True)
-    if not no_browser:
+    if no_browser:
+        pass
+    elif not _graphical_session_available():
+        # Not attempted: see _graphical_session_available. Said out loud, so someone over SSH
+        # knows nothing is wrong and nothing is missing.
+        print(
+            "No desktop here to open a browser in, which is normal over SSH. Open the link "
+            "above on any computer -- the code ties it to this one."
+        )
+    else:
         try:
             if not webbrowser.open(verification_url, new=2):
                 print("The browser did not open automatically; use the link above.")
@@ -2084,10 +2420,89 @@ def _valid_device_user_code(code: str) -> bool:
     )
 
 
+# `--detach` for the two commands that keep running: the sign-in waits for someone to click
+# Allow, and sharing lasts as long as its process. An AI assistant runs commands for a user and
+# its command runner ends what it started when its turn (or its `exec` run) ends -- found in a
+# real Codex session: `nohup tu remote login &` printed the link, and the sign-in was gone before
+# anyone could click it. A new session (process group on Windows) is outside that cleanup.
+DETACHED_LOG_DIR = Path.home() / ".tooluniverse" / "logs"
+_DETACHED_CHILD = (
+    "import sys; sys.argv[0] = 'tu'; from tooluniverse_cli_entry import main; main()"
+)
+
+
+def _detached_slug(text: str) -> str:
+    slug = "".join(c.lower() if c.isalnum() else "-" for c in text).strip("-")
+    return "-".join(part for part in slug.split("-") if part)[:60] or "server"
+
+
+def _run_detached(
+    kind: str,
+    ready: Sequence[str],
+    wait_seconds: float,
+    command: Sequence[str] | None = None,
+) -> None:
+    """Run this same command in its own session and return once it is ready.
+
+    Prints what the command printed so far (the sign-in link, or the sharing status), where
+    its log and process id are, and exits with the command's own status if it ended early.
+    """
+    import subprocess
+
+    if command is None:
+        argv = [arg for arg in sys.argv[1:] if arg != "--detach"]
+        command = [sys.executable, "-c", _DETACHED_CHILD, *argv]
+    DETACHED_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = DETACHED_LOG_DIR / f"{kind}.log"
+    pid_path = DETACHED_LOG_DIR / f"{kind}.pid"
+    options: dict[str, Any] = {}
+    if os.name == "nt":
+        options["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+        )
+    else:
+        options["start_new_session"] = True
+    with open(log_path, "wb") as log:
+        process = subprocess.Popen(
+            list(command),
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
+            **options,
+        )
+    pid_path.write_text(f"{process.pid}\n")
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        text = log_path.read_text(encoding="utf-8", errors="replace").rstrip()
+        code = process.poll()
+        if code is not None:
+            if text:
+                print(text)
+            raise SystemExit(code)
+        if any(marker in text for marker in ready):
+            print(text)
+            print(f"Running in the background (process {process.pid}). Log: {log_path}")
+            return
+        if time.monotonic() > deadline:
+            if text:
+                print(text)
+            print(
+                f"Still starting in the background (process {process.pid}). "
+                f"Follow it in {log_path}"
+            )
+            return
+        time.sleep(0.5)
+
+
 def cmd_remote_login(args: argparse.Namespace) -> None:
     """Authorize in a browser or import and securely remember one connection key."""
 
     import getpass
+
+    if getattr(args, "detach", False):
+        _run_detached("login", ("Code:", "Remote login verified"), wait_seconds=60)
+        return
 
     try:
         if args.env_file:
@@ -2174,6 +2589,13 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
             raise ValueError(f"could not import remote tool file: {raw_path}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[module_name] = module
+        # As `python my_tool.py` would: the file's own folder comes first, so `import helpers`
+        # next to it works. Without this it worked only when run from that folder -- measured,
+        # from anywhere else "No module named 'helpers'", which is where a background service
+        # starts.
+        folder = str(path.parent)
+        if folder not in sys.path:
+            sys.path.insert(0, folder)
         try:
             spec.loader.exec_module(module)
         except Exception:
@@ -2194,6 +2616,7 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         )
 
     local_host, local_url = _local_mcp_endpoint(args.host, args.port)
+    _require_free_port(args.host, args.port)
     print(f"Remote tool server: {server_name}", flush=True)
     print(f"Tools: {', '.join(item['name'] for item in selected)}", flush=True)
     print(f"Local MCP: {local_url}", flush=True)
@@ -2215,18 +2638,24 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         no_browser=getattr(args, "no_browser", False),
     )
     if not api_key:
-        raise RuntimeError(
-            "--share requires a computer-only connection key. Set "
-            "TOOLUNIVERSE_SERVICE_KEY or run interactively to enter it securely."
-        )
+        raise RuntimeError(NOT_SIGNED_IN_REASON)
 
     server_errors = []
+    sharing = threading.Event()
 
     def run_server():
         try:
             _start_server_for_port(args.port)
+            server_errors.append("it stopped")
         except BaseException as exc:  # surface failures from the daemon thread
             server_errors.append(exc)
+        if sharing.is_set():
+            # The main thread waits inside the relay, which would go on sharing a
+            # computer without tools. End, so that whoever started this can restart it.
+            print(f"The tool server failed: {server_errors[0]!r}", file=sys.stderr)
+            sys.stderr.flush()
+            sys.stdout.flush()
+            os._exit(1)
 
     thread = threading.Thread(
         target=run_server, name="tooluniverse-remote-mcp", daemon=True
@@ -2249,6 +2678,9 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         "Manage the computer and publish one selected tool at: "
         "https://connect.aiscientist.tools/remote-servers"
     )
+    sharing.set()
+    if server_errors:
+        raise RuntimeError(f"local MCP server failed: {server_errors[0]}")
     try:
         RelayAgent(
             args.service,
@@ -2259,6 +2691,39 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         ).run_forever()
     except RelayError as exc:
         raise RuntimeError(str(exc)) from exc
+
+
+def _require_free_port(host: str, port: int) -> None:
+    """Refuse to start where another program already listens.
+
+    The startup check below only connects to the port, and a connection succeeds against
+    whatever is there. Measured with an unrelated MCP service on 8080: this file's own server
+    failed to bind in its thread, the check passed against the other service, and the relay
+    shared that service's tools -- under this server's name -- to the platform.
+    """
+    import socket
+
+    # Bound exactly as the server will bind, so the answer is the server's own.
+    probe = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET)
+    try:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind((host, port))
+    except OSError as exc:
+        from tooluniverse.remote_pool import suggest_free_port
+
+        spare = suggest_free_port(port)
+        hint = (
+            f"Either stop that program, or give this one a free port:  --port {spare}"
+            if spare is not None
+            else "Stop that program, or pass --port with a port nothing is using."
+        )
+        raise RuntimeError(
+            f"something else on this computer is already using port {port}, so this cannot "
+            f"start. The usual cause is an earlier run of this command that is still going. "
+            f"{hint}"
+        ) from exc
+    finally:
+        probe.close()
 
 
 def _forward_remote_tool_server(args: argparse.Namespace) -> None:
@@ -2273,13 +2738,13 @@ def _forward_remote_tool_server(args: argparse.Namespace) -> None:
         no_browser=getattr(args, "no_browser", False),
     )
     if not key:
-        raise RuntimeError("a computer-only connection key is required")
+        raise RuntimeError(NOT_SIGNED_IN_REASON)
     try:
         RelayAgent(
             args.service,
             key,
             args.forward,
-            args.name or "Remote MCP Server",
+            args.name or default_server_name(),
             workers=args.workers,
         ).run_forever()
     except RelayError as exc:
@@ -2319,24 +2784,77 @@ def cmd_doctor(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+# The one question that decides how this command behaves is what you are sharing. Each
+# answer is a flag rather than a separate command, so `tu serve --help` is the whole map.
+SERVE_INPUTS = (
+    ("files", "TOOL.py files"),
+    ("forward", "--forward URL"),
+    ("allow", "--allow SLUG,SLUG"),
+)
+
+# 8080 suits a file-mode server but is also the reviewed boltz provider's own port, so the
+# model pool cannot share that default or the two would collide on a GPU host.
+DEFAULT_FILE_MODE_PORT = 8080
+DEFAULT_POOL_MODE_PORT = 7999
+
+
 def cmd_serve(args: argparse.Namespace) -> None:
-    """Start the normal MCP server or expose provider-owned remote tools."""
+    """Share your own functions, an MCP server you already run, or reviewed GPU models."""
+    if getattr(args, "detach", False):
+        if not getattr(args, "share", False):
+            print("Error: --detach is for sharing; add --share.", file=sys.stderr)
+            raise SystemExit(2)
+        _run_detached(
+            "share-" + _detached_slug(getattr(args, "name", None) or "server"),
+            # "Sharing ..." is printed before the relay registers with the platform, and
+            # registration can still be refused (one computer sign-in serves one server), so
+            # wait for the relay's own confirmation.
+            ("Connected (",),
+            wait_seconds=180,
+        )
+        return
     try:
-        forward = getattr(args, "forward", None)
-        files = getattr(args, "files", [])
+        chosen = [label for name, label in SERVE_INPUTS if getattr(args, name, None)]
+        if len(chosen) > 1:
+            raise ValueError(
+                f"choose one thing to share, not {len(chosen)}: {', '.join(chosen)}"
+            )
         share = getattr(args, "share", False)
-        if forward and files:
-            raise ValueError("use either TOOL.py files or --forward, not both")
-        if share and not files and not forward:
-            raise ValueError("--share requires TOOL.py files or --forward URL")
-        if forward:
+        if share and not chosen:
+            raise ValueError(
+                "--share needs something to share: TOOL.py files, --forward URL, "
+                "or --allow SLUG,SLUG"
+            )
+        # getattr, like every other field here: cmd_serve is also called with a bare
+        # Namespace by code that only wants the stdio server, and reading args.port directly
+        # turned that into "'Namespace' object has no attribute 'port'" -- caught by
+        # tests/tools, which pull-request CI does not run.
+        if getattr(args, "allow", None):
+            if getattr(args, "port", None) is None:
+                args.port = DEFAULT_POOL_MODE_PORT
+            cmd_remote_pool(args)
+            return
+        if getattr(args, "port", None) is None:
+            args.port = DEFAULT_FILE_MODE_PORT
+        if getattr(args, "forward", None):
             _forward_remote_tool_server(args)
-        elif files:
+        elif getattr(args, "files", None):
             _start_remote_tool_server(args)
         else:
             from tooluniverse.smcp_server import run_default_stdio_server
 
-            run_default_stdio_server()
+            # run_default_stdio_server parses sys.argv itself, and under `tu serve` that still
+            # holds "serve", which it does not know -- so `tu serve` exited with
+            # "unrecognized arguments: serve" and never started the MCP server. The
+            # `tooluniverse` entry point worked, because its argv is just the program name.
+            # The only test of this path mocked the server, so the parse never ran in a test.
+            program = sys.argv[0] if sys.argv else "tu"
+            saved_argv = sys.argv
+            sys.argv = [program]
+            try:
+                run_default_stdio_server()
+            finally:
+                sys.argv = saved_argv
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
@@ -2363,13 +2881,13 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
     print(f"  Python 3.12: {python_label}")
     module_available = provider.get("module_available")
     module_label = (
-        "unknown"
-        if module_available is None
-        else ("yes" if module_available else "no")
+        "unknown" if module_available is None else ("yes" if module_available else "no")
     )
     print(f"  provider module: {module_label}")
-    for command, available in (provider.get("commands") or {}).items():
-        print(f"  command {command}: {'yes' if available else 'no'}")
+    model_env = result.get("model_environment")
+    if model_env is None:
+        for command, available in (provider.get("commands") or {}).items():
+            print(f"  command {command}: {'yes' if available else 'no'}")
     for variable in result.get("provider_environment") or []:
         ready = variable.get("set") and variable.get("path_exists", True)
         print(f"  environment {variable['name']}: {'ready' if ready else 'missing'}")
@@ -2381,9 +2899,82 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
         print(f"  provider credential {credentials['name']}: {state}{suffix}")
         if credentials.get("detail"):
             print(f"    {credentials['detail']}")
+    if result.get("manifest_problem"):
+        print(f"  manifest rejected: {result['manifest_problem']}")
+    manifest = result.get("manifest")
+    if manifest:
+        budget = manifest.get("vram_budget_gb")
+        budget_label = "unstated" if budget is None else f"{budget} GiB"
+        print(
+            f"  manifest: mode={manifest['mode']} vram_budget={budget_label} "
+            f"isolation={manifest['isolation']}"
+        )
+    weights = result.get("weights")
+    if weights:
+        if weights.get("ok"):
+            print(
+                f"  weights: {len(weights['declared'])}/{len(weights['declared'])} "
+                f"at their pins under {weights['root']}"
+            )
+        else:
+            print(
+                f"  weights: NOT at their pins under {weights.get('root') or '(unset)'}"
+            )
+            for problem in weights.get("problems") or []:
+                print(f"    {problem}")
+    if model_env is not None:
+        mark = "✓" if model_env.get("ok") else "✗"
+        print(
+            f"  {mark} model environment: {model_env.get('python') or '(unresolved)'}"
+        )
+        if model_env.get("error"):
+            print(f"    error: {model_env['error']}")
+        for command, available in (model_env.get("commands") or {}).items():
+            print(f"    command {command}: {'yes' if available else 'no'}")
+        for name, state in (model_env.get("modules") or {}).items():
+            print(f"    module {name}: {'yes' if state is True else state}")
+        mgpu = model_env.get("gpu") or {}
+        if mgpu.get("device"):
+            # Name the framework that found the device. A provider may hold the
+            # card with JAX while its torch is CPU-only by design, and printing
+            # "GPU: NVIDIA GB10 (cc 12.1, torch 2.7.1+cpu)" invites exactly the
+            # wrong conclusion about which of the two is driving it.
+            if mgpu.get("jax_backend") == "gpu":
+                via = f"jax {mgpu.get('jax_version', '?')}"
+            else:
+                via = f"torch {mgpu.get('torch_version', '?')}"
+            print(
+                f"    GPU: {mgpu['device']} (cc {mgpu.get('capability', '?')}, "
+                f"via {via})"
+            )
+        # A provider that declares `[gpu] policy = "none"` is not failing a GPU
+        # check; it has said it does not use one. Printing "failed" at it, and
+        # a "no module named jax" from a probe it never asked for, is noise that
+        # reads as a defect -- and this block ran before `gpu_policy` was even
+        # read, so it could not tell the difference.
+        model_gpu_policy = result.get("gpu_policy")
+        driven_by = (result.get("manifest") or {}).get("driven_by")
+        if model_gpu_policy == "none":
+            print("    GPU: not used (policy = none)")
+        elif driven_by:
+            # The card is held somewhere this probe cannot look. Printing
+            # "CUDA tensor check: failed" at a provider that declared exactly
+            # that is the af3_jax false refusal in report form -- and what an
+            # operator needs here is the name of the thing that does hold it.
+            print(f"    GPU: held by {driven_by}, not by this interpreter")
+        else:
+            if mgpu.get("error") and mgpu.get("jax_backend") != "gpu":
+                print(f"    GPU error: {mgpu['error']}")
+            if mgpu.get("jax_error") and not mgpu.get("cuda_available"):
+                print(f"    GPU error (jax): {mgpu['jax_error']}")
+            print(
+                f"    CUDA tensor check: "
+                f"{'passed' if mgpu.get('tensor_sum') == 28.0 else 'failed'}"
+            )
+
     gpu = provider.get("gpu") or {}
     gpu_policy = result.get("gpu_policy")
-    if gpu_policy != "none":
+    if gpu_policy != "none" and model_env is None:
         passed = gpu.get("tensor_sum") == 28.0
         label = (
             "passed"
@@ -2402,26 +2993,266 @@ def _print_remote_check(result: dict, *, as_json: bool) -> None:
 
 
 def cmd_remote_list(args: argparse.Namespace) -> None:
-    """List reviewed provider entry points."""
-    from tooluniverse.remote_runtime import REMOTE_DEPLOYMENTS
+    """List reviewed provider entry points, and what each declares about itself."""
+    from tooluniverse.remote_runtime import (
+        REMOTE_BY_SLUG,
+        installed_deployments,
+        plugin_problems,
+        provider_manifest_or_problem,
+    )
 
-    rows = [
-        {
+    rows = []
+    seen = set()
+    # `installed_deployments()`, not `REMOTE_DEPLOYMENTS`: this command answers
+    # "what can this machine run", and on a GPU host that includes providers
+    # contributed by other installed packages. Listing only the shipped
+    # catalogue would make a contributed provider invisible here while
+    # `tu remote start` happily ran it.
+    for deployment in installed_deployments():
+        seen.add(deployment.slug)
+        row = {
             "implementation": deployment.slug,
             "endpoint": deployment.endpoint,
             "operations": list(deployment.operations),
             "gpu_policy": deployment.gpu_policy,
             "relay_workers": deployment.relay_workers,
+            # Which package shipped it. Two providers that behave identically
+            # but come from different places are not the same operational
+            # object -- one is covered by this repository's CI and one is not.
+            "source": "plugin" if REMOTE_BY_SLUG.is_plugin(deployment.slug) else "tooluniverse",
         }
-        for deployment in REMOTE_DEPLOYMENTS
-    ]
+        manifest, manifest_problem = provider_manifest_or_problem(deployment)
+        if manifest_problem:
+            # A rejected manifest used to render exactly like no manifest, so
+            # a one-key typo silently took the provider's declared VRAM budget
+            # out of the listing the admission gate reserves from.
+            row["manifest_problem"] = manifest_problem
+        if manifest is not None:
+            row["manifest"] = {
+                "mode": manifest.mode,
+                "status": manifest.status,
+                "vram_budget_gb": manifest.vram_budget_gb,
+                "isolation": manifest.isolation,
+                "env_kind": manifest.env_kind,
+            }
+        rows.append(row)
+
+    # A provider can carry a manifest before it has an entry point -- that is
+    # the order a rollout goes in -- and it would otherwise be invisible here.
+    for manifest in _manifests_without_deployment(seen):
+        rows.append(
+            {
+                "implementation": manifest.slug,
+                "endpoint": None,
+                "operations": list(manifest.operations),
+                "gpu_policy": manifest.gpu_policy,
+                "relay_workers": 1,
+                "manifest": {
+                    "mode": manifest.mode,
+                    "status": manifest.status,
+                    "vram_budget_gb": manifest.vram_budget_gb,
+                    "isolation": manifest.isolation,
+                    "env_kind": manifest.env_kind,
+                },
+                "note": "no entry point registered yet",
+            }
+        )
+
+    # A contributed provider that was refused is dropped from the table. Saying
+    # so here is the whole difference between a provider that was never
+    # installed and one that is installed and unusable -- without the message
+    # an operator debugs the wrong machine.
+    refused = [{"source": p.source, "reason": p.reason} for p in plugin_problems()]
+
     if args.json:
-        print(json.dumps({"implementations": rows}, indent=2))
+        print(json.dumps({"implementations": rows, "refused": refused}, indent=2))
         return
     for row in rows:
-        print(
-            f"{row['implementation']:<22} {row['endpoint']:<32} gpu={row['gpu_policy']}"
+        m = row.get("manifest")
+        endpoint = row["endpoint"] or "(not registered)"
+        tail = f"gpu={row['gpu_policy']}"
+        if m:
+            budget = "" if m["vram_budget_gb"] is None else f" {m['vram_budget_gb']}GiB"
+            tail += f"  {m['env_kind']}/{m['mode']}{budget}  {m['status']}"
+        if row.get("source") == "plugin":
+            tail += "  [plugin]"
+        print(f"{row['implementation']:<22} {endpoint:<32} {tail}")
+        if row.get("manifest_problem"):
+            print(f"  manifest rejected: {row['manifest_problem']}")
+    for problem in refused:
+        print(f"  refused: {problem['source']}: {problem['reason']}")
+
+
+def cmd_remote_room(args):
+    """What fits right now: the question the measured budgets exist to answer.
+
+    `tu remote list` says what a provider costs. This says whether the machine
+    can carry it at this moment, which is a different question with a different
+    answer every few minutes, and the one an operator actually has.
+    """
+    import json
+
+    from tooluniverse.remote_resident import admission
+
+    # `machine_holdings`, not `backend.running()`: this command must answer with
+    # the same holdings the gate in `ensure_started` decides on, or an operator
+    # is told one thing and refused for another. `backend.running()` would also
+    # report nothing at all here, since this CLI process started no workers.
+    held = admission.machine_holdings()
+    cap, cap_source = admission.capacity_gib()
+    mem = admission.meminfo_gib()
+    tenants = admission._nvidia_pids()
+
+    manifests = _gpu_resident_manifests()
+    if args.slug:
+        manifests = [m for m in manifests if m.slug == args.slug]
+        if not manifests:
+            # `sys.exit`, not `return`: main() calls `args.func(args)` and drops
+            # the result, so a returned code is a refusal nobody can detect --
+            # the same defect one layer up as a refusal that never runs.
+            print(
+                f"no GPU resident provider called {args.slug!r}. "
+                f"`tu remote list` names them.",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+
+    rows = []
+    for m in sorted(manifests, key=lambda m: -(m.vram_budget_gb or 0)):
+        v = admission.decide(
+            m.slug,
+            m.vram_budget_gb,
+            held,
+            reserve_gb=args.reserve,
+            mem=mem,
+            capacity=(cap, cap_source),
+            co_tenants=tenants,
         )
+        rows.append(
+            {
+                "slug": m.slug,
+                "status": m.status,
+                "vram_budget_gb": m.vram_budget_gb,
+                "fits": v.admit,
+                "reason": v.reason,
+            }
+        )
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "capacity_gib": None if cap is None else round(cap, 2),
+                    "capacity_source": cap_source,
+                    "held_gb": round(sum(x for x in held.values() if x is not None), 2),
+                    "held": held,
+                    "mem_free_gib": round(mem["MemFree"], 1),
+                    "mem_available_gib": round(mem["MemAvailable"], 1),
+                    "processes_on_card": tenants,
+                    "reserve_gb": args.reserve,
+                    "providers": rows,
+                },
+                indent=2,
+            )
+        )
+        return
+
+    held_total = sum(x for x in held.values() if x is not None)
+    gate = "MemFree" if tenants else "MemAvailable"
+    print(
+        f"pool {'unknown' if cap is None else f'{cap:.1f} GiB'} ({cap_source}); "
+        f"{held_total:.2f} GiB held by {len(held)} worker(s); "
+        f"{gate} {mem[gate]:.1f} GiB; {tenants} process(es) on the card; "
+        f"{args.reserve} GiB reserved for the host"
+    )
+    if held:
+        print(
+            "  holding: "
+            + ", ".join(
+                f"{k}={'?' if v is None else format(v, '.2f')}"
+                for k, v in sorted(held.items())
+            )
+        )
+    print()
+    for row in rows:
+        mark = "fits" if row["fits"] else "NO"
+        budget = "?" if row["vram_budget_gb"] is None else f"{row['vram_budget_gb']}"
+        print(f"  {mark:<4} {row['slug']:<16} {budget:>7} GiB   {row['status']}")
+    if args.slug:
+        print()
+        print(" ", rows[0]["reason"])
+    return
+
+
+def _gpu_resident_manifests():
+    """Every provider on disk that spends from the pool, registered or not.
+
+    Registration is a later step than a working manifest -- two providers are
+    sitting measured and unregistered right now -- and a provider you cannot
+    ask about is one you will start without asking.
+    """
+    import glob
+    import os
+
+    from tooluniverse.remote_resident import manifest as M
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = []
+    for path in sorted(glob.glob(os.path.join(here, "remote", "*", "provider.toml"))):
+        try:
+            m = M.load(path)
+        except Exception:  # noqa: BLE001 - `tu remote check` is where that is reported
+            continue
+        if m.mode == "resident" and m.gpu_policy != "none":
+            out.append(m)
+    return out
+
+
+def _manifests_without_deployment(registered):
+    """Providers that declare a manifest but have no entry point yet."""
+    import importlib.util
+
+    from tooluniverse.remote_resident.manifest import MANIFEST_NAME
+    from tooluniverse.remote_resident.manifest import load as load_manifest
+
+    spec = importlib.util.find_spec("tooluniverse.remote")
+    if spec is None or not spec.submodule_search_locations:
+        return []
+    root = Path(list(spec.submodule_search_locations)[0])
+    out = []
+    for path in sorted(root.glob(f"*/{MANIFEST_NAME}")):
+        if path.parent.name in registered:
+            continue
+        try:
+            out.append(load_manifest(path))
+        except Exception:  # noqa: BLE001 - a broken manifest is `check`'s to report
+            continue
+    return out
+
+
+def cmd_remote_setup(args: argparse.Namespace) -> None:
+    """Install one provider's environment, kit and weights, then run it once."""
+    from tooluniverse.remote_resident import setup as rs
+
+    results = rs.run_setup(args.implementation, only=args.only)
+    if args.json:
+        print(json.dumps([vars(r) for r in results], indent=2, ensure_ascii=False))
+    else:
+        for r in results:
+            mark = "\u2713" if r.ok else "\u2717"
+            print(f"{mark} {r.step}: {r.verdict}{f' ({r.reason})' if r.reason else ''}")
+            if r.detail:
+                for line in str(r.detail).splitlines():
+                    print(f"    {line}")
+            for line in r.lines:
+                print(f"    {line}")
+        last = results[-1] if results else None
+        if last is not None and last.ok and not args.only:
+            print(
+                f"\n{args.implementation} is ready: "
+                f"tu remote check {args.implementation} \u2192 tu remote run {args.implementation}"
+            )
+    raise SystemExit(rs.exit_code(results))
 
 
 def cmd_remote_check(args: argparse.Namespace) -> None:
@@ -2479,15 +3310,14 @@ def cmd_remote_run(args: argparse.Namespace) -> None:
         raise SystemExit(2) from exc
     if args.share and not key:
         print(
-            "Error: no private connection key is configured. "
-            "Run `tu remote login` once, then retry this command.",
+            NOT_SIGNED_IN,
             file=sys.stderr,
         )
         raise SystemExit(2)
     if args.share and not _valid_remote_key(key):
         print(
-            "Error: the private connection key has an invalid format. "
-            "Unset TOOLUNIVERSE_SERVICE_KEY if it is overriding a stored login, "
+            "Error: TOOLUNIVERSE_SERVICE_KEY does not look like a ToolUniverse key "
+            "(they start with tu-sk-). Unset it if it is overriding a stored sign-in, "
             "then run `tu remote login`.",
             file=sys.stderr,
         )
@@ -2567,6 +3397,357 @@ def cmd_remote_run(args: argparse.Namespace) -> None:
         stop_provider(managed)
 
 
+def default_server_name(suffix: str = "") -> str:
+    """Name this machine after itself, so two machines are two machines.
+
+    remote_server carries UNIQUE(user_id, name) and registration upserts on it, so a fixed
+    default made the second machine a rename of the first: someone who shared a laptop and
+    then a lab box, both with the plain command, silently ended up with one. A hostname is
+    distinct per machine and is also what its owner calls it.
+    """
+    import socket
+
+    host = ""
+    try:
+        host = socket.gethostname().split(".", 1)[0].strip()
+    except OSError:
+        host = ""
+    # Container hostnames are a hex id, and an empty one is possible; neither is worth
+    # showing someone, but both are still unique, which is the part that matters.
+    if not host:
+        host = "this-computer"
+    return f"{host}{suffix}"
+
+
+def unset_pass_env_warning(names: Sequence[str], environment: Mapping[str, str]) -> str:
+    """Warn about --pass-env names that are not set, or return "" when all of them are.
+
+    --pass-env names a variable to hand through to a model, and a name that is not set hands
+    through nothing. Silently: the pool starts, the model runs, and it fails later for a reason
+    that no longer looks like a typo in a flag. The mistake is cheap to make -- the whole point
+    of the flag is that the variable is something unusual -- and expensive to find.
+
+    Separate from the command so the wording can be tested. A check buried inside
+    cmd_remote_pool is only reachable by starting a pool.
+
+    An empty value counts as unset: exporting a variable to the empty string hands the model
+    nothing it can use, and the person almost certainly did not mean to.
+    """
+    unset = [name for name in names if not (environment.get(name) or "").strip()]
+    if not unset:
+        return ""
+    one = len(unset) == 1
+    return (
+        f"  Note: --pass-env named {', '.join(unset)}, which "
+        f"{'is' if one else 'are'} not set in this shell, so "
+        f"{'it' if one else 'they'} will not reach the model. "
+        f"Export {'it' if one else 'them'} first, or drop the flag."
+    )
+
+
+def background_command_for_pool(args: argparse.Namespace, server_name: str) -> str:
+    """The command that reruns this exact pool as a service that survives the terminal.
+
+    Built from what was actually passed rather than as a template, because a person who tuned
+    --max-active and then pasted a generic line would get a service that behaves differently
+    from the run they just watched work.
+
+    Only non-default options are included: a line carrying every flag at its default value is
+    harder to read and no more faithful.
+    """
+    quoted = (
+        server_name
+        if server_name.replace("-", "").replace("_", "").isalnum()
+        else f'"{server_name}"'
+    )
+    parts = [
+        "tuplatform-service install",
+        f"--allow {args.allow}",
+        f"--name {quoted}",
+    ]
+    if getattr(args, "max_active", 1) != 1:
+        parts.append(f"--max-active {args.max_active}")
+    if abs(float(getattr(args, "idle_ttl", 900.0)) - 900.0) > 1e-9:
+        parts.append(f"--idle-ttl {args.idle_ttl:g}")
+    if getattr(args, "vram_headroom", 1024) != 1024:
+        parts.append(f"--vram-headroom {args.vram_headroom}")
+    if getattr(args, "allow_cpu", False):
+        parts.append("--allow-cpu")
+    for name in getattr(args, "pass_env", None) or []:
+        parts.append(f"--pass-env {name}")
+    if getattr(args, "python", ""):
+        parts.append(f"--python {args.python}")
+    return " ".join(parts)
+
+
+def cmd_remote_pool(args: argparse.Namespace) -> None:
+    """Serve several reviewed providers from one process, starting each on demand.
+
+    Reached either as `tu serve --allow`, which is the documented spelling, or as the
+    older `tu remote pool`. Both run exactly this, so an existing script keeps working.
+    """
+    if getattr(args, "command", None) == "remote":
+        print(
+            "Note: `tu remote pool` is now `tu serve --allow` -- one command for sharing "
+            "your own functions, an MCP server, or reviewed models. This still works."
+        )
+    from tooluniverse.remote_pool import (
+        FootprintStore,
+        PoolError,
+        ProviderPool,
+        SchemaStore,
+        serve_pool,
+        start_reaper,
+    )
+    from tooluniverse.remote_runtime import (
+        REMOTE_BY_SLUG,
+        check_environment,
+        resolve_python,
+    )
+
+    requested = [slug.strip() for slug in args.allow.split(",") if slug.strip()]
+    if not requested:
+        print("Error: --allow must name at least one provider.", file=sys.stderr)
+        raise SystemExit(2)
+    unknown = [slug for slug in requested if slug not in REMOTE_BY_SLUG]
+    if unknown:
+        print(
+            f"Error: unknown provider(s): {', '.join(unknown)}. "
+            f"Run `tu remote list` to see reviewed providers.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+    try:
+        key = (
+            _connection_key_for_share(args.service, no_browser=args.no_browser)
+            if args.share
+            else ""
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
+    if args.share and (not key or not _valid_remote_key(key)):
+        print(
+            NOT_SIGNED_IN,
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+    # Check every named provider before advertising any of them. A provider whose
+    # environment is broken is dropped with its reason rather than failing the whole
+    # pool: the remaining models stay shareable, and callers never see a tool that
+    # could only ever answer with a start failure.
+    usable: list[str] = []
+    for slug in requested:
+        deployment = REMOTE_BY_SLUG[slug]
+        check = check_environment(
+            deployment,
+            python=args.python,
+            share=args.share,
+            service_key_available=bool(key),
+            allow_cpu=args.allow_cpu,
+            timeout=args.timeout,
+        )
+        if check.get("ok"):
+            usable.append(slug)
+            print(f"  {slug}: environment ok")
+            continue
+        # check_environment has never returned a "checks" key, so the previous version of
+        # this printed "environment check failed" for every provider and discarded the reason
+        # it had just computed.
+        from tooluniverse.remote_runtime import explain_environment_failure
+
+        print(f"  {slug}: cannot be shared from this machine")
+        for reason in explain_environment_failure(check, REMOTE_BY_SLUG[slug]):
+            print(f"      {reason}")
+    if not usable:
+        print(
+            "Error: none of the named providers passed their environment check.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    passed_env = list(args.pass_env or [])
+    warning = unset_pass_env_warning(passed_env, os.environ)
+    if warning:
+        print(warning)
+
+    try:
+        pool = ProviderPool(
+            allow=tuple(usable),
+            # None, so the pool starts each provider under its own interpreter, the way
+            # the environment check above resolved each one. An explicit --python is one
+            # interpreter for all of them, resolved here so a path that does not exist is
+            # refused before anything starts.
+            python=resolve_python(args.python) if args.python else None,
+            log_dir=args.log_dir,
+            schemas=SchemaStore(args.schema_dir),
+            extra_env=tuple(passed_env),
+            footprints=FootprintStore(args.schema_dir),
+            vram_headroom_mib=args.vram_headroom,
+            max_active=args.max_active,
+            idle_ttl=args.idle_ttl,
+            startup_timeout=args.startup_timeout,
+        )
+    except PoolError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
+
+    # Discovery answers from cached tools/list snapshots, so a provider with no snapshot
+    # would be invisible to callers even though the pool can route to it. Sharing without
+    # a manifest publishes an online server with zero tools, so fill the gaps first.
+    if args.warm or (args.share and pool.missing_snapshots()):
+        pending = pool.deployments if args.warm else pool.missing_snapshots()
+        print(f"Warming {len(pending)} provider(s) to snapshot their tool schemas.")
+        if args.warm:
+            for deployment in pending:
+                try:
+                    pool.schemas._path(deployment.slug).unlink()
+                except OSError:
+                    pass
+        for slug, outcome in pool.warm(report=lambda line: print(f"  {line}")).items():
+            print(f"  {slug}: {outcome}")
+
+    # Say it out loud. A provider that quietly lost an undeclared variable it had been
+    # relying on would otherwise look like an unrelated failure, and --pass-env is the fix.
+    from tooluniverse.remote_runtime import provider_environment_names
+
+    visible = set()
+    for deployment in pool.deployments:
+        visible |= provider_environment_names(deployment, pool.extra_env)
+    withheld = sorted(name for name in os.environ if name not in visible)
+    if withheld:
+        print(
+            f"Providers will not see {len(withheld)} of this shell's environment "
+            f"variables, including any API keys of yours. Add --pass-env NAME for one a "
+            f"provider genuinely needs."
+        )
+
+    tools = pool.known_tools()
+    # "0 resident at a time" is the opposite of what --max-active 0 asks for, and this
+    # line is the only place an operator sees the ceiling they chose.
+    resident = (
+        "as many resident as memory allows"
+        if args.max_active == 0
+        else f"{args.max_active} resident at a time"
+    )
+    print(
+        f"Pool ready: {len(usable)} provider(s), {len(tools)} tool(s) advertised, "
+        f"{resident}, idle stop after {args.idle_ttl:.0f}s."
+    )
+    if not tools:
+        print(
+            "  Note: no tool schemas are cached yet. Run with --warm so callers can "
+            "discover what this host shares."
+        )
+
+    # What the memory ceiling will decide on, before a caller discovers it through a
+    # refusal. A provider's budget was measured on the machine that verified it, so a
+    # smaller host is where that shows up -- and it should show up here.
+    plan = pool.memory_plan()
+    sized = {slug: mib for slug, mib in plan["expected_mib"].items() if mib}
+    if plan["capacity_mib"] is not None and sized:
+        print(
+            f"  Memory: this machine's pool is {plan['capacity_mib'] / 1024:.1f} GiB; "
+            f"{len(sized)} model(s) sized "
+            f"{min(sized.values()) / 1024:.1f}-{max(sized.values()) / 1024:.1f} GiB "
+            f"(each one's manifest budget, or more if this host measured more)."
+        )
+    for slug in plan["too_large"]:
+        print(
+            f"  {slug} needs {sized[slug] / 1024:.1f} GiB and will be refused on this "
+            f"machine rather than started."
+        )
+
+    try:
+        server = serve_pool(pool, port=args.port)
+    except OSError as exc:
+        # "[Errno 98] Address already in use" is where someone who has just been told to run
+        # one command gets stuck, and the usual cause is their own previous run still going.
+        if exc.errno in (48, 98, 10048):  # EADDRINUSE on Linux, macOS and Windows
+            from tooluniverse.remote_pool import suggest_free_port
+
+            # Checked before it is offered. The obvious suggestion, one above 7999, is 8000 --
+            # free of providers and also where a locally running platform listens, so someone
+            # following that advice meets the same error with a different number.
+            spare = suggest_free_port(args.port, REMOTE_BY_SLUG.values())
+            headline = (
+                f"Error: something else on this computer is already using port "
+                f"{args.port}, so this cannot start."
+            )
+            lines = [
+                headline,
+                "  The usual cause is an earlier run of this command that is still going.",
+            ]
+            if spare is not None:
+                lines.append(
+                    f"  Either stop that one, or give this one a free port:  --port {spare}"
+                )
+            else:
+                lines.append(
+                    "  Stop that one, or pass --port with a port nothing is using."
+                )
+            print("\n".join(lines), file=sys.stderr)
+            raise SystemExit(2) from exc
+        raise
+    bound_port = server.server_address[1]
+    endpoint = f"http://127.0.0.1:{bound_port}/mcp"
+    threading.Thread(
+        target=server.serve_forever, name="tu-remote-pool", daemon=True
+    ).start()
+    stop_reaper = start_reaper(pool)
+    try:
+        if not args.share:
+            print(f"Serving multiplexed MCP on {endpoint}; press Ctrl-C to stop.")
+            while True:
+                time.sleep(3600)
+        from tuplatform_connect.relay import RelayAgent, RelayError
+
+        print("Sharing privately; press Ctrl-C to stop the relay.")
+        relay_kwargs = {"workers": args.workers or 2}
+        if "control_handler" in inspect.signature(RelayAgent.__init__).parameters:
+            # The platform can then ask this host what it has loaded, and warm a model
+            # before the call that needs it. An older tuplatform-connect simply never
+            # advertises control support, and the pool still works on demand.
+            relay_kwargs["control_handler"] = pool.control
+        else:
+            print(
+                "  Note: this tuplatform-connect predates provider control; "
+                "on-demand start still works, but the platform cannot prewarm."
+            )
+        try:
+            server_name = args.name or default_server_name("-models")
+            if (
+                "background_command"
+                in inspect.signature(RelayAgent.__init__).parameters
+            ):
+                # Older tuplatform-connect simply does not print the hint.
+                relay_kwargs["background_command"] = background_command_for_pool(
+                    args, server_name
+                )
+            RelayAgent(
+                args.service,
+                key,
+                endpoint,
+                server_name,
+                **relay_kwargs,
+            ).run_forever()
+        except RelayError as exc:
+            raise RuntimeError(str(exc)) from exc
+    except KeyboardInterrupt:
+        print("Stopping pool.")
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
+    finally:
+        stop_reaper.set()
+        server.shutdown()
+        server.server_close()
+        # Only providers this pool started are stopped; an adopted one keeps running.
+        pool.shutdown()
+
+
 def _platform_request(
     base_url: str,
     path: str,
@@ -2627,6 +3808,142 @@ def _platform_request(
             error_code=error_code,
             retry_after=retry_after,
         ) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError(
+            _unreachable_message(base_url, getattr(exc, "reason", exc))
+        ) from exc
+
+
+def _unreachable_message(base_url: str, reason: object) -> str:
+    """Say why the platform could not be reached, in terms of what the person can do.
+
+    This used to surface as "remote login failed: <urlopen error [Errno 111] Connection
+    refused>" -- accurate, and nothing a scientist can act on. The three cases worth telling
+    apart are the ones with different fixes.
+    """
+    text = str(reason)
+    lowered = text.lower()
+    if "timed out" in lowered:
+        return (
+            f"{base_url} did not answer within 15 seconds. After a quiet period it can take "
+            f"a minute to start up; wait a minute and run this again."
+        )
+    if "certificate" in lowered:
+        return (
+            f"could not open a secure connection to {base_url} ({text}). This is common on "
+            f"university or company networks that inspect secure traffic: ask your IT team "
+            f"for their certificate file and point SSL_CERT_FILE at it, or try another network."
+        )
+    return (
+        f"could not reach {base_url} ({text}). Check this computer's internet connection. "
+        f"On a network that needs a proxy, set HTTPS_PROXY to the address your IT team gives you."
+    )
+
+
+def _global_env_path() -> Path:
+    return Path.home() / ".tooluniverse" / ".env"
+
+
+def _save_global_env(name: str, value: str) -> Path:
+    """Write NAME=value into ~/.tooluniverse/.env, replacing any earlier line, at 0600.
+
+    That file is the existing secrets store: ToolUniverse loads it on start without
+    overriding the shell, so a key saved here is there in every new terminal. Exporting it
+    in one shell is what left a borrower's tools failing the next time they opened one.
+    """
+    path = _global_env_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.parent.chmod(0o700)
+    except OSError:
+        pass
+    kept = []
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if line.split("=", 1)[0].strip() != name:
+                kept.append(line)
+    kept.append(f"{name}={value}")
+    temporary = path.with_name(".env.tmp")
+    temporary.write_text("\n".join(kept) + "\n")
+    temporary.chmod(0o600)
+    temporary.replace(path)
+    return path
+
+
+def _borrower_api_key(
+    service: str,
+    purpose: str = "Joining someone's machine",
+    then: str = "run this again",
+) -> tuple[str, str, str]:
+    """Find the key that joins someone's machine, or help the person get one.
+
+    Returns (key, env_name, where) with where in {"shell", "saved", "entered"}.
+
+    Measured before this: a person with nothing set got "joining a share code requires
+    TU_API_KEY or TOOLUNIVERSE_SERVICE_KEY" and nothing about how to get either; a person who
+    had run `tu remote login`, which is what every other sign-in message tells them to do, got
+    the identical error, because that key is stored in a file this never read -- and could not
+    have used, since it is the computer-only kind.
+    """
+    in_shell = {
+        name: bool(os.getenv(name, "").strip())
+        for name in (BORROWER_KEY_ENV, "TOOLUNIVERSE_SERVICE_KEY")
+    }
+    # Workspace file, then the global one, neither overriding the shell -- the precedence
+    # ToolUniverse itself uses. Loaded directly rather than through _load_global_dotenv,
+    # which skips the global file when it is the same path as the workspace one on the
+    # assumption that the workspace file was already loaded. Nothing loads it here, so from a
+    # terminal opened in the home directory -- the usual place a terminal opens -- a saved
+    # key was skipped. A test that ran with the home directory as cwd caught it; the live
+    # probe had not, because it happened to run elsewhere.
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        load_dotenv = None
+    if load_dotenv is not None:
+        for candidate in (Path.cwd() / ".tooluniverse" / ".env", _global_env_path()):
+            if candidate.is_file():
+                load_dotenv(candidate, override=False)
+    for name in (BORROWER_KEY_ENV, "TOOLUNIVERSE_SERVICE_KEY"):
+        value = os.getenv(name, "").strip()
+        if value:
+            return value, name, "shell" if in_shell[name] else "saved"
+
+    page = _api_keys_page(service)
+    lines = [f"{purpose} needs an API key from your ToolUniverse account."]
+    try:
+        has_computer_login = bool(_read_stored_remote_key())
+    except (OSError, ValueError):
+        has_computer_login = False
+    if has_computer_login:
+        lines.append(
+            "  The sign-in from `tu remote login` is for sharing this computer; it cannot "
+            "join another one."
+        )
+    # The page's own button reads "Create a connection key"; naming it is how someone finds it.
+    lines.append(f'  Create one at {page} (click "Create a connection key").')
+    if not sys.stdin.isatty():
+        lines.append(
+            f"  Then save it once so every terminal has it: add the line "
+            f"{BORROWER_KEY_ENV}=<your key> to {_global_env_path()}, and {then}."
+        )
+        raise RuntimeError("\n".join(lines))
+
+    import getpass
+
+    print("\n".join(lines))
+    key = getpass.getpass("  Paste it here (it will not be shown): ").strip()
+    if not key:
+        raise RuntimeError("no key was entered, so nothing was changed")
+    if not _valid_remote_key(key):
+        raise RuntimeError(
+            "that does not look like a ToolUniverse API key (they start with tu-sk-); "
+            "nothing was saved"
+        )
+    path = _save_global_env(BORROWER_KEY_ENV, key)
+    os.environ[BORROWER_KEY_ENV] = key
+    print(f"  Saved to {path}; new terminals will have it too.")
+    return key, BORROWER_KEY_ENV, "entered"
 
 
 def cmd_connect(args: argparse.Namespace) -> None:
@@ -2640,22 +3957,38 @@ def cmd_connect(args: argparse.Namespace) -> None:
 
     target = args.target.strip()
     base_url = args.service.rstrip("/")
+    listed: list[str] = []
     try:
         if target.upper().startswith("TU-SHARE-"):
-            env_name = (
-                "TU_API_KEY" if os.getenv("TU_API_KEY") else "TOOLUNIVERSE_SERVICE_KEY"
-            )
-            api_key = os.getenv(env_name, "").strip()
-            if not api_key:
-                raise RuntimeError(
-                    "joining a share code requires TU_API_KEY or TOOLUNIVERSE_SERVICE_KEY"
+            api_key, env_name, key_source = _borrower_api_key(base_url)
+            try:
+                joined = _platform_request(
+                    base_url,
+                    "/remote-servers/join",
+                    api_key=api_key,
+                    payload={"share_code": target},
                 )
-            joined = _platform_request(
-                base_url,
-                "/remote-servers/join",
-                api_key=api_key,
-                payload={"share_code": target},
-            )
+            except RuntimeError as exc:
+                if "computer-only connection" in str(exc):
+                    # The platform's own wording is accurate but assumes the reader knows
+                    # there are two kinds of key.
+                    raise RuntimeError(
+                        f"{env_name} holds this computer's sharing connection, which can "
+                        f"register this machine but cannot join another one. Joining needs "
+                        f"an API key from your account: create one at "
+                        f"{_api_keys_page(base_url)} and save it as {BORROWER_KEY_ENV} in "
+                        f"{_global_env_path()}."
+                    ) from exc
+                if "invalid share code" in str(exc):
+                    # The platform says only "invalid share code" -- for a typo, and equally
+                    # for a code that worked last week but was replaced, stopped, or revoked.
+                    raise RuntimeError(
+                        "this share code does not work. Check it was copied whole "
+                        "(TU-SHARE- and everything after it). A code also stops working when "
+                        "it reaches the number of uses or the end date its owner set, or when "
+                        "they stop sharing or make a new one -- ask them for a fresh code."
+                    ) from exc
+                raise
             server_id = joined.get("server_id")
             if not server_id:
                 raise RuntimeError("platform did not return the joined server")
@@ -2700,13 +4033,85 @@ def cmd_connect(args: argparse.Namespace) -> None:
         print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
 
-    tool_hint = (
-        connection.get("tool_name") or connection.get("prefix", "remote_") + "<tool>"
-    )
+    if connection.get("tool_name"):
+        listed = [connection["tool_name"]]
     action = "Connected" if changed else "Already connected"
     print(f"{action}: {connection['name']}")
-    print(f"Tool name: {tool_hint}")
-    print("It will load on the next ToolUniverse.load_tools() or `tu serve` start.")
+    if listed:
+        print("Tools:")
+        for name in listed[:10]:
+            print(f"  {name}")
+        if len(listed) > 10:
+            print(
+                f"  ... and {len(listed) - 10} more: tu grep {connection.get('prefix', '')}"
+            )
+    if connection.get("kind") == "platform":
+        # Connecting to a published tool needs no key -- its description is public -- but
+        # calling it does. Without this the connect succeeded silently and the key was first
+        # mentioned at call time, possibly by an assistant, long after the person had left the
+        # terminal where they could have fixed it.
+        try:
+            _, env_name, key_source = _borrower_api_key(
+                base_url,
+                purpose="Running this tool",
+                then="the tool will find it the next time it runs",
+            )
+        except RuntimeError as exc:
+            print(f"Note: {exc}")
+        else:
+            if env_name != BORROWER_KEY_ENV:
+                print(
+                    f"Note: only {env_name} is set, and it may hold this computer's sharing "
+                    f"connection, which cannot call tools. Save a connection key from "
+                    f"your account as {BORROWER_KEY_ENV} in {_global_env_path()}."
+                )
+            elif key_source == "shell":
+                print(
+                    f"Note: {env_name} is set in this terminal only. Add it to "
+                    f"{_global_env_path()} so the tool still works in a new one."
+                )
+    if target.upper().startswith("TU-SHARE-") and key_source == "shell":
+        # The connection reads this variable every time it loads. Set only in this shell,
+        # the tools disappear from the next terminal with a 401 -- measured.
+        print(
+            f"Note: {env_name} is set in this terminal only. Add it to "
+            f"{_global_env_path()} so the tools still load in a new one."
+        )
+    for line in _after_connect_lines(connection, listed):
+        print(line)
+
+
+def _after_connect_lines(connection: dict, listed: list[str]) -> list[str]:
+    """What to do next, after connecting.
+
+    This used to end with "It will load on the next ToolUniverse.load_tools() or `tu serve`
+    start" and name the tools as "alice_gpu_<tool>" -- a Python call the person had never
+    made, and a placeholder where the name they needed should be. Driven live, nothing said
+    how to try the tool or how to reach it from an AI assistant, which is where most people
+    meant to use it.
+
+    The Claude Code line carries --scope user. Without it `claude mcp add` registers the
+    server for the current folder only -- measured, Claude Code opened in a project folder then
+    had no ToolUniverse at all.
+    """
+    lines = [""]
+    if listed:
+        lines += ["Try it here:", f"  tu info {listed[0]}"]
+    else:
+        prefix = connection.get("prefix", "")
+        lines += [
+            f"Its tools are named {prefix}...; list them with:",
+            f"  tu grep {prefix}",
+        ]
+    lines += [
+        "",
+        "Use it from an AI assistant: restart any assistant that already runs ToolUniverse",
+        "and these tools are included. To add ToolUniverse to Claude Code, for every folder:",
+        "  claude mcp add --scope user --transport stdio tooluniverse -- tu serve",
+        "Or to Codex:",
+        "  codex mcp add tooluniverse -- tu serve",
+    ]
+    return lines
 
 
 def cmd_connections(args: argparse.Namespace) -> None:
@@ -2719,7 +4124,13 @@ def cmd_connections(args: argparse.Namespace) -> None:
         return
     if not connections:
         print("No remote tool connections saved.")
-        print("Add one with: tu connect <MCP-URL> --name <unique-name>")
+        # Most people arrive holding a share code or a marketplace link, not an MCP URL.
+        print("Add one with any of:")
+        print(
+            "  tu connect TU-SHARE-...      a code someone sent you to use their machine"
+        )
+        print("  tu connect <tool page link>  a tool from the marketplace")
+        print("  tu connect <MCP-URL>         your own or another MCP server")
         return
     for connection in connections:
         kind = connection.get("kind", "remote")
@@ -2746,17 +4157,30 @@ def cmd_disconnect(args: argparse.Namespace) -> None:
         raise SystemExit(2) from exc
     if removed is None:
         print(f"No saved connection matched: {args.target}", file=sys.stderr)
+        print("Run `tu connections` to see the names you can use.", file=sys.stderr)
         raise SystemExit(1)
     print(f"Disconnected: {removed.get('name', 'Remote tool')}")
     print(
-        "It will be absent after the next ToolUniverse.load_tools() or `tu serve` start."
+        "Its tools are gone from the next `tu` command. An AI assistant that is already "
+        "running keeps them until you restart it."
     )
 
 
 # ── argument parser ────────────────────────────────────────────────────────────
 
 
-def main() -> None:
+def build_parser(*, remote_providers: bool = True) -> argparse.ArgumentParser:
+    """Build the whole CLI surface, with no side effects.
+
+    ``remote_providers=False`` leaves out the names that `tu remote check`, `setup`
+    and `run` accept: looking them up imports the remote runtime, which no other
+    command needs.
+
+    Split out of main so the argument surface can be tested. The absence of this was why
+    a command could quietly end up reachable only one of the three ways a user might try:
+    nothing could assert what `tu serve` accepts without running the process.
+    """
+
     # Shared output flags
     _out = argparse.ArgumentParser(add_help=False)
     _out.add_argument(
@@ -3059,6 +4483,91 @@ def main() -> None:
 
     # ── build ─────────────────────────────────────────────────────────────────
     p = sub.add_parser(
+        "report",
+        help=(
+            "Work out whether a misbehaving tool is a ToolUniverse defect, and "
+            "if it is, print the issue report for you to review and send "
+            "(sends nothing)"
+        ),
+        parents=[_out],
+    )
+    p.add_argument(
+        "tool",
+        nargs="?",
+        default=None,
+        help="The tool that misbehaved (omit and pass --skill for a skill)",
+    )
+    p.add_argument(
+        "--skill",
+        metavar="NAME",
+        default=None,
+        help=(
+            "Report a skill instead of a tool, e.g. "
+            "'tooluniverse:literature-sweep'. The call is not reproduced for a "
+            "skill; use --note (and --kind suggestion for an improvement idea)."
+        ),
+    )
+    p.add_argument(
+        "--arguments",
+        metavar="JSON",
+        default=None,
+        help=(
+            "Arguments to reproduce the failure with, as JSON. Defaults to the "
+            "tool's own first test example."
+        ),
+    )
+    p.add_argument(
+        "--failure",
+        metavar="JSON",
+        default=None,
+        help="The result you already have, as JSON. Skips reproducing the call.",
+    )
+    p.add_argument(
+        "--note",
+        metavar="TEXT",
+        default=None,
+        help=(
+            "What went wrong, in your own words. Needed in practice for a wrong "
+            "answer that came back as a success, which nothing can detect."
+        ),
+    )
+    p.add_argument(
+        "--expected",
+        metavar="TEXT",
+        default=None,
+        help="What the tool's own description led you to expect instead",
+    )
+    p.add_argument(
+        "--kind",
+        default="tool_failure",
+        choices=[
+            "tool_failure",
+            "wrong_result",
+            "declaration_mismatch",
+            "documentation",
+            "suggestion",
+            "other",
+        ],
+        help="What kind of problem it is (default: tool_failure)",
+    )
+    p.add_argument(
+        "--no-run",
+        action="store_true",
+        help="Do not call the tool again; classify only what was supplied",
+    )
+    p.add_argument(
+        "--prefill-url",
+        action="store_true",
+        help=(
+            "Also print a GitHub link with the report already filled in. Off by "
+            "default: a prefilled form carries its fields in the URL, so "
+            "opening that link sends the report to GitHub before you press "
+            "Submit. The report body is printed either way."
+        ),
+    )
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser(
         "build",
         help=(
             "Rebuild the static tool registry and regenerate coding-API "
@@ -3079,7 +4588,11 @@ def main() -> None:
     p.set_defaults(func=cmd_build)
 
     # ── remote ────────────────────────────────────────────────────────────────
-    from tooluniverse.remote_runtime import REMOTE_BY_SLUG
+    provider_slugs = None
+    if remote_providers:
+        from tooluniverse.remote_runtime import REMOTE_BY_SLUG
+
+        provider_slugs = sorted(REMOTE_BY_SLUG)
 
     remote = sub.add_parser(
         "remote",
@@ -3090,6 +4603,25 @@ def main() -> None:
     p = remote_sub.add_parser("list", help="List reviewed remote-tool providers")
     p.add_argument("--json", action="store_true", help="output machine-readable JSON")
     p.set_defaults(func=cmd_remote_list)
+
+    p = remote_sub.add_parser(
+        "room",
+        help="what fits on this machine right now, and why not",
+    )
+    p.add_argument(
+        "slug",
+        nargs="?",
+        help="ask about one provider; omit to rank every GPU provider",
+    )
+    p.add_argument(
+        "--reserve",
+        type=float,
+        default=4.0,
+        metavar="GIB",
+        help="room left for the host itself (default: 4.0)",
+    )
+    p.add_argument("--json", action="store_true", help="output machine-readable JSON")
+    p.set_defaults(func=cmd_remote_room)
 
     p = remote_sub.add_parser(
         "login",
@@ -3111,6 +4643,12 @@ def main() -> None:
         help="print the authorization link without trying to open a browser",
     )
     p.add_argument(
+        "--detach",
+        action="store_true",
+        help="print the link, then keep waiting for approval in the background "
+        "(log in ~/.tooluniverse/logs/login.log)",
+    )
+    p.add_argument(
         "--service",
         default=os.getenv(
             "TOOLUNIVERSE_SERVICE_URL",
@@ -3121,7 +4659,7 @@ def main() -> None:
     p.set_defaults(func=cmd_remote_login)
 
     p = remote_sub.add_parser(
-        "logout", help="remove the locally stored private connection key"
+        "logout", help="sign this computer out (removes its stored sharing key)"
     )
     p.add_argument(
         "--revoke",
@@ -3143,7 +4681,7 @@ def main() -> None:
     ) -> None:
         remote_parser.add_argument(
             "implementation",
-            choices=sorted(REMOTE_BY_SLUG),
+            choices=provider_slugs,
             help="reviewed remote-tool implementation",
         )
         remote_parser.add_argument(
@@ -3175,6 +4713,31 @@ def main() -> None:
         )
 
     p = remote_sub.add_parser(
+        "setup",
+        help="install one provider's environment, kit and weights, then run it once",
+    )
+    p.add_argument("implementation", help="provider slug, e.g. boltz")
+    p.add_argument(
+        "--only",
+        # Kept in step order and literal on purpose: importing
+        # remote_resident.setup to derive it would put a provider-only module
+        # on every `tu` startup. tests/unit/test_remote_weights.py asserts
+        # this matches the steps that exist, so a new step cannot end up
+        # unreachable from here the way `prepare` first did.
+        choices=(
+            "preflight",
+            "environment",
+            "kit",
+            "weights",
+            "prepare",
+            "smoke",
+        ),
+        help="run one step instead of all of them",
+    )
+    p.add_argument("--json", action="store_true", help="output machine-readable JSON")
+    p.set_defaults(func=cmd_remote_setup)
+
+    p = remote_sub.add_parser(
         "check",
         help="validate one provider environment and probe its local endpoint",
     )
@@ -3184,7 +4747,7 @@ def main() -> None:
 
     def _add_remote_run_options(remote_parser: argparse.ArgumentParser) -> None:
         remote_parser.add_argument(
-            "--name", help="private connection name shown on TU Platform"
+            "--name", help="name for this machine shown on TU Platform"
         )
         remote_parser.add_argument(
             "--workers",
@@ -3232,6 +4795,103 @@ def main() -> None:
     _add_remote_common(p, include_share=False)
     _add_remote_run_options(p)
     p.set_defaults(func=cmd_remote_run, share=True)
+
+    p = remote_sub.add_parser(
+        "pool",
+        help="deprecated alias for `tu serve --allow`",
+    )
+    p.add_argument(
+        "--allow",
+        required=True,
+        metavar="SLUG,SLUG",
+        help="comma-separated reviewed providers this host may start",
+    )
+    p.add_argument(
+        "--max-active",
+        type=_bounded_int(0, 16),
+        default=1,
+        help=(
+            "providers kept resident at once; the rest are stopped least-recently-used "
+            "first (default: 1, because one large model usually fills a GPU). 0 sets no "
+            "count limit and lets free memory decide"
+        ),
+    )
+    p.add_argument(
+        "--idle-ttl",
+        type=float,
+        default=900.0,
+        help="stop a provider after this many idle seconds (default: 900)",
+    )
+    p.add_argument(
+        "--pass-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help=(
+            "also let providers read this environment variable (repeatable). A provider "
+            "otherwise sees only what it declares plus infrastructure variables, so none "
+            "of your unrelated API keys reach model code or get spent by a caller's work"
+        ),
+    )
+    p.add_argument(
+        "--vram-headroom",
+        type=_bounded_int(0, 65536),
+        default=1024,
+        metavar="MIB",
+        help=(
+            "memory left spare when admitting a provider, for fragmentation and the "
+            "CUDA context (default: 1024 MiB). A provider's cost is the larger of its "
+            "manifest's measured budget and what this host measured; a provider with "
+            "neither has no memory ceiling to be judged by, so it is admitted on the "
+            "count, one at a time under --max-active 0"
+        ),
+    )
+    p.add_argument(
+        "--port",
+        type=_bounded_int(0, 65535),
+        default=7999,
+        help="loopback port for the multiplexed MCP endpoint (default: 7999)",
+    )
+    p.add_argument(
+        "--schema-dir",
+        default=os.getenv(
+            "TOOLUNIVERSE_REMOTE_SCHEMA_DIR", ".tooluniverse/remote-pool-schemas"
+        ),
+        help="tools/list snapshot cache (default: .tooluniverse/remote-pool-schemas)",
+    )
+    p.add_argument(
+        "--warm",
+        action="store_true",
+        help="re-snapshot every provider's tools/list before serving",
+    )
+    p.add_argument(
+        "--share",
+        action="store_true",
+        help="also publish the pool through TU Platform relay",
+    )
+    p.add_argument(
+        "--python",
+        metavar="PATH",
+        help="Python executable from the provider environment",
+    )
+    p.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="print login links without trying to open a browser",
+    )
+    p.add_argument(
+        "--allow-cpu",
+        action="store_true",
+        help="allow CPU execution when a provider normally requires CUDA",
+    )
+    p.add_argument(
+        "--timeout",
+        type=float,
+        default=30,
+        help="provider-environment check timeout in seconds (default: 30)",
+    )
+    _add_remote_run_options(p)
+    p.set_defaults(func=cmd_remote_pool)
 
     # ── doctor ────────────────────────────────────────────────────────────────
     p = sub.add_parser(
@@ -3284,8 +4944,11 @@ def main() -> None:
     p.add_argument(
         "--port",
         type=_bounded_int(1, 65535),
-        default=8080,
-        help="local MCP port for file mode (default: 8080)",
+        default=None,
+        help=(
+            "local MCP port (default: 8080 for TOOL.py files, 7999 when sharing models "
+            "with --allow, because 8080 is a reviewed model's own port)"
+        ),
     )
     p.add_argument(
         "--workers",
@@ -3305,6 +4968,102 @@ def main() -> None:
         "--no-browser",
         action="store_true",
         help="print login links without trying to open a browser",
+    )
+    p.add_argument(
+        "--detach",
+        action="store_true",
+        help="with --share: return once sharing is live and keep it running in the "
+        "background (log in ~/.tooluniverse/logs/share-NAME.log)",
+    )
+    # Sharing reviewed GPU models is the third thing this command can expose, alongside
+    # your own decorated functions and an MCP server you already run. It lived behind
+    # `tu remote pool`, which meant the one question that decides everything -- what am I
+    # sharing -- was answered by picking a different command instead of a different flag.
+    pool_group = p.add_argument_group(
+        "sharing reviewed GPU models (instead of TOOL.py or --forward)"
+    )
+    pool_group.add_argument(
+        "--allow",
+        metavar="SLUG,SLUG",
+        help=(
+            "comma-separated reviewed providers this machine may start on demand; "
+            "run `tu remote list` to see them"
+        ),
+    )
+    pool_group.add_argument(
+        "--max-active",
+        type=_bounded_int(0, 16),
+        default=1,
+        help=(
+            "models kept loaded at once (default: 1, because one large model fills a "
+            "GPU). 0 sets no count limit and lets free memory decide, which is the "
+            "better ceiling on a machine with room for several of them"
+        ),
+    )
+    pool_group.add_argument(
+        "--idle-ttl",
+        type=float,
+        default=900.0,
+        help="unload a model after this many idle seconds (default: 900)",
+    )
+    pool_group.add_argument(
+        "--vram-headroom",
+        type=_bounded_int(0, 65536),
+        default=1024,
+        metavar="MIB",
+        help=(
+            "memory left spare when admitting a model, on top of what its manifest "
+            "or this host measured it to cost (default: 1024)"
+        ),
+    )
+    pool_group.add_argument(
+        "--pass-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help=(
+            "also let models read this environment variable (repeatable); they otherwise "
+            "see only what they declare, so none of your API keys reach model code"
+        ),
+    )
+    pool_group.add_argument(
+        "--warm",
+        action="store_true",
+        help="snapshot every model's tool list before serving",
+    )
+    pool_group.add_argument(
+        "--schema-dir",
+        default=os.getenv(
+            "TOOLUNIVERSE_REMOTE_SCHEMA_DIR", ".tooluniverse/remote-pool-schemas"
+        ),
+        help="tool-list snapshot cache (default: .tooluniverse/remote-pool-schemas)",
+    )
+    pool_group.add_argument(
+        "--allow-cpu",
+        action="store_true",
+        help="allow CPU execution when a model normally requires CUDA",
+    )
+    pool_group.add_argument(
+        "--python",
+        metavar="PATH",
+        help="Python executable from the model's provider environment",
+    )
+    pool_group.add_argument(
+        "--log-dir",
+        default=os.getenv("TOOLUNIVERSE_REMOTE_LOG_DIR", ".tooluniverse/remote-logs"),
+        help="model log directory (default: .tooluniverse/remote-logs)",
+    )
+    pool_group.add_argument(
+        "--startup-timeout",
+        type=float,
+        default=120,
+        help="model startup timeout in seconds (default: 120)",
+    )
+    pool_group.add_argument(
+        "--timeout",
+        type=float,
+        default=30,
+        help="model environment check timeout in seconds (default: 30)",
     )
     p.set_defaults(func=cmd_serve)
 
@@ -3349,6 +5108,12 @@ def main() -> None:
         "target", help="exact MCP URL, UUID, display name, or tool namespace"
     )
     p.set_defaults(func=cmd_disconnect)
+
+    return parser
+
+
+def main() -> None:
+    parser = build_parser(remote_providers="remote" in sys.argv[1:])
 
     # Quiet is now the default. --verbose/-v opts back in to warnings.
     # We check argv directly because argparse hasn't run yet.

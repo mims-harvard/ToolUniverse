@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def PharmacoDB_get_molecular_profiling(
-    operation: str,
+    operation: Optional[str] = "get_molecular_profiling",
     cell_line_name: Optional[str] = None,
     cell_line_id: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get the per-cell-line molecular profiling inventory from PharmacoDB: which molecular data types (...
 
@@ -37,7 +37,7 @@ def PharmacoDB_get_molecular_profiling(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

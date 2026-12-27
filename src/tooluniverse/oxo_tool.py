@@ -103,7 +103,6 @@ class OxOTool(BaseTool):
             }
 
         result = search_results[0]
-        query_source = result.get("querySource", {})
         mapping_list = result.get("mappingResponseList", [])
 
         mappings = []
@@ -114,7 +113,7 @@ class OxOTool(BaseTool):
                     "label": m.get("label"),
                     "prefix": m.get("targetPrefix", ""),
                     "distance": m.get("distance", 1),
-                    "source_type": m.get("sourceType"),
+                    "source_prefixes": m.get("sourcePrefixes", []),
                 }
             )
 
@@ -122,9 +121,10 @@ class OxOTool(BaseTool):
             "status": "success",
             "data": {
                 "query_id": result.get("queryId", term_id),
-                "query_label": query_source.get("label")
-                if isinstance(query_source, dict)
-                else None,
+                # OxO /search puts the queried term's human-readable label at the
+                # top level of the search result; querySource is only the prefix
+                # string (e.g. "HP"), so reading a label from it is always null.
+                "query_label": result.get("label"),
                 "total_mappings": len(mappings),
                 "mappings": mappings,
             },
@@ -180,12 +180,16 @@ class OxOTool(BaseTool):
                             "label": m.get("label"),
                             "prefix": m.get("targetPrefix", ""),
                             "distance": m.get("distance", 1),
+                            "source_prefixes": m.get("sourcePrefixes", []),
                         }
                     )
 
             all_results.append(
                 {
                     "query_id": term_id,
+                    "query_label": search_results[0].get("label")
+                    if search_results
+                    else None,
                     "mappings_count": len(mappings),
                     "mappings": mappings,
                 }

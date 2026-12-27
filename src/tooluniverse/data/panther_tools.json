@@ -12,9 +12,10 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 10116 (rat), 7227 (fly), 6239 (worm), 559292 (yeast)."
+          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 10116 (rat), 7227 (fly), 6239 (worm), 559292 (yeast). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -157,6 +158,11 @@
             "total_genes": {
               "type": "integer"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -175,7 +181,7 @@
   },
   {
     "name": "PANTHER_enrichment",
-    "description": "Perform gene set enrichment (overrepresentation) analysis using PANTHER. Given a gene list, identifies statistically enriched GO terms, PANTHER pathways, Reactome pathways, or protein classes using Fisher's exact test with FDR correction. PANTHER is one of the most widely used tools for functional enrichment in bioinformatics. Example: gene list 'TP53,BRCA1,EGFR,KRAS,PTEN' enriched for GO biological_process returns 'regulation of mitotic cell cycle phase transition' (FDR=0.003).",
+    "description": "Perform gene set enrichment (overrepresentation) analysis using PANTHER. Returns only statistically significant terms (FDR < 0.05), sorted by FDR with explicit offset pagination. Continue with next_offset while has_more is true. Supports GO terms, PANTHER pathways, Reactome pathways, and protein classes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -186,9 +192,10 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 7227 (fly), 559292 (yeast)."
+          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 7227 (fly), 559292 (yeast). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "annotation_dataset": {
           "type": [
@@ -196,6 +203,19 @@
             "null"
           ],
           "description": "Annotation dataset for enrichment. Options: 'GO:0008150' (biological_process, default), 'GO:0003674' (molecular_function), 'GO:0005575' (cellular_component), 'ANNOT_TYPE_ID_PANTHER_PATHWAY' (PANTHER pathway), 'ANNOT_TYPE_ID_REACTOME_PATHWAY' (Reactome pathway), 'ANNOT_TYPE_ID_PANTHER_PC' (protein class)."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum significant terms per page (default 50, max 1000).",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset in the FDR-sorted significant terms. Continue with next_offset while has_more is true.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -232,8 +252,44 @@
             "annotation_dataset": {
               "type": "string"
             },
+            "mapped_genes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mapped_count": {
+              "type": "integer"
+            },
+            "unmapped_genes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unmapped_count": {
+              "type": "integer"
+            },
             "result_count": {
               "type": "integer"
+            },
+            "total_enriched_terms": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "enriched_terms": {
               "type": "array",
@@ -270,6 +326,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -299,16 +360,18 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Source organism NCBI taxonomy ID. Default: 9606 (human)."
+          "description": "Source organism NCBI taxonomy ID. Default: 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "target_organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Target organism NCBI taxonomy ID. Default: 10090 (mouse). Others: 10116 (rat), 7227 (fly), 6239 (worm)."
+          "description": "Target organism NCBI taxonomy ID. Default: 10090 (mouse). Others: 10116 (rat), 7227 (fly), 6239 (worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "ortholog_type": {
           "type": [
@@ -363,6 +426,12 @@
                 "null"
               ],
               "properties": {
+                "input_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "source_gene": {
                   "type": "string"
                 },
@@ -397,6 +466,12 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "input_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "source_gene": {
                     "type": "string"
                   },
@@ -430,6 +505,11 @@
             "total_mappings": {
               "type": "integer"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

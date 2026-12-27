@@ -29,7 +29,10 @@ from .tool_registry import register_tool
 
 GOAT_SEARCH_URL = "https://goat.genomehubs.org/api/v2/search"
 
-_DEFAULT_FIELDS = "assembly_level,assembly_span,genome_size,chromosome_number,ploidy"
+_DEFAULT_FIELDS = (
+    "sequencing_status,assembly_level,assembly_span,contig_n50,scaffold_n50,"
+    "assembly_date,genome_size,chromosome_number,ploidy"
+)
 
 _COMMON_NAME_CLASSES = ("common_name", "genbank common name")
 
@@ -158,10 +161,20 @@ class GoaTTool(BaseTool):
                     "taxon_rank": result.get("taxon_rank"),
                     "common_name": _common_name(taxon_names),
                     "tolid_prefix": _tolid_prefix(taxon_names),
+                    "sequencing_status": (
+                        fields.get("sequencing_status") or {}
+                    ).get("value"),
                     "assembly_level": (fields.get("assembly_level") or {}).get(
                         "value"
                     ),
                     "assembly_span_bp": (fields.get("assembly_span") or {}).get(
+                        "value"
+                    ),
+                    "contig_n50_bp": (fields.get("contig_n50") or {}).get("value"),
+                    "scaffold_n50_bp": (fields.get("scaffold_n50") or {}).get(
+                        "value"
+                    ),
+                    "assembly_date": (fields.get("assembly_date") or {}).get(
                         "value"
                     ),
                     "genome_size_bp": (fields.get("genome_size") or {}).get("value"),
@@ -179,8 +192,10 @@ class GoaTTool(BaseTool):
                 "taxon": taxon,
                 "total_matching": (payload.get("status") or {}).get("hits"),
                 "returned": len(rows),
-                "note": "assembly_level is null if no genome assembly is "
-                "recorded yet for this taxon.",
+                "note": "sequencing_status reports where the taxon sits in the "
+                "sequencing pipeline (e.g. sample_collected, in_progress, "
+                "insdc_open); assembly_level and the n50 fields are null until "
+                "an assembly is recorded.",
                 "source": "GoaT (Genomes on a Tree)",
             },
         }

@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 from tooluniverse.tool_registry import register_tool
 from tooluniverse.base_rest_tool import BaseRESTTool
+from tooluniverse.species_forms import SCIENTIFIC, species_params
 from tooluniverse.exceptions import (
     ToolError,
     ToolAuthError,
@@ -19,6 +20,30 @@ from tooluniverse.exceptions import (
 )
 
 
+def _encode_error_message(payload: Dict[str, Any]) -> str:
+    """ENCODE's error document, as one line."""
+    code = payload.get("code")
+    title = payload.get("title") or "Error"
+    detail = payload.get("description") or payload.get("detail") or ""
+    return f"{code} {title}: {detail}".strip()
+
+
+def _is_encode_error_document(parsed: Any) -> bool:
+    """True for ENCODE's error documents.
+
+    ENCODE names the classes of whatever it serves in `@type`: a file is
+    ["File", "Item"], an experiment ["Experiment", "Dataset", "Item"], and an
+    error ["HTTPNotFound", "Error"]. A real object never lists "Error" there,
+    which is why this keys off @type rather than off the body's own `status`
+    -- that field carries the object's lifecycle state for real resources
+    ("released", "archived"), not a call outcome.
+    """
+    if not isinstance(parsed, dict):
+        return False
+    types = parsed.get("@type")
+    return isinstance(types, list) and "Error" in types
+
+
 def _http_get(
     url: str,
     headers: Dict[str, str] | None = None,
@@ -29,20 +54,28 @@ def _http_get(
         with urlopen(req, timeout=timeout) as resp:
             data = resp.read()
             try:
-                return json.loads(data.decode("utf-8", errors="ignore"))
+                parsed = json.loads(data.decode("utf-8", errors="ignore"))
             except Exception:
                 return {"raw": data.decode("utf-8", errors="ignore")}
     except HTTPError as e:
-        # ENCODE API may return 404 even with valid JSON data
-        # Read the response body from the error
+        # ENCODE serves some real payloads with a non-200 status, so the body
+        # is read rather than re-raised.
         try:
             data = e.read()
             parsed = json.loads(data.decode("utf-8", errors="ignore"))
-            # If we got valid JSON, return it even though status was 404
-            return parsed
         except Exception:
             # If we can't parse, re-raise the original error
             raise
+    # ...but it also answers a missing accession with an error document, and
+    # returning that as the resource told the caller status: "success" and
+    # handed it {"@type": ["HTTPNotFound", "Error"], "status": "error",
+    # "code": 404, "title": "Not Found", ...} to read as a file or experiment.
+    if _is_encode_error_document(parsed):
+        # ToolUnavailableError rather than a new exception class: it is what
+        # _handle_encode_error already maps "404" and "not found" to, and the
+        # callers' existing `except Exception` turns it into an error envelope.
+        raise ToolUnavailableError(_encode_error_message(parsed))
+    return parsed
 
 
 # Top-level keys in an ENCODE `/search/` response that describe the search
@@ -61,6 +94,30 @@ _ENCODE_SEARCH_UI_KEYS = {
     "sort",
     "actions",
     "views",
+}
+
+
+# Fields ENCODE gives every record type.
+_PARAM_MAP_ALL = {
+    "biosample_type": "biosample_ontology.classification",
+    "biosample_term": "biosample_ontology.term_name",
+    "biosample": "biosample_ontology.term_name",
+    "biosample_term_name": "biosample_ontology.term_name",
+    "target": "target.label",
+}
+
+# Fields whose name depends on the record type being searched.
+_PARAM_MAP_BY_TYPE = {
+    "Experiment": {
+        "organism": "replicates.library.biosample.donor.organism.scientific_name",
+    },
+    "File": {
+        "organism": "replicates.library.biosample.donor.organism.scientific_name",
+    },
+    "Biosample": {
+        "organism": "organism.scientific_name",
+        "treatment": "treatments.treatment_term_name",
+    },
 }
 
 
@@ -88,7 +145,7 @@ def _trim_encode_search_response(data: Any) -> Any:
                 item.pop("audit", None)
         if data.get("total") == 0 or (not graph and "total" not in data):
             data["notification"] = (
-                "No matching ENCODE experiments for this query. ENCODE search "
+                "No matching ENCODE records for this query. ENCODE search "
                 "fields require exact values (e.g. target.label must be the "
                 "official gene symbol; biosample_ontology.term_name must be "
                 "an exact ontology term such as 'K562', not a loose synonym)."
@@ -166,6 +223,7 @@ class ENCODESearchTool:
         """Classify exceptions into structured ToolError."""
         return _handle_encode_error(exception)
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]):
         # Read from fields.endpoint or settings.base_url
         fields = self.tool_config.get("fields", {})
@@ -187,31 +245,60 @@ class ENCODESearchTool:
 
         query: Dict[str, Any] = {"type": search_type, "format": "json"}
 
-        # Map user-friendly param names to ENCODE API field names
-        # ENCODE API uses dot-notation for nested fields
-        _param_map = {
-            "organism": "replicates.library.biosample.donor.organism.scientific_name",
-            "biosample_type": "biosample_ontology.classification",
-            # ENCODE API requires biosample_ontology.term_name, not biosample_term_name
-            "biosample_term": "biosample_ontology.term_name",
-            "biosample": "biosample_ontology.term_name",
-            "biosample_term_name": "biosample_ontology.term_name",
-            # ENCODE API requires target.label, not bare target
-            "target": "target.label",
-        }
+        # ENCODE keeps each record type's own fields: a Biosample carries
+        # `organism.scientific_name` and `treatments.treatment_term_name`,
+        # while `replicates.library...` exists only on an Experiment. Sending
+        # an Experiment field with type=Biosample matches nothing at all --
+        # ENCODE_search_biosamples answered "no results" for Homo sapiens,
+        # of which there are 21,416. One map per record type.
+        _param_map = dict(_PARAM_MAP_ALL)
+        _param_map.update(_PARAM_MAP_BY_TYPE.get(search_type, {}))
 
         # Add all provided arguments to query (remapping as needed)
         for key, value in arguments.items():
-            if value is not None:
-                mapped_key = _param_map.get(key, key)
-                query[mapped_key] = value
+            if value is None:
+                continue
+            mapped_key = _param_map.get(key, key)
+            if key == "file_type" and " " not in str(value):
+                # ENCODE's file_type is the detailed subtype ("bed narrowPeak",
+                # "bed bed3+"); a plain format is file_format. file_type=bed
+                # matched nothing, file_format=bed matches 737,668 files.
+                mapped_key = "file_format"
+            query[mapped_key] = value
 
         url = f"{base}/search/?{urlencode(query, doseq=True)}"
         try:
             data = _http_get(
                 url, headers={"Accept": "application/json"}, timeout=timeout
             )
-            return {
+            note = None
+            if (
+                isinstance(data, dict)
+                and data.get("total") == 0
+                and "assay_title" in query
+            ):
+                # assay_title is ENCODE's narrow name ("TF ChIP-seq", "total
+                # RNA-seq"); the family name a caller usually writes
+                # ("ChIP-seq", "RNA-seq") lives in assay_term_name and matched
+                # nothing as assay_title. Ask the other field before reporting
+                # an empty answer, and say which field answered.
+                retry = dict(query)
+                retry["assay_term_name"] = retry.pop("assay_title")
+                retried = _http_get(
+                    f"{base}/search/?{urlencode(retry, doseq=True)}",
+                    headers={"Accept": "application/json"},
+                    timeout=timeout,
+                )
+                if isinstance(retried, dict) and retried.get("total"):
+                    note = (
+                        f"'{query['assay_title']}' is not one of ENCODE's "
+                        "assay_title values, so it was read as the assay family "
+                        "(assay_term_name), which is what matched. The "
+                        "assay_title of these records is the narrower name, "
+                        "e.g. 'TF ChIP-seq' or 'total RNA-seq'."
+                    )
+                    data, query = retried, retry
+            answer = {
                 "status": "success",
                 "source": "ENCODE",
                 "endpoint": "search",
@@ -219,6 +306,9 @@ class ENCODESearchTool:
                 "data": _trim_encode_search_response(data),
                 "success": True,
             }
+            if note:
+                answer["note"] = note
+            return answer
         except Exception as e:
             return {
                 "status": "error",

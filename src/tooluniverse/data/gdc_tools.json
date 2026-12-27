@@ -15,7 +15,7 @@
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results (1\u2013100)."
+          "description": "Number of results (1–100)."
         },
         "offset": {
           "type": "integer",
@@ -47,11 +47,31 @@
             },
             "pagination": {
               "type": "object"
+            },
+            "data": {
+              "description": "The GDC payload: `hits` and `pagination`. pagination carries the total, which is what says whether the page is the whole answer."
             }
           }
         },
         "url": {
           "type": "string"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which GDC endpoint was queried, e.g. 'cases'."
+        },
+        "query": {
+          "description": "The filters and size actually sent to the GDC, so a result can be reproduced."
+        },
+        "success": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the GDC call succeeded. False with an empty hit list is an error, not an absence of cases."
         }
       }
     },
@@ -91,7 +111,7 @@
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results (1\u2013100)."
+          "description": "Number of results (1–100)."
         },
         "offset": {
           "type": "integer",
@@ -123,11 +143,31 @@
             },
             "pagination": {
               "type": "object"
+            },
+            "data": {
+              "description": "The GDC payload: `hits` and `pagination`."
             }
           }
         },
         "url": {
           "type": "string"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which GDC endpoint was queried."
+        },
+        "query": {
+          "description": "The filters and size actually sent."
+        },
+        "success": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the GDC call succeeded."
         }
       }
     },
@@ -167,7 +207,7 @@
           "default": 20,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results (1\u2013100)"
+          "description": "Number of results (1–100)"
         }
       }
     },
@@ -179,6 +219,13 @@
         },
         "data": {
           "type": "object"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which upstream endpoint produced this result. The record of what was actually queried."
         }
       }
     },
@@ -226,7 +273,7 @@
           "default": 20,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results (1\u2013100)"
+          "description": "Number of results (1–100)"
         }
       },
       "required": [
@@ -244,6 +291,13 @@
         },
         "data": {
           "type": "object"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which upstream endpoint produced this result. The record of what was actually queried."
         }
       }
     },
@@ -276,7 +330,7 @@
   {
     "name": "GDC_get_gene_expression",
     "type": "GDCGeneExpressionTool",
-    "description": "Query RNA-Seq gene expression files from GDC/TCGA projects. Returns file metadata for expression quantification data. Use to find expression data for downstream analysis.",
+    "description": "RNA-Seq expression from GDC/TCGA. With gene_id or gene_symbol: that gene's value in every case of the project (UQ-FPKM) with median, mean and range, in 'gene_expression'. Always: metadata of the project's expression quantification files, for download.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -286,14 +340,25 @@
         },
         "gene_id": {
           "type": "string",
-          "description": "Optional: Ensembl gene ID (e.g., 'ENSG00000141510' for TP53)"
+          "description": "Ensembl gene ID (e.g. 'ENSG00000141510' for TP53; a version suffix is ignored). Adds the gene's expression values per case."
         },
         "size": {
           "type": "integer",
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results"
+          "description": "Number of files to list (1-100)."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "HGNC gene symbol (e.g. 'TP53'), instead of gene_id."
+        },
+        "max_cases": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 100,
+          "description": "How many per-case values to list (the summary always covers all cases)."
         }
       },
       "required": [
@@ -311,6 +376,17 @@
         },
         "data": {
           "type": "object"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which upstream endpoint produced this result. The record of what was actually queried."
+        },
+        "gene_expression": {
+          "type": "object",
+          "description": "Only when a gene was given: gene_id, gene_symbol, unit, cases_with_values, median, mean, min, max, values [{case_id, value}], truncated."
         }
       }
     },
@@ -322,6 +398,12 @@
       {
         "project_id": "TCGA-LUAD",
         "size": 3
+      },
+      {
+        "project_id": "TCGA-BRCA",
+        "gene_symbol": "ESR1",
+        "size": 1,
+        "max_cases": 5
       }
     ],
     "label": [
@@ -341,7 +423,7 @@
   {
     "name": "GDC_get_cnv_data",
     "type": "GDCCNVTool",
-    "description": "Query copy number variation (CNV) files from GDC/TCGA projects. Returns CNV segment and gene-level copy number files. Use for amplification/deletion analysis.",
+    "description": "Copy number data from GDC/TCGA. With gene_symbol: how many cases of the project have the gene amplified, gained, lost or homozygously deleted, with frequencies, in 'gene_cnv'. Always: metadata of the project's copy number segment and gene-level files, for download.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -351,14 +433,14 @@
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Optional: Gene symbol to focus analysis"
+          "description": "HGNC gene symbol (e.g. 'ERBB2'). Adds the gene's copy number changes across the project."
         },
         "size": {
           "type": "integer",
           "default": 10,
           "minimum": 1,
           "maximum": 100,
-          "description": "Number of results"
+          "description": "Number of files to list (1-100)."
         }
       },
       "required": [
@@ -376,6 +458,17 @@
         },
         "data": {
           "type": "object"
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Which upstream endpoint produced this result. The record of what was actually queried."
+        },
+        "gene_cnv": {
+          "type": "object",
+          "description": "Only when gene_symbol was given: cases_with_gene_level_copy_number and changes [{change, case_count, frequency}]."
         }
       }
     },
@@ -387,6 +480,11 @@
       {
         "project_id": "TCGA-GBM",
         "size": 3
+      },
+      {
+        "project_id": "TCGA-BRCA",
+        "gene_symbol": "ERBB2",
+        "size": 1
       }
     ],
     "label": [
@@ -407,7 +505,7 @@
   {
     "name": "GDC_get_mutation_frequency",
     "type": "GDCMutationFrequencyTool",
-    "description": "Get pan-cancer mutation frequency statistics for a gene across all TCGA/GDC cancer projects. Returns total SSM occurrence count (no per-project breakdown — use GDC_get_ssm_by_gene with project_id for cancer-specific data). Answers 'How often is this gene mutated across all cancers?'",
+    "description": "Total number of somatic mutation occurrences of a gene across all TCGA/GDC projects, with the gene's record. This is a count, not a rate; for the mutation frequency per cancer type use GDC_get_mutation_frequency_by_project.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -417,7 +515,7 @@
         },
         "gene": {
           "type": "string",
-          "description": "Gene symbol alias \u2014 alternative to gene_symbol"
+          "description": "Gene symbol alias — alternative to gene_symbol"
         }
       },
       "required": [
@@ -464,7 +562,7 @@
   {
     "name": "GDC_get_mutation_frequency_by_project",
     "type": "GDCMutationFreqByProjectTool",
-    "description": "Get per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC. For each TCGA/GDC project, returns the numerator (mutated case count) AND denominator (total case count), enabling true per-cancer mutation rates. Answers 'In which cancer types is this gene most frequently mutated?' Example: gene KRAS returns CPTAC-3 mutated=510/total=3521, ALCHEMIST-ALCH mutated=391/total=3038.",
+    "description": "Per-project (per-cancer-type) somatic mutation frequency for a gene from NCI GDC: distinct mutated cases divided by the cases with somatic mutation calls (sequenced_case_count), not by all cases of the project (total_case_count, also given). Answers 'In which cancer types is this gene most frequently mutated?' Example: TP53 in TCGA-OV is mutated in 367 of 419 sequenced cases. Sequenced projects without a mutation are listed separately.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -482,6 +580,12 @@
           "minimum": 1,
           "maximum": 200,
           "description": "Maximum number of projects to return (default 100)"
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based project offset for retrieving later ranked projects"
         }
       },
       "required": []
@@ -497,41 +601,66 @@
             "project_count": {
               "type": "integer"
             },
+            "returned_project_count": {
+              "type": "integer"
+            },
             "total_mutated_cases": {
               "type": "integer"
             },
             "total_cases": {
               "type": "integer"
             },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "projects": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "project_id": {
+                  "sequenced_case_count": {
                     "type": [
-                      "string",
+                      "integer",
                       "null"
-                    ]
+                    ],
+                    "description": "Cases with somatic mutation calls; the denominator of frequency."
                   },
-                  "mutated_case_count": {
-                    "type": "integer"
-                  },
-                  "total_case_count": {
-                    "type": "integer"
-                  },
-                  "frequency": {
-                    "type": [
-                      "number",
-                      "null"
-                    ]
+                  "frequency_denominator": {
+                    "type": "string",
+                    "description": "sequenced_case_count, or total_case_count when the former could not be read."
                   }
                 }
               }
+            },
+            "total_sequenced_cases": {
+              "type": "integer"
+            },
+            "sequenced_projects_without_mutation": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "frequency_note": {
+              "type": "string"
             }
           },
           "required": [
-            "gene"
+            "gene",
+            "project_count",
+            "projects"
           ]
         },
         {
@@ -554,7 +683,8 @@
       },
       {
         "gene_symbol": "TP53",
-        "size": 5
+        "size": 5,
+        "offset": 5
       }
     ],
     "label": [
@@ -577,7 +707,7 @@
   {
     "name": "GDC_get_clinical_data",
     "type": "GDCClinicalDataTool",
-    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (gender, race, vital_status, age_at_index), diagnoses (primary_diagnosis, tumor_stage, age_at_diagnosis, days_to_last_follow_up), and treatments (therapeutic_agents, treatment_type). Filter by project, primary_site, disease_type, or vital_status.",
+    "description": "Get detailed clinical data for cancer cases from NCI GDC/TCGA. Returns demographics (sex_at_birth, also surfaced as gender; race, ethnicity, vital_status, age_at_index, year_of_birth/year_of_death, days_to_birth/days_to_death), diagnoses (primary_diagnosis, tumor_stage and its AJCC TNM components ajcc_pathologic_t/n/m, tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, days_to_last_follow_up, days_to_recurrence), treatments (therapeutic_agents, treatment_type, start and end day, outcome), and per case the last follow-up, recurrence and disease status from the follow-up records. Filter by project, primary_site, disease_type, vital_status, or gender ('female'/'male').",
     "parameter": {
       "type": "object",
       "properties": {
@@ -587,21 +717,27 @@
         },
         "primary_site": {
           "type": "string",
-          "description": "Primary anatomical site (e.g., 'Breast', 'Lung', 'Brain')"
+          "description": "Primary anatomical site. A word is matched against GDC's own values ('Lung' finds 'Bronchus and lung'); the values used are reported in filter_values_used."
         },
         "disease_type": {
           "type": "string",
-          "description": "Disease type filter (e.g., 'Ductal and Lobular Neoplasms')"
+          "description": "Disease type, matched like primary_site (e.g., 'Ductal and Lobular Neoplasms', 'Gliomas')"
         },
         "vital_status": {
           "type": "string",
           "description": "Vital status filter: 'Alive' or 'Dead'",
-          "enum": ["Alive", "Dead"]
+          "enum": [
+            "Alive",
+            "Dead"
+          ]
         },
         "gender": {
           "type": "string",
           "description": "Gender filter: 'female' or 'male'",
-          "enum": ["female", "male"]
+          "enum": [
+            "female",
+            "male"
+          ]
         },
         "size": {
           "type": "integer",
@@ -622,28 +758,276 @@
       "type": "object",
       "properties": {
         "cases": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "object",
             "properties": {
-              "case_id": {"type": "string"},
-              "submitter_id": {"type": "string"},
-              "project_id": {"type": "string"},
-              "vital_status": {"type": ["string", "null"]},
-              "gender": {"type": ["string", "null"]},
-              "age_at_index": {"type": ["integer", "null"]},
-              "days_to_death": {"type": ["integer", "null"]},
-              "diagnoses": {"type": "array"},
-              "treatments": {"type": "array"}
+              "case_id": {
+                "type": "string"
+              },
+              "submitter_id": {
+                "type": "string"
+              },
+              "project_id": {
+                "type": "string"
+              },
+              "vital_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sex_at_birth": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Sex at birth as GDC records it (the field GDC renamed `gender` to)"
+              },
+              "gender": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Alias of sex_at_birth, kept for backward compatibility"
+              },
+              "age_at_index": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "year_of_birth": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "days_to_death": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "diagnoses": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Diagnoses recorded for the case: primary_diagnosis, tumor_stage with its AJCC TNM components (ajcc_pathologic_t/n/m, ajcc_staging_system_edition), tumor_grade, morphology, site_of_resection_or_biopsy, prior/synchronous malignancy, prior_treatment, progression_or_recurrence, last_known_disease_status, and outcome timing (days_to_last_follow_up, days_to_recurrence)",
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One diagnosis",
+                  "additionalProperties": {
+                    "type": [
+                      "null",
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "properties": {
+                    "ajcc_clinical_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "figo_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ann_arbor_clinical_stage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "treatments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "days_to_treatment_start": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "days_to_treatment_end": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "treatment_intent_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "treatment_outcome": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "primary_site": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Anatomical site of the primary tumour"
+              },
+              "disease_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Disease type as GDC classifies it"
+              },
+              "project_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Name of the GDC project the case belongs to"
+              },
+              "race": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Race as recorded"
+              },
+              "ethnicity": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Ethnicity as recorded"
+              },
+              "days_to_birth": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ],
+                "description": "Days from birth to the reference date; negative, and the usual way GDC encodes age without giving a date of birth"
+              },
+              "days_to_last_follow_up": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "days_to_recurrence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "progression_or_recurrence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              },
+              "last_known_disease_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the case's follow-up records."
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "array",
+                "null",
+                "number",
+                "string"
+              ]
             }
-          }
+          },
+          "description": "The cases matching the query"
         },
         "pagination": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
-            "total": {"type": "integer"},
-            "count": {"type": "integer"}
-          }
+            "total": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total cases matching"
+            },
+            "count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Cases on this page"
+            },
+            "page": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page returned"
+            },
+            "pages": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total pages available"
+            },
+            "size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Page size"
+            },
+            "from": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Offset of this page"
+            },
+            "sort": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sort applied"
+            }
+          },
+          "description": "Paging state for the case list"
+        },
+        "filter_values_used": {
+          "type": "object"
         }
       }
     },
@@ -659,6 +1043,11 @@
       },
       {
         "primary_site": "Brain",
+        "size": 2
+      },
+      {
+        "primary_site": "Lung",
+        "vital_status": "Dead",
         "size": 2
       }
     ],
@@ -694,35 +1083,105 @@
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Optional: gene symbol to filter cases with mutations in this gene (e.g., 'TP53', 'KRAS')"
+          "description": "Optional: only cases with a somatic mutation in this gene (e.g., 'TP53', 'KRAS'). Cases with only a copy number change are not included."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum donors to return from the requested page (default 50)"
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based donor offset for retrieving later pages"
         }
       },
-      "required": ["project_id"]
+      "required": [
+        "project_id"
+      ]
     },
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "project_id": {"type": "string"},
-        "gene_symbol": {"type": ["string", "null"]},
-        "total_donors": {"type": "integer"},
-        "alive_censored": {"type": "integer"},
-        "deceased": {"type": "integer"},
-        "max_follow_up_days": {"type": "number"},
-        "median_follow_up_days": {"type": "number"},
-        "donors": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "time": {"type": "number"},
-              "censored": {"type": "boolean"},
-              "survivalEstimate": {"type": "number"},
-              "id": {"type": "string"},
-              "submitter_id": {"type": "string"}
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "project_id": {
+              "type": "string"
+            },
+            "gene_symbol": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "total_donors": {
+              "type": "integer"
+            },
+            "returned_donors": {
+              "type": "integer"
+            },
+            "alive_censored": {
+              "type": "integer"
+            },
+            "deceased": {
+              "type": "integer"
+            },
+            "max_follow_up_days": {
+              "type": "number"
+            },
+            "median_follow_up_days": {
+              "type": "number"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "donors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "median_survival_days": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "First time at which the Kaplan-Meier estimate is 0.5 or less; null if it never falls that far."
             }
-          }
+          },
+          "required": [
+            "project_id",
+            "total_donors",
+            "donors"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
@@ -733,7 +1192,9 @@
       },
       {
         "project_id": "TCGA-BRCA",
-        "gene_symbol": "TP53"
+        "gene_symbol": "TP53",
+        "limit": 50,
+        "offset": 50
       }
     ],
     "label": [

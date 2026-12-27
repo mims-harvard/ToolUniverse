@@ -1,0 +1,83 @@
+[
+  {
+    "name": "FactorBook_get_tf_peaks_in_region",
+    "type": "FactorBookTool",
+    "description": "Retrieve transcription factor (TF) ChIP-seq binding peaks overlapping a genomic interval from FactorBook (re-processed ENCODE peaks). Give chrom/start/end; optionally restrict to a target TF or biosample. Returns peaks with ENCODE experiment/file accession, coordinates, q-value, target and biosample. Assembly defaults to GRCh38 (use mm10 for mouse). Example: CTCF peaks in chr1:1000000-1300000.",
+    "parameter": {
+      "type": "object",
+      "required": ["chrom", "start", "end"],
+      "properties": {
+        "operation": {"type": "string", "enum": ["get_tf_peaks_in_region"], "default": "get_tf_peaks_in_region", "description": "Operation (fixed)"},
+        "chrom": {"type": "string", "description": "Chromosome, e.g. 'chr1'"},
+        "start": {"type": "integer", "description": "Interval start (0-based), e.g. 1000000"},
+        "end": {"type": "integer", "description": "Interval end, must be > start, e.g. 1300000"},
+        "target": {"type": ["string", "null"], "description": "Restrict to a TF/factor name (e.g. CTCF); null for all factors"},
+        "biosample": {"type": ["string", "null"], "description": "Restrict to a biosample/cell type (e.g. K562); null for all"},
+        "assembly": {"type": ["string", "null"], "description": "Genome assembly: GRCh38 (default) or mm10"},
+        "limit": {"type": ["integer", "null"], "description": "Max peaks to return (1-1000, default 100)"}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "count": {"type": "integer"}, "region": {"type": "string"}, "peaks": {"type": "array"}}, "required": ["status", "peaks"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_tf_peaks_in_region", "chrom": "chr1", "start": 1000000, "end": 1300000, "target": "CTCF", "assembly": "GRCh38", "limit": 5}
+    ],
+    "fields": {"operation": "get_tf_peaks_in_region"}
+  },
+  {
+    "name": "FactorBook_list_tf_datasets",
+    "type": "FactorBookTool",
+    "description": "List the ENCODE TF ChIP-seq experiments (peak datasets) that FactorBook holds for a transcription factor. Give a target TF name; optionally filter by biosample. Returns total counts plus per-dataset ENCODE accession, biosample, lab, source tissue and release date. Assembly defaults to GRCh38 (use mm10 for mouse). Example: datasets for CTCF.",
+    "parameter": {
+      "type": "object",
+      "required": ["target"],
+      "properties": {
+        "operation": {"type": "string", "enum": ["list_tf_datasets"], "default": "list_tf_datasets", "description": "Operation (fixed)"},
+        "target": {"type": "string", "description": "TF/factor name, e.g. CTCF"},
+        "biosample": {"type": ["string", "null"], "description": "Restrict to a biosample/cell type (e.g. K562); null for all"},
+        "assembly": {"type": ["string", "null"], "description": "Genome assembly: GRCh38 (default) or mm10"},
+        "limit": {"type": ["integer", "null"], "description": "Max datasets to return (1-200, default 25); total_datasets reports the full count"}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "target": {"type": "string"}, "total_datasets": {"type": "integer"}, "datasets": {"type": "array"}}, "required": ["status", "datasets"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "list_tf_datasets", "target": "CTCF", "assembly": "GRCh38", "limit": 5}
+    ],
+    "fields": {"operation": "list_tf_datasets"}
+  },
+  {
+    "name": "FactorBook_get_peak_motifs",
+    "type": "FactorBookTool",
+    "description": "Get the sequence motifs discovered de novo by MEME from a FactorBook/ENCODE TF ChIP-seq peak file. Give a peaks_accession (ENCODE peak file, e.g. ENCFF660GHM) or a factor name; optionally a cell_type. Returns each motif's IUPAC consensus, E-value, site count and flank/shuffled enrichment statistics. Unlike curated JASPAR/HOCOMOCO libraries, these motifs are measured per experiment.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {"type": "string", "enum": ["get_peak_motifs"], "default": "get_peak_motifs", "description": "Operation (fixed)"},
+        "peaks_accession": {"type": ["string", "null"], "description": "ENCODE peak file accession, e.g. ENCFF660GHM (alternative to factor)"},
+        "factor": {"type": ["string", "null"], "description": "TF/factor name, e.g. CTCF (alternative to peaks_accession)"},
+        "cell_type": {"type": ["string", "null"], "description": "Restrict to a biosample/cell type (e.g. K562); null for all"},
+        "limit": {"type": ["integer", "null"], "description": "Max motifs to return (1-100, default 10)"}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "count": {"type": "integer"}, "motifs": {"type": "array"}}, "required": ["status", "motifs"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["status", "error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_peak_motifs", "peaks_accession": "ENCFF660GHM", "limit": 5}
+    ],
+    "fields": {"operation": "get_peak_motifs"}
+  }
+]

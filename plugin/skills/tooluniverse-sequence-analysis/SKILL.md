@@ -25,14 +25,12 @@ Full counter table is in the FASTQ section below.
 
 ---
 
-## RULE ZERO — Check for pre-computed results FIRST
+## Compute the answer from the data
 
-Before following any instruction below, scan the data folder for:
-- `*_executed.ipynb` → read with `tu run read_executed_notebook '{"data_folder":"<path>","search":"<keyword>"}'` and cite its cell outputs as the authoritative answer
-- Pre-computed result files (CSV/TSV with names like `*results*`, `*deseq*`, `*enrich*`, `*stats*`, `*_simplified.csv`) → read directly and report the requested value
-- Canonical analysis scripts (`analysis.R`, `run_*.py`, `find_*.R`, `*.Rmd`) → execute as-is and read the output
-
-Only follow this skill's re-analysis recipe below if **none** of the above exist. Re-running from raw data produces different numbers than the published answer and is much slower (often 5-10× turn count).
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -144,9 +142,17 @@ Input -> Phase 1: Gene ID resolution -> Phase 2: Nucleotide retrieval
 
 **InterPro_get_entries_for_protein**: `accession` (UniProt ID). Returns InterPro domain/family/superfamily entries with positions.
 
-**Pfam_get_protein_annotations**: `accession` (UniProt ID). Returns Pfam domain hits with exact residue coordinates and E-values.
+**Pfam_get_protein_annotations**: `accession` (UniProt ID). Returns Pfam domain hits with exact residue coordinates and E-values. For a raw sequence with no UniProt accession yet (e.g. a novel or designed sequence), `EBI_scan_pfam_domains` runs the same Pfam scan directly on the sequence instead.
 
-**BLAST_protein_search**: `sequence` (amino acid string), `database` (default "swissprot"), `limit`. Returns homologs with alignment scores, identity, E-values.
+**BLAST_protein_search**: `sequence` (amino acid string), `database` (default "swissprot"), `limit`. Returns homologs with alignment scores, identity, E-values. If BLAST finds nothing (remote homology, low sequence identity), `EBI_profile_search` (`method='phmmer'` default, or `'psiblast'`) uses profile/HMM methods that are more sensitive for distant relationships BLAST's pairwise scoring misses.
+
+**ProteinSimilarity_search_sequence_local**: `query_path` + `reference_path` — MMseqs2 search of a query against a **caller-managed** FASTA/database on local disk, returning identities and coverage as fractions. Use this instead of `BLAST_protein_search` when the reference set is your own (a private panel, a design library, an unreleased genome) rather than a public database, or when you must not upload the query. Needs the optional MMseqs2 CPU binary; `builtin:1UBQ` is a public self-control for a smoke test.
+
+**EBI_pairwise_align**: exactly two sequences (`algorithm='needle'` for global, `'water'` for local), returns percent identity/similarity/gaps and the alignment itself -- no existing tool in this skill does direct pairwise alignment.
+
+**EBI_translate_sequence**: nucleotide-to-protein, protein-to-nucleotide (back-translation), or 6-frame translation with ORF detection. `DNA_translate_reading_frames` above only does forward 3-frame (no reverse strand, no back-translation) -- use EBI's tool specifically for reverse-strand frames or when going protein-to-DNA.
+
+**EBI_predict_membrane_topology**: predicts transmembrane helices and signal peptides directly from a protein sequence (Phobius). Distinct from `proteins_api_get_features`'s TRANSMEM annotations (see "Reasoning for Protein Feature Questions" below) -- that's looking up *already-annotated* topology for a known UniProt entry; this predicts topology for a sequence that may have none.
 
 **EnsemblCompara_get_orthologues**: `gene` (gene symbol, e.g., "CFTR"), `species` (e.g., "human"). User-friendly alternative to NCBIDatasets_get_orthologs — accepts gene symbols directly.
 
@@ -255,7 +261,7 @@ Types: `receptor` (stoichiometry, pharmacology), `ion_channel` (subunit arrangem
 
 **Script**: `skills/tooluniverse-sequence-analysis/scripts/amino_acids.py`
 
-Use this script for any question about the genetic code, codon degeneracy, amino acid chemistry, codon usage bias, or tRNA wobble pairing. All outputs are JSON.
+Use this script for any question about the genetic code, codon degeneracy, amino acid chemistry, codon usage bias, or tRNA wobble pairing. All outputs are JSON. **Its codon-usage frequencies are human-only** ("human codon usage %") -- for any other organism (e.g. codon-optimizing for *E. coli*, yeast, or CHO expression), use `CodonUsage_get_table`/`CodonUsage_get_optimal_codons(taxid=...)` instead, which cover any NCBI-taxid organism.
 
 ```
 python3 skills/tooluniverse-sequence-analysis/scripts/amino_acids.py --type codon_table

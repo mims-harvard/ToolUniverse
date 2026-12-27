@@ -16,14 +16,14 @@ def HPA_generic_search(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Generic search tool for Human Protein Atlas. Allows custom search queries and retrieval of specif...
 
     Parameters
     ----------
     search_query : str
-        Search term for the query
+        Search term. Free text, so other genes that mention the word are returned too...
     columns : str
         Comma-separated list of columns to retrieve. Defaults to 'g,gs,gd'. Common op...
     format : str
@@ -37,7 +37,7 @@ def HPA_generic_search(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

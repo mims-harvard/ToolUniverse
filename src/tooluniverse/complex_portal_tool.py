@@ -114,8 +114,27 @@ class ComplexPortalTool(BaseTool):
         """
         query = arguments.get("query", "")
         species = arguments.get("species", "9606")  # Default: human
-        first = arguments.get("first", 0)
-        number = arguments.get("number", 25)
+        try:
+            raw_first = arguments.get("first", 0)
+            raw_number = arguments.get("number", 25)
+            if isinstance(raw_first, bool) or isinstance(raw_number, bool):
+                raise ValueError
+            first = int(raw_first)
+            number = int(raw_number)
+            if isinstance(raw_first, float) and not raw_first.is_integer():
+                raise ValueError
+            if isinstance(raw_number, float) and not raw_number.is_integer():
+                raise ValueError
+            if first < 0 or not 1 <= number <= 500:
+                raise ValueError
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": (
+                    "first must be a non-negative integer and number must be an "
+                    "integer from 1 to 500"
+                ),
+            }
 
         if not query:
             return {"status": "error", "error": "query parameter is required"}
@@ -128,7 +147,7 @@ class ComplexPortalTool(BaseTool):
                 "facets": "species_f",
                 "filters": f'species_f:("{species_name}")' if species_name else None,
                 "first": first,
-                "number": min(number, 100),
+                "number": number,
             }
             # Remove None values
             params = {k: v for k, v in params.items() if v is not None}
@@ -140,15 +159,13 @@ class ComplexPortalTool(BaseTool):
             complexes = []
             elements = data.get("elements", [])
             for elem in elements:
+                description = elem.get("description")
                 complex_info = {
                     "complex_id": elem.get("complexAC"),
                     "name": elem.get("complexName"),
                     "species": elem.get("organismName"),
-                    "description": (
-                        elem.get("description", "")[:500]
-                        if elem.get("description")
-                        else None
-                    ),
+                    "description": description,
+                    "description_length": len(description or ""),
                     "predicted": elem.get("predictedComplex", False),
                     "subunits": [],
                 }
@@ -169,6 +186,11 @@ class ComplexPortalTool(BaseTool):
             total_found = data.get(
                 "totalNumberOfResults", data.get("size", len(complexes))
             )
+            try:
+                total_found = int(total_found)
+            except (TypeError, ValueError):
+                total_found = len(complexes)
+            has_more = first + len(complexes) < total_found
 
             return {
                 "status": "success",
@@ -178,6 +200,10 @@ class ComplexPortalTool(BaseTool):
                     "complexes": complexes,
                     "count": len(complexes),
                     "total_found": total_found,
+                    "first": first,
+                    "number": number,
+                    "has_more": has_more,
+                    "next_first": first + len(complexes) if has_more else None,
                 },
                 "source": "EBI Complex Portal (includes CORUM data)",
             }
@@ -199,6 +225,10 @@ class ComplexPortalTool(BaseTool):
                         "complexes": [],
                         "count": 0,
                         "total_found": 0,
+                        "first": first,
+                        "number": number,
+                        "has_more": False,
+                        "next_first": None,
                     },
                     "message": f"No complexes found for '{query}'",
                 }
@@ -233,17 +263,49 @@ class ComplexPortalTool(BaseTool):
             response.raise_for_status()
             data = response.json()
 
-            # Parse complex details
+            # Parse complex details. The record now uses complexAc/name/species
+            # ("Mus musculus; 10090") and lists its description under `functions`;
+            # the older complexAC/complexName/organismName keys are kept as fallbacks.
+            # Reading only those made name, species and description come back null.
+            species_text = data.get("species") or data.get("organismName")
+            species_name, _, species_taxid = (species_text or "").partition(";")
+            functions = data.get("functions") or []
+            assemblies = data.get("complexAssemblies") or []
             complex_data = {
-                "complex_id": data.get("complexAC"),
-                "name": data.get("complexName"),
+                "complex_id": data.get("complexAc")
+                or data.get("complexAC")
+                or data.get("ac"),
+                "name": data.get("name") or data.get("complexName"),
                 "systematic_name": data.get("systematicName"),
-                "species": data.get("organismName"),
-                "taxonomy_id": data.get("organismTaxId"),
-                "description": data.get("description"),
+                "synonyms": data.get("synonyms") or [],
+                "species": species_name.strip() or None,
+                "taxonomy_id": species_taxid.strip()
+                or data.get("organismTaxId")
+                or None,
+                "description": data.get("description")
+                or ("\n".join(functions) if functions else None),
                 "properties": data.get("properties"),
-                "complex_type": data.get("complexType"),
+                "complex_type": data.get("complexType")
+                or (", ".join(assemblies) if assemblies else None),
+                "predicted": data.get("predictedComplex"),
                 "evidence_type": data.get("evidenceType"),
+                # Complex Portal's own curated annotation lists, returned at the
+                # top level as free-text statements that embed the ontology id
+                # and a short description. These are NOT the crossReferences:
+                # the structured EFO/Orphanet/MONDO xrefs placed in `diseases`
+                # below carry the id and a search_url but leave `description`
+                # null, whereas the curated disease statements here carry the
+                # disease name and clinical text -- and include associations
+                # with no structured xref at all (e.g. "Causes a range of
+                # cancers when overexpressed."). Reading only the xref list
+                # dropped every disease name and description, and the
+                # ligand/agonist/antagonist lists entirely, from a tool whose
+                # description promises disease associations and complex function.
+                "disease_annotations": data.get("diseases") or [],
+                "ligands": data.get("ligands") or [],
+                "agonists": data.get("agonists") or [],
+                "antagonists": data.get("antagonists") or [],
+                "comments": data.get("comments") or [],
                 "subunits": [],
                 "cross_references": [],
                 "diseases": [],
@@ -258,6 +320,43 @@ class ComplexPortalTool(BaseTool):
                     "description": interactor.get("description"),
                     "stoichiometry": interactor.get("stochiometry"),
                     "interactor_type": interactor.get("interactorType"),
+                    "interactor_ac": interactor.get("interactorAC"),
+                    # What the subunit does in the complex, as distinct from
+                    # what it is. CPX-1's participants are "unspecified role";
+                    # elsewhere they are enzyme, enzyme target, inhibitor.
+                    "bio_role": interactor.get("bioRole"),
+                    "bio_role_id": interactor.get("bioRoleMI"),
+                    # Which part of the subunit does the binding, and to whom.
+                    # "full subunit composition" that says a complex contains
+                    # Q13485 but not that its smad2 binding region is the
+                    # contact is a parts list without the assembly.
+                    "linked_features": [
+                        {
+                            "feature_ac": feature.get("featureAc"),
+                            "name": feature.get("name"),
+                            "feature_type": feature.get("featureType"),
+                            "feature_type_id": feature.get("featureTypeMI"),
+                            "linked_participant": feature.get("participantId"),
+                        }
+                        for feature in (interactor.get("linkedFeatures") or [])
+                        if isinstance(feature, dict)
+                    ],
+                    # The subunit's other sequence features that are not a
+                    # binding link -- PTM sites and regions (e.g. CPX-1's
+                    # "ser-465" phosphoserine). The sibling `linked_features`
+                    # array was read while this one, carried on the same
+                    # participant, was dropped.
+                    "other_features": [
+                        {
+                            "feature_ac": feature.get("featureAc"),
+                            "name": feature.get("name"),
+                            "feature_type": feature.get("featureType"),
+                            "feature_type_id": feature.get("featureTypeMI"),
+                            "linked_participant": feature.get("participantId"),
+                        }
+                        for feature in (interactor.get("otherFeatures") or [])
+                        if isinstance(feature, dict)
+                    ],
                 }
                 complex_data["subunits"].append(subunit)
 
@@ -268,10 +367,18 @@ class ComplexPortalTool(BaseTool):
                     "database": db,
                     "identifier": xref.get("identifier"),
                     "description": xref.get("description"),
+                    # What the cross-reference asserts. On a GO entry this is
+                    # the aspect -- "cellular component" for GO:0071144 -- so
+                    # a go_annotations list without it does not say which of
+                    # the three ontologies each term came from.
+                    "qualifier": xref.get("qualifier"),
+                    "qualifier_id": xref.get("qualifierMI"),
+                    "database_id": xref.get("dbMI"),
+                    "search_url": xref.get("searchURL"),
                 }
                 if db.lower() in ("efo", "orphanet", "mondo"):
                     complex_data["diseases"].append(xref_entry)
-                elif db.lower() == "go":
+                elif db.lower() in ("go", "gene ontology"):
                     complex_data["go_annotations"].append(xref_entry)
                 else:
                     complex_data["cross_references"].append(xref_entry)

@@ -1,5 +1,8 @@
-"""Web search tools for ToolUniverse using Parallel Search MCP and DDGS."""
+"""Web search tools for ToolUniverse using DDGS plus opt-in hosted backends
+(Parallel Search MCP, SerpBase, Firecrawl Search, Outcrawl Search, Sofya Search,
+Keenable Search, SpecStream Search API)."""
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -7,13 +10,26 @@ import sys
 import time
 from html import unescape
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 import requests
 
 from .base_tool import BaseTool
-from .mcp_client_tool import BaseMCPClient
+from .extras import install_hint
 from .tool_registry import register_tool
+
+
+def BaseMCPClient(*args: Any, **kwargs: Any) -> Any:
+    """Create the MCP client, importing the MCP library only at that moment.
+
+    Only the optional Parallel service speaks MCP; importing the client at the
+    top of this file made every web search load the whole library. The name is
+    that of the class because tests replace ``web_search_tool.BaseMCPClient``.
+    """
+    from .mcp_client_tool import BaseMCPClient as client_class
+
+    return client_class(*args, **kwargs)
+
 
 PARALLEL_SEARCH_MCP_URL = "https://search.parallel.ai/mcp"
 PARALLEL_PROVIDER_NOTICE = (
@@ -22,6 +38,82 @@ PARALLEL_PROVIDER_NOTICE = (
     "are not applied by this backend; do not submit sensitive or "
     "patient-identifying information."
 )
+
+SERPBASE_SEARCH_URL = "https://api.serpbase.dev/google/search"
+SERPBASE_PROVIDER_NOTICE = (
+    "Query sent to SerpBase's hosted third-party Google-SERP API at "
+    f"{SERPBASE_SEARCH_URL} (billed per request). ToolUniverse safesearch "
+    "control is not applied by this backend; do not submit sensitive or "
+    "patient-identifying information."
+)
+
+FIRECRAWL_SEARCH_URL = "https://api.firecrawl.dev/v2/search"
+FIRECRAWL_PROVIDER_NOTICE = (
+    "Query sent to Firecrawl's hosted third-party Search API at "
+    f"{FIRECRAWL_SEARCH_URL}. ToolUniverse region is applied as a country "
+    "code only and safesearch as a two-state filter by this backend; do not "
+    "submit sensitive or patient-identifying information."
+)
+KEENABLE_PUBLIC_SEARCH_URL = "https://api.keenable.ai/v1/search/public"
+KEENABLE_SEARCH_URL = "https://api.keenable.ai/v1/search"
+KEENABLE_PROVIDER_NOTICE = (
+    "Query sent to Keenable's hosted third-party Search API at "
+    "https://api.keenable.ai. ToolUniverse region and safesearch controls are "
+    "not applied by this backend; do not submit sensitive or "
+    "patient-identifying information."
+)
+# Keenable's ``snippet`` can be a long page excerpt; its ``description`` is
+# the short summary. Fall back to a truncated snippet when there is none.
+_KEENABLE_SNIPPET_MAX_CHARS = 500
+# Region prefixes in the web_search enum that are not ISO 3166-1 alpha-2
+# country codes ("uk-en" is the United Kingdom; "ja-jp" is Japan).
+_COUNTRY_CODE_OVERRIDES = {"uk": "GB", "ja": "JP"}
+
+OUTCRAWL_SEARCH_URL = "https://api.outcrawl.ai/v1/search"
+OUTCRAWL_PROVIDER_NOTICE = (
+    "Query sent to Outcrawl's hosted third-party Search API at "
+    f"{OUTCRAWL_SEARCH_URL} (billed in credits against the account). "
+    "ToolUniverse region and safesearch controls are not applied by this "
+    "backend; do not submit sensitive or patient-identifying information."
+)
+# Outcrawl returns at most 20 hits per request.
+_OUTCRAWL_MAX_LIMIT = 20
+
+SOFYA_SEARCH_URL = "https://sofya.co/v1/search"
+SOFYA_PROVIDER_NOTICE = (
+    "Query sent to Sofya's hosted third-party Search API at "
+    f"{SOFYA_SEARCH_URL} (billed in credits against the account). "
+    "ToolUniverse region and safesearch controls are not applied by this "
+    "backend; do not submit sensitive or patient-identifying information."
+)
+# Sofya accepts max_results from 1 to 20.
+_SOFYA_MAX_RESULTS = 20
+
+SPECSTREAM_SEARCH_URL = "https://api.specstream.ai/v1/web-search"
+SPECSTREAM_PROVIDER_NOTICE = (
+    "Query sent to SpecStream's hosted third-party Search API at "
+    f"{SPECSTREAM_SEARCH_URL} (billed per search against the account's "
+    "balance). ToolUniverse region is applied as a country code only by this "
+    "backend; do not submit sensitive or patient-identifying information."
+)
+# ToolUniverse safesearch levels mapped to SpecStream's ``safe`` values.
+_SPECSTREAM_SAFE_LEVELS = {"on": "strict", "moderate": "moderate", "off": "off"}
+# SpecStream accepts ``num`` from 1 to 100.
+_SPECSTREAM_MAX_NUM = 100
+
+
+def _country_code_from_region(region: str) -> str:
+    """Map a DDGS-style region such as ``uk-en`` to an ISO country code.
+
+    Firecrawl and SpecStream both take only an ISO 3166-1 alpha-2 country code
+    as ``country``; the language half of the ToolUniverse region has no
+    equivalent and is not sent.
+    """
+    country, _, _ = (region or "").partition("-")
+    country = country.strip().lower()
+    if not country:
+        return "US"
+    return _COUNTRY_CODE_OVERRIDES.get(country, country.upper())
 
 
 @register_tool("WebSearchTool")
@@ -84,6 +176,15 @@ results = list(
 )
 print(json.dumps(results))
 """
+
+        # The script above imports ddgs, and it runs under this interpreter, so
+        # find_spec here predicts the child exactly. Checking first turns
+        # "DDGS subprocess failed with exit code 1: ModuleNotFoundError: No
+        # module named 'ddgs'" into something the caller can act on.
+        if importlib.util.find_spec("ddgs") is None:
+            raise RuntimeError(
+                f"ddgs is required for web search. {install_hint('websearch', 'ddgs')}"
+            )
 
         completed = subprocess.run(
             [sys.executable, "-c", ddgs_script, json.dumps(payload)],
@@ -187,6 +288,536 @@ print(json.dumps(results))
 
         return results
 
+    def _search_with_serpbase(
+        self, query: str, max_results: int, region: str = "us-en"
+    ) -> List[Dict[str, Any]]:
+        """Search with SerpBase's real Google-SERP API and normalize its results.
+
+        Requires SERPBASE_API_KEY. SerpBase returns HTTP 200 even for
+        authentication/quota errors, with the failure indicated in the JSON
+        body's ``error`` field rather than the status code, so that field is
+        checked explicitly rather than relying on ``raise_for_status()`` alone.
+        """
+        api_key = self.credential("SERPBASE_API_KEY") or ""
+        if not api_key:
+            raise RuntimeError(
+                "SERPBASE_API_KEY environment variable is not set. "
+                "Request a key at https://serpbase.dev."
+            )
+
+        country, _, language = region.partition("-")
+        payload = {"q": query, "gl": country or "us", "hl": language or "en"}
+
+        response = requests.post(
+            SERPBASE_SEARCH_URL,
+            json=payload,
+            headers={"X-API-Key": api_key},
+            timeout=30,
+        )
+        response.raise_for_status()
+        data = response.json()
+
+        if data.get("error"):
+            raise RuntimeError(f"SerpBase API error: {data['error']}")
+
+        organic = data.get("organic")
+        if not isinstance(organic, list):
+            raise RuntimeError("SerpBase response did not include organic results")
+
+        results = []
+        for item in organic:
+            if not isinstance(item, dict):
+                continue
+            link = item.get("link") or item.get("url")
+            if not isinstance(link, str) or not link:
+                continue
+            title = item.get("title")
+            snippet = item.get("snippet")
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": link,
+                    "snippet": snippet if isinstance(snippet, str) else "",
+                    "rank": item.get("rank", len(results) + 1),
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
+    def _search_with_firecrawl(
+        self,
+        query: str,
+        max_results: int,
+        region: str = "us-en",
+        safesearch: str = "moderate",
+    ) -> List[Dict[str, Any]]:
+        """Search with Firecrawl's Search API and normalize its web results.
+
+        Works without a key: Firecrawl caps keyless requests per IP per day
+        (requests and credits) and answers HTTP 429 past the cap. When
+        FIRECRAWL_API_KEY resolves -- from the request's credential scope when
+        one is active, otherwise from the environment -- searches are billed
+        against that account's credits and get its higher rate limits.
+        Resolving per call rather than at construction is what lets one hosted
+        process serve several users' keys. Firecrawl reports
+        failures through the HTTP status code with ``{"success": false,
+        "error": ...}`` in the body, so the body is read first to keep that
+        message, then the status is enforced.
+        """
+        headers: Dict[str, str] = {}
+        api_key = (self.credential("FIRECRAWL_API_KEY") or "").strip()
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        payload: Dict[str, Any] = {
+            "query": query,
+            "limit": max_results,
+            "sources": ["web"],
+            "country": _country_code_from_region(region),
+            # Firecrawl defaults to query-relevant "highlights", which can be
+            # several KB of markdown per result. Ask for plain provider
+            # snippets so `snippet` stays comparable to the other backends.
+            "highlights": False,
+        }
+        # Firecrawl's filter is two-state: ``safe: true`` filters, omitting it
+        # does not. ToolUniverse's "on" and its default "moderate" both enable
+        # the filter (the conservative reading); only an explicit "off" leaves
+        # it unset.
+        if safesearch in ("on", "moderate"):
+            payload["safe"] = True
+
+        response = requests.post(
+            FIRECRAWL_SEARCH_URL,
+            json=payload,
+            headers=headers,
+            timeout=30,
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        body_error = data.get("error") if isinstance(data, dict) else None
+
+        if response.status_code == 402:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(
+                f"Firecrawl Search account is out of credits (HTTP 402).{detail}"
+            )
+        if response.status_code == 429:
+            if api_key:
+                hint = "The account's per-minute search rate limit was exceeded."
+            else:
+                hint = (
+                    "Keyless requests are capped per IP per day; set "
+                    "FIRECRAWL_API_KEY to use the account's limits instead."
+                )
+            detail = f" {body_error}." if body_error else ""
+            raise RuntimeError(
+                f"Firecrawl Search rate limit reached (HTTP 429).{detail} {hint}"
+            )
+        if response.status_code >= 400:
+            message = body_error or response.reason or "request failed"
+            details = data.get("details") if isinstance(data, dict) else None
+            if details:
+                message = f"{message} {details}"
+            raise RuntimeError(
+                f"Firecrawl Search API error (HTTP {response.status_code}): {message}"
+            )
+
+        if not isinstance(data, dict):
+            raise RuntimeError("Firecrawl Search response was not a JSON object")
+        if not data.get("success", False):
+            raise RuntimeError(
+                f"Firecrawl Search API error: {body_error or 'unknown error'}"
+            )
+
+        payload_data = data.get("data")
+        web_results = (
+            payload_data.get("web") if isinstance(payload_data, dict) else None
+        )
+        if not isinstance(web_results, list):
+            raise RuntimeError("Firecrawl Search response did not include web results")
+
+        results = []
+        for item in web_results:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if not isinstance(url, str) or not url:
+                continue
+            title = item.get("title")
+            description = item.get("description")
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": url,
+                    "snippet": description if isinstance(description, str) else "",
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
+    def _search_with_outcrawl(
+        self, query: str, max_results: int
+    ) -> List[Dict[str, Any]]:
+        """Search with Outcrawl's Search API and normalize its hits.
+
+        Requires OUTCRAWL_API_KEY, resolved per call from the request's
+        credential scope when one is active, otherwise from the environment.
+        Outcrawl returns at most 20 hits per request, so ``limit`` is capped
+        there. Failures come back as a non-2xx status with a JSON body; the
+        body is read first to keep its message, then the status is enforced.
+        """
+        api_key = (self.credential("OUTCRAWL_API_KEY") or "").strip()
+        if not api_key:
+            raise RuntimeError(
+                "OUTCRAWL_API_KEY environment variable is not set. "
+                "Request a key at https://outcrawl.ai."
+            )
+
+        response = requests.post(
+            OUTCRAWL_SEARCH_URL,
+            json={"query": query, "limit": min(max_results, _OUTCRAWL_MAX_LIMIT)},
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "ToolUniverse/1.0",
+            },
+            timeout=30,
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        body_error = None
+        if isinstance(data, dict):
+            body_error = data.get("message") or data.get("error")
+            if isinstance(body_error, dict):
+                body_error = body_error.get("message")
+            if not isinstance(body_error, str):
+                body_error = None
+
+        if response.status_code == 401:
+            raise RuntimeError("Outcrawl Search rejected OUTCRAWL_API_KEY (HTTP 401).")
+        if response.status_code == 402:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(
+                f"Outcrawl Search account is out of credits (HTTP 402).{detail}"
+            )
+        if response.status_code == 429:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(
+                f"Outcrawl Search rate limit reached (HTTP 429).{detail}"
+            )
+        if response.status_code >= 400:
+            message = body_error or response.reason or "request failed"
+            raise RuntimeError(
+                f"Outcrawl Search API error (HTTP {response.status_code}): {message}"
+            )
+
+        if not isinstance(data, dict):
+            raise RuntimeError("Outcrawl Search response was not a JSON object")
+        hits = data.get("hits")
+        if not isinstance(hits, list):
+            raise RuntimeError("Outcrawl Search response did not include hits")
+
+        results = []
+        for item in hits:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if not isinstance(url, str) or not url:
+                continue
+            title = item.get("title")
+            snippet = item.get("snippet")
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": url,
+                    "snippet": snippet if isinstance(snippet, str) else "",
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
+    def _search_with_sofya(self, query: str, max_results: int) -> List[Dict[str, Any]]:
+        """Search with Sofya's Search API and normalize its results.
+
+        Requires SOFYA_API_KEY, resolved per call from the request's
+        credential scope when one is active, otherwise from the environment.
+        Sofya accepts ``max_results`` from 1 to 20, so it is capped there.
+        ``search_depth`` is ``snippets``: result snippets are returned without
+        reading the pages. Failures come back as a non-2xx status with a JSON
+        body of ``error`` (a code) and ``detail`` (a message); the body is read
+        first to keep its message, then the status is enforced.
+        """
+        api_key = (self.credential("SOFYA_API_KEY") or "").strip()
+        if not api_key:
+            raise RuntimeError(
+                "SOFYA_API_KEY environment variable is not set. "
+                "Create a key at https://sofya.co/dashboard."
+            )
+
+        response = requests.post(
+            SOFYA_SEARCH_URL,
+            json={
+                "query": query,
+                "max_results": min(max_results, _SOFYA_MAX_RESULTS),
+                "search_depth": "snippets",
+            },
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "ToolUniverse/1.0",
+            },
+            timeout=30,
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        error_code = None
+        body_error = None
+        if isinstance(data, dict):
+            error_code = data.get("error")
+            if not isinstance(error_code, str):
+                error_code = None
+            body_error = data.get("detail")
+            if not isinstance(body_error, str) or not body_error:
+                body_error = error_code
+
+        if response.status_code == 401:
+            raise RuntimeError("Sofya Search rejected SOFYA_API_KEY (HTTP 401).")
+        if response.status_code == 402:
+            detail = f" {body_error}" if body_error else ""
+            if error_code == "key_cap_reached":
+                raise RuntimeError(
+                    "Sofya Search key reached the spending limit set by its "
+                    f"owner (HTTP 402).{detail}"
+                )
+            raise RuntimeError(
+                f"Sofya Search account is out of credits (HTTP 402).{detail}"
+            )
+        if response.status_code == 429:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(f"Sofya Search rate limit reached (HTTP 429).{detail}")
+        if response.status_code >= 400:
+            message = body_error or response.reason or "request failed"
+            raise RuntimeError(
+                f"Sofya Search API error (HTTP {response.status_code}): {message}"
+            )
+
+        if not isinstance(data, dict):
+            raise RuntimeError("Sofya Search response was not a JSON object")
+        raw_results = data.get("results")
+        if not isinstance(raw_results, list):
+            raise RuntimeError("Sofya Search response did not include results")
+
+        results = []
+        for item in raw_results:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if not isinstance(url, str) or not url:
+                continue
+            title = item.get("title")
+            snippet = item.get("description")
+            if not isinstance(snippet, str) or not snippet:
+                snippet = item.get("content")
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": url,
+                    "snippet": snippet if isinstance(snippet, str) else "",
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
+    def _search_with_keenable(
+        self, query: str, max_results: int
+    ) -> List[Dict[str, Any]]:
+        """Search with Keenable's Search API and normalize its results.
+
+        Works without a key via the public endpoint. When KEENABLE_API_KEY
+        resolves (request credential scope first, then the environment) the
+        keyed endpoint is used with the key in ``X-API-Key``.
+        """
+        headers: Dict[str, str] = {"X-Keenable-Title": "ToolUniverse"}
+        api_key = (self.credential("KEENABLE_API_KEY") or "").strip()
+        url = KEENABLE_PUBLIC_SEARCH_URL
+        if api_key:
+            headers["X-API-Key"] = api_key
+            url = KEENABLE_SEARCH_URL
+
+        response = requests.post(
+            url,
+            json={"query": query, "max_results": max_results},
+            headers=headers,
+            timeout=30,
+        )
+        if response.status_code == 429:
+            hint = (
+                ""
+                if api_key
+                else " Set KEENABLE_API_KEY to use the keyed endpoint's limits."
+            )
+            raise RuntimeError(f"Keenable Search rate limit reached (HTTP 429).{hint}")
+        response.raise_for_status()
+        data = response.json()
+        raw_results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(raw_results, list):
+            raise RuntimeError("Keenable Search response did not include results")
+
+        results = []
+        for item in raw_results:
+            if not isinstance(item, dict):
+                continue
+            link = item.get("url")
+            if not isinstance(link, str) or not link:
+                continue
+            title = item.get("title")
+            snippet = item.get("description")
+            if not isinstance(snippet, str) or not snippet:
+                snippet = item.get("snippet")
+                snippet = (
+                    snippet[:_KEENABLE_SNIPPET_MAX_CHARS]
+                    if isinstance(snippet, str)
+                    else ""
+                )
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": link,
+                    "snippet": snippet,
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
+    def _search_with_specstream(
+        self,
+        query: str,
+        max_results: int,
+        region: str = "us-en",
+        safesearch: str = "moderate",
+    ) -> List[Dict[str, Any]]:
+        """Search with the SpecStream Search API and normalize its sources.
+
+        Requires SPECSTREAM_API_KEY, resolved per call from the request's
+        credential scope when one is active, otherwise from the environment.
+        ``speed=fast`` returns the ranked results with their snippets and no
+        written answer. The country half of ``region`` is sent as an ISO code
+        and ``safesearch`` maps to ``safe``. Failures come back as a non-2xx
+        status with ``{"error": {"code", "message"}}`` in the body; the body is
+        read first to keep its message, then the status is enforced.
+        """
+        api_key = (self.credential("SPECSTREAM_API_KEY") or "").strip()
+        if not api_key:
+            raise RuntimeError(
+                "SPECSTREAM_API_KEY environment variable is not set. "
+                "Request a key at https://specstream.ai/signup."
+            )
+
+        params: Dict[str, Any] = {
+            "q": query,
+            "num": max(1, min(max_results, _SPECSTREAM_MAX_NUM)),
+            "speed": "fast",
+            "country": _country_code_from_region(region),
+        }
+        safe = _SPECSTREAM_SAFE_LEVELS.get(safesearch)
+        if safe:
+            params["safe"] = safe
+
+        response = requests.get(
+            SPECSTREAM_SEARCH_URL,
+            params=params,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "ToolUniverse/1.0",
+            },
+            timeout=30,
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        body_error = None
+        if isinstance(data, dict) and isinstance(data.get("error"), dict):
+            body_error = data["error"].get("message")
+            if not isinstance(body_error, str):
+                body_error = None
+
+        if response.status_code == 401:
+            raise RuntimeError(
+                "SpecStream Search API rejected SPECSTREAM_API_KEY (HTTP 401)."
+            )
+        if response.status_code == 402:
+            detail = f" {body_error}" if body_error else ""
+            raise RuntimeError(
+                "SpecStream Search API account balance or spending limit "
+                f"reached (HTTP 402).{detail}"
+            )
+        if response.status_code == 503:
+            retry_after = response.headers.get("Retry-After")
+            hint = f" Retry after {retry_after} seconds." if retry_after else ""
+            raise RuntimeError(
+                f"SpecStream Search API is busy or the per-minute call limit was "
+                f"reached (HTTP 503).{hint}"
+            )
+        if response.status_code >= 400:
+            message = body_error or response.reason or "request failed"
+            raise RuntimeError(
+                f"SpecStream Search API error (HTTP {response.status_code}): {message}"
+            )
+
+        if not isinstance(data, dict):
+            raise RuntimeError("SpecStream Search API response was not a JSON object")
+        payload_data = data.get("data")
+        sources = (
+            payload_data.get("sources") if isinstance(payload_data, dict) else None
+        )
+        if not isinstance(sources, list):
+            raise RuntimeError("SpecStream Search API response did not include sources")
+
+        results = []
+        for item in sources:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if not isinstance(url, str) or not url:
+                continue
+            title = item.get("title")
+            snippet = item.get("snippet")
+            results.append(
+                {
+                    "title": title if isinstance(title, str) else "",
+                    "url": url,
+                    "snippet": snippet if isinstance(snippet, str) else "",
+                    "rank": len(results) + 1,
+                }
+            )
+            if len(results) >= max_results:
+                break
+
+        return results
+
     def _search_with_fallback(
         self,
         query: str,
@@ -235,6 +866,142 @@ print(json.dumps(results))
 
             # Explicit providers fall back to DDGS auto today. Preserve that
             # contract without adding Parallel to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "serpbase":
+            attempted_backends.append("serpbase")
+            try:
+                results = self._search_with_serpbase(
+                    query=query, max_results=max_results, region=region
+                )
+                if results:
+                    return (
+                        results,
+                        "serpbase",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["serpbase"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding SerpBase to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "firecrawl":
+            attempted_backends.append("firecrawl")
+            try:
+                results = self._search_with_firecrawl(
+                    query=query,
+                    max_results=max_results,
+                    region=region,
+                    safesearch=safesearch,
+                )
+                if results:
+                    return (
+                        results,
+                        "firecrawl",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["firecrawl"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding Firecrawl to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "outcrawl":
+            attempted_backends.append("outcrawl")
+            try:
+                results = self._search_with_outcrawl(
+                    query=query, max_results=max_results
+                )
+                if results:
+                    return (
+                        results,
+                        "outcrawl",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["outcrawl"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding Outcrawl to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "sofya":
+            attempted_backends.append("sofya")
+            try:
+                results = self._search_with_sofya(query=query, max_results=max_results)
+                if results:
+                    return (
+                        results,
+                        "sofya",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["sofya"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding Sofya to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "keenable":
+            attempted_backends.append("keenable")
+            try:
+                results = self._search_with_keenable(
+                    query=query, max_results=max_results
+                )
+                if results:
+                    return (
+                        results,
+                        "keenable",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["keenable"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding Keenable to the default provider chain.
+            backends_to_try = ["auto"]
+        elif backend == "specstream":
+            attempted_backends.append("specstream")
+            try:
+                results = self._search_with_specstream(
+                    query=query,
+                    max_results=max_results,
+                    region=region,
+                    safesearch=safesearch,
+                )
+                if results:
+                    return (
+                        results,
+                        "specstream",
+                        attempted_backends,
+                        None,
+                        provider_errors,
+                    )
+                had_empty_success = True
+            except Exception as error:
+                last_error = str(error)
+                provider_errors["specstream"] = str(error)
+
+            # Explicit providers fall back to DDGS auto today. Preserve that
+            # contract without adding SpecStream to the default provider chain.
             backends_to_try = ["auto"]
         elif backend == "auto":
             # Try the explicit DuckDuckGo backend first. It tends to fail with
@@ -359,7 +1126,10 @@ print(json.dumps(results))
                 query_map = parse_qs(parsed.query)
                 uddg_values = query_map.get("uddg")
                 if uddg_values:
-                    parsed_href = unquote(uddg_values[0])
+                    # parse_qs already percent-decodes query values. Decoding a
+                    # second time corrupts destinations that intentionally
+                    # contain escaped reserved characters (for example %2B).
+                    parsed_href = uddg_values[0]
 
             clean_title = unescape(re.sub(r"<[^>]+>", "", raw_title)).strip()
             raw_snippet = snippets[index - 1] if index - 1 < len(snippets) else ""
@@ -459,7 +1229,7 @@ print(json.dumps(results))
                     },
                 }
 
-            if backend == "parallel":
+            if backend in ("parallel", "outcrawl", "sofya", "keenable"):
                 unsupported_controls = []
                 if region != "us-en":
                     unsupported_controls.append("region")
@@ -468,7 +1238,7 @@ print(json.dumps(results))
                 if unsupported_controls:
                     controls = ", ".join(unsupported_controls)
                     error_msg = (
-                        "The Parallel backend does not support non-default "
+                        f"The {backend.capitalize()} backend does not support non-default "
                         f"ToolUniverse controls: {controls}. Omit these controls "
                         "or use a DDGS backend."
                     )
@@ -483,6 +1253,23 @@ print(json.dumps(results))
                             "results": [],
                         },
                     }
+
+            if backend == "serpbase" and safesearch != "moderate":
+                error_msg = (
+                    "The SerpBase backend does not support the safesearch "
+                    "control. Omit it or use a DDGS backend."
+                )
+                return {
+                    "status": "error",
+                    "error": error_msg,
+                    "data": {
+                        "status": "error",
+                        "error": error_msg,
+                        "query": query,
+                        "total_results": 0,
+                        "results": [],
+                    },
+                }
 
             # Validate max_results
             max_results = max(1, min(max_results, 50))  # Limit between 1-50
@@ -529,6 +1316,18 @@ print(json.dumps(results))
                 }
                 if "parallel" in attempted_backends:
                     response["data"]["provider_notice"] = PARALLEL_PROVIDER_NOTICE
+                if "serpbase" in attempted_backends:
+                    response["data"]["provider_notice"] = SERPBASE_PROVIDER_NOTICE
+                if "firecrawl" in attempted_backends:
+                    response["data"]["provider_notice"] = FIRECRAWL_PROVIDER_NOTICE
+                if "outcrawl" in attempted_backends:
+                    response["data"]["provider_notice"] = OUTCRAWL_PROVIDER_NOTICE
+                if "sofya" in attempted_backends:
+                    response["data"]["provider_notice"] = SOFYA_PROVIDER_NOTICE
+                if "keenable" in attempted_backends:
+                    response["data"]["provider_notice"] = KEENABLE_PROVIDER_NOTICE
+                if "specstream" in attempted_backends:
+                    response["data"]["provider_notice"] = SPECSTREAM_PROVIDER_NOTICE
                 return response
 
             # Add rate limiting to be respectful
@@ -547,6 +1346,18 @@ print(json.dumps(results))
                 result_data["provider_errors"] = provider_errors
             if "parallel" in attempted_backends:
                 result_data["provider_notice"] = PARALLEL_PROVIDER_NOTICE
+            if "serpbase" in attempted_backends:
+                result_data["provider_notice"] = SERPBASE_PROVIDER_NOTICE
+            if "firecrawl" in attempted_backends:
+                result_data["provider_notice"] = FIRECRAWL_PROVIDER_NOTICE
+            if "outcrawl" in attempted_backends:
+                result_data["provider_notice"] = OUTCRAWL_PROVIDER_NOTICE
+            if "sofya" in attempted_backends:
+                result_data["provider_notice"] = SOFYA_PROVIDER_NOTICE
+            if "keenable" in attempted_backends:
+                result_data["provider_notice"] = KEENABLE_PROVIDER_NOTICE
+            if "specstream" in attempted_backends:
+                result_data["provider_notice"] = SPECSTREAM_PROVIDER_NOTICE
 
             return {"status": "success", "data": result_data}
 

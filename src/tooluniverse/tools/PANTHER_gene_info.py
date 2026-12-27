@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def PANTHER_gene_info(
     gene_id: str,
-    organism: Optional[int | Any] = None,
+    organism: Optional[int | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get gene classification and functional annotation from PANTHER (Protein ANalysis THrough Evolutio...
 
@@ -23,7 +23,7 @@ def PANTHER_gene_info(
     ----------
     gene_id : str
         Gene identifier - UniProt accession, Ensembl ID, or gene symbol. Examples: 'P...
-    organism : int | Any
+    organism : int | str
         NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 10116 (rat), ...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def PANTHER_gene_info(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

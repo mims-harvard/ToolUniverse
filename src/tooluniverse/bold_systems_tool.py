@@ -65,6 +65,7 @@ _RECORD_FIELDS = (
     "collection_date_end",
     "inst",
     "marker_code",
+    "nuc",
     "nuc_basecount",
     "insdc_acs",
 )
@@ -136,6 +137,7 @@ class BOLDSystemsTool(BaseTool):
     """
     Tool for querying BOLD Systems (Barcode of Life Data System) DNA barcode
     records, dispatched by fields.operation:
+
       - "search_by_taxon" : records for a genus/family/order/species, optionally
                             narrowed by country
       - "search_by_bin"   : records sharing a BIN (Barcode Index Number) cluster
@@ -184,7 +186,11 @@ class BOLDSystemsTool(BaseTool):
                 "'Panthera leo' (species).",
             }
 
-        rank = (arguments.get("rank") or "genus").strip().lower()
+        # A genus is one word, so "Apis mellifera" with no rank given can only be
+        # a species; searching it at genus level would silently return nothing.
+        rank = (arguments.get("rank") or "").strip().lower() or (
+            "species" if " " in taxon_name else "genus"
+        )
         if rank not in _RANK_SCOPES:
             return {
                 "status": "error",

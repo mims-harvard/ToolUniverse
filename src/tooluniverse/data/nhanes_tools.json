@@ -10,6 +10,7 @@
           "type": "string",
           "enum": [
             "2021-2023",
+            "2017-2020",
             "2017-2018",
             "2015-2016",
             "2013-2014",
@@ -21,7 +22,7 @@
             "2001-2002",
             "1999-2000"
           ],
-          "description": "NHANES cycle. Omit for the two most recent. There is no standalone 2019-2020 cycle -- COVID-19 cut that field period short and the data ship as the '2017-2020 pre-pandemic' files."
+          "description": "NHANES cycle. Omit for 2021-2023 and 2017-2018. There is no standalone 2019-2020 cycle: COVID-19 cut that field period short, and the data ship merged with 2017-2018 as '2017-2020' (pre-pandemic)."
         },
         "component": {
           "type": "string",
@@ -87,6 +88,11 @@
               "type": "string",
               "description": "Information about data format and access"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -119,7 +125,7 @@
   },
   {
     "name": "nhanes_search_datasets",
-    "description": "Search for NHANES datasets by keyword. Returns information about matching datasets including download links. Note: NHANES data files are typically in SAS/XPT format and may require conversion tools.",
+    "description": "Search the live CDC NHANES variable catalog by keyword and return deduplicated matching data files with download links. The result reports the exact total_count across every searched component/cycle. Continue with next_offset while has_more is true.",
     "type": "NHANESTool",
     "parameter": {
       "type": "object",
@@ -130,12 +136,32 @@
         },
         "year": {
           "type": "string",
-          "description": "Optional NHANES cycle to filter (e.g., '2017-2018'). If omitted, searches the two most recent cycles (matching nhanes_get_dataset_info's default) rather than a single fixed cycle -- a dataset renamed or dropped in one cycle can still be found via the other."
+          "description": "NHANES cycle (e.g., '2017-2018'; '2017-2020' for the pre-pandemic files). If omitted, 2021-2023 and 2017-2018 are searched.",
+          "enum": [
+            "2021-2023",
+            "2017-2020",
+            "2017-2018",
+            "2015-2016",
+            "2013-2014",
+            "2011-2012",
+            "2009-2010",
+            "2007-2008",
+            "2005-2006",
+            "2003-2004",
+            "2001-2002",
+            "1999-2000"
+          ]
         },
         "limit": {
           "type": "integer",
           "description": "Maximum number of results (default: 20)",
           "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based offset in the complete deduplicated match list. Use next_offset to continue.",
+          "default": 0
         }
       },
       "required": []
@@ -159,7 +185,54 @@
                 "type": "string"
               },
               "download_url": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Public CDC URL of the XPT file. Null when the file is restricted (use_constraints != 'None'); restricted files are not on the public site, so a URL here would 404."
+              },
+              "component": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which NHANES component the dataset belongs to, e.g. 'Questionnaire', 'Examination', 'Laboratory'. Self-reported questionnaire data and measured laboratory data are different evidence."
+              },
+              "file_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The dataset's own description, e.g. 'Diabetes'."
+              },
+              "matching_variable": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which variable matched the search, e.g. 'DID040'. The dataset may be returned for one variable out of hundreds, and this says which."
+              },
+              "variable_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "That variable's full text, e.g. 'How old {was SP/were you} when a doctor or other h...'. NHANES question text carries interviewer substitution braces, so it is not a plain sentence."
+              },
+              "use_constraints": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "NHANES access restriction from the CDC variable list: 'None' for a public file, or 'RDC Only' for data released only through an approved NHANES Research Data Center project. 136 of 885 Laboratory 2017-2018 variables are RDC Only."
+              },
+              "publicly_downloadable": {
+                "type": "boolean",
+                "description": "True when the file can be fetched from the public site (use_constraints == 'None'). False means an RDC project is required and download_url is null."
+              },
+              "access_note": {
+                "type": "string",
+                "description": "Present only on restricted files: explains the file is RDC-only and why download_url is null."
               }
             }
           }
@@ -170,6 +243,39 @@
             "type": "string"
           },
           "description": "Which NHANES cycles were actually searched"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of datasets returned on this page"
+        },
+        "total_count": {
+          "type": "integer",
+          "description": "Exact number of distinct matching files across all searched cycles/components"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "result_set_complete": {
+          "type": "boolean"
+        },
+        "search_term": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The term as searched, e.g. 'diabetes'. Echoed so a surprising result set can be traced to what was actually queried."
         }
       }
     },
@@ -203,7 +309,21 @@
         },
         "cycle": {
           "type": "string",
-          "description": "NHANES survey cycle (e.g., '2017-2018', '2015-2016', '2013-2014', '2011-2012')"
+          "description": "NHANES survey cycle, from '1999-2000' to '2021-2023'; '2017-2020' gives the pre-pandemic files (P_...).",
+          "enum": [
+            "2021-2023",
+            "2017-2020",
+            "2017-2018",
+            "2015-2016",
+            "2013-2014",
+            "2011-2012",
+            "2009-2010",
+            "2007-2008",
+            "2005-2006",
+            "2003-2004",
+            "2001-2002",
+            "1999-2000"
+          ]
         },
         "dataset_name": {
           "type": "string",

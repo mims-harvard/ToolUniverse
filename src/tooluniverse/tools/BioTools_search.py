@@ -17,7 +17,7 @@ def BioTools_search(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search the ELIXIR Bio.tools registry for bioinformatics software tools, databases, and web servic...
 
@@ -28,7 +28,7 @@ def BioTools_search(
     page : int
         Page number for paginated results (1-based). Default: 1.
     size : int
-        Number of results per page (1-50). Default: 10.
+        Number of results per page (1-100). Mapped to bio.tools' real per_page parame...
     format : str
         Response format. Must be 'json'.
     stream_callback : Callable, optional
@@ -40,7 +40,7 @@ def BioTools_search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

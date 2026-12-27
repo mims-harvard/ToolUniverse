@@ -128,6 +128,90 @@
               },
               "vdjdb.score": {
                 "type": "integer"
+              },
+              "cdr3_j_start": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Where the J-gene contribution begins, e.g. 8. Between the two lies the junction, which is the part that actually determines specificity."
+              },
+              "cdr3_v_end": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Where the V-gene contribution to the CDR3 ends, e.g. 5."
+              },
+              "cdr3fix": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "VDJdb's correction of the CDR3 - the fixed sequence, the original, whether a fix was needed and how good the fix is. A record whose CDR3 was repaired is weaker evidence, and the sequence alone does not reveal the repair."
+              },
+              "meta": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Study metadata - study.id, cell.subset, subject.cohort and the rest. Records from one study are not independent observations."
+              },
+              "method": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "How the specificity was determined - identification method, frequency and whether it was single-cell. A tetramer sort and a single-cell assay are very different evidence."
+              },
+              "paired_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Identifier linking an alpha chain to its beta chain, e.g. '0'. Without it a paired TCR cannot be reassembled from two rows."
+              },
+              "TCR_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "VDJdb's deduplication hash for the TCR (may be empty). Two rows with the same hash are the same clonotype recorded more than once."
+              },
+              "evidence.validation.same.study": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated a second time within the same study, e.g. 'True'. Part of the experimental evidence this curated database exists to carry."
+              },
+              "evidence.validation.independent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated by an independent study, e.g. 'True'. Independent confirmation is stronger evidence than same-study replication."
+              },
+              "evidence.structure.native": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a native (experimental) TCR-pMHC structure supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.contacts": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a structural model with resolved TCR-pMHC contacts supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.quality": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a good-quality structural model supports this specificity, e.g. 'false'."
               }
             }
           }
@@ -143,6 +227,27 @@
         },
         "page_count": {
           "type": "integer"
+        },
+        "has_more": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when records remain beyond this page."
+        },
+        "next_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The page number to request next, e.g. 1."
+        },
+        "result_set_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True only when this reply holds every matching record. FALSE on the measured call, so a specificity repertoire read from it alone is partial."
         }
       }
     },
@@ -278,6 +383,90 @@
               },
               "vdjdb.score": {
                 "type": "integer"
+              },
+              "cdr3_j_start": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Where the J-gene contribution begins, e.g. 8. Between the two lies the junction, which is the part that actually determines specificity."
+              },
+              "cdr3_v_end": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Where the V-gene contribution to the CDR3 ends, e.g. 5."
+              },
+              "cdr3fix": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "VDJdb's correction of the CDR3 - the fixed sequence, the original, whether a fix was needed and how good the fix is. A record whose CDR3 was repaired is weaker evidence, and the sequence alone does not reveal the repair."
+              },
+              "meta": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Study metadata - study.id, cell.subset, subject.cohort and the rest. Records from one study are not independent observations."
+              },
+              "method": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "How the specificity was determined - identification method, frequency and whether it was single-cell. A tetramer sort and a single-cell assay are very different evidence."
+              },
+              "paired_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Identifier linking an alpha chain to its beta chain, e.g. '0'. Without it a paired TCR cannot be reassembled from two rows."
+              },
+              "TCR_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "VDJdb's deduplication hash for the TCR (may be empty). Two rows with the same hash are the same clonotype recorded more than once."
+              },
+              "evidence.validation.same.study": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated a second time within the same study, e.g. 'True'. Part of the experimental evidence this curated database exists to carry."
+              },
+              "evidence.validation.independent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the specificity was validated by an independent study, e.g. 'True'. Independent confirmation is stronger evidence than same-study replication."
+              },
+              "evidence.structure.native": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a native (experimental) TCR-pMHC structure supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.contacts": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a structural model with resolved TCR-pMHC contacts supports this specificity, e.g. 'false'."
+              },
+              "evidence.structure.quality": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether a good-quality structural model supports this specificity, e.g. 'false'."
               }
             }
           }
@@ -293,6 +482,27 @@
         },
         "page_count": {
           "type": "integer"
+        },
+        "has_more": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when records remain beyond this page."
+        },
+        "next_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The page number to request next, e.g. 1."
+        },
+        "result_set_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True only when this reply holds every matching record. FALSE on the measured call, so a specificity repertoire read from it alone is partial."
         }
       }
     },

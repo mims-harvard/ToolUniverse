@@ -10,6 +10,8 @@ import requests
 import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .bounded_retry import retry_after_seconds
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 # Human-readable clinical-significance classes whose NCBI clinsig [prop] token is
@@ -219,6 +221,17 @@ def _condition_filter_disclosure(
     return {}
 
 
+# The identifiers, besides the plain Variation ID, that name a ClinVar record.
+_RECORD_IDENTIFIER = re.compile(r"((VCV|RCV|SCV)\d+(\.\d+)?|rs\d+)", re.IGNORECASE)
+
+# A gene symbol followed by an HGVS name or a protein change (V600E, Val600Glu).
+_GENE_AND_CHANGE = re.compile(
+    r"([A-Za-z][A-Za-z0-9-]{1,14})[\s:]+"
+    r"([cpg]\.\S+|(?:[A-Z]|[A-Z][a-z]{2})\d+(?:[A-Z][a-z]{2}|[A-Z*]|del|dup|fs\S*))",
+    re.IGNORECASE,
+)
+
+
 class ClinVarRESTTool(BaseTool):
     """Base class for ClinVar REST API tools."""
 
@@ -239,16 +252,14 @@ class ClinVarRESTTool(BaseTool):
 
         for attempt in range(max_retries + 1):
             try:
+                wait_for_ncbi((params or {}).get("api_key"))
                 response = self.session.get(url, params=params, timeout=self.timeout)
 
                 # Handle rate limiting (429 error)
                 if response.status_code == 429:
                     retry_after = response.headers.get("Retry-After")
-                    if retry_after:
-                        wait_time = int(retry_after)
-                    else:
-                        # Default exponential backoff: 1, 2, 4 seconds
-                        wait_time = 2**attempt
+                    # Without the header: 1, 2, 4 seconds.
+                    wait_time = retry_after_seconds(retry_after, 2**attempt)
 
                     if attempt < max_retries:
                         print(
@@ -313,7 +324,115 @@ class ClinVarRESTTool(BaseTool):
             "genes": [g.get("symbol", "") for g in vdata.get("genes", [])],
             "clinical_significance": gc.get("description", ""),
             "review_status": gc.get("review_status", ""),
+            # WHAT the classification is for. The row said "Uncertain
+            # significance" and never named a condition, while the esummary
+            # record carried "BRCA1-related disorder" in trait_set. The same
+            # variant can be pathogenic for one condition and benign for
+            # another, so a significance without its condition is not an
+            # answer -- it is a word.
+            "conditions": [
+                t.get("trait_name", "")
+                for t in (gc.get("trait_set") or [])
+                if isinstance(t, dict)
+            ],
+            # And the identifiers that resolve them. A condition name is
+            # ambiguous on its own: "Hereditary cancer-predisposing syndrome"
+            # is one string over many MedGen concepts. Empty for a condition
+            # ClinVar has not cross-referenced.
+            "condition_xrefs": [
+                {"db_source": x.get("db_source"), "db_id": x.get("db_id")}
+                for t in (gc.get("trait_set") or [])
+                if isinstance(t, dict)
+                for x in (t.get("trait_xrefs") or [])
+                if isinstance(x, dict)
+            ],
         }
+
+    def _extract_genomic_locations(self, vdata: Dict[str, Any]) -> list:
+        """Surface per-assembly genomic coordinates (chr/start/stop/ref/alt).
+
+        Feature-DecC-1: NCBI esummary leaves the per-assembly ``ref``/``alt``
+        of each ``variation_loc`` empty for many variants, even though the
+        alleles are known and present in the sibling ``canonical_spdi`` field
+        (e.g. ``NC_000023.11:154031430:G:A``). A caller reading the obvious
+        location fields got blank alleles and had to parse SPDI by hand. The
+        canonical SPDI is expressed on GRCh38, so backfill the GRCh38 block's
+        empty alleles from it; other assemblies keep whatever NCBI gave.
+        """
+        locations: list = []
+        for vset in vdata.get("variation_set") or []:
+            if not isinstance(vset, dict):
+                continue
+            spdi = vset.get("canonical_spdi") or ""
+            spdi_ref = spdi_alt = None
+            spdi_parts = spdi.split(":")
+            if len(spdi_parts) == 4:
+                # SPDI is accession:position:deleted(ref):inserted(alt)
+                spdi_ref, spdi_alt = spdi_parts[2], spdi_parts[3]
+            for loc in vset.get("variation_loc") or []:
+                if not isinstance(loc, dict):
+                    continue
+                if not (loc.get("chr") or loc.get("start")):
+                    continue
+                assembly = loc.get("assembly_name") or ""
+                ref = loc.get("ref") or ""
+                alt = loc.get("alt") or ""
+                backfilled = False
+                if (
+                    not ref
+                    and not alt
+                    and assembly == "GRCh38"
+                    and spdi_ref is not None
+                ):
+                    ref, alt = spdi_ref, spdi_alt
+                    backfilled = True
+                entry = {
+                    "assembly": assembly,
+                    "chr": loc.get("chr", ""),
+                    "start": loc.get("start", ""),
+                    "stop": loc.get("stop", ""),
+                    "ref": ref,
+                    "alt": alt,
+                    "status": loc.get("status", ""),
+                }
+                if backfilled:
+                    entry["alleles_source"] = "canonical_spdi"
+                locations.append(entry)
+        return locations
+
+    def _variation_id(self, variant_id: Any) -> tuple:
+        """``(Variation ID, None)`` for any identifier ClinVar records carry.
+
+        ClinVar's pages, papers and the other tools name a record by its VCV or
+        RCV accession or by rsID; esummary takes only the number. A VCV accession
+        is that number padded with zeros. The others are looked up, and one that
+        belongs to several records is reported rather than guessed.
+        """
+        text = str(variant_id).strip()
+        vcv = re.fullmatch(r"(?:VCV)?0*(\d+)(?:\.\d+)?", text, re.IGNORECASE)
+        if vcv:
+            return vcv.group(1), None
+        if not _RECORD_IDENTIFIER.fullmatch(text):
+            return text, None
+        # The index holds accessions without their version (RCV000014992.30).
+        term = text.split(".")[0]
+        found = self._make_request(
+            "/esearch.fcgi", {"db": "clinvar", "term": term, "retmode": "json"}
+        )
+        if found.get("status") != "success":
+            return None, found
+        ids = found["data"].get("esearchresult", {}).get("idlist", [])
+        if len(ids) == 1:
+            return ids[0], None
+        if ids:
+            message = (
+                f"'{text}' belongs to {len(ids)} ClinVar records, one per allele or "
+                f"submission: variation IDs {', '.join(ids)}. Pass one of them as "
+                "variant_id, or list them with ClinVar_search_variants."
+            )
+            return None, {"status": "error", "error": message}
+        # Unknown to ClinVar: esummary's own answer says so.
+        return text, None
 
     def _fetch_variant(self, variant_id: str) -> Dict[str, Any]:
         """Fetch a single variant by ID via esummary. Returns (variant_data, error_result) tuple-style dict.
@@ -321,6 +440,19 @@ class ClinVarRESTTool(BaseTool):
         On success: {"variant_data": {...}, "result": {...}}
         On error: {"error_result": {...}}
         """
+        requested = str(variant_id).strip()
+        variant_id, error = self._variation_id(variant_id)
+        if error:
+            return {"error_result": error}
+        note = {}
+        if re.match(r"[RS]CV", requested, re.IGNORECASE):
+            one = "condition" if requested[0] in "Rr" else "submission"
+            note["identifier_note"] = (
+                f"{requested} covers one {one} of Variation ID {variant_id}. The "
+                "classification here is the aggregate for the whole variation and "
+                f"can differ from that of {requested}; "
+                "ClinVar_get_submitted_records lists the single submissions."
+            )
         params = {"db": "clinvar", "id": variant_id, "retmode": "json"}
         result = self._make_request("/esummary.fcgi", params)
 
@@ -337,10 +469,10 @@ class ClinVarRESTTool(BaseTool):
             # real error instead of forwarding the raw success envelope.
             ncbi_err = data.get("error") or data.get("result", {}).get("error")
             msg = f"No ClinVar record found for variant_id '{variant_id}'."
-            if isinstance(variant_id, str) and variant_id.lower().startswith("rs"):
+            if not str(variant_id).isdigit():
                 msg += (
-                    " Pass a numeric ClinVar Variation ID (e.g. 12345), not a"
-                    " dbSNP rsID."
+                    " Pass a numeric ClinVar Variation ID (e.g. 12345), a VCV or RCV"
+                    " accession, or an rsID that ClinVar lists."
                 )
             if ncbi_err:
                 msg += f" NCBI: {ncbi_err}"
@@ -362,7 +494,12 @@ class ClinVarRESTTool(BaseTool):
                 }
             }
 
-        return {"variant_data": variant_data, "result": result}
+        return {
+            "variant_data": variant_data,
+            "result": result,
+            "variant_id": variant_id,
+            "note": note,
+        }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
@@ -423,6 +560,17 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         if isinstance(_q, str) and re.search(r"\[[a-z0-9]+\]", _q, re.IGNORECASE):
             arguments = dict(arguments, raw_term=_q)
             arguments.pop("query", None)
+        # "BRAF V600E" is a gene and a change in it. As a disease it matches
+        # nothing, and the free-text retry then led with MLH1 records.
+        _change = _GENE_AND_CHANGE.fullmatch(str(arguments.get("query") or "").strip())
+        if _change and not (arguments.get("gene") or arguments.get("variant_name")):
+            as_change = dict(arguments, gene=_change[1], variant_name=_change[2])
+            as_change.pop("query")
+            found = self.run(as_change)
+            # Legacy names are not in the variant-name index (MTHFR C677T is
+            # c.665C>T there), and "diabetes T2D" is no change: search as text.
+            if found.get("status") != "success" or found["data"].get("total_count"):
+                return found
         if not arguments.get("condition") and arguments.get("query"):
             arguments = dict(arguments, condition=arguments["query"])
         # `variant` is the intuitive name for the variant filter (the schema
@@ -438,6 +586,7 @@ class ClinVarSearchVariants(ClinVarRESTTool):
             "db": "clinvar",
             "retmode": "json",
             "retmax": arguments.get("max_results") or arguments.get("limit", 20),
+            "retstart": max(arguments.get("offset") or 0, 0),
         }
 
         # Build search query
@@ -509,7 +658,12 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         if "variant_id" in arguments:
             # Feature-70B-004: [variant_id] is not recognized by ClinVar eSearch.
             # Use [uid] to look up by numeric variation ID.
-            query_parts.append(f"{arguments['variant_id']}[uid]")
+            # An accession or rsID is matched as a bare term, like `rsid` above.
+            _vid = str(arguments["variant_id"]).strip()
+            if _RECORD_IDENTIFIER.fullmatch(_vid):
+                query_parts.append(_vid.split(".")[0])
+            else:
+                query_parts.append(f"{_vid}[uid]")
 
         if arguments.get("variant_name"):
             # Fix-R78B-1: the Fix-R5D-1/R8C-1 comment above assumed there was
@@ -626,6 +780,7 @@ class ClinVarSearchVariants(ClinVarRESTTool):
             "significance",
             "max_results",
             "limit",
+            "offset",
         }
         unrecognized = sorted(set(arguments) - recognized)
 
@@ -683,6 +838,7 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         # resolve it via NCBI's own gene database (which tracks "GBA" as an
         # alias of gene ID 2629, current official symbol "GBA1") instead of
         # hardcoding a growing alias list.
+        substituted_gene = None
         if "gene" in arguments and int(data["esearchresult"].get("count", 0)) == 0:
             resolved_gene = self._resolve_deprecated_gene_symbol(gene)
             if resolved_gene and resolved_gene.upper() != gene.upper():
@@ -697,6 +853,7 @@ class ClinVarSearchVariants(ClinVarRESTTool):
                 ):
                     result = resolved_result
                     data = result["data"]
+                    substituted_gene = resolved_gene
 
         # Fix-R9B-1: the [dis] field only matches ClinVar's own indexed
         # disease/phenotype name for a record, which frequently differs from
@@ -774,6 +931,20 @@ class ClinVarSearchVariants(ClinVarRESTTool):
             "query_translation": query_translation,
             "search_params": search_params,
         }
+        # The caller's `gene` is a deprecated/previous symbol that ClinVar's
+        # [gene] index no longer recognizes (e.g. "GBA" -> "GBA1"); the search
+        # above was silently rerun under the current official HGNC symbol that
+        # NCBI's gene database resolved it to. search_params still echoes what
+        # the caller asked for, so disclose the substitution here -- otherwise
+        # the variants below look like they belong to the requested symbol.
+        if substituted_gene is not None:
+            response_data["resolved_gene_symbol"] = substituted_gene
+            response_data["gene_symbol_note"] = (
+                f"'{arguments.get('gene')}' is not indexed in ClinVar's current "
+                f"[gene] field; it is a deprecated/previous symbol for the gene "
+                f"whose current official HGNC symbol is '{substituted_gene}'. The "
+                f"results below are for '{substituted_gene}'."
+            )
         # Whether `condition` acted as a disease filter on the count above is
         # part of what the count MEANS, so it belongs beside it at the top
         # level rather than inside a note the caller has to read to notice.
@@ -798,6 +969,18 @@ class ClinVarSearchVariants(ClinVarRESTTool):
                     clnsig_components=clnsig_components,
                 )
             )
+        offset = params["retstart"]
+        returned = len(ids)
+        has_more = offset + returned < count
+        response_data.update(
+            {
+                "returned": returned,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + returned if has_more else None,
+            }
+        )
         if unrecognized:
             response_data["ignored_parameters"] = unrecognized
         if compound_clnsig:
@@ -1034,6 +1217,7 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
 
         variant_data = fetch["variant_data"]
         result = fetch["result"]
+        variant_id = fetch.get("variant_id", variant_id)
         result["variant_id"] = variant_id
         # Fix-R8E-1/R6C-2: assign the formatted payload *over* `result["data"]`
         # (the full, unprocessed esummary envelope from _make_request) instead
@@ -1052,10 +1236,12 @@ class ClinVarGetVariantDetails(ClinVarRESTTool):
             "location": variant_data.get("variation_set", [{}])[0]
             .get("variation_loc", [{}])[0]
             .get("band", ""),
+            "genomic_locations": self._extract_genomic_locations(variant_data),
             "variation_name": variant_data.get("variation_set", [{}])[0].get(
                 "variation_name", ""
             ),
             **self._parse_variant_summary(variant_data),
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 
@@ -1082,6 +1268,7 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
 
         variant_data = fetch["variant_data"]
         result = fetch["result"]
+        variant_id = fetch.get("variant_id", variant_id)
         result["variant_id"] = variant_id
 
         # Extract clinical significance information
@@ -1104,6 +1291,27 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
                     trait.get("trait_name", "")
                     for trait in germline_class.get("trait_set", [])
                 ],
+                # The same conditions with the identifiers that resolve them.
+                # `traits` is a list of names, and a name alone is ambiguous
+                # -- "Hereditary cancer-predisposing syndrome" is one string
+                # covering many MedGen concepts -- so a caller could not join
+                # a ClinVar condition to a disease ontology, or tell two
+                # different conditions sharing a name apart. `traits` keeps
+                # its shape; this is beside it.
+                "trait_details": [
+                    {
+                        "trait_name": trait.get("trait_name", ""),
+                        "xrefs": [
+                            {
+                                "db_source": x.get("db_source"),
+                                "db_id": x.get("db_id"),
+                            }
+                            for x in (trait.get("trait_xrefs") or [])
+                            if isinstance(x, dict)
+                        ],
+                    }
+                    for trait in germline_class.get("trait_set", [])
+                ],
             },
             "clinical_impact": {
                 "description": clinical_impact.get("description", ""),
@@ -1115,6 +1323,7 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
                 "review_status": oncogenicity.get("review_status", ""),
                 "last_evaluated": oncogenicity.get("last_evaluated", ""),
             },
+            **fetch.get("note", {}),
             "raw_data": variant_data,
         }
 
@@ -1169,12 +1378,16 @@ _OVERLAP_NOTE = (
     "region. Single-base records (VLEN=1) are excluded from the upstream part of "
     "that window -- occupying one base, they cannot reach the region from outside "
     "it -- which is what keeps widening `margin` cheap. Sorted smallest span first; "
-    "`variants` is capped at `max_results`, `n_overlapping` is how many were found."
+    "`variants` is capped at `max_results`, `n_overlapping` is how many were found. "
+    "Sorting is within the current candidate page: exhaust next_result_offset "
+    "before advancing next_candidate_offset, and aggregate all candidate pages "
+    "for a globally complete answer."
 )
 
 _OVERLAP_REMEDY = (
     "Narrow the region, or lower `margin`, to bring the match set under "
-    f"{_CANDIDATE_CAP}; widening either makes the truncation worse."
+    f"{_CANDIDATE_CAP}; widening either makes the truncation worse. Or page "
+    "through the remaining records with candidate_offset=next_candidate_offset."
 )
 
 
@@ -1212,6 +1425,26 @@ def _truncation_disclosure(total, inspected, how_to_get_more):
     }
 
 
+def _eutils_json(session, endpoint, params, timeout):
+    """One E-utilities answer as JSON, raising when NCBI refused the request.
+
+    A refusal is JSON too ({"error": "API rate limit exceeded"}), so unchecked
+    it read as a region without variants.
+    """
+    for attempt in range(3):
+        wait_for_ncbi(params.get("api_key"))
+        response = session.get(
+            f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/{endpoint}",
+            params=params,
+            timeout=timeout,
+        )
+        if response.status_code != 429 or attempt == 2:
+            break
+        time.sleep(retry_after_seconds(response.headers.get("Retry-After"), 2))
+    response.raise_for_status()
+    return response.json()
+
+
 def clinvar_variants_overlapping(
     session,
     chrom,
@@ -1221,6 +1454,9 @@ def clinvar_variants_overlapping(
     margin=2_000_000,
     significance=None,
     max_results=50,
+    result_offset=0,
+    candidate_limit=500,
+    candidate_offset=0,
     timeout=60,
 ):
     """ClinVar variants whose span OVERLAPS a region.
@@ -1235,9 +1471,9 @@ def clinvar_variants_overlapping(
     So: search a window widened by `margin` (`_overlap_search_term` builds the
     query), then keep only records whose [start, stop] genuinely overlaps.
 
-    Only the first `_CANDIDATE_CAP` matching records are inspected, so the
-    envelope reports `total_available` beside `n_candidates` and flags any
-    shortfall: a caller concluding "no pathogenic deletion overlaps this locus"
+    At most `_CANDIDATE_CAP` matching records (from `candidate_offset`) are
+    inspected per call, so the envelope reports `total_available` beside
+    `n_candidates` and flags any shortfall: a caller concluding "no pathogenic deletion overlaps this locus"
     needs to know when that rests on a partial scan.
     """
     tag = "chrpos38" if str(assembly).upper() in ("GRCH38", "HG38") else "chrpos37"
@@ -1259,17 +1495,25 @@ def clinvar_variants_overlapping(
         if clause:
             term = f"({term}) AND {clause}"
 
-    es = session.get(
-        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
-        params={
+    candidate_limit = max(1, min(int(candidate_limit), _CANDIDATE_CAP))
+    candidate_offset = max(0, int(candidate_offset))
+    result_offset = max(0, int(result_offset))
+    max_results = max(1, min(int(max_results), 500))
+    es = _eutils_json(
+        session,
+        "esearch.fcgi",
+        {
             "db": "clinvar",
             "term": term,
-            "retmax": _CANDIDATE_CAP,
+            "retmax": candidate_limit,
+            "retstart": candidate_offset,
             "retmode": "json",
         },
-        timeout=timeout,
-    ).json()
-    esearchresult = es.get("esearchresult") or {}
+        timeout,
+    )
+    esearchresult = es.get("esearchresult")
+    if not isinstance(esearchresult, dict) or "ERROR" in esearchresult:
+        raise ValueError(f"NCBI answered without a search result: {str(es)[:120]}")
     ids = esearchresult.get("idlist") or []
     # esearch reports the size of the whole match set in `count` whatever retmax
     # is, so the honest denominator costs no extra request.
@@ -1281,15 +1525,12 @@ def clinvar_variants_overlapping(
     out = []
     for chunk_start in range(0, len(ids), 200):
         chunk = ids[chunk_start : chunk_start + 200]
-        summ = (
-            session.get(
-                "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
-                params={"db": "clinvar", "id": ",".join(chunk), "retmode": "json"},
-                timeout=timeout,
-            )
-            .json()
-            .get("result", {})
-        )
+        summ = _eutils_json(
+            session,
+            "esummary.fcgi",
+            {"db": "clinvar", "id": ",".join(chunk), "retmode": "json"},
+            timeout,
+        ).get("result", {})
         for vid in chunk:
             rec = summ.get(vid) or {}
             for vset in rec.get("variation_set") or []:
@@ -1316,19 +1557,82 @@ def clinvar_variants_overlapping(
                                 "classification": (
                                     rec.get("germline_classification") or {}
                                 ).get("description"),
+                                "review_status": (
+                                    rec.get("germline_classification") or {}
+                                ).get("review_status"),
+                                # WHICH GENES the variant covers. A 30 kb
+                                # pathogenic deletion reported as a span and a
+                                # title told a caller nothing about what it
+                                # removes; record 147398 lists 696 genes.
+                                "genes": _gene_rows(rec),
+                                "gene_count": len(rec.get("genes") or []),
+                                "genes_truncated": len(rec.get("genes") or [])
+                                > len(_gene_rows(rec)),
+                                # The ClinVar accession, which is how the
+                                # record is cited and fetched.
+                                "accession": rec.get("accession"),
+                                "accession_version": rec.get("accession_version"),
                             }
                         )
                     break
     # Smallest span first: the most specific variant covering the region.
     out.sort(key=lambda v: v["span"])
+    result_page = out[result_offset : result_offset + max_results]
+    result_has_more = result_offset + len(result_page) < len(out)
+    candidate_total = total_available if total_available is not None else len(ids)
+    candidate_has_more = candidate_offset + len(ids) < candidate_total
     return {
         "term": term,
         **_truncation_disclosure(total_available, len(ids), _OVERLAP_REMEDY),
         "n_candidates": len(ids),
         "n_overlapping": len(out),
-        "variants": out[:max_results],
+        "candidate_total": candidate_total,
+        "candidate_offset": candidate_offset,
+        "candidate_returned": len(ids),
+        "candidate_has_more": candidate_has_more,
+        "next_candidate_offset": candidate_offset + len(ids)
+        if candidate_has_more
+        else None,
+        "matched_in_candidate_page": len(out),
+        "result_offset": result_offset,
+        "returned": len(result_page),
+        "result_has_more": result_has_more,
+        "next_result_offset": result_offset + len(result_page)
+        if result_has_more
+        else None,
+        "variants": result_page,
         "note": _OVERLAP_NOTE,
     }
+
+
+# Genes per overlapping variant. A copy-number loss spanning 30,531 bases
+# overlaps hundreds of them -- ClinVar record 147398 lists 696 -- and WHICH
+# genes a deletion hits is the clinical question the span only hints at.
+GENES_PER_OVERLAP_ROW = 50
+
+
+def _gene_rows(record: dict, limit: int = GENES_PER_OVERLAP_ROW) -> list:
+    """A variant's genes, with the ids and provenance beside the symbols.
+
+    `geneid` is the NCBI Gene id a caller joins on, and `source` says whether
+    the gene assignment came from the submitter or was calculated from the
+    coordinates -- a different claim, and neither reached the caller.
+    """
+    rows = []
+    for gene in record.get("genes") or []:
+        if not isinstance(gene, dict) or not gene.get("symbol"):
+            continue
+        rows.append(
+            {
+                "symbol": gene.get("symbol"),
+                "gene_id": gene.get("geneid"),
+                "strand": gene.get("strand"),
+                "source": gene.get("source"),
+            }
+        )
+        if len(rows) >= limit:
+            break
+    return rows
 
 
 @register_tool("ClinVarSearchByRegion")
@@ -1387,6 +1691,9 @@ class ClinVarSearchByRegion(ClinVarRESTTool):
                 margin=int(arguments.get("margin", 2_000_000)),
                 significance=clnsig_components or None,
                 max_results=int(arguments.get("max_results", 50)),
+                result_offset=int(arguments.get("result_offset", 0)),
+                candidate_limit=int(arguments.get("candidate_limit", 500)),
+                candidate_offset=int(arguments.get("candidate_offset", 0)),
                 timeout=self.timeout,
             )
         except Exception as e:

@@ -8,7 +8,12 @@ and retrieving accession numbers.
 
 from typing import Dict, Any
 from .ncbi_eutils_tool import NCBIEUtilsTool, esearch_query_disclosure
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
+
+
+# Friendly sort names -> NCBI nuccore sort schemas (verified against esearch).
+_NCBI_SORT = {"pub_date": "Date Released", "length": "Sequence Length"}
 
 
 @register_tool("NCBINucleotideSearchTool")
@@ -22,6 +27,7 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
         super().__init__(tool_config)
         self.db = "nucleotide"  # Database name for E-utilities
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the nucleotide search with given arguments."""
         operation = arguments.get("operation")
@@ -99,14 +105,41 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
                     "error": "No search criteria provided. Use organism, gene, keywords, or query.",
                 }
 
+            limit = arguments.get("limit")
+            if limit is None:
+                limit = arguments.get("max_results", 20)
+            offset = arguments.get("offset", 0)
+            if (
+                isinstance(limit, bool)
+                or not isinstance(limit, int)
+                or not 1 <= limit <= 100
+            ):
+                return {
+                    "status": "error",
+                    "error": "limit must be an integer between 1 and 100",
+                    "parameter": "limit",
+                }
+            if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+                return {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                    "parameter": "offset",
+                }
+
             # Build esearch parameters
             params = {
                 "db": self.db,
                 "term": search_term,
                 "retmode": "json",
-                "retmax": arguments.get("limit") or arguments.get("max_results") or 20,
-                "sort": arguments.get("sort", "relevance"),
+                "retmax": limit,
+                "retstart": offset,
             }
+            # NCBI names its sort schemas differently ("Date Released", "Sequence
+            # Length") and ignores unknown ones with a warning, so pub_date and
+            # title used to have no effect. Relevance is esearch's default.
+            sort = _NCBI_SORT.get(arguments.get("sort", "relevance"))
+            if sort:
+                params["sort"] = sort
 
             result = self._make_request("/esearch.fcgi", params)
 
@@ -118,6 +151,8 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
                 esearch_result = data.get("esearchresult", {})
                 uids = esearch_result.get("idlist", [])
                 count = int(esearch_result.get("count", 0))
+                returned = len(uids)
+                has_more = offset + returned < count
 
                 # Auto-fetch accession numbers so results are immediately usable
                 accessions = []
@@ -147,7 +182,12 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
                     "uids": uids,
                     "accessions": accessions,
                     "count": count,
-                    "returned": len(uids),
+                    "returned": returned,
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": has_more,
+                    "next_offset": offset + returned if returned and has_more else None,
+                    "truncated": has_more,
                     "search_term": search_term,
                 }
                 # Fix-54A-1: ``search_term`` echoed back the term as SUBMITTED,

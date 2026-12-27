@@ -198,7 +198,34 @@ _NDC_STATUS_FAKE = {
 }
 
 
+# The live answer for a well-formed NDC that RxNorm does not know.
+_NDC_UNKNOWN_FAKE = {
+    "ndcStatus": {
+        "ndc11": "00069015001",
+        "status": "UNKNOWN",
+        "active": "",
+        "rxnormNdc": "",
+        "rxcui": "",
+        "conceptName": "",
+        "conceptStatus": "",
+        "sourceList": {},
+        "altNdc": "N",
+        "comment": None,
+    }
+}
+
+
 class TestRxNormNdcStatusHistory(unittest.TestCase):
+    def test_an_unknown_ndc_is_not_found(self):
+        tool = _ndc_status_tool()
+        with patch("tooluniverse.rxnorm_extended_tool.requests.get") as get:
+            get.return_value = _json_response(_NDC_UNKNOWN_FAKE)
+            result = tool.run({"ndc": "00069015001"})
+
+        self.assertEqual(result["status"], "success")
+        self.assertFalse(result["data"]["found"])
+        self.assertIn("does not know this NDC", result["metadata"]["note"])
+
     def test_parses_status_and_history(self):
         tool = _ndc_status_tool()
         with patch("tooluniverse.rxnorm_extended_tool.requests.get") as get:
@@ -262,7 +289,9 @@ _NDC_PROPS_FAKE = {
                 "ndc10": "0781-1506-10",
                 "rxcui": "197381",
                 "splSetIdItem": "b900115a-faac-4244-94bc-c1ef2f88aa38",
-                "packagingList": {"packaging": ["1000 TABLET in 1 BOTTLE (0781-1506-10)"]},
+                "packagingList": {
+                    "packaging": ["1000 TABLET in 1 BOTTLE (0781-1506-10)"]
+                },
                 "propertyConceptList": {
                     "propertyConcept": [
                         {"propName": "ANDA", "propValue": "ANDA073025"},
@@ -467,6 +496,18 @@ class TestDailyMedSPLHistory(unittest.TestCase):
             result = tool.run({"setid": "abc", "format": "xml"})
         self.assertEqual(result["status"], "success")
         self.assertIn("xml", result)
+
+    def test_full_spl_missing_setid_is_a_local_validation_error(self):
+        """The XML path must not issue a request for a missing Set ID."""
+        from tooluniverse.dailymed_tool import GetSPLBySetIDTool
+
+        tool = GetSPLBySetIDTool({})
+        with patch("tooluniverse.dailymed_tool.requests.get") as get:
+            result = tool.run({})
+
+        self.assertEqual(result["status"], "error")
+        self.assertIn("setid parameter is required", result["error"])
+        get.assert_not_called()
 
 
 if __name__ == "__main__":

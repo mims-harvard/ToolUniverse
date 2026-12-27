@@ -28,7 +28,7 @@ msgstr "Admetai 工具"
 msgid ""
 "**Configuration File**: ``admetai_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 9"
-msgstr "**配置文件**：``admetai_tools.json`` **工具类型**：本地 **工具数量**：9"
+msgstr "**配置文件**\\ ：``admetai_tools.json`` **\\ 工具类型**\\ ：本地 **\\ 工具数量**\\ ：9"
 
 #: ../../tools/admetai_tools.rst:8 b26a576a64c34b709a09d24ec849be03
 msgid ""
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/admetai_tools.rst:14 8e3831433ca642959aad0ead3aa8cd89
 msgid "**ADMETAI_predict_BBB_penetrance** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_BBB_penetrance**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_BBB_penetrance**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:16 88c00c001b7e4e19ac0b4fc1b743a30f
 msgid ""
@@ -86,7 +86,7 @@ msgstr "**类型**: ``ADMETAITool``"
 msgid ""
 "**Description**: Predicts blood-brain barrier (BBB) penetrance for a given "
 "list of molecules in SMILES format."
-msgstr "**描述**：预测给定分子列表（以SMILES格式）的血脑屏障（BBB）穿透性。"
+msgstr "**描述**\\ ：预测给定分子列表（以SMILES格式）的血脑屏障（BBB）穿透性。"
 
 #: ../../tools/admetai_tools.rst:26 ../../tools/admetai_tools.rst:57
 #: ../../tools/admetai_tools.rst:88 ../../tools/admetai_tools.rst:119
@@ -110,7 +110,7 @@ msgstr "**参数：**"
 #: a2729833eb784b1386b7290bfec1874c af35d98e914448df87f4d99f7771ceb7
 #: bef01139f1364441958eb821695a4f1d de534b5ad12d438fa2784f61ec4bcadc
 msgid "``smiles`` (array) (required) The list of SMILES strings."
-msgstr "``smiles``（数组）（必需）SMILES 字符串列表。"
+msgstr "``smiles``\\ （数组）（必需）SMILES 字符串列表。"
 
 #: ../../tools/admetai_tools.rst:31 ../../tools/admetai_tools.rst:62
 #: ../../tools/admetai_tools.rst:93 ../../tools/admetai_tools.rst:124
@@ -126,7 +126,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/admetai_tools.rst:45 c75f9423b5b043b281b0f6bfba17276c
 msgid "**ADMETAI_predict_CYP_interactions** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_CYP_interactions**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_CYP_interactions**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:47 4daa8819b4594a5984307e056a014e1d
 msgid ""
@@ -146,11 +146,11 @@ msgstr "**名称**: ``ADMETAI_predict_CYP_interactions``"
 msgid ""
 "**Description**: Predicts CYP enzyme interactions for a given list of "
 "molecules in SMILES format."
-msgstr "**描述**：预测给定以SMILES格式表示的分子列表的CYP酶相互作用。"
+msgstr "**描述**\\ ：预测给定以SMILES格式表示的分子列表的CYP酶相互作用。"
 
 #: ../../tools/admetai_tools.rst:76 5315c433be9543f09e5ee724b830b56b
 msgid "**ADMETAI_predict_bioavailability** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_bioavailability**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_bioavailability**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:78 68b0915f835944aba1c5fcaaec97b2e7
 msgid ""
@@ -173,11 +173,11 @@ msgid ""
 "HIA_Hou, PAMPA_NCATS, Caco2_Wang, Pgp_Broccatelli) for a given list of "
 "molecules in SMILES format."
 msgstr ""
-"**描述**：预测给定以SMILES格式表示的分子列表的生物利用度端点（Bioavailability_Ma、HIA_Hou、PAMPA_NCATS、Caco2_Wang、Pgp_Broccatelli）。"
+"**描述**\\ ：预测给定以SMILES格式表示的分子列表的生物利用度端点（Bioavailability_Ma、HIA_Hou、PAMPA_NCATS、Caco2_Wang、Pgp_Broccatelli）。"
 
 #: ../../tools/admetai_tools.rst:107 117500b59c0f4f71bce1d1868a19079b
 msgid "**ADMETAI_predict_clearance_distribution** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_clearance_distribution**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_clearance_distribution**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:109 f34af7770a264e6483fbf7a7c88afc39
 msgid ""
@@ -199,11 +199,11 @@ msgid ""
 "(Clearance_Hepatocyte_AZ, Clearance_Microsome_AZ, Half_Life_Obach, "
 "VDss_Lombardo, PPBR_AZ) for a given list of molecules in SMILES format."
 msgstr ""
-"**描述**：预测给定SMILES格式分子列表的清除率和分布终点（Clearance_Hepatocyte_AZ、Clearance_Microsome_AZ、Half_Life_Obach、VDss_Lombardo、PPBR_AZ）。"
+"**描述**\\ ：预测给定SMILES格式分子列表的清除率和分布终点（Clearance_Hepatocyte_AZ、Clearance_Microsome_AZ、Half_Life_Obach、VDss_Lombardo、PPBR_AZ）。"
 
 #: ../../tools/admetai_tools.rst:138 f8004e48e20747508fe69bbb6e619d4c
 msgid "**ADMETAI_predict_nuclear_receptor_activity** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_nuclear_receptor_activity**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_nuclear_receptor_activity**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:140 af026f4ec5594128aac30076ab7a1ad8
 msgid ""
@@ -225,12 +225,12 @@ msgid ""
 "NR-AR, NR-AhR, NR-Aromatase, NR-ER-LBD, NR-ER, NR-PPAR-gamma) for a given "
 "list of molecules in SMILES format."
 msgstr ""
-"**描述**：预测给定分子（以SMILES格式表示）的核受体活性终点（NR-AR-LBD、NR-AR、NR-AhR、NR-Aromatase、NR-"
+"**描述**\\ ：预测给定分子（以SMILES格式表示）的核受体活性终点（NR-AR-LBD、NR-AR、NR-AhR、NR-Aromatase、NR-"
 "ER-LBD、NR-ER、NR-PPAR-gamma）。"
 
 #: ../../tools/admetai_tools.rst:169 0ee8dc75956a4b5a8659c924bfbbe514
 msgid "**ADMETAI_predict_physicochemical_properties** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_physicochemical_properties**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_physicochemical_properties**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:171 24053150a654421b911269b4a757017f
 msgid ""
@@ -252,13 +252,13 @@ msgid ""
 "logP, hydrogen bond acceptors/donors, Lipinski, QED, stereo centers, TPSA) "
 "for a given list of molecules in SMILES format."
 msgstr ""
-"**描述**：预测给定以SMILES格式表示的分子列表的物理化学性质（分子量、logP、氢键受体/供体、Lipinski规则、QED、立体中心、TPSA）。"
+"**描述**\\ ：预测给定以SMILES格式表示的分子列表的物理化学性质（分子量、logP、氢键受体/供体、Lipinski规则、QED、立体中心、TPSA）。"
 
 #: ../../tools/admetai_tools.rst:200 3d83c2e6a573456baba4a604a61f9921
 msgid ""
 "**ADMETAI_predict_solubility_lipophilicity_hydration** (Type: ADMETAITool)"
 msgstr ""
-"**ADMETAI_predict_solubility_lipophilicity_hydration**（类型：ADMETAITool）"
+"**ADMETAI_predict_solubility_lipophilicity_hydration**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:202 2bba8326d915427cbe446e201610958e
 msgid ""
@@ -272,7 +272,7 @@ msgstr "ADMETAI_预测溶解度、脂溶性与水合工具规格说明"
 
 #: ../../tools/admetai_tools.rst:208 d5c3f3f6fb2d40bfb7845a62eaf79f51
 msgid "**Name**: ``ADMETAI_predict_solubility_lipophilicity_hydration``"
-msgstr "**名称**：``ADMETAI_predict_solubility_lipophilicity_hydration``"
+msgstr "**名称**\\ ：``ADMETAI_predict_solubility_lipophilicity_hydration``"
 
 #: ../../tools/admetai_tools.rst:210 774582b52b254a5785fd6436d5557e6d
 msgid ""
@@ -281,11 +281,11 @@ msgid ""
 "HydrationFreeEnergy_FreeSolv) for a given list of molecules in SMILES "
 "format."
 msgstr ""
-"**描述**：预测给定分子列表（SMILES格式）的溶解度、脂溶性及水合终点（Solubility_AqSolDB、Lipophilicity_AstraZeneca、HydrationFreeEnergy_FreeSolv）。"
+"**描述**\\ ：预测给定分子列表（SMILES格式）的溶解度、脂溶性及水合终点（Solubility_AqSolDB、Lipophilicity_AstraZeneca、HydrationFreeEnergy_FreeSolv）。"
 
 #: ../../tools/admetai_tools.rst:231 50b5f1f626cd4d24a4e440957ff331b1
 msgid "**ADMETAI_predict_stress_response** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_stress_response**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_stress_response**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:233 c247fc303f0b4bcfb06772a2b22fa6d5
 msgid ""
@@ -299,18 +299,18 @@ msgstr "ADMETAI_predict_stress_response 工具规格说明"
 
 #: ../../tools/admetai_tools.rst:239 ac1910beb99b4b34bd4bcba465f77af1
 msgid "**Name**: ``ADMETAI_predict_stress_response``"
-msgstr "**名称**：``ADMETAI_predict_stress_response``"
+msgstr "**名称**\\ ：``ADMETAI_predict_stress_response``"
 
 #: ../../tools/admetai_tools.rst:241 a8a3fe4251904c9f8bd719b5c9f684c7
 msgid ""
 "**Description**: Predicts stress response endpoints (SR-ARE, SR-ATAD5, SR-"
 "HSE, SR-MMP, SR-p53) for a given list of molecules in SMILES format."
 msgstr ""
-"**描述**：预测给定分子列表（SMILES格式）的应激反应终点（SR-ARE、SR-ATAD5、SR-HSE、SR-MMP、SR-p53）。"
+"**描述**\\ ：预测给定分子列表（SMILES格式）的应激反应终点（SR-ARE、SR-ATAD5、SR-HSE、SR-MMP、SR-p53）。"
 
 #: ../../tools/admetai_tools.rst:262 b7c7c1289980495a84556cac1cc93b98
 msgid "**ADMETAI_predict_toxicity** (Type: ADMETAITool)"
-msgstr "**ADMETAI_predict_toxicity**（类型：ADMETAITool）"
+msgstr "**ADMETAI_predict_toxicity**\\ （类型：ADMETAITool）"
 
 #: ../../tools/admetai_tools.rst:264 576c9626502f40d69eca216d7b368355
 msgid ""
@@ -325,7 +325,7 @@ msgstr "ADMETAI_predict_toxicity 工具规格说明"
 
 #: ../../tools/admetai_tools.rst:270 fd4ad18f340a4497a1cde4350a24dd1c
 msgid "**Name**: ``ADMETAI_predict_toxicity``"
-msgstr "**名称**：``ADMETAI_predict_toxicity``"
+msgstr "**名称**\\ ：``ADMETAI_predict_toxicity``"
 
 #: ../../tools/admetai_tools.rst:272 f51a80c58fc84f70afaacb3fccd3f4ff
 msgid ""
@@ -333,7 +333,7 @@ msgid ""
 "ClinTox, DILI, LD50_Zhu, Skin_Reaction, hERG) for a given list of molecules "
 "in SMILES format."
 msgstr ""
-"**描述**：预测给定分子列表（SMILES格式）的毒性终点（AMES、Carcinogens_Lagunin、ClinTox、DILI、LD50_Zhu、Skin_Reaction、hERG）。"
+"**描述**\\ ：预测给定分子列表（SMILES格式）的毒性终点（AMES、Carcinogens_Lagunin、ClinTox、DILI、LD50_Zhu、Skin_Reaction、hERG）。"
 
 #: ../../tools/admetai_tools.rst:293 5bcd3813c8bf4312bdfae91f1059dc54
 msgid "Navigation"

@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def GBIF_parse_name(
     name: Optional[str] = None,
-    names: Optional[list[str]] = None,
+    names: Optional[list[str] | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Parse one or more scientific name strings into structured components using the GBIF name parser. ...
 
@@ -23,7 +23,7 @@ def GBIF_parse_name(
     ----------
     name : str
         A single scientific name string to parse, e.g. 'Panthera leo (Linnaeus, 1758)...
-    names : list[str]
+    names : list[str] | str
         A list of scientific name strings to parse in one call, e.g. ['Homo sapiens L...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def GBIF_parse_name(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

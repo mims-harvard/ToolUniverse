@@ -9,18 +9,18 @@ from ._shared_client import get_shared_client
 
 
 def SASBDB_search_entries(
-    molecular_type: Optional[str | Any] = None,
+    molecular_type: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Search SASBDB for small-angle scattering entries by molecular type (protein, rna, dna, heterocomp...
 
     Parameters
     ----------
-    molecular_type : str | Any
+    molecular_type : str
         Filter by molecule type: 'protein', 'rna', 'dna', 'heterocomplex', 'other'. L...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -31,7 +31,7 @@ def SASBDB_search_entries(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

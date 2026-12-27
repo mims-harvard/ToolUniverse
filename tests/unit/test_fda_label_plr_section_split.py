@@ -257,6 +257,12 @@ def test_populated_warnings_return_exactly_what_they_did_before():
             "warnings": ["Warnings Reye's syndrome: Children and teenagers ..."],
             "boxed_warning": None,
             "spl_product_data_elements": ["Low Dose Aspirin Aspirin ASPIRIN"],
+            # identity only, carried by every name-based label tool
+            "openfda.route": None,
+            # identity too, and carried by every label tool: the date the
+            # label version took effect. None here because the fixture
+            # label has none; real labels all do.
+            "effective_time": None,
         }
     ]
     assert "section_note" not in result
@@ -295,8 +301,13 @@ def test_tools_that_request_no_safety_section_are_untouched():
         "openfda.generic_name",
         "indications_and_usage",
         "spl_product_data_elements",
+        "openfda.route",
+        "effective_time",
     }
     assert "section_note" not in result
+    # the label's other sections are only named, never attached
+    # (test_fda_label_route_and_other_sections.py)
+    assert "warnings_and_cautions" in result["other_section_tools"]
 
 
 # --------------------------------------------------------------------------

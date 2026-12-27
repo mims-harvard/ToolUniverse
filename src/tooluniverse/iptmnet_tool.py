@@ -15,8 +15,10 @@ Reference: Huang et al., Bioinformatics 2018
 """
 
 import requests
+from requests.adapters import HTTPAdapter
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 
 
@@ -29,6 +31,7 @@ class iPTMnetTool(BaseTool):
     Tool for querying the iPTMnet PTM network database.
 
     Supported operations:
+
     - search: Search proteins by name/keyword with role and PTM type filters
     - get_ptm_sites: Get all PTM sites for a protein (phosphorylation, etc.)
     - get_proteoforms: Get proteoform records with specific PTM combinations
@@ -42,6 +45,16 @@ class iPTMnetTool(BaseTool):
         self.parameter = tool_config.get("parameter", {})
         self.required = self.parameter.get("required", [])
         self.session = requests.Session()
+        # iPTMnet's endpoints 5xx under load; retry transient failures.
+        _retry = BoundedRetry(
+            total=3,
+            status_forcelist=[429, 500, 502, 503, 504],
+            backoff_factor=0.5,
+            raise_on_status=False,
+        )
+        _adapter = HTTPAdapter(max_retries=_retry)
+        self.session.mount("https://", _adapter)
+        self.session.mount("http://", _adapter)
         self.timeout = 30
 
     def _infer_operation(self, arguments: Dict[str, Any]) -> str:
@@ -127,7 +140,8 @@ class iPTMnetTool(BaseTool):
         role = arguments.get("role", "Substrate")
         ptm_type = arguments.get("ptm_type")
         term_type = arguments.get("term_type", "All")
-        max_results = arguments.get("max_results", 25)
+        max_results = max(1, min(int(arguments.get("max_results", 25)), 100))
+        offset = max(0, int(arguments.get("offset", 0)))
 
         params = {
             "search_term": search_term,
@@ -155,7 +169,7 @@ class iPTMnetTool(BaseTool):
                 "error": "Unexpected response format from iPTMnet",
             }
 
-        results = data[:max_results]
+        results = data[offset : offset + max_results]
         formatted = []
         for entry in results:
             formatted.append(
@@ -175,12 +189,17 @@ class iPTMnetTool(BaseTool):
                 }
             )
 
+        has_more = offset + len(formatted) < len(data)
         return {
             "status": "success",
             "data": formatted,
             "metadata": {
                 "total_results": len(data),
                 "returned": len(formatted),
+                "offset": offset,
+                "limit": max_results,
+                "has_more": has_more,
+                "next_offset": offset + len(formatted) if has_more else None,
                 "search_term": search_term,
                 "role_filter": role,
                 "ptm_type_filter": ptm_type,

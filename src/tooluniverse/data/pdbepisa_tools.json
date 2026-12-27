@@ -2,7 +2,7 @@
   {
     "name": "PDBePISA_get_interfaces",
     "type": "PDBePISATool",
-    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Returns interface area, solvation energy, p-value, hydrogen bonds, salt bridges, disulfide bonds, and per-molecule contributions for each interface. Use after retrieving a PDB structure from RCSB/PDBe tools to assess biological relevance of crystal contacts. Low p-value (<0.5) and negative solvation energy suggest biologically relevant interfaces.",
+    "description": "Analyze protein-protein and protein-ligand interfaces in a crystal structure using PDBePISA. Submits the PDB entry's coordinates to the PISA backend and returns, for each interface, the buried interface area, solvation free energy, p-value, complexation significance score (CSS), counts of hydrogen bonds / salt bridges / disulfide bonds, whether the second side is a crystal-symmetry copy, and the two sides with their interface residue and atom counts. A side with `ligand` set (e.g. HEM) is a bound small molecule that carries its chain's letter, not the chain itself. Use after retrieving a PDB structure from RCSB/PDBe tools to assess the biological relevance of crystal contacts: a low p-value (<0.5) with a negative solvation energy suggests a biologically relevant interface. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_interfaces"
@@ -15,53 +15,151 @@
           "description": "PDB entry ID (4-character code, e.g., '4hhb' for hemoglobin, '1cbs' for CRABP-II)"
         }
       },
-      "required": ["pdb_id"]
+      "required": [
+        "pdb_id"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "pdb_code": {"type": "string"},
-        "n_interfaces": {"type": "integer"},
+        "pdb_code": {
+          "type": "string"
+        },
+        "n_interfaces": {
+          "type": "integer"
+        },
         "interfaces": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "id": {"type": ["integer", "null"]},
-              "type": {"type": ["integer", "null"]},
-              "n_occurrences": {"type": ["integer", "null"]},
-              "interface_area": {"type": ["number", "null"]},
-              "solvation_energy": {"type": ["number", "null"]},
-              "p_value": {"type": ["number", "null"]},
-              "stabilization_energy": {"type": ["number", "null"]},
-              "css_score": {"type": ["number", "null"]},
-              "overlap": {"type": "string"},
-              "x_rel": {"type": "string"},
-              "fixed": {"type": "string"},
-              "h_bonds": {
-                "type": "object",
-                "properties": {
-                  "count": {"type": "integer"},
-                  "bonds": {"type": "array"}
-                }
+              "id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Interface identifier within this structure."
               },
-              "salt_bridges": {
-                "type": "object",
-                "properties": {
-                  "count": {"type": "integer"},
-                  "bonds": {"type": "array"}
-                }
+              "type": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "PISA interface type code."
+              },
+              "interface_area": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Buried interface area in square angstroms, e.g. 498.3."
+              },
+              "solvation_energy": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Solvation free-energy gain on forming the interface, in kcal/mol; negative is favourable, e.g. -3.1."
+              },
+              "p_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "PISA probability that an interface this hydrophobic arises by chance; below ~0.5 is treated as a specific, likely-biological interface, while a large area with a high p-value is a crystal-packing contact."
+              },
+              "css_score": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Complexation significance score (0-1); higher means the interface contributes more to assembly formation."
+              },
+              "n_h_bonds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of hydrogen bonds across the interface."
+              },
+              "n_salt_bridges": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of salt bridges across the interface."
+              },
+              "n_ss_bonds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of disulfide bonds across the interface."
+              },
+              "complex_keys_with_interface": {
+                "type": "array",
+                "description": "Complex keys (from get_assemblies) whose assembly uses this interface."
               },
               "molecules": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "id": {"type": ["integer", "null"]},
-                    "chain_id": {"type": "string"},
-                    "mol_class": {"type": "string"}
+                    "chain_id": {
+                      "type": "string",
+                      "description": "Author chain identifier (auth_asym_id)."
+                    },
+                    "interface_residues": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Number of this chain's residues at the interface."
+                    },
+                    "interface_atoms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Number of this chain's atoms at the interface."
+                    },
+                    "ligand": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Chemical component code when this side is a ligand; null for a polymer chain."
+                    },
+                    "ligand_residue": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Residue number of the ligand; only for ligands."
+                    }
                   }
                 }
+              },
+              "symmetry_copy": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the second side is a crystal-symmetry copy, i.e. the contact is between neighbours in the crystal and not within the deposited coordinates. It can still be biological, e.g. a homodimer on a crystal twofold: complex_keys_with_interface names the predicted assemblies that hold it."
+              },
+              "symmetry_operation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Symmetry operation applied to the second side; 'X,Y,Z' is none."
+              },
+              "covalent": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the two sides are covalently linked."
               }
             }
           }
@@ -80,7 +178,7 @@
   {
     "name": "PDBePISA_get_assemblies",
     "type": "PDBePISATool",
-    "description": "Get predicted biological assemblies from a crystal structure using PDBePISA. Analyzes crystal packing to predict the most likely biological assembly (monomer, dimer, tetramer, etc.) with stability scores, dissociation energy, accessible/buried surface areas, and composition. Use after structure retrieval from RCSB/PDBe to determine the biologically relevant oligomeric state. Positive dissociation energy indicates a stable assembly.",
+    "description": "Get predicted biological assemblies (complexes) from a crystal structure using PDBePISA. Submits the PDB entry's coordinates and returns each predicted complex with its formula and composition, macromolecular size, dissociation energy, interaction energy, accessible and buried surface areas, entropy, symmetry number, and interface count. Use after structure retrieval from RCSB/PDBe to determine the biologically relevant oligomeric state. Complexes sharing a pqs_set_id fill the crystal together; different ids are alternative solutions, listed by PISA from most to least likely. A positive dissociation energy indicates a stable assembly. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_assemblies"
@@ -93,38 +191,112 @@
           "description": "PDB entry ID (4-character code, e.g., '4hhb' for hemoglobin tetramer, '3hl2' for insulin dimer)"
         }
       },
-      "required": ["pdb_id"]
+      "required": [
+        "pdb_id"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "pdb_code": {"type": "string"},
-        "total_assemblies": {"type": "integer"},
-        "assembly_sets": {
+        "pdb_code": {
+          "type": "string"
+        },
+        "total_assemblies": {
+          "type": "integer"
+        },
+        "assemblies": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "set_number": {"type": ["integer", "null"]},
-              "assemblies": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {"type": ["integer", "null"]},
-                    "size": {"type": ["integer", "null"]},
-                    "macromolecular_size": {"type": ["integer", "null"]},
-                    "stability_score": {"type": "string"},
-                    "dissociation_energy": {"type": ["number", "null"]},
-                    "accessible_surface_area": {"type": ["number", "null"]},
-                    "buried_surface_area": {"type": ["number", "null"]},
-                    "entropy": {"type": ["number", "null"]},
-                    "dissociation_area": {"type": ["number", "null"]},
-                    "interaction_energy": {"type": ["number", "null"]},
-                    "formula": {"type": "string"},
-                    "composition": {"type": "string"}
-                  }
-                }
+              "id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Complex key identifying this assembly."
+              },
+              "analysis_type": {
+                "type": "string",
+                "description": "PISA analysis type, e.g. 'Asymmetric unit' or a predicted-complex set."
+              },
+              "formula": {
+                "type": "string",
+                "description": "Assembly formula, e.g. 'A(2)B(2)a(4)b(2)'."
+              },
+              "composition": {
+                "type": "string",
+                "description": "Chain/ligand composition, e.g. 'ACBD[HEM](4)[PO4](2)'."
+              },
+              "macromolecular_size": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of macromolecular chains in the assembly."
+              },
+              "dissociation_energy": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Free energy of dissociation in kcal/mol; positive indicates a stable assembly."
+              },
+              "interaction_energy": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Total solvation interaction energy of the assembly, in kcal/mol."
+              },
+              "accessible_surface_area": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Solvent-accessible surface area in square angstroms."
+              },
+              "buried_surface_area": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Buried surface area in square angstroms."
+              },
+              "entropy": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Entropy change on assembly formation."
+              },
+              "n_unit_cells": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Unit cells the assembly spans; more than one means it is built across the crystal lattice."
+              },
+              "symmetry_number": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Order of the assembly's point-group symmetry."
+              },
+              "n_interfaces": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of interfaces within the assembly."
+              },
+              "pqs_set_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "PISA solution this complex belongs to; null for the deposited asymmetric unit."
               }
             }
           }
@@ -143,7 +315,7 @@
   {
     "name": "PDBePISA_get_monomer_analysis",
     "type": "PDBePISATool",
-    "description": "Analyze solvent-accessible surface area and interface participation for each chain in a PDB structure using PDBePISA. Returns per-chain total interface area, number of interface contacts, and detailed interface participations. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis.",
+    "description": "Sum the interface area each chain buries, and list the interfaces it takes part in, in a PDB structure using PDBePISA. Returns per-chain total interface area, the part of it shared with crystal-symmetry copies, number of interfaces, and the interfaces themselves. Bound ligands are listed apart, under `ligands`. Useful for identifying which chains are most involved in crystal contacts and protein interactions. Use with RCSB/PDBe structure data and STRING network analysis. PISA computes an entry on first request: usually under 30 s for a small one, a minute or more for a large one; the result is then stored, so a repeat is fast.",
     "category": "Structural Biology",
     "fields": {
       "operation": "get_monomer_analysis"
@@ -156,33 +328,135 @@
           "description": "PDB entry ID (4-character code, e.g., '4hhb' for hemoglobin, '1cbs' for CRABP-II)"
         }
       },
-      "required": ["pdb_id"]
+      "required": [
+        "pdb_id"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "pdb_code": {"type": "string"},
-        "n_interfaces": {"type": "integer"},
+        "pdb_code": {
+          "type": "string"
+        },
+        "n_interfaces": {
+          "type": "integer"
+        },
         "chains": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "chain_id": {"type": "string"},
-              "mol_class": {"type": "string"},
-              "total_interface_area": {"type": "number"},
-              "interface_count": {"type": "integer"},
+              "chain_id": {
+                "type": "string"
+              },
+              "total_interface_area": {
+                "type": "number"
+              },
+              "interface_count": {
+                "type": "integer"
+              },
               "interface_participations": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "interface_id": {"type": ["integer", "null"]},
-                    "interface_area": {"type": ["number", "null"]},
-                    "solvation_energy": {"type": ["number", "null"]},
-                    "interface_residues": {"type": ["integer", "null"]}
+                    "interface_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "interface_area": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "solvation_energy": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "interface_residues": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
                   }
                 }
+              },
+              "symmetry_copy_area": {
+                "type": "number",
+                "description": "Part of total_interface_area shared with crystal-symmetry copies, in square angstroms."
+              }
+            }
+          }
+        },
+        "ligands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "component_id": {
+                "type": "string",
+                "description": "e.g. '[HEM]A:142'."
+              },
+              "chain_id": {
+                "type": "string"
+              },
+              "ligand": {
+                "type": "string"
+              },
+              "ligand_residue": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Residue number."
+              },
+              "total_interface_area": {
+                "type": "number"
+              },
+              "interface_count": {
+                "type": "integer"
+              },
+              "interface_participations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "interface_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "interface_area": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "solvation_energy": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "interface_residues": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "symmetry_copy_area": {
+                "type": "number",
+                "description": "Part of total_interface_area shared with crystal-symmetry copies, in square angstroms."
               }
             }
           }

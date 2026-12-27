@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``pubtator_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 2"
 msgstr ""
-"**配置文件**：``pubtator_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：2"
+"**配置文件**\\ ：``pubtator_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：2"
 
 #: ../../tools/pubtator_tools.rst:8 3af709840dff454eae0585df35650d37
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/pubtator_tools.rst:14 59906cee1dec4b90839202d6b6b56651
 msgid "**PubTator3_EntityAutocomplete** (Type: PubTatorTool)"
-msgstr "**PubTator3_EntityAutocomplete**（类型：PubTator工具）"
+msgstr "**PubTator3_EntityAutocomplete**\\ （类型：PubTator工具）"
 
 #: ../../tools/pubtator_tools.rst:16 69c86d65edf4428b87b36f42476bd18e
 msgid ""
@@ -64,12 +64,12 @@ msgstr "**工具信息：**"
 
 #: ../../tools/pubtator_tools.rst:22 1608d2e727684236b3e479bee41e771c
 msgid "**Name**: ``PubTator3_EntityAutocomplete``"
-msgstr "**名称**：``PubTator3_EntityAutocomplete``"
+msgstr "**名称**\\ ：``PubTator3_EntityAutocomplete``"
 
 #: ../../tools/pubtator_tools.rst:23 ../../tools/pubtator_tools.rst:62
 #: 0c83361cda574ba58696782006c143ee 776d62abe064446496e4578054d0f3c2
 msgid "**Type**: ``PubTatorTool``"
-msgstr "**类型**：``PubTatorTool``"
+msgstr "**类型**\\ ：``PubTatorTool``"
 
 #: ../../tools/pubtator_tools.rst:24 4fba0196cec34b27872d6c8cde34baba
 msgid ""
@@ -78,7 +78,7 @@ msgid ""
 "variant). Use this tool first to convert free‐text names into the stable "
 "@IDs required by the other PubTator APIs."
 msgstr ""
-"**描述**：提供与部分生物医学术语（基因、疾病、化学物质或变异）最匹配的标准化 PubTator ID "
+"**描述**\\ ：提供与部分生物医学术语（基因、疾病、化学物质或变异）最匹配的标准化 PubTator ID "
 "的建议。首先使用此工具将自由文本名称转换为其他 PubTator API 所需的稳定 @ID。"
 
 #: ../../tools/pubtator_tools.rst:26 ../../tools/pubtator_tools.rst:65
@@ -90,7 +90,7 @@ msgstr "**参数：**"
 msgid ""
 "``text`` (string) (required) A few characters or the full name of the "
 "biomedical concept you are trying to look up (e.g. “BRAF V6”)."
-msgstr "``text``（字符串）（必填）您要查询的生物医学概念的几个字符或完整名称（例如：“BRAF V6”）。"
+msgstr "``text``\\ （字符串）（必填）您要查询的生物医学概念的几个字符或完整名称（例如：“BRAF V6”）。"
 
 #: ../../tools/pubtator_tools.rst:31 d99bfe3045f84c8591e16d85341db876
 #, fuzzy
@@ -98,14 +98,14 @@ msgid ""
 "``entity_type`` (string) (required) Optional filter to restrict "
 "suggestions to a single category such as GENE, DISEASE, CHEMICAL, or "
 "VARIANT."
-msgstr "``entity_type``（字符串）（可选）可选过滤器，用于将建议限制为单一类别，例如基因（GENE）、疾病（DISEASE）、化学物质（CHEMICAL）或变体（VARIANT）。"
+msgstr "``entity_type``\\ （字符串）（可选）可选过滤器，用于将建议限制为单一类别，例如基因（GENE）、疾病（DISEASE）、化学物质（CHEMICAL）或变体（VARIANT）。"
 
 #: ../../tools/pubtator_tools.rst:34 5e83e1d76f434708b2d024c26b60d698
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of suggestions to "
 "return (1 - 50, default = 10)."
-msgstr "``max_results``（整数）（可选）返回建议的最大数量（1 - 50，默认值 = 10）。"
+msgstr "``max_results``\\ （整数）（可选）返回建议的最大数量（1 - 50，默认值 = 10）。"
 
 #: ../../tools/pubtator_tools.rst:37 ../../tools/pubtator_tools.rst:76
 #: 2a858b5b659a4eb1acb4217ec47558db bc5b019bfe084bffae7dab9c542a26f7
@@ -114,7 +114,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/pubtator_tools.rst:53 fe45eeed5c754f9885241785b9d64096
 msgid "**PubTator3_LiteratureSearch** (Type: PubTatorTool)"
-msgstr "**PubTator3_LiteratureSearch**（类型：PubTator工具）"
+msgstr "**PubTator3_LiteratureSearch**\\ （类型：PubTator工具）"
 
 #: ../../tools/pubtator_tools.rst:55 29bc5f0eca284c128a389c7e9cbf53ba
 msgid ""
@@ -135,28 +135,28 @@ msgid ""
 "**Description**: Find PubMed articles that match a keyword, a PubTator "
 "entity ID (e.g. “@GENE_BRAF”), or an entity-to-entity relation expression"
 " (e.g. “relations:treat|@CHEMICAL_Doxorubicin|@DISEASE_Neoplasms”)."
-msgstr "**描述**：查找与关键词、PubTator实体ID（例如“@GENE_BRAF”）或实体与实体关系表达式（例如“relations:treat|@CHEMICAL_Doxorubicin|@DISEASE_Neoplasms”）匹配的PubMed文章。"
+msgstr "**描述**\\ ：查找与关键词、PubTator实体ID（例如“@GENE_BRAF”）或实体与实体关系表达式（例如“relations:treat|@CHEMICAL_Doxorubicin|@DISEASE_Neoplasms”）匹配的PubMed文章。"
 
 #: ../../tools/pubtator_tools.rst:67 f2e674a809964dd0acb48bf1e38266ad
 msgid ""
 "``query`` (string) (required) What you want to search for. This can be "
 "plain keywords, a single PubTator ID, or the special relation syntax "
 "shown above."
-msgstr "``query``（字符串）（必填）您想要搜索的内容。可以是普通关键词、单个 PubTator ID，或上述显示的特殊关系语法。"
+msgstr "``query``\\ （字符串）（必填）您想要搜索的内容。可以是普通关键词、单个 PubTator ID，或上述显示的特殊关系语法。"
 
 #: ../../tools/pubtator_tools.rst:70 a9d4a32262884c839ea2fbf381c8af75
 #, fuzzy
 msgid ""
 "``page`` (integer) (required) Zero-based results page (optional; default "
 "= 0)."
-msgstr "``page``（整数）（可选）以零为基的结果页面（可选；默认值 = 0）。"
+msgstr "``page``\\ （整数）（可选）以零为基的结果页面（可选；默认值 = 0）。"
 
 #: ../../tools/pubtator_tools.rst:73 46d402bb09c94b5ba0ab5a5a070c351d
 #, fuzzy
 msgid ""
 "``page_size`` (integer) (required) How many PMIDs to return per page "
 "(optional; default = 20, maximum = 200)."
-msgstr "``page_size``（整数）（可选）每页返回的PMID数量（可选；默认值=20，最大值=200）。"
+msgstr "``page_size``\\ （整数）（可选）每页返回的PMID数量（可选；默认值=20，最大值=200）。"
 
 #: ../../tools/pubtator_tools.rst:92 5e7d801de21e4be6a620a2d237bd09d1
 msgid "Navigation"

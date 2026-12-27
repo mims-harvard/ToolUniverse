@@ -51,41 +51,41 @@ msgstr ""
 #: ../../guide/building_ai_scientists/claude_desktop.rst:29
 #: 0a2e0f5c2d4545ac8581dd5280a5af33
 msgid "**Benefits of Claude Desktop Integration**:"
-msgstr "**Claude 桌面集成的优势**："
+msgstr "**Claude 桌面集成的优势**\\ ："
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:31
 #: d5b04f8f8a384f9b9ef2c0d6d27d0d6a
 msgid ""
 "**Intuitive Interface**: Natural conversation-based interaction with "
 "scientific tools"
-msgstr "**直观界面**：基于自然对话的科学工具交互方式"
+msgstr "**直观界面**\\ ：基于自然对话的科学工具交互方式"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:32
 #: a13df11900ea48af86650f3ed7dd5220
 msgid ""
 "**Advanced Reasoning**: Claude's sophisticated reasoning for complex "
 "scientific problems"
-msgstr "**高级推理**：Claude 对复杂科学问题的高级推理能力"
+msgstr "**高级推理**\\ ：Claude 对复杂科学问题的高级推理能力"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:33
 #: a033a31860f444dd8d0c8bcb12c1c46b
 msgid ""
 "**Comprehensive Tools**: Access to 1000+ scientific tools across multiple "
 "domains"
-msgstr "**综合工具**：可访问涵盖多个领域的600多种科学工具"
+msgstr "**综合工具**\\ ：可访问涵盖多个领域的600多种科学工具"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:34
 #: 5de6993dc2b54aea8a5aca5eae422f74
 msgid ""
 "**Real-time Execution**: Direct tool execution within Claude conversations"
-msgstr "**实时执行**：在 Claude 对话中直接执行工具"
+msgstr "**实时执行**\\ ：在 Claude 对话中直接执行工具"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:35
 #: e334a1c4412140e6859b85493f920934
 msgid ""
 "**Context Awareness**: Claude maintains context across multiple tool "
 "interactions"
-msgstr "**上下文感知**：Claude 在多次工具交互中保持上下文一致性"
+msgstr "**上下文感知**\\ ：Claude 在多次工具交互中保持上下文一致性"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:38
 #: dc15f27b44b0485eabd5815e6c4315d7
@@ -112,7 +112,7 @@ msgid ""
 "`Claude MCP Integration Example "
 "<https://claude.ai/share/ab797b7f-6e6b-46f6-b1d5-5a790b90f42d>`_."
 msgstr ""
-"**图片来源**：本示例展示了 Claude Desktop 使用 ToolUniverse 工具进行科学研究。欲查看完整的交互式示例，请访问 "
+"**图片来源**\\ ：本示例展示了 Claude Desktop 使用 ToolUniverse 工具进行科学研究。欲查看完整的交互式示例，请访问 "
 "`Claude MCP 集成示例 "
 "<https://claude.ai/share/ab797b7f-6e6b-46f6-b1d5-5a790b90f42d>`_。"
 
@@ -129,12 +129,12 @@ msgstr "在设置 Claude Desktop 集成之前，请确保您已具备："
 #: ../../guide/building_ai_scientists/claude_desktop.rst:55
 #: 06206debe94a437b8ca4666a64903bf5
 msgid "**Claude Desktop App**: Installed and running on your system"
-msgstr "**Claude 桌面应用程序**：已安装并正在您的系统上运行"
+msgstr "**Claude 桌面应用程序**\\ ：已安装并正在您的系统上运行"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:56
 #: b7e59fb05bd54e6bbb39f7320fe61df5
 msgid "**UV Package Manager**: For running the MCP server"
-msgstr "**UV 包管理器**：用于运行 MCP 服务器"
+msgstr "**UV 包管理器**\\ ：用于运行 MCP 服务器"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:59
 #: 8746e7a609b442efa289a9a934cbb7f1
@@ -174,13 +174,13 @@ msgstr "**Open Claude 桌面应用程序**"
 #: ../../guide/building_ai_scientists/claude_desktop.rst:82
 #: cede13f61e2a459595bc3bf3140a2290
 msgid "**Go to Settings** → **Developer** → **Edit Config**"
-msgstr "**进入设置** → **开发者** → **编辑配置**"
+msgstr "**进入设置** → **\\ 开发者** → **\\ 编辑配置**"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:83
 #: a3c6c102f0cf4e8f8e3eb4597128e1d2
 msgid ""
 "**Note the configuration file location** (typically in your user directory)"
-msgstr "**注意配置文件位置**（通常位于您的用户目录中）"
+msgstr "**注意配置文件位置**\\ （通常位于您的用户目录中）"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:85
 #: 25f7031987364e3ba1f8af929431b234
@@ -201,7 +201,7 @@ msgstr "将 ToolUniverse MCP 服务器配置添加到您的 Claude Desktop 配�
 #: ../../guide/building_ai_scientists/claude_desktop.rst:108
 #: 414d886a905445328bfa73d5a66606ac
 msgid "**Important Configuration Notes**:"
-msgstr "**重要配置说明**："
+msgstr "**重要配置说明**\\ ："
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:110
 #: e9bc5264e92b4b9c85ae817700eb2d6d
@@ -242,7 +242,7 @@ msgstr "**重新启动Claude桌面应用程序**"
 #: 0625f8314c3b4576ae3bfe9beaa919e7
 msgid ""
 "**Verify the MCP server is loaded** (check the developer console if needed)"
-msgstr "**确认 MCP 服务器已加载**（如有需要，可检查开发者控制台）"
+msgstr "**确认 MCP 服务器已加载**\\ （如有需要，可检查开发者控制台）"
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:141
 #: 8f6f926a143744e39fc91d1b523d1833
@@ -260,7 +260,7 @@ msgid ""
 "**List available tools**: - \"What scientific tools are available?\" - "
 "\"Show me the tools for drug discovery\""
 msgstr ""
-"**列出可用工具**：  \n"
+"**列出可用工具**\\ ：  \n"
 "- \"有哪些科学工具可用？\"  \n"
 "- \"显示用于药物研发的工具\""
 
@@ -270,7 +270,7 @@ msgid ""
 "**Execute a simple tool**: - \"Search for information about Alzheimer's "
 "disease\" - \"Find protein information for BRCA1\""
 msgstr ""
-"**执行一个简单工具**：  \n"
+"**执行一个简单工具**\\ ：  \n"
 "- “搜索关于阿尔茨海默病的信息”  \n"
 "- “查找BRCA1蛋白信息”"
 
@@ -280,7 +280,7 @@ msgid ""
 "**Perform complex research**: - \"Analyze the safety profile of aspirin\" - "
 "\"Find potential drug targets for diabetes\""
 msgstr ""
-"**执行复杂研究**：  \n"
+"**执行复杂研究**\\ ：  \n"
 "- 「分析阿司匹林的安全性特征」  \n"
 "- 「寻找糖尿病的潜在药物靶点」"
 
@@ -307,7 +307,7 @@ msgid ""
 "**Target Identification**: - Disease analysis and EFO ID lookup - Target "
 "discovery and validation - Literature-based target assessment"
 msgstr ""
-"**目标识别**：  \n"
+"**目标识别**\\ ：  \n"
 "- 疾病分析与EFO ID查询  \n"
 "- 靶点发现与验证  \n"
 "- 基于文献的靶点评估"
@@ -319,7 +319,7 @@ msgid ""
 "Safety profile analysis - Drug interaction checking - Clinical trial data "
 "access"
 msgstr ""
-"**药物分析**：  \n"
+"**药物分析**\\ ：  \n"
 "- 从多个数据库中检索药物信息  \n"
 "- 安全性分析  \n"
 "- 药物相互作用检查  \n"
@@ -333,7 +333,7 @@ msgstr ""
 #: aa9222ee020a4af2817acda2cd049d22 af7db315775c4594a61cb3df6a1e7a59
 msgid "**Example Workflow**:"
 msgstr ""
-"**示例工作流程**：\n"
+"**示例工作流程**\\ ：\n"
 "\n"
 "上下文：文档"
 
@@ -353,7 +353,7 @@ msgid ""
 "**Gene Analysis**: - Gene information from UniProt - Protein structure "
 "analysis - Expression pattern analysis - Pathway involvement"
 msgstr ""
-"**基因分析**：  \n"
+"**基因分析**\\ ：  \n"
 "- 来自 UniProt 的基因信息  \n"
 "- 蛋白质结构分析  \n"
 "- 表达模式分析  \n"
@@ -365,7 +365,7 @@ msgid ""
 "**Molecular Interactions**: - Protein-protein interactions - Drug-target "
 "interactions - Pathway analysis - Functional annotation"
 msgstr ""
-"**分子相互作用**：  \n"
+"**分子相互作用**\\ ：  \n"
 "- 蛋白质-蛋白质相互作用  \n"
 "- 药物-靶点相互作用  \n"
 "- 通路分析  \n"
@@ -387,7 +387,7 @@ msgid ""
 "**Literature Search**: - PubMed searches - Semantic Scholar integration - "
 "Europe PMC access - Citation analysis"
 msgstr ""
-"**文献检索**：  \n"
+"**文献检索**\\ ：  \n"
 "- PubMed 检索  \n"
 "- Semantic Scholar 集成  \n"
 "- Europe PMC 访问  \n"
@@ -399,7 +399,7 @@ msgid ""
 "**Content Analysis**: - Abstract summarization - Key finding extraction - "
 "Trend analysis - Gap identification"
 msgstr ""
-"**内容分析**：  \n"
+"**内容分析**\\ ：  \n"
 "- 摘要总结  \n"
 "- 关键发现提取  \n"
 "- 趋势分析  \n"
@@ -421,7 +421,7 @@ msgid ""
 "**Clinical Trials**: - ClinicalTrials.gov searches - Trial status and "
 "results - Patient population analysis - Outcome assessment"
 msgstr ""
-"**临床试验**：  \n"
+"**临床试验**\\ ：  \n"
 "- ClinicalTrials.gov 查询  \n"
 "- 试验状态及结果  \n"
 "- 患者群体分析  \n"
@@ -433,7 +433,7 @@ msgid ""
 "**Regulatory Information**: - FDA drug approvals - Safety warnings - "
 "Labeling information - Adverse event reports"
 msgstr ""
-"**法规信息**：  \n"
+"**法规信息**\\ ：  \n"
 "- FDA 药品批准  \n"
 "- 安全警示  \n"
 "- 标签信息  \n"
@@ -475,7 +475,7 @@ msgid ""
 "**Selective Tool Loading**: - Load only relevant tools for specific research"
 " domains - Reduce context window usage - Improve response times"
 msgstr ""
-"**选择性工具加载**：  \n"
+"**选择性工具加载**\\ ：  \n"
 "- 仅加载特定研究领域相关的工具  \n"
 "- 减少上下文窗口的使用  \n"
 "- 提升响应速度"
@@ -483,7 +483,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/claude_desktop.rst:375
 #: 32fac55ba8b447e7b140fabd8d3cbd50
 msgid "**Example Tool Selection**:"
-msgstr "**示例工具选择**："
+msgstr "**示例工具选择**\\ ："
 
 #: ../../guide/building_ai_scientists/claude_desktop.rst:395
 #: 74f34d5f33f8463f96dc5caf562e4535
@@ -522,7 +522,7 @@ msgid ""
 "manager installation - Ensure proper JSON syntax in configuration - Check "
 "Claude Desktop logs for errors"
 msgstr ""
-"**MCP 服务器未加载**：  \n"
+"**MCP 服务器未加载**\\ ：  \n"
 "- 验证 uv 环境  \n"
 "- 检查 UV 包管理器安装情况  \n"
 "- 确保配置中的 JSON 语法正确  \n"
@@ -534,7 +534,7 @@ msgid ""
 "**Too Many Tools Loaded**: - Use selective tool loading - Reduce the number "
 "of enabled tools - Implement tool filtering"
 msgstr ""
-"**加载的工具过多**：  \n"
+"**加载的工具过多**\\ ：  \n"
 "- 使用选择性加载工具  \n"
 "- 减少启用的工具数量  \n"
 "- 实施工具过滤"
@@ -545,7 +545,7 @@ msgid ""
 "**Performance Issues**: - Implement caching strategies - Use selective tool "
 "loading - Optimize query patterns"
 msgstr ""
-"**性能问题**：  \n"
+"**性能问题**\\ ：  \n"
 "- 实施缓存策略  \n"
 "- 使用选择性工具加载  \n"
 "- 优化查询模式"
@@ -556,7 +556,7 @@ msgid ""
 "**Connection Issues**: - Verify network connectivity - Check firewall "
 "settings - Ensure proper MCP server configuration"
 msgstr ""
-"**连接问题**：  \n"
+"**连接问题**\\ ：  \n"
 "- 验证网络连接  \n"
 "- 检查防火墙设置  \n"
 "- 确保 MCP 服务器配置正确"

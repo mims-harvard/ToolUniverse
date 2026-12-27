@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tooluniverse.llm_clients import OpenAICompatibleClient
+from tooluniverse.llm_clients import OpenAICompatibleClient, is_reasoning_model
 
 
 class FakeRateLimitError(Exception):
@@ -156,6 +156,65 @@ def test_openai_reasoning_model_uses_completion_tokens(monkeypatch):
     assert call["max_completion_tokens"] == 321
     assert "max_tokens" not in call
     assert "temperature" not in call
+
+
+@pytest.mark.parametrize(
+    "model_id",
+    [
+        "gpt-6.2-sol",
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+        "openai/gpt-6.2-sol",
+    ],
+)
+def test_openai_gpt6_models_use_reasoning_parameters(monkeypatch, model_id):
+    monkeypatch.setenv("OPENAI_MAX_TOKENS_BY_MODEL", '{"gpt-6": 654}')
+    client = OpenAICompatibleClient(
+        model_id,
+        logger=SimpleNamespace(warning=lambda *_: None, error=lambda *_: None),
+    )
+
+    result = client.infer(
+        messages=[{"role": "user", "content": "ping"}],
+        temperature=0.7,
+        max_tokens=None,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert result == "ok"
+    call = FakeOpenAIClient.instances[0].completions.calls[0]
+    assert call["max_completion_tokens"] == 654
+    assert "max_tokens" not in call
+    assert "temperature" not in call
+
+
+@pytest.mark.parametrize("model_id", ["gpt-4o", "gpt-4.1-mini", "gpt-oss-120b"])
+def test_openai_non_reasoning_models_keep_standard_parameters(model_id):
+    client = OpenAICompatibleClient(
+        model_id,
+        logger=SimpleNamespace(warning=lambda *_: None, error=lambda *_: None),
+    )
+
+    result = client.infer(
+        messages=[{"role": "user", "content": "ping"}],
+        temperature=0.7,
+        max_tokens=654,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert result == "ok"
+    call = FakeOpenAIClient.instances[0].completions.calls[0]
+    assert call["max_tokens"] == 654
+    assert call["temperature"] == 0.7
+    assert "max_completion_tokens" not in call
+
+
+def test_gpt6_is_classified_as_reasoning_for_shared_clients():
+    assert is_reasoning_model("gpt-6.2-sol")
 
 
 def test_openai_compatible_streaming():

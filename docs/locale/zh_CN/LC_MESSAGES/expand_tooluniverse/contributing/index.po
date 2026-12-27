@@ -107,14 +107,14 @@ msgstr "下一步"
 msgid ""
 "**Local Tools**: :doc:`local_tools` - Complete 10-step guide with "
 "environment setup"
-msgstr "🏠 **本地工具**：:doc:`local_tools` - 提交 Python 工具至 ToolUniverse"
+msgstr "🏠 **本地工具**\\ ：:doc:`local_tools` - 提交 Python 工具至 ToolUniverse"
 
 #: ../../expand_tooluniverse/contributing/index.rst:40
 #: 548715dd6fa245c0b0e7c2109a5d99ea
 msgid ""
 "**Remote Tools**: :doc:`remote_tools` - Complete 10-step guide with "
 "deployment instructions"
-msgstr "**远程工具**：:doc:`remote_tools` - 包含部署说明的完整10步指南"
+msgstr "**远程工具**\\ ：:doc:`remote_tools` - 包含部署说明的完整10步指南"
 
 #: ../../expand_tooluniverse/contributing/index.rst:41
 #: 400c1e5e7a634b0bab1a31e8e63ef700
@@ -122,7 +122,7 @@ msgstr "**远程工具**：:doc:`remote_tools` - 包含部署说明的完整10�
 msgid ""
 "**Compare Types**: Review the comparison table above to understand tool type"
 " differences"
-msgstr "🔍 **比较类型**：:doc:`../reference/comparison` - 了解差异"
+msgstr "🔍 **比较类型**\\ ：:doc:`../reference/comparison` - 了解差异"
 
 #: ../../expand_tooluniverse/contributing/index.rst:44
 #: 8400e7af2d5b4a1f82779810b43d7df9

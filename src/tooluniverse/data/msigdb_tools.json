@@ -214,14 +214,12 @@
           "description": "Gene symbol to check (e.g., 'SELENOP', 'TP53', 'CD37')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -248,7 +246,19 @@
             },
             "total_genes_in_set": {
               "type": "integer"
+            },
+            "species": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Species whose symbols the membership was checked against, e.g. 'human'. A human symbol checked against a mouse collection will read as absent."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -297,14 +307,12 @@
           "description": "Exact MSigDB gene set name (e.g., 'ZNF549_TARGET_GENES', 'MIR675_3P_TARGET_GENES', 'ESC_V6.5_UP_EARLY.V1_DN')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -330,7 +338,48 @@
             },
             "collection": {
               "type": "string"
+            },
+            "pmid": {
+              "type": "string",
+              "description": "PubMed ID (26771021 for Hallmark paper)"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Free-text description of the set. Measured null on the example set, so absence is common and does not mean the set is undocumented upstream."
+            },
+            "species": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Species the set's gene symbols are in, e.g. 'human'. A set fetched for the wrong species will not map."
+            },
+            "systematic_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MSigDB's stable systematic accession for the set, e.g. 'M5902'. The standard_name can be renamed between releases; this does not."
+            },
+            "msigdb_url": {
+              "type": "string",
+              "description": "Canonical, gene-set-specific page on the MSigDB site (the record's msigdbURL), present on every set. Prefer this over external_url, which is often empty or only a generic source homepage."
+            },
+            "external_url": {
+              "type": [
+                "array",
+                "string"
+              ],
+              "description": "External reference URL(s) from the record's externalDetailsURL; frequently empty or a generic source homepage rather than the set's own page."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

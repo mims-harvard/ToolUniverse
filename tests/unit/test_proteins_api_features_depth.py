@@ -63,54 +63,16 @@ def _coord_tool(endpoint):
 # RNA editing
 # ---------------------------------------------------------------------------
 
-RNA_EDITING_PAYLOAD = {
-    "accession": "P42262",
-    "entryName": "GRIA2_HUMAN",
-    "features": [
-        {
-            "type": "rna_editing",
-            "variantType": {
-                "genomicLocation": ["NC_000004.12:g.157336723A>G"],
-                "variantLocation": [
-                    {
-                        "loc": "p.Gln607Arg",
-                        "seqId": "ENST00000264426.14",
-                        "source": "Ensembl",
-                    }
-                ],
-                "codon": "cGg",
-                "consequenceType": "missense",
-                "wildType": "Q",
-                "mutatedType": "R",
-                "somaticStatus": False,
-            },
-            "rnaEditingInfo": {"nsamples": 2280},
-            "locationType": {"position": {"position": 607, "status": "certain"}},
-        }
-    ],
-}
-
 
 class TestRnaEditing(unittest.TestCase):
-    def test_parse_qr_recoding_site(self):
-        """Parse the canonical GRIA2 Q/R RNA-editing site at residue 607."""
-        tool = _ext_tool("rna_editing")
-        with patch(
-            "tooluniverse.ebi_proteins_ext_tool.requests.get",
-            return_value=_resp(RNA_EDITING_PAYLOAD),
-        ):
-            result = tool.run({"accession": "P42262"})
-
-        self.assertEqual(result["status"], "success")
-        data = result["data"]
-        self.assertEqual(data["accession"], "P42262")
-        self.assertEqual(data["total_sites"], 1)
-        site = data["rna_editing_sites"][0]
-        self.assertEqual(site["position"], 607)
-        self.assertEqual(site["wild_type"], "Q")
-        self.assertEqual(site["mutated_type"], "R")
-        self.assertEqual(site["consequence_type"], "missense")
-        self.assertEqual(site["genomic_location"], ["NC_000004.12:g.157336723A>G"])
+    # The EBI feature payload this used to parse -- wild_type Q, mutated_type R,
+    # consequence_type missense, the genomic coordinate -- is richer than what
+    # replaced it, and it is unreachable. The Proteins API /rna-editing dataset
+    # returns 0 records for every taxon tried (human, mouse, rat, fly) and 404
+    # for GRIA2 itself, so that shape never arrives. RNA editing now reads
+    # UniProt's cc_rna_editing, which curates the position, its PubMed evidence
+    # and the curator's note but not the amino-acid substitution. Covered by
+    # tests/unit/test_rna_editing_reads_uniprot.py.
 
     def test_missing_accession_is_error(self):
         tool = _ext_tool("rna_editing")
@@ -291,6 +253,128 @@ class TestHppPeptides(unittest.TestCase):
         result = tool.run({})
         self.assertEqual(result["status"], "error")
         self.assertIn("accession", result["error"])
+
+    def test_hpp_peptides_expose_later_page(self):
+        payload = {
+            "accession": "P04637",
+            "entryName": "P53_HUMAN",
+            "features": [
+                {
+                    "type": "HPP",
+                    "begin": str(index),
+                    "end": str(index + 1),
+                    "peptide": f"PEPTIDE{index}",
+                }
+                for index in range(5)
+            ],
+        }
+        tool = _ext_tool("proteomics_hpp")
+        with patch(
+            "tooluniverse.ebi_proteins_ext_tool.requests.get",
+            return_value=_resp(payload),
+        ):
+            result = tool.run({"accession": "P04637", "limit": 2, "offset": 2})
+
+        self.assertEqual(
+            [item["peptide"] for item in result["data"]["peptides"]],
+            ["PEPTIDE2", "PEPTIDE3"],
+        )
+        self.assertEqual(result["data"]["total_peptides"], 5)
+        self.assertEqual(result["data"]["next_offset"], 4)
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "collection"),
+    [
+        ("mutagenesis", "features"),
+        ("proteomics_ptm", "features"),
+        ("variation", "variants"),
+        ("features", "features"),
+        ("proteomics", "peptides"),
+    ],
+)
+def test_other_large_ebi_feature_collections_expose_later_pages(endpoint, collection):
+    payload = {
+        "accession": "P04637",
+        "entryName": "P53_HUMAN",
+        "sequence": "ABCDE",
+        "features": [
+            {
+                "type": "FEATURE",
+                "category": "VARIANTS",
+                "begin": str(index),
+                "end": str(index + 1),
+                "peptide": f"PEPTIDE{index}",
+                "sourceType": "uniprot",
+                "wildType": "A",
+                "alternativeSequence": "V",
+            }
+            for index in range(5)
+        ],
+    }
+    tool = _ext_tool(endpoint)
+    with patch(
+        "tooluniverse.ebi_proteins_ext_tool.requests.get",
+        return_value=_resp(payload),
+    ):
+        result = tool.run(
+            {"accession": "P04637", "category": "VARIANTS", "limit": 2, "offset": 2}
+        )
+
+    page = result["data"][collection]
+    assert [item["position_start"] for item in page] == ["2", "3"]
+    assert result["data"]["returned"] == 2
+    assert result["data"]["next_offset"] == 4
+
+
+def test_ebi_feature_and_variation_nested_evidence_is_not_capped():
+    evidences = [
+        {"code": f"ECO:{index}", "source": {"name": "UniProt", "id": str(index)}}
+        for index in range(9)
+    ]
+    xrefs = [
+        {"name": "ClinVar", "id": f"RCV{index}", "url": f"https://example/{index}"}
+        for index in range(43)
+    ]
+    feature_payload = {
+        "accession": "P04637",
+        "features": [
+            {
+                "type": "VARIANT",
+                "category": "VARIANTS",
+                "begin": "72",
+                "end": "72",
+                "evidences": evidences,
+            }
+        ],
+    }
+    variation_payload = {
+        "accession": "P04637",
+        "features": [
+            {
+                "begin": "72",
+                "end": "72",
+                "sourceType": "uniprot",
+                "xrefs": xrefs,
+            }
+        ],
+    }
+
+    with patch(
+        "tooluniverse.ebi_proteins_ext_tool.requests.get",
+        return_value=_resp(feature_payload),
+    ):
+        features = _ext_tool("features").run(
+            {"accession": "P04637", "category": "VARIANTS"}
+        )
+    with patch(
+        "tooluniverse.ebi_proteins_ext_tool.requests.get",
+        return_value=_resp(variation_payload),
+    ):
+        variants = _ext_tool("variation").run({"accession": "P04637"})
+
+    assert len(features["data"]["features"][0]["evidences"]) == 9
+    assert len(variants["data"]["variants"][0]["xrefs"]) == 43
 
 
 # ---------------------------------------------------------------------------

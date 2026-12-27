@@ -153,24 +153,105 @@ class ProteomeXchangeTool(BaseTool):
                 doi = self._extract_cv_value(
                     terms, name_match="Digital Object Identifier"
                 )
+                # The human-readable "Reference" term is the formatted
+                # citation (authors, title, journal, year); without it a
+                # caller with only a bare PMID/DOI cannot cite the dataset.
+                citation = self._extract_cv_value(terms, name_match="Reference")
                 publications.append(
                     {
                         "pubmed_id": pmid,
                         "doi": doi,
+                        "citation": citation,
                     }
                 )
 
-        # Extract file count
+        # Extract submitter/lab-head contacts. Each contact is a CV-term
+        # group carrying a name, email and affiliation plus a role term
+        # ("dataset submitter" / "lab head") that has a name and no value.
+        contacts = []
+        for contact in raw.get("contacts", []):
+            if not isinstance(contact, dict):
+                continue
+            terms = contact.get("terms", [])
+            role = None
+            for term in terms:
+                if isinstance(term, dict) and term.get("name") in (
+                    "dataset submitter",
+                    "lab head",
+                ):
+                    role = term.get("name")
+                    break
+            contacts.append(
+                {
+                    "name": self._extract_cv_value(terms, name_match="contact name"),
+                    "email": self._extract_cv_value(terms, name_match="contact email"),
+                    "affiliation": self._extract_cv_value(
+                        terms, name_match="contact affiliation"
+                    ),
+                    "role": role,
+                }
+            )
+
+        # Keywords (submitter keywords and ProteomeXchange project tags),
+        # kept as {name, value} so the kind of each keyword is preserved.
+        keywords = []
+        for kw in raw.get("keywords", []):
+            if isinstance(kw, dict) and kw.get("value"):
+                keywords.append({"name": kw.get("name", ""), "value": kw.get("value")})
+
+        # Post-translational modifications studied in the dataset.
+        modifications = []
+        for mod in raw.get("modifications", []):
+            if isinstance(mod, dict) and mod.get("name"):
+                modifications.append(mod.get("name"))
+
+        # The dataset's files were reduced to a count. Each entry carries the
+        # file type (its CV-term name, e.g. "Peak list file URI") and the FTP
+        # URI to fetch it -- which is how a caller actually retrieves the data
+        # this repository exists to serve, and the tool's own description
+        # promises "data files".
         data_files = raw.get("datasetFiles", [])
+        data_file_records = []
+        for f in data_files:
+            if isinstance(f, dict) and f.get("value"):
+                data_file_records.append(
+                    {"name": f.get("name", ""), "uri": f.get("value")}
+                )
+
+        # Links to the dataset as a whole (FTP root, repository project page).
+        dataset_links = []
+        for link in raw.get("fullDatasetLinks", []):
+            if isinstance(link, dict) and link.get("value"):
+                dataset_links.append(
+                    {"name": link.get("name", ""), "value": link.get("value")}
+                )
+
+        # Announce date and hosting repository live in datasetSummary.
+        summary = raw.get("datasetSummary", {})
+        if not isinstance(summary, dict):
+            summary = {}
+        announce_date = summary.get("announceDate") or None
+        hosting_repository = summary.get("hostingRepository") or None
+
+        raw_description = raw.get("description")
+        description = raw_description if isinstance(raw_description, str) else None
 
         result = {
             "px_id": px_id,
             "title": title,
+            "description": description,
             "species": species_list,
+            "keywords": keywords,
             "identifiers": identifiers,
             "instruments": instruments,
+            "modifications": modifications,
             "publications": publications,
+            "contacts": contacts,
+            "hosting_repository": hosting_repository,
+            "announce_date": announce_date,
+            "dataset_links": dataset_links,
             "file_count": len(data_files),
+            "data_files": data_file_records,
         }
 
         return {
@@ -318,7 +399,22 @@ class ProteomeXchangeTool(BaseTool):
     def _search_datasets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search ProteomeXchange datasets via ProteomeCentral API."""
         query = arguments.get("query", "")
-        limit = min(arguments.get("limit", 10), 50)
+        limit = arguments.get("limit", 10)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 1000
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer between 1 and 1000",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         # Use ProteomeCentral API (same host as _get_dataset, more reliable)
         url = f"{PX_BASE_URL}/GetDataset"
@@ -349,7 +445,7 @@ class ProteomeXchangeTool(BaseTool):
         # Client-side keyword filter (API ignores keyword param)
         query_lower = query.lower() if query else ""
 
-        datasets = []
+        matching_datasets = []
         for ds in raw_list:
             if not isinstance(ds, dict):
                 continue
@@ -359,28 +455,78 @@ class ProteomeXchangeTool(BaseTool):
             species = _strip_html(ds.get("Species") or str(ds.get("species", "")))
             contact = _strip_html(ds.get("LabHead") or ds.get("contact", ""))
 
-            # Client-side keyword filtering since API ignores keyword param
-            if query_lower and query_lower not in (title + " " + species).lower():
+            # The CGI currently ignores ``keyword`` and returns the entire catalog.
+            # Search every useful display field locally, including the accession (the
+            # old implementation promised accession search but omitted it).
+            searchable = " ".join(
+                str(_strip_html(ds.get(field, "")) or "")
+                for field in (
+                    "Dataset Identifier",
+                    "identifier",
+                    "Title",
+                    "title",
+                    "Species",
+                    "species",
+                    "Keywords",
+                    "Publication",
+                    "LabHead",
+                    "contact",
+                    "Repos",
+                )
+            )
+            if query_lower and query_lower not in searchable.lower():
                 continue
 
-            datasets.append(
+            # The row searched Keywords, Publication and Repos locally and
+            # then returned none of them: good enough to match on, not good
+            # enough to show. ProteomeCentral answers with ten fields per
+            # dataset and this returned four, so a search result said nothing
+            # about when the dataset was announced, which repository holds it
+            # (and therefore how to fetch it), what instrument produced it, or
+            # which paper it belongs to.
+            publication = _strip_html(ds.get("Publication") or "")
+            dois = re.findall(r"10\.\d{4,9}/[^\s;\"<>]+", publication)
+            matching_datasets.append(
                 {
                     "accession": acc,
                     "title": title,
                     "species": species,
                     "contact": contact,
+                    "announce_date": _strip_html(ds.get("Announce Date") or "") or None,
+                    "repository": _strip_html(ds.get("Repos") or "") or None,
+                    "instrument": _strip_html(ds.get("Instrument") or "") or None,
+                    # ProteomeCentral sends the keywords as one
+                    # comma-separated string with inconsistent spacing.
+                    "keywords": [
+                        k.strip()
+                        for k in str(_strip_html(ds.get("Keywords") or "")).split(",")
+                        if k.strip()
+                    ],
+                    # `Publication` arrives as HTML anchors; the DOIs inside
+                    # them are what makes the dataset citable.
+                    "publication": publication or None,
+                    "publication_dois": dois,
                 }
             )
-            if len(datasets) >= limit:
-                break
+        datasets = matching_datasets[offset : offset + limit]
+        total_matches = len(matching_datasets)
+        has_more = offset + len(datasets) < total_matches
 
         return {
             "status": "success",
             "data": datasets,
             "metadata": {
                 "source": "ProteomeXchange/ProteomeCentral",
+                "total_matches": total_matches,
                 "total_returned": len(datasets),
+                "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": len(datasets) < total_matches,
+                "next_offset": offset + len(datasets) if has_more else None,
+                "total_is_exact": True,
                 "query": query or "(all)",
                 "endpoint": "search_datasets",
+                "filtering": "client_side_full_catalog",
             },
         }

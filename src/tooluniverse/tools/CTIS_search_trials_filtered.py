@@ -29,7 +29,7 @@ def CTIS_search_trials_filtered(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Structured (filtered) search of the EU Clinical Trials Information System (CTIS) — the European c...
 
@@ -40,7 +40,7 @@ def CTIS_search_trials_filtered(
     medical_condition : str
         Medical condition / indication filter, e.g. 'breast cancer', 'leukemia'.
     status : list[Any] | int | str
-        Trial status code(s), e.g. [3] for ongoing. Accepts a single value or a list.
+        CTIS numeric trial status code(s) -- NOT free text. Accepts a single code or ...
     trial_phase_code : list[str] | str
         Trial phase code(s) as strings, e.g. ['3'] for Phase III. Accepts a single va...
     age_group_code : list[str] | str
@@ -64,9 +64,9 @@ def CTIS_search_trials_filtered(
     sort_by : str
         Optional CTIS sort key (e.g. by decision date).
     limit : int
-        Results per page (default 10, max 100).
+        Results per page, 1-100. Defaults to 10; invalid values are rejected rather t...
     page : int
-        Page number (default 1).
+        One-based CTIS page number. Defaults to 1; use metadata.next_page while metad...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -76,7 +76,7 @@ def CTIS_search_trials_filtered(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

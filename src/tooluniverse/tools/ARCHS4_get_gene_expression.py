@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def ARCHS4_get_gene_expression(
     gene: str,
-    species: Optional[str | Any] = "human",
-    type_: Optional[str | Any] = "tissue",
+    species: Optional[str | int] = "human",
+    type_: Optional[str] = "tissue",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get gene expression levels across human or mouse tissues and cell lines from ARCHS4 (All RNA-seq ...
 
@@ -24,9 +24,9 @@ def ARCHS4_get_gene_expression(
     ----------
     gene : str
         Gene symbol (e.g., TP53, BRCA1, EGFR, MYC)
-    species : str | Any
-        Species: human or mouse (default: human)
-    type_ : str | Any
+    species : str | int
+        Species: human or mouse (default: human). Common name ('human'), scientific n...
+    type_ : str
         Expression type: tissue (organs/tissues) or cellline (cell lines). Default: t...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def ARCHS4_get_gene_expression(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -1,8 +1,9 @@
 """Guard the generated `tooluniverse.tools` package against filename/symbol drift.
 
-`tooluniverse/tools/__init__.py` imports every generated wrapper eagerly, so a
-single wrapper whose filename does not match its tool name breaks
-`import tooluniverse.tools` outright -- not just that one tool. Three wrappers
+`tooluniverse/tools/__init__.py` used to import every generated wrapper eagerly,
+so a single wrapper whose filename did not match its tool name broke
+`import tooluniverse.tools` outright -- not just that one tool. (Now a wrapper is
+imported when first used, and such a tool fails on its own.) Three wrappers
 had drifted this way (ClinVar_get_variant_details,
 ClinVar_get_clinical_significance, dbsnp_get_variant_by_rsid): the file on disk
 differed from the import only by letter case, which resolves fine on a
@@ -56,8 +57,9 @@ def test_every_import_in_init_resolves_to_a_real_module():
     """
     init_src = (TOOLS_DIR / "__init__.py").read_text()
     referenced = set(
-        re.findall(r"^from \.([A-Za-z0-9_]+) import", init_src, re.MULTILINE)
+        re.findall(r"^ *from \.([A-Za-z0-9_]+) import", init_src, re.MULTILINE)
     )
+    assert len(referenced) > 1000, "the import lines were not found"
     on_disk = {p.stem for p in TOOLS_DIR.glob("*.py") if p.name != "__init__.py"}
 
     missing = sorted(referenced - on_disk)

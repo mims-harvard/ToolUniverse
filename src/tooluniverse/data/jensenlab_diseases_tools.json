@@ -1,0 +1,152 @@
+[
+  {
+    "name": "JensenLabDISEASES_get_disease_genes",
+    "type": "JensenLabDISEASESTool",
+    "description": "JensenLab DISEASES: top human genes associated with a disease in one evidence channel. channel='textmining' (default) mines ALL of PubMed and returns a co-mention z-score (its distinct value over DisGeNET/Open Targets/Monarch); 'knowledge' = curated DBs; 'experiments' = GWAS/TIGA. disease_id is a Disease Ontology id, e.g. 'DOID:10652' (Alzheimer's). Genes returned as Ensembl protein (ENSP) ids.",
+    "fields": {
+      "operation": "get_disease_genes"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["disease_id"],
+      "properties": {
+        "disease_id": {
+          "type": "string",
+          "description": "Disease Ontology id, e.g. 'DOID:10652' (Alzheimer's disease)."
+        },
+        "channel": {
+          "type": ["string", "null"],
+          "enum": ["textmining", "knowledge", "experiments", null],
+          "description": "Evidence channel: 'textmining' (default, PubMed-wide z-score), 'knowledge' (curated), or 'experiments' (GWAS/TIGA)."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max genes to return (1-1000, default 10)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"disease_id": "DOID:10652", "channel": "textmining", "limit": 5},
+      {"disease_id": "DOID:1612", "channel": "knowledge", "limit": 5}
+    ]
+  },
+  {
+    "name": "JensenLabDISEASES_get_gene_diseases",
+    "type": "JensenLabDISEASESTool",
+    "description": "JensenLab DISEASES: top diseases associated with a human gene in one evidence channel. channel='textmining' (default) returns a PubMed-wide co-mention z-score; 'knowledge' = curated DBs; 'experiments' = GWAS/TIGA. protein_id is a human Ensembl protein id, e.g. 'ENSP00000269305' (TP53). Diseases returned mostly as Disease Ontology (DOID) ids, some ICD10.",
+    "fields": {
+      "operation": "get_gene_diseases"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["protein_id"],
+      "properties": {
+        "protein_id": {
+          "type": "string",
+          "description": "Human Ensembl protein id, e.g. 'ENSP00000269305' (TP53)."
+        },
+        "channel": {
+          "type": ["string", "null"],
+          "enum": ["textmining", "knowledge", "experiments", null],
+          "description": "Evidence channel: 'textmining' (default, PubMed-wide z-score), 'knowledge' (curated), or 'experiments' (GWAS/TIGA)."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max diseases to return (1-1000, default 10)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"protein_id": "ENSP00000269305", "channel": "textmining", "limit": 5},
+      {"protein_id": "ENSP00000252486", "channel": "knowledge", "limit": 5}
+    ]
+  },
+  {
+    "name": "JensenLabDISEASES_search_textmining_genes",
+    "type": "JensenLabDISEASESTool",
+    "description": "JensenLab DISEASES text-mining search: human genes most co-mentioned with a free-text PubMed query across all of PubMed, ranked by co-occurrence z-score. Use for topics that are not a single ontology disease, e.g. query='jetlag[tiab] OR jet-lag[tiab]'. Returns Ensembl protein (ENSP) ids with foreground/background co-mention counts and a z-score.",
+    "fields": {
+      "operation": "search_textmining_genes"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["query"],
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "PubMed-style text query, e.g. 'jetlag[tiab] OR jet-lag[tiab]'."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max genes to return (1-1000, default 10)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"query": "jetlag[tiab] OR jet-lag[tiab]", "limit": 5}
+    ]
+  }
+]

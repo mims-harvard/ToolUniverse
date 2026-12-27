@@ -9,25 +9,28 @@ from ._shared_client import get_shared_client
 
 
 def ENCODE_search_microrna_experiments(
-    biosample_term_name: Optional[str | Any] = None,
-    organism: Optional[str] = "Homo sapiens",
+    biosample_term_name: Optional[str] = None,
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search ENCODE microRNA-seq experiments. MicroRNA-seq profiles small regulatory RNAs (miRNAs, ~22n...
 
     Parameters
     ----------
-    biosample_term_name : str | Any
+    biosample_term_name : str
         Biosample name filter (e.g., 'K562', 'GM12878', 'liver', 'heart'). Leave empt...
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     limit : int
         Maximum number of results to return.
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +40,7 @@ def ENCODE_search_microrna_experiments(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -48,6 +51,7 @@ def ENCODE_search_microrna_experiments(
             "biosample_term_name": biosample_term_name,
             "organism": organism,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

@@ -13,6 +13,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .http_utils import upstream_reason_suffix
 
 ENSEMBL_BASE_URL = "https://rest.ensembl.org"
 ENSEMBL_HEADERS = {"User-Agent": "ToolUniverse/1.0", "Accept": "application/json"}
@@ -49,13 +50,10 @@ class EnsemblVariationExtTool(BaseTool):
             return {"status": "error", "error": "Failed to connect to Ensembl REST API"}
         except requests.exceptions.HTTPError as e:
             status = e.response.status_code if e.response is not None else "unknown"
-            text = ""
-            if e.response is not None:
-                try:
-                    text = e.response.json().get("error", "")
-                except Exception:
-                    text = e.response.text[:200]
-            return {"status": "error", "error": f"Ensembl API HTTP {status}: {text}"}
+            return {
+                "status": "error",
+                "error": f"Ensembl API HTTP {status}{upstream_reason_suffix(e.response)}",
+            }
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
@@ -157,7 +155,9 @@ class EnsemblVariationExtTool(BaseTool):
         response.raise_for_status()
         data = response.json()
 
-        # Extract mappings
+        # Extract mappings. `coord_system` (chromosome/scaffold) and the
+        # per-mapping `ancestral_allele` are part of the "allele mappings" the
+        # description promises; both were dropped.
         mappings = []
         for m in data.get("mappings", []):
             mappings.append(
@@ -168,10 +168,21 @@ class EnsemblVariationExtTool(BaseTool):
                     "allele_string": m.get("allele_string"),
                     "strand": m.get("strand"),
                     "assembly_name": m.get("assembly_name"),
+                    "coord_system": m.get("coord_system"),
+                    "ancestral_allele": m.get("ancestral_allele"),
                 }
             )
 
         synonyms = data.get("synonyms", [])
+
+        # Ensembl publishes the ancestral allele per mapping, not at the top
+        # level of the variation record. Reading `data["ancestral_allele"]`
+        # returned null on every call although the value was present on the
+        # mapping, so surface the first mapping that carries one.
+        ancestral_allele = next(
+            (m["ancestral_allele"] for m in mappings if m.get("ancestral_allele")),
+            None,
+        )
 
         return {
             "status": "success",
@@ -179,7 +190,9 @@ class EnsemblVariationExtTool(BaseTool):
                 "name": data.get("name"),
                 "source": data.get("source"),
                 "most_severe_consequence": data.get("most_severe_consequence"),
-                "ancestral_allele": data.get("ancestral_allele"),
+                "var_class": data.get("var_class"),
+                "ambiguity": data.get("ambiguity"),
+                "ancestral_allele": ancestral_allele,
                 "minor_allele": data.get("minor_allele"),
                 "MAF": data.get("MAF"),
                 "synonyms": synonyms,

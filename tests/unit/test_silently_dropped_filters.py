@@ -13,6 +13,8 @@ wrong result as a success:
 * HPA_get_rna_expression_by_source queried a column name HPA does not have.
 """
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -63,9 +65,11 @@ def test_mgnify_genome_type_fails_closed_instead_of_returning_everything():
     assert params is None, "must not issue an unfiltered request"
 
 
-def test_mgnify_page_size_is_still_capped():
-    _, params = _mgnify_params({"taxonomy": "Bacteroides", "page_size": 5000})
-    assert params["page_size"] == 100
+def test_mgnify_page_size_is_rejected_instead_of_silently_capped():
+    result, params = _mgnify_params({"taxonomy": "Bacteroides", "page_size": 5000})
+    assert result["status"] == "error"
+    assert result["parameter"] == "page_size"
+    assert params is None
 
 
 # --------------------------------------------------------------------------
@@ -96,7 +100,9 @@ def test_neuromorpho_quotes_multi_word_query_value():
 
 
 def test_neuromorpho_leaves_single_word_unquoted():
-    params = _neuromorpho_query({"query_field": "brain_region", "query_value": "cortex"})
+    params = _neuromorpho_query(
+        {"query_field": "brain_region", "query_value": "cortex"}
+    )
     assert params["q"] == "brain_region:cortex"
 
 
@@ -130,31 +136,58 @@ def _gtopdb_tool(endpoint):
     )
 
 
-def test_gtopdb_target_search_maps_gene_symbol_to_gene_symbol_query():
-    url = _gtopdb_tool(
-        "https://www.guidetopharmacology.org/services/targets"
-    )._build_url({"gene_symbol": "CHRNA7"})
-    assert url.endswith("targets?geneSymbol=CHRNA7")
+# GtoPdb's own site asks for a login, so these tools read the copy GtoPdb
+# deposits in PubChem (see test_gtopdb_reads_pubchems_copy.py). The invariant
+# this file is about survives the change: a filter the caller passed has to
+# narrow the result, not be quietly dropped. PubChem matches a filter as text,
+# so narrowing it is the tool's own work and is asserted on the records.
+def _gtopdb_targets(monkeypatch):
+    import tooluniverse.gtopdb_tool as gtopdb_module
+    from helpers import gtopdb_pubchem
+
+    gtopdb_pubchem.install(monkeypatch, gtopdb_module)
+    config = {
+        cfg["name"]: cfg
+        for cfg in json.loads(
+            (
+                Path(__file__).resolve().parents[2]
+                / "src"
+                / "tooluniverse"
+                / "data"
+                / "gtopdb_tools.json"
+            ).read_text("utf-8")
+        )
+    }["GtoPdb_search_targets"]
+    return gtopdb_module.GtoPdbRESTTool(config)
 
 
-def test_gtopdb_target_search_still_supports_name():
-    url = _gtopdb_tool(
-        "https://www.guidetopharmacology.org/services/targets"
-    )._build_url({"name": "dopamine"})
-    assert "name=dopamine" in url
-    assert "geneSymbol" not in url
+def test_gtopdb_target_search_filters_on_gene_symbol(monkeypatch):
+    tool = _gtopdb_targets(monkeypatch)
+
+    result = tool.run({"gene_symbol": "PTGS1"})
+
+    # PubChem's text match also returns PTGS2's rows for this filter.
+    assert [t["targetId"] for t in result["data"]["targets"]] == [1375]
 
 
-def test_gtopdb_target_search_does_not_resolve_gene_symbol_to_targetid():
-    """The targetId rewrite is only meaningful for /interactions endpoints."""
-    tool = _gtopdb_tool("https://www.guidetopharmacology.org/services/targets")
-    resp = MagicMock()
-    resp.status_code = 200
-    resp.json.return_value = []
-    with patch("tooluniverse.gtopdb_tool.request_with_retry", return_value=resp) as req:
-        tool.run({"gene_symbol": "CHRNA7"})
-    called = [c.args[2] for c in req.call_args_list if len(c.args) > 2]
-    assert not any("targetId=" in u for u in called)
+def test_gtopdb_target_search_still_supports_name(monkeypatch):
+    tool = _gtopdb_targets(monkeypatch)
+
+    result = tool.run({"name": "COX"})
+
+    # Both COX records match by name, so a name search must not collapse to the
+    # gene-symbol lookup.
+    assert result["data"]["total_matches"] == 2
+
+
+def test_gtopdb_target_search_refuses_a_filter_it_cannot_apply(monkeypatch):
+    """The target type is not in this copy: refused, never ignored."""
+    tool = _gtopdb_targets(monkeypatch)
+
+    result = tool.run({"name": "COX", "type": "Enzyme"})
+
+    assert result["status"] == "error"
+    assert "classification" in result["error"]
 
 
 # --------------------------------------------------------------------------

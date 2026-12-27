@@ -1,7 +1,7 @@
 """
 HuBMAP_get_dataset
 
-Get detailed metadata for a specific HuBMAP dataset by its HuBMAP ID. Returns comprehensive infor...
+Get detailed metadata for a HuBMAP dataset by ID. Returns complete contacts and contributors with...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def HuBMAP_get_dataset(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed metadata for a specific HuBMAP dataset by its HuBMAP ID. Returns comprehensive infor...
+    Get detailed metadata for a HuBMAP dataset by ID. Returns complete contacts and contributors with...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def HuBMAP_get_dataset(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

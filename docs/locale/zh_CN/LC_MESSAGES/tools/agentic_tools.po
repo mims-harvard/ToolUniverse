@@ -30,9 +30,9 @@ msgid ""
 "**Configuration File**: ``agentic_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 33"
 msgstr ""
-"**配置文件**：``agentic_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：33"
+"**配置文件**\\ ：``agentic_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：33"
 
 #: ../../tools/agentic_tools.rst:8 40030fd5b24b4ae38ee47044b86f639a
 msgid ""
@@ -46,7 +46,7 @@ msgstr "可用工具"
 
 #: ../../tools/agentic_tools.rst:14 41b0fe809eb7423da4b50bf777f6e633
 msgid "**AdvancedCodeQualityAnalyzer** (Type: AgenticTool)"
-msgstr "**高级代码质量分析器**（类型：自主工具）"
+msgstr "**高级代码质量分析器**\\ （类型：自主工具）"
 
 #: ../../tools/agentic_tools.rst:16 19848d309dee4641ae0cc54fa7ceb2a6
 msgid ""
@@ -96,7 +96,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/agentic_tools.rst:22 cab385fc83d54ffaaba17d507ad3d0ff
 msgid "**Name**: ``AdvancedCodeQualityAnalyzer``"
-msgstr "**名称**：``AdvancedCodeQualityAnalyzer``"
+msgstr "**名称**\\ ：``AdvancedCodeQualityAnalyzer``"
 
 #: ../../tools/agentic_tools.rst:23 ../../tools/agentic_tools.rst:63
 #: ../../tools/agentic_tools.rst:98 ../../tools/agentic_tools.rst:133
@@ -132,14 +132,14 @@ msgstr "**名称**：``AdvancedCodeQualityAnalyzer``"
 #: ef9ccbc1885e4774958ad9561924d896 f25835f1eb784f7fb308d3b713e8b69f
 #: f7c336304a71496e8e5f88d5bddce0a8 f8c7142c235d4731b34ef840a6d17b12
 msgid "**Type**: ``AgenticTool``"
-msgstr "**类型**：``AgenticTool``"
+msgstr "**类型**\\ ：``AgenticTool``"
 
 #: ../../tools/agentic_tools.rst:24 dd9fb8dfe3694d12bd90289872d78f62
 msgid ""
 "**Description**: Performs deep analysis of code quality including "
 "complexity, security, performance, and maintainability metrics with "
 "domain-specific expertise"
-msgstr "**描述**：利用领域专长对代码质量进行深入分析，包括复杂性、安全性、性能和可维护性等指标"
+msgstr "**描述**\\ ：利用领域专长对代码质量进行深入分析，包括复杂性、安全性、性能和可维护性等指标"
 
 #: ../../tools/agentic_tools.rst:26 ../../tools/agentic_tools.rst:66
 #: ../../tools/agentic_tools.rst:101 ../../tools/agentic_tools.rst:136
@@ -181,23 +181,23 @@ msgstr "**参数：**"
 msgid ""
 "``source_code`` (string) (required) The source code to analyze for "
 "quality assessment"
-msgstr "``source_code``（字符串）（必填）用于质量评估分析的源代码"
+msgstr "``source_code``\\ （字符串）（必填）用于质量评估分析的源代码"
 
 #: ../../tools/agentic_tools.rst:31 f719382f9f92451bab00b0df37416d83
 msgid ""
 "``language`` (string) (optional) Programming language (python, "
 "javascript, etc.)"
-msgstr "``language``（字符串）（可选）编程语言（如：python、javascript 等）"
+msgstr "``language``\\ （字符串）（可选）编程语言（如：python、javascript 等）"
 
 #: ../../tools/agentic_tools.rst:34 2c1e0e9ff6c345da9ad4a99fa5f46680
 msgid "``analysis_depth`` (string) (optional) Level of analysis depth to perform"
-msgstr "``analysis_depth``（字符串）（可选）执行分析深度的级别"
+msgstr "``analysis_depth``\\ （字符串）（可选）执行分析深度的级别"
 
 #: ../../tools/agentic_tools.rst:37 92eb46e142f840379245642e0aeca1bb
 msgid ""
 "``domain_context`` (string) (optional) Domain context for specialized "
 "analysis (e.g., bioinformatics, web development)"
-msgstr "``domain_context``（字符串）（可选）用于特定领域分析的域上下文（例如：生物信息学、Web开发）"
+msgstr "``domain_context``\\ （字符串）（可选）用于特定领域分析的域上下文（例如：生物信息学、Web开发）"
 
 #: ../../tools/agentic_tools.rst:40 ../../tools/agentic_tools.rst:74
 #: ../../tools/agentic_tools.rst:109 ../../tools/agentic_tools.rst:156
@@ -237,7 +237,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/agentic_tools.rst:54 db17d21f0a854a3f844163064e091507
 msgid "**ArgumentDescriptionOptimizer** (Type: AgenticTool)"
-msgstr "**ArgumentDescriptionOptimizer**（类型：AgenticTool）"
+msgstr "**ArgumentDescriptionOptimizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:56 a001f17a418e40eaaf54f33d03ed5851
 msgid ""
@@ -258,23 +258,23 @@ msgid ""
 "**Description**: Optimizes the descriptions of tool arguments/parameters "
 "based on test case results and actual usage patterns. Provides improved "
 "descriptions that are more accurate and user-friendly."
-msgstr "**描述**：根据测试用例结果和实际使用模式优化工具参数的描述。提供更准确且更易于用户理解的描述。"
+msgstr "**描述**\\ ：根据测试用例结果和实际使用模式优化工具参数的描述。提供更准确且更易于用户理解的描述。"
 
 #: ../../tools/agentic_tools.rst:68 8e8603e673dc452281d750ce58506d58
 msgid ""
 "``parameter_schema`` (string) (required) JSON string of the original "
 "parameter schema with properties and descriptions."
-msgstr "``parameter_schema``（字符串）（必填）原始参数架构的 JSON 字符串，其中包含属性和描述。"
+msgstr "``parameter_schema``\\ （字符串）（必填）原始参数架构的 JSON 字符串，其中包含属性和描述。"
 
 #: ../../tools/agentic_tools.rst:71 066a0ea1bdf84dac9fa4828cd4b403c0
 msgid ""
 "``test_results`` (string) (required) A JSON string containing test case "
 "input/output pairs showing parameter usage."
-msgstr "``test_results``（字符串）（必填）一个包含测试用例输入/输出对的 JSON 字符串，用于展示参数的使用情况。"
+msgstr "``test_results``\\ （字符串）（必填）一个包含测试用例输入/输出对的 JSON 字符串，用于展示参数的使用情况。"
 
 #: ../../tools/agentic_tools.rst:89 6c2edfb4fb1b4630924e5c790eb4cb5d
 msgid "**CodeOptimizer** (Type: AgenticTool)"
-msgstr "**CodeOptimizer**（类型：AgenticTool）"
+msgstr "**CodeOptimizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:91 24ebc730dbdd4d6094674c25cf246e65
 msgid ""
@@ -295,23 +295,23 @@ msgid ""
 "**Description**: Optimizes code implementation for tools based on quality"
 " evaluation. Takes tool configuration and quality evaluation results to "
 "produce improved source code."
-msgstr "**描述**：根据质量评估优化工具的代码实现。利用工具配置和质量评估结果生成改进后的源代码。"
+msgstr "**描述**\\ ：根据质量评估优化工具的代码实现。利用工具配置和质量评估结果生成改进后的源代码。"
 
 #: ../../tools/agentic_tools.rst:103 15c49c6e73f94b35b172291c441b6923
 msgid ""
 "``tool_config`` (string) (required) JSON string containing the complete "
 "tool configuration including current implementation"
-msgstr "``tool_config``（字符串）（必填）包含完整工具配置的 JSON 字符串，包括当前实现"
+msgstr "``tool_config``\\ （字符串）（必填）包含完整工具配置的 JSON 字符串，包括当前实现"
 
 #: ../../tools/agentic_tools.rst:106 5a80e6d3915446ef8b6671a57fe5024e
 msgid ""
 "``quality_evaluation`` (string) (required) JSON string containing quality"
 " evaluation results and feedback"
-msgstr "``quality_evaluation``（字符串）（必填）包含质量评估结果和反馈的 JSON 字符串"
+msgstr "``quality_evaluation``\\ （字符串）（必填）包含质量评估结果和反馈的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:124 1eb3c95ef0ce4ca9bbf3d91bdea3215c
 msgid "**CodeQualityAnalyzer** (Type: AgenticTool)"
-msgstr "**代码质量分析器**（类型：智能工具）"
+msgstr "**代码质量分析器**\\ （类型：智能工具）"
 
 #: ../../tools/agentic_tools.rst:126 1a26b420b2e94f6aa4407fba9948c4d0
 msgid ""
@@ -325,7 +325,7 @@ msgstr "CodeQualityAnalyzer 工具规范"
 
 #: ../../tools/agentic_tools.rst:132 5a713102d7a94620a41647623e6a8a11
 msgid "**Name**: ``CodeQualityAnalyzer``"
-msgstr "**名称**：``CodeQualityAnalyzer``"
+msgstr "**名称**\\ ：``CodeQualityAnalyzer``"
 
 #: ../../tools/agentic_tools.rst:134 87fe026b341e433f966910ea2027e09b
 msgid ""
@@ -333,43 +333,43 @@ msgid ""
 " algorithmic correctness, functional implementation capability, "
 "performance characteristics, and best practices. Provides detailed "
 "feedback and improvement suggestions."
-msgstr "**描述**：从算法正确性、功能实现能力、性能特性及最佳实践等多个维度分析代码质量。提供详细的反馈和改进建议。"
+msgstr "**描述**\\ ：从算法正确性、功能实现能力、性能特性及最佳实践等多个维度分析代码质量。提供详细的反馈和改进建议。"
 
 #: ../../tools/agentic_tools.rst:138 7d984f6f96734ff28309ddce60687b94
 msgid "``tool_name`` (string) (required) Name of the tool being analyzed"
-msgstr "``tool_name``（字符串）（必填）被分析工具的名称"
+msgstr "``tool_name``\\ （字符串）（必填）被分析工具的名称"
 
 #: ../../tools/agentic_tools.rst:141 7cceb596734f41b58230c14713abb650
 msgid ""
 "``tool_description`` (string) (required) Description of what the tool is "
 "supposed to do"
-msgstr "``tool_description``（字符串）（必填）工具预期功能的描述"
+msgstr "``tool_description``\\ （字符串）（必填）工具预期功能的描述"
 
 #: ../../tools/agentic_tools.rst:144 8d60976951a44a41b51a7db1862d7ad1
 msgid ""
 "``tool_parameters`` (string) (required) JSON string of tool parameters "
 "and their types"
-msgstr "``tool_parameters``（字符串）（必填）工具参数及其类型的 JSON 字符串"
+msgstr "``tool_parameters``\\ （字符串）（必填）工具参数及其类型的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:147 664c7ca6308d4b1d8d232d6a68877178
 msgid ""
 "``implementation_code`` (string) (required) The actual implementation "
 "code to analyze"
-msgstr "``implementation_code``（字符串）（必填）用于分析的实际实现代码"
+msgstr "``implementation_code``\\ （字符串）（必填）用于分析的实际实现代码"
 
 #: ../../tools/agentic_tools.rst:150 59a10d1c893b463189ed5251877c9916
 msgid "``test_cases`` (string) (required) JSON string of test cases for the tool"
-msgstr "``test_cases``（字符串）（必填）工具测试用例的 JSON 字符串"
+msgstr "``test_cases``\\ （字符串）（必填）工具测试用例的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:153 0f54dfa7ebcd49baa51f9a241a101da6
 msgid ""
 "``test_execution_results`` (string) (optional) JSON string of test "
 "execution results including pass/fail status and actual outputs"
-msgstr "``test_execution_results``（字符串）（可选）包含测试执行结果的 JSON 字符串，包括通过/失败状态及实际输出内容"
+msgstr "``test_execution_results``\\ （字符串）（可选）包含测试执行结果的 JSON 字符串，包括通过/失败状态及实际输出内容"
 
 #: ../../tools/agentic_tools.rst:174 f95c441fd63f4ec6b7c42d71460315c8
 msgid "**DataAnalysisValidityReviewer** (Type: AgenticTool)"
-msgstr "**数据分析有效性审核员**（类型：自主工具）"
+msgstr "**数据分析有效性审核员**\\ （类型：自主工具）"
 
 #: ../../tools/agentic_tools.rst:176 eabef321f6a44dddb264a86510ef69ee
 msgid ""
@@ -383,21 +383,21 @@ msgstr "DataAnalysisValidityReviewer 工具规范"
 
 #: ../../tools/agentic_tools.rst:182 552944d68c0d4952b70782e1af491d05
 msgid "**Name**: ``DataAnalysisValidityReviewer``"
-msgstr "**名称**：``DataAnalysisValidityReviewer``"
+msgstr "**名称**\\ ：``DataAnalysisValidityReviewer``"
 
 #: ../../tools/agentic_tools.rst:184 12533a99f13b4b3bb466fd10a89c954d
 msgid ""
 "**Description**: Checks statistical choices, assumption testing, and "
 "reporting transparency."
-msgstr "**描述**：检查统计选择、假设检验及报告透明度。"
+msgstr "**描述**\\ ：检查统计选择、假设检验及报告透明度。"
 
 #: ../../tools/agentic_tools.rst:188 8d4cdbf3af1e42f5b130a31ec95224ca
 msgid "``analysis_section`` (string) (required) No description"
-msgstr "``analysis_section``（字符串）（必填） 无描述"
+msgstr "``analysis_section``\\ （字符串）（必填） 无描述"
 
 #: ../../tools/agentic_tools.rst:205 f861995b911748a2a1f27ae600bff1dd
 msgid "**DescriptionAnalyzer** (Type: AgenticTool)"
-msgstr "**DescriptionAnalyzer**（类型：AgenticTool）"
+msgstr "**DescriptionAnalyzer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:207 42ff8524ef7044d7bab7e82eda6b3d86
 msgid ""
@@ -411,7 +411,7 @@ msgstr "DescriptionAnalyzer 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:213 f7b8de88e34a47bab781c77bbe2351a7
 msgid "**Name**: ``DescriptionAnalyzer``"
-msgstr "**名称**：``DescriptionAnalyzer``"
+msgstr "**名称**\\ ：``DescriptionAnalyzer``"
 
 #: ../../tools/agentic_tools.rst:215 853f89a008f24af2b1c026fdf06de17d
 msgid ""
@@ -419,23 +419,23 @@ msgid ""
 "of multiple test cases, then suggests an improved description that is "
 "more accurate, comprehensive, and user-friendly. Optionally provides a "
 "rationale for the changes."
-msgstr "**描述**：分析工具的原始描述及多个测试用例的结果，随后建议一个更准确、全面且用户友好的改进描述。可选地提供修改理由。"
+msgstr "**描述**\\ ：分析工具的原始描述及多个测试用例的结果，随后建议一个更准确、全面且用户友好的改进描述。可选地提供修改理由。"
 
 #: ../../tools/agentic_tools.rst:219 c263e3f4aa794a86954a9fe8d897395f
 msgid ""
 "``original_description`` (string) (required) The original description of "
 "the tool."
-msgstr "``original_description``（字符串）（必填）工具的原始描述。"
+msgstr "``original_description``\\ （字符串）（必填）工具的原始描述。"
 
 #: ../../tools/agentic_tools.rst:222 f189af596a8946b387be05bdb9701d2d
 msgid ""
 "``test_results`` (string) (required) A JSON string containing a list of "
 "test case input/output pairs."
-msgstr "``test_results``（字符串）（必填）包含测试用例输入/输出对列表的 JSON 字符串。"
+msgstr "``test_results``\\ （字符串）（必填）包含测试用例输入/输出对列表的 JSON 字符串。"
 
 #: ../../tools/agentic_tools.rst:240 8d2c7305557848a5a072635a98d3b7d9
 msgid "**DescriptionQualityEvaluator** (Type: AgenticTool)"
-msgstr "**DescriptionQualityEvaluator**（类型：AgenticTool）"
+msgstr "**DescriptionQualityEvaluator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:242 60460d5347d341798934e77df71e12d6
 msgid ""
@@ -449,33 +449,33 @@ msgstr "DescriptionQualityEvaluator 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:248 26d3655bd0964a648bbc2247bc4fcf7b
 msgid "**Name**: ``DescriptionQualityEvaluator``"
-msgstr "**名称**：``DescriptionQualityEvaluator``"
+msgstr "**名称**\\ ：``DescriptionQualityEvaluator``"
 
 #: ../../tools/agentic_tools.rst:250 397d88430b7b417a9d693c5a4f7f5083
 msgid ""
 "**Description**: Evaluates the quality of tool descriptions and parameter"
 " descriptions, providing a score and specific feedback for improvements."
-msgstr "**描述**：评估工具描述和参数描述的质量，提供评分及具体改进建议。"
+msgstr "**描述**\\ ：评估工具描述和参数描述的质量，提供评分及具体改进建议。"
 
 #: ../../tools/agentic_tools.rst:254 1198afd515354480977e3ce9a2cd399f
 msgid "``tool_description`` (string) (required) The tool description to evaluate."
-msgstr "``tool_description``（字符串）（必填）用于评估的工具描述。"
+msgstr "``tool_description``\\ （字符串）（必填）用于评估的工具描述。"
 
 #: ../../tools/agentic_tools.rst:257 66b48a1f85144a4bb3c91637041d5f0a
 msgid ""
 "``parameter_descriptions`` (string) (required) JSON string of parameter "
 "names and their descriptions."
-msgstr "``parameter_descriptions``（字符串）（必填）参数名称及其描述的 JSON 字符串。"
+msgstr "``parameter_descriptions``\\ （字符串）（必填）参数名称及其描述的 JSON 字符串。"
 
 #: ../../tools/agentic_tools.rst:260 1b22a4773f0e4f8fac201e759cddc23f
 msgid ""
 "``test_results`` (string) (required) JSON string containing test case "
 "results."
-msgstr "``test_results``（字符串）（必填）包含测试用例结果的 JSON 字符串。"
+msgstr "``test_results``\\ （字符串）（必填）包含测试用例结果的 JSON 字符串。"
 
 #: ../../tools/agentic_tools.rst:279 e416254ee0024e1dbb3dfef89f209df8
 msgid "**DomainExpertValidator** (Type: AgenticTool)"
-msgstr "**DomainExpertValidator**（类型：AgenticTool）"
+msgstr "**DomainExpertValidator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:281 74c013afa9ae48249f3e0117c87c4250
 msgid ""
@@ -489,40 +489,40 @@ msgstr "DomainExpertValidator 工具规范"
 
 #: ../../tools/agentic_tools.rst:287 d5a99e4e82fe49ec82ee06d2c561f967
 msgid "**Name**: ``DomainExpertValidator``"
-msgstr "**名称**：``DomainExpertValidator``"
+msgstr "**名称**\\ ：``DomainExpertValidator``"
 
 #: ../../tools/agentic_tools.rst:289 cedc9732d05744c1ae7e4fbe16a21c0a
 msgid ""
 "**Description**: Provides domain-specific validation and expert "
 "recommendations for tools with deep expertise across scientific and "
 "technical domains"
-msgstr "**描述**：提供针对特定领域的验证和专家建议，具备跨科学与技术领域的深厚专业知识。"
+msgstr "**描述**\\ ：提供针对特定领域的验证和专家建议，具备跨科学与技术领域的深厚专业知识。"
 
 #: ../../tools/agentic_tools.rst:293 88a770b3195544748f74eb81cd3e1637
 msgid ""
 "``tool_config`` (string) (required) JSON string of tool configuration to "
 "validate"
-msgstr "``tool_config``（字符串）（必填）用于验证的工具配置的 JSON 字符串"
+msgstr "``tool_config``\\ （字符串）（必填）用于验证的工具配置的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:296 b5d5450c15544a87bb782092e1e6d975
 msgid "``domain`` (string) (required) Domain expertise area for validation"
-msgstr "``domain``（字符串）（必填）用于验证的领域专业知识范围"
+msgstr "``domain``\\ （字符串）（必填）用于验证的领域专业知识范围"
 
 #: ../../tools/agentic_tools.rst:299 b00637a59d9548f78ea581d7ce5ea208
 msgid ""
 "``validation_aspects`` (string) (optional) JSON array string of specific "
 "aspects to validate"
-msgstr "``validation_aspects``（字符串）（可选）用于验证的具体方面的 JSON 数组字符串"
+msgstr "``validation_aspects``\\ （字符串）（可选）用于验证的具体方面的 JSON 数组字符串"
 
 #: ../../tools/agentic_tools.rst:302 5eb3cdbc9682493b9cb88ca4c7d54edf
 msgid ""
 "``implementation_code`` (string) (optional) Implementation code to "
 "validate (optional)"
-msgstr "``implementation_code``（字符串）（可选）用于验证的实现代码（可选）"
+msgstr "``implementation_code``\\ （字符串）（可选）用于验证的实现代码（可选）"
 
 #: ../../tools/agentic_tools.rst:320 901d39bbdbf54b86bfa6719cd8402a67
 msgid "**EthicalComplianceReviewer** (Type: AgenticTool)"
-msgstr "**伦理合规审查员**（类型：智能体工具）"
+msgstr "**伦理合规审查员**\\ （类型：智能体工具）"
 
 #: ../../tools/agentic_tools.rst:322 ced4dda255d5429a9110bed1d58d4366
 msgid "Checks adherence to ethical standards and disclosure practices."
@@ -534,21 +534,21 @@ msgstr "EthicalComplianceReviewer 工具规范"
 
 #: ../../tools/agentic_tools.rst:328 366065e2fb77480f90487d0186b8c802
 msgid "**Name**: ``EthicalComplianceReviewer``"
-msgstr "**名称**：``EthicalComplianceReviewer``"
+msgstr "**名称**\\ ：``EthicalComplianceReviewer``"
 
 #: ../../tools/agentic_tools.rst:330 e78dc07e70234dbd9f23d307b0fdf269
 msgid ""
 "**Description**: Checks adherence to ethical standards and disclosure "
 "practices."
-msgstr "**描述**：检查是否遵守伦理标准和披露规范。"
+msgstr "**描述**\\ ：检查是否遵守伦理标准和披露规范。"
 
 #: ../../tools/agentic_tools.rst:334 a672651323f24968834ffb3da1efbda6
 msgid "``ethics_section`` (string) (required) No description"
-msgstr "``ethics_section``（字符串）（必填） 无描述"
+msgstr "``ethics_section``\\ （字符串）（必填） 无描述"
 
 #: ../../tools/agentic_tools.rst:351 4484214822834881b4ceb5ab1ee856f8
 msgid "**ExperimentalDesignScorer** (Type: AgenticTool)"
-msgstr "**ExperimentalDesignScorer**（类型：AgenticTool）"
+msgstr "**ExperimentalDesignScorer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:353 5fa2728b17ac41439cec40cf03aabc09
 msgid ""
@@ -562,7 +562,7 @@ msgstr "ExperimentalDesignScorer 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:359 491046bdcf9048c1a0d1fb3b0386e6cf
 msgid "**Name**: ``ExperimentalDesignScorer``"
-msgstr "**名称**：``ExperimentalDesignScorer``"
+msgstr "**名称**\\ ：``ExperimentalDesignScorer``"
 
 #: ../../tools/agentic_tools.rst:361 f2f7f5e3250841deb42347072b4a935c
 msgid ""
@@ -571,24 +571,24 @@ msgid ""
 "definitions, sample size, controls, randomization, measurement methods, "
 "statistical analysis, bias mitigation, ethical considerations, and "
 "overall feasibility."
-msgstr "**描述**：通过对假设清晰度、变量定义、样本量、对照组、随机化、测量方法、统计分析、偏差控制、伦理考量及整体可行性进行评分和结构化反馈，评估所提实验设计。"
+msgstr "**描述**\\ ：通过对假设清晰度、变量定义、样本量、对照组、随机化、测量方法、统计分析、偏差控制、伦理考量及整体可行性进行评分和结构化反馈，评估所提实验设计。"
 
 #: ../../tools/agentic_tools.rst:365 1b1a01ea73a0479d96c8bd99ff469ed3
 msgid ""
 "``hypothesis`` (string) (required) A clear statement of the research "
 "hypothesis to be tested."
-msgstr "``hypothesis``（字符串）（必填）需明确陈述待检验的研究假设。"
+msgstr "``hypothesis``\\ （字符串）（必填）需明确陈述待检验的研究假设。"
 
 #: ../../tools/agentic_tools.rst:368 9afdc7a5e6ff40a9a4fd1d68ba652422
 msgid ""
 "``design_description`` (string) (required) A detailed description of the "
 "proposed experimental design, including variables, methods, sample "
 "details, and planned analyses."
-msgstr "``design_description``（字符串）（必填） 对拟议实验设计的详细描述，包括变量、方法、样本详情及计划的分析内容。"
+msgstr "``design_description``\\ （字符串）（必填） 对拟议实验设计的详细描述，包括变量、方法、样本详情及计划的分析内容。"
 
 #: ../../tools/agentic_tools.rst:386 e624254adf7b4a8fb91e7363830d9a09
 msgid "**HypothesisGenerator** (Type: AgenticTool)"
-msgstr "**HypothesisGenerator**（类型：AgenticTool）"
+msgstr "**HypothesisGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:388 64003a3cda0d45649dce6954b8f2ab7c
 msgid ""
@@ -602,38 +602,38 @@ msgstr "HypothesisGenerator 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:394 baabf7b8120a435b8ccb896a2c772545
 msgid "**Name**: ``HypothesisGenerator``"
-msgstr "**名称**：``HypothesisGenerator``"
+msgstr "**名称**\\ ：``HypothesisGenerator``"
 
 #: ../../tools/agentic_tools.rst:396 41cf712c78b14942a98c706f4d8849b1
 msgid ""
 "**Description**: Generates research hypotheses based on provided "
 "background context, domain, and desired format. Uses AI to propose novel,"
 " testable hypotheses for scientific exploration."
-msgstr "**描述**：基于提供的背景信息、领域和所需格式生成研究假设。利用人工智能提出新颖且可验证的假设，支持科学探索。"
+msgstr "**描述**\\ ：基于提供的背景信息、领域和所需格式生成研究假设。利用人工智能提出新颖且可验证的假设，支持科学探索。"
 
 #: ../../tools/agentic_tools.rst:400 661612a68ea3481cb41ac514a8181dbe
 msgid ""
 "``context`` (string) (required) Background information, observations, or "
 "data description from which to derive hypotheses."
-msgstr "``context``（字符串）（必填）用于推导假设的背景信息、观察结果或数据描述。"
+msgstr "``context``\\ （字符串）（必填）用于推导假设的背景信息、观察结果或数据描述。"
 
 #: ../../tools/agentic_tools.rst:403 4b427bd15cbb409c8348a97a88e41446
 msgid ""
 "``domain`` (string) (required) Field of study or research area (e.g., "
 "'neuroscience', 'ecology', 'materials science')."
-msgstr "``domain``（字符串）（必填）研究领域或学科方向（例如，“神经科学”、“生态学”、“材料科学”）。"
+msgstr "``domain``\\ （字符串）（必填）研究领域或学科方向（例如，“神经科学”、“生态学”、“材料科学”）。"
 
 #: ../../tools/agentic_tools.rst:406 b14c1feddd1841dd9e4dcf3489aa3648
 msgid ""
 "``number_of_hypotheses`` (string) (required) Number of hypotheses to "
 "generate (e.g., '3', '5')."
-msgstr "``number_of_hypotheses``（字符串）（必填）生成假设的数量（例如，“3”，“5”）。"
+msgstr "``number_of_hypotheses``\\ （字符串）（必填）生成假设的数量（例如，“3”，“5”）。"
 
 #: ../../tools/agentic_tools.rst:409 1bfd6737170448db9fcf14ccb70805af
 msgid ""
 "``hypothesis_format`` (string) (optional) Optional directive on how to "
 "structure each hypothesis. Choose from one of the following formats:"
-msgstr "``hypothesis_format``（字符串）（可选） 可选指令，用于指定每个假设的结构。可从以下格式中选择一种："
+msgstr "``hypothesis_format``\\ （字符串）（可选） 可选指令，用于指定每个假设的结构。可从以下格式中选择一种："
 
 #: ../../tools/agentic_tools.rst:412 09199269c70f428da9ba79df42eefba0
 msgid ""
@@ -687,7 +687,7 @@ msgstr "如果省略，默认为简洁的陈述句。"
 
 #: ../../tools/agentic_tools.rst:440 937673eeabb54765b3ebfda72b866fa6
 msgid "**LabelGenerator** (Type: AgenticTool)"
-msgstr "**LabelGenerator**（类型：AgenticTool）"
+msgstr "**LabelGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:442 fd79e3052b0f485fbe904313be242518
 msgid ""
@@ -701,46 +701,46 @@ msgstr "LabelGenerator 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:448 366939649b5e49d7a794ce6f0c8cff3b
 msgid "**Name**: ``LabelGenerator``"
-msgstr "**名称**：``LabelGenerator``"
+msgstr "**名称**\\ ：``LabelGenerator``"
 
 #: ../../tools/agentic_tools.rst:450 5403954d59264cbb99a0ecbf276986c8
 msgid ""
 "**Description**: Generates relevant keyword labels for tools based on "
 "their name, description, parameters, and category. Creates a "
 "comprehensive list of tags for tool discovery and categorization."
-msgstr "**描述**：根据工具的名称、描述、参数和类别生成相关的关键词标签。创建用于工具发现和分类的完整标签列表。"
+msgstr "**描述**\\ ：根据工具的名称、描述、参数和类别生成相关的关键词标签。创建用于工具发现和分类的完整标签列表。"
 
 #: ../../tools/agentic_tools.rst:454 5551ef66fa7e42bf835deb9e67ba2e22
 msgid "``tool_name`` (string) (required) The name of the tool"
-msgstr "``tool_name``（字符串）（必填）工具名称"
+msgstr "``tool_name``\\ （字符串）（必填）工具名称"
 
 #: ../../tools/agentic_tools.rst:457 2bf845da542f4373b0bf8a8b20b1f4a5
 msgid ""
 "``tool_description`` (string) (required) Detailed description of what the"
 " tool does"
-msgstr "``tool_description``（字符串）（必填）工具功能的详细描述"
+msgstr "``tool_description``\\ （字符串）（必填）工具功能的详细描述"
 
 #: ../../tools/agentic_tools.rst:460 2e19950e0e3f4b11a7d6c236ba9fec48
 msgid ""
 "``tool_parameters`` (string) (required) JSON string describing the tool's"
 " input parameters and their types"
-msgstr "``tool_parameters``（字符串）（必填）描述工具输入参数及其类型的 JSON 字符串"
+msgstr "``tool_parameters``\\ （字符串）（必填）描述工具输入参数及其类型的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:463 08e1a99b1aa64ef5b402119941375c7d
 msgid ""
 "``category`` (string) (required) The general category or domain the tool "
 "belongs to"
-msgstr "``category``（字符串）（必填）工具所属的一般类别或领域"
+msgstr "``category``\\ （字符串）（必填）工具所属的一般类别或领域"
 
 #: ../../tools/agentic_tools.rst:466 06834c0b590e4922851d300192051a80
 msgid ""
 "``existing_labels`` (string) (optional) JSON array string of existing "
 "labels to consider reusing (optional)"
-msgstr "``existing_labels``（字符串）（可选）用于考虑重用的现有标签的 JSON 数组字符串（可选）"
+msgstr "``existing_labels``\\ （字符串）（可选）用于考虑重用的现有标签的 JSON 数组字符串（可选）"
 
 #: ../../tools/agentic_tools.rst:486 b8cdc2c4b3e94dbcae103b282ac6d93b
 msgid "**LiteratureContextReviewer** (Type: AgenticTool)"
-msgstr "**LiteratureContextReviewer**（类型：AgenticTool）"
+msgstr "**LiteratureContextReviewer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:488 27f85d24bc1d41568492c3032a4181c7
 msgid "Reviews coverage, relevance, and critical synthesis of prior scholarship."
@@ -752,25 +752,25 @@ msgstr "LiteratureContextReviewer 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:494 39f179c989d346d787d932cb73c364fc
 msgid "**Name**: ``LiteratureContextReviewer``"
-msgstr "**名称**：``LiteratureContextReviewer``"
+msgstr "**名称**\\ ：``LiteratureContextReviewer``"
 
 #: ../../tools/agentic_tools.rst:496 f018061fd8274d7caf2edf999cb5e0b9
 msgid ""
 "**Description**: Reviews coverage, relevance, and critical synthesis of "
 "prior scholarship."
-msgstr "**描述**：评述先前学术研究的覆盖范围、相关性及关键综合分析。"
+msgstr "**描述**\\ ：评述先前学术研究的覆盖范围、相关性及关键综合分析。"
 
 #: ../../tools/agentic_tools.rst:500 1e25639eaa6743a5bb9f06680905fdcc
 msgid "``paper_title`` (string) (required) No description"
-msgstr "``paper_title``（字符串）（必填） 无描述"
+msgstr "``paper_title``\\ （字符串）（必填） 无描述"
 
 #: ../../tools/agentic_tools.rst:503 dd9469740c574b7a97f90828d2ea7c63
 msgid "``literature_review`` (string) (required) Full literature-review text"
-msgstr "``literature_review``（字符串）（必填）完整的文献综述文本"
+msgstr "``literature_review``\\ （字符串）（必填）完整的文献综述文本"
 
 #: ../../tools/agentic_tools.rst:521 101b8b7d0e6f4242b4a99a17ae7bb12b
 msgid "**MedicalLiteratureReviewer** (Type: AgenticTool)"
-msgstr "**MedicalLiteratureReviewer**（类型：AgenticTool）"
+msgstr "**MedicalLiteratureReviewer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:523 72635c2ef9874d13abd184b9f3233e4f
 msgid ""
@@ -784,7 +784,7 @@ msgstr "MedicalLiteratureReviewer 工具规格说明"
 
 #: ../../tools/agentic_tools.rst:529 725336643f7e47c1909d388653262aa2
 msgid "**Name**: ``MedicalLiteratureReviewer``"
-msgstr "**名称**：``MedicalLiteratureReviewer``"
+msgstr "**名称**\\ ：``MedicalLiteratureReviewer``"
 
 #: ../../tools/agentic_tools.rst:531 f2828dc8d7074a0d9a02bbc91749829e
 msgid ""
@@ -792,52 +792,52 @@ msgid ""
 "specific topics. Synthesizes findings from multiple studies and provides "
 "evidence-based conclusions with structured analysis and quality "
 "assessment."
-msgstr "**描述**：对特定主题的医学文献进行系统性综述。综合多项研究结果，提供基于证据的结论，并进行结构化分析和质量评估。"
+msgstr "**描述**\\ ：对特定主题的医学文献进行系统性综述。综合多项研究结果，提供基于证据的结论，并进行结构化分析和质量评估。"
 
 #: ../../tools/agentic_tools.rst:535 039eed4bbd264cb6b73c4844edc5f23e
 msgid ""
 "``research_topic`` (string) (required) The specific medical/research "
 "topic for literature review (e.g., 'efficacy of drug X in treating "
 "condition Y')."
-msgstr "``research_topic``（字符串）（必填） 文献综述的具体医学/研究主题（例如，“药物X治疗疾病Y的疗效”）。"
+msgstr "``research_topic``\\ （字符串）（必填） 文献综述的具体医学/研究主题（例如，“药物X治疗疾病Y的疗效”）。"
 
 #: ../../tools/agentic_tools.rst:538 c5e2362cb9e240d98e81e8c936f54e16
 msgid ""
 "``literature_content`` (string) (required) The literature content, "
 "abstracts, full studies, or research papers to review and synthesize."
-msgstr "``literature_content``（字符串）（必填）文献内容，包括摘要、完整研究或需审阅和综合的研究论文。"
+msgstr "``literature_content``\\ （字符串）（必填）文献内容，包括摘要、完整研究或需审阅和综合的研究论文。"
 
 #: ../../tools/agentic_tools.rst:541 bb2060bc86514babb2d39be1b9bb8a4f
 msgid ""
 "``focus_area`` (string) (required) Primary focus area for the review "
 "(e.g., 'therapeutic efficacy', 'safety profile', 'diagnostic accuracy', "
 "'biomarker validation')."
-msgstr "``focus_area``（字符串）（必填）评审的主要关注领域（例如，“治疗效果”、“安全性概况”、“诊断准确性”、“生物标志物验证”）。"
+msgstr "``focus_area``\\ （字符串）（必填）评审的主要关注领域（例如，“治疗效果”、“安全性概况”、“诊断准确性”、“生物标志物验证”）。"
 
 #: ../../tools/agentic_tools.rst:544 292380103d2541578f7dc43dbb12d63d
 msgid ""
 "``study_types`` (string) (required) Types of studies to prioritize in the"
 " analysis (e.g., 'randomized controlled trials', 'meta-analyses', 'cohort"
 " studies', 'case-control studies')."
-msgstr "``study_types``（字符串）（必填）分析中优先考虑的研究类型（例如，“随机对照试验”、“荟萃分析”、“队列研究”、“病例对照研究”）。"
+msgstr "``study_types``\\ （字符串）（必填）分析中优先考虑的研究类型（例如，“随机对照试验”、“荟萃分析”、“队列研究”、“病例对照研究”）。"
 
 #: ../../tools/agentic_tools.rst:547 a70e847df89b45d3a17f913f200bc58f
 msgid ""
 "``quality_level`` (string) (required) Minimum evidence quality level to "
 "include (e.g., 'high quality only', 'moderate and above', 'all available "
 "evidence')."
-msgstr "``quality_level``（字符串）（必填）包含的最低证据质量等级（例如，“仅高质量”，“中等及以上”，“所有可用证据”）。"
+msgstr "``quality_level``\\ （字符串）（必填）包含的最低证据质量等级（例如，“仅高质量”，“中等及以上”，“所有可用证据”）。"
 
 #: ../../tools/agentic_tools.rst:550 ec28466ad0ff4173b645bc78431c73ae
 msgid ""
 "``review_scope`` (string) (required) Scope of the review (e.g., "
 "'comprehensive systematic review', 'rapid review', 'scoping review', "
 "'narrative review')."
-msgstr "``review_scope``（字符串）（必填）审查范围（例如，“综合系统评价”、“快速评价”、“范围评价”、“叙述性评价”）。"
+msgstr "``review_scope``\\ （字符串）（必填）审查范围（例如，“综合系统评价”、“快速评价”、“范围评价”、“叙述性评价”）。"
 
 #: ../../tools/agentic_tools.rst:572 feca79ddd0444a6f95717e9569c24af5
 msgid "**MedicalTermNormalizer** (Type: AgenticTool)"
-msgstr "**MedicalTermNormalizer**（类型：AgenticTool）"
+msgstr "**MedicalTermNormalizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:574 fbdb3034796244a99c347b0e2c0f77cf
 msgid ""
@@ -857,17 +857,17 @@ msgstr "**名称**: ``MedicalTermNormalizer``"
 msgid ""
 "**Description**: Identifies and corrects misspelled drug or disease "
 "names, returning a list of plausible standardized terms."
-msgstr "**描述**：识别并纠正拼写错误的药物或疾病名称，返回一组可能的标准化术语列表。"
+msgstr "**描述**\\ ：识别并纠正拼写错误的药物或疾病名称，返回一组可能的标准化术语列表。"
 
 #: ../../tools/agentic_tools.rst:586 eb0d13beaf824b9ab80e04a54e93d643
 msgid ""
 "``raw_terms`` (string) (required) A comma- or whitespace-separated string"
 " containing one misspelled drug or disease name."
-msgstr "``raw_terms``（字符串）（必填）一个以逗号或空格分隔的字符串，包含一个拼写错误的药物或疾病名称。"
+msgstr "``raw_terms``\\ （字符串）（必填）一个以逗号或空格分隔的字符串，包含一个拼写错误的药物或疾病名称。"
 
 #: ../../tools/agentic_tools.rst:603 ea1d7d1342ef4710abc462ce33d1f0e7
 msgid "**MethodologyRigorReviewer** (Type: AgenticTool)"
-msgstr "**方法学严谨性审查器**（类型：AgenticTool）"
+msgstr "**方法学严谨性审查器**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:605 5732f918610f4e078184cde91375d378
 msgid "Evaluates design appropriateness, sampling, and procedural transparency."
@@ -885,15 +885,15 @@ msgstr "**名称**: ``MethodologyRigorReviewer``"
 msgid ""
 "**Description**: Evaluates design appropriateness, sampling, and "
 "procedural transparency."
-msgstr "**描述**：评估设计的适当性、抽样方法和程序透明性。"
+msgstr "**描述**\\ ：评估设计的适当性、抽样方法和程序透明性。"
 
 #: ../../tools/agentic_tools.rst:617 99c8cd510432433ab17db57f0b462bce
 msgid "``methods_section`` (string) (required) Full Methods text"
-msgstr "``methods_section``（字符串）（必填）完整方法文本"
+msgstr "``methods_section``\\ （字符串）（必填）完整方法文本"
 
 #: ../../tools/agentic_tools.rst:634 6afe90766f644b96912b152ad8e81767
 msgid "**NoveltySignificanceReviewer** (Type: AgenticTool)"
-msgstr "**新颖性重要性审查者**（类型：AgenticTool）"
+msgstr "**新颖性重要性审查者**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:636 883c3df765e84d35bfb69954160c47ba
 msgid ""
@@ -913,23 +913,23 @@ msgstr "**名称**: ``NoveltySignificanceReviewer``"
 msgid ""
 "**Description**: Provides a structured peer-review of the work's "
 "originality and potential impact."
-msgstr "**描述**：提供对作品原创性和潜在影响的结构化同行评审。"
+msgstr "**描述**\\ ：提供对作品原创性和潜在影响的结构化同行评审。"
 
 #: ../../tools/agentic_tools.rst:648 a6f6a5f7c6474f7190b21e0449aedae6
 msgid "``paper_title`` (string) (required) Manuscript title"
-msgstr "``paper_title``（字符串）（必填）稿件标题"
+msgstr "``paper_title``\\ （字符串）（必填）稿件标题"
 
 #: ../../tools/agentic_tools.rst:651 fc739e9cf51f4aa999e5f239edb27448
 msgid "``abstract`` (string) (required) Manuscript abstract"
-msgstr "``abstract``（字符串）（必填）稿件摘要"
+msgstr "``abstract``\\ （字符串）（必填）稿件摘要"
 
 #: ../../tools/agentic_tools.rst:654 1ce00c4f07514a84925392cd8e434a35
 msgid "``manuscript_text`` (string) (required) Full manuscript text"
-msgstr "``manuscript_text``（字符串）（必填）完整手稿文本"
+msgstr "``manuscript_text``\\ （字符串）（必填）完整手稿文本"
 
 #: ../../tools/agentic_tools.rst:673 05ebcd5e555d4b6ebc90d65e567dff36
 msgid "**ProtocolOptimizer** (Type: AgenticTool)"
-msgstr "**ProtocolOptimizer**（类型：AgenticTool）"
+msgstr "**ProtocolOptimizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:675 41d2ff095c1e4a459000dcc05bb49a8f
 msgid ""
@@ -950,16 +950,16 @@ msgid ""
 "**Description**: Reviews an initial protocol and delivers targeted "
 "revisions that improve clarity, feasibility, risk-management, and "
 "evaluation rigor."
-msgstr "**描述**：审查初始协议并提供针对性的修订，以提升清晰度、可行性、风险管理能力和评估的严谨性。"
+msgstr "**描述**\\ ：审查初始协议并提供针对性的修订，以提升清晰度、可行性、风险管理能力和评估的严谨性。"
 
 #: ../../tools/agentic_tools.rst:687 8cde288a4b81489082060ffa70b34df4
 msgid "``initial_protocol`` (string) (required) No description"
-msgstr "``initial_protocol``（字符串）（必填）暂无描述"
+msgstr "``initial_protocol``\\ （字符串）（必填）暂无描述"
 
 #: ../../tools/agentic_tools.rst:704 cc4c970b66614958bcfce6d2ff827f44
 msgid "**QuestionRephraser** (Type: AgenticTool)"
 msgstr ""
-"**QuestionRephraser**（类型：AgenticTool）\n"
+"**QuestionRephraser**\\ （类型：AgenticTool）\n"
 "\n"
 "上下文：文档"
 
@@ -981,24 +981,24 @@ msgstr "**名称**: ``QuestionRephraser``"
 msgid ""
 "**Description**: Generates three distinct paraphrases of a given question"
 " while ensuring answer options remain valid and applicable."
-msgstr "**描述**：生成给定问题的三个不同改写版本，同时确保答案选项仍然有效且适用。"
+msgstr "**描述**\\ ：生成给定问题的三个不同改写版本，同时确保答案选项仍然有效且适用。"
 
 #: ../../tools/agentic_tools.rst:718 e84616f52e4648dab9a7406a27fd421b
 msgid ""
 "``question`` (string) (required) The original question text to be "
 "rephrased"
-msgstr "``question``（字符串）（必填）需要改写的原始问题文本"
+msgstr "``question``\\ （字符串）（必填）需要改写的原始问题文本"
 
 #: ../../tools/agentic_tools.rst:721 ec4bfd0ec8544cc584a233377a58316e
 msgid ""
 "``options`` (string) (optional) Answer options (e.g., multiple choice "
 "options) that should remain valid for the rephrased questions. Leave "
 "empty if no options are provided."
-msgstr "``options``（字符串）（可选）答案选项（例如，多项选择的选项），应在改写后的问题中保持有效。如果未提供选项，请留空。"
+msgstr "``options``\\ （字符串）（可选）答案选项（例如，多项选择的选项），应在改写后的问题中保持有效。如果未提供选项，请留空。"
 
 #: ../../tools/agentic_tools.rst:738 a4d6a222e2944da4bb01a28897b731bd
 msgid "**ReproducibilityTransparencyReviewer** (Type: AgenticTool)"
-msgstr "**可复现性透明性审查工具**（类型：AgenticTool）"
+msgstr "**可复现性透明性审查工具**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:740 9fc19ab73a9f429890364c981ed40a4c
 msgid "Evaluates data, code, and protocol availability for replication."
@@ -1016,15 +1016,15 @@ msgstr "**名称**: ``ReproducibilityTransparencyReviewer``"
 msgid ""
 "**Description**: Evaluates data, code, and protocol availability for "
 "replication."
-msgstr "**描述**：评估数据、代码和协议的可用性以进行复现。"
+msgstr "**描述**\\ ：评估数据、代码和协议的可用性以进行复现。"
 
 #: ../../tools/agentic_tools.rst:752 c83c828213d448b2a990024e84bd91c5
 msgid "``availability_statement`` (string) (required) No description"
-msgstr "``availability_statement``（字符串）（必填）暂无描述"
+msgstr "``availability_statement``\\ （字符串）（必填）暂无描述"
 
 #: ../../tools/agentic_tools.rst:769 04dd7b6eae444630a4092b7dc858e324
 msgid "**ResultsInterpretationReviewer** (Type: AgenticTool)"
-msgstr "**结果解释审阅者**（类型：AgenticTool）"
+msgstr "**结果解释审阅者**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:771 5fc6fb9a1033434ab7798f494a3c8c5d
 msgid "Judges whether conclusions are data-justified and limitations addressed."
@@ -1042,20 +1042,20 @@ msgstr "**名称**: ``ResultsInterpretationReviewer``"
 msgid ""
 "**Description**: Judges whether conclusions are data-justified and "
 "limitations addressed."
-msgstr "**描述**：判断结论是否有数据支持以及是否解决了局限性。"
+msgstr "**描述**\\ ：判断结论是否有数据支持以及是否解决了局限性。"
 
 #: ../../tools/agentic_tools.rst:783 e045cf6ad3eb49ee8205644f9060109a
 msgid "``results_section`` (string) (required) No description"
-msgstr "``results_section``（字符串）（必填）无描述"
+msgstr "``results_section``\\ （字符串）（必填）无描述"
 
 #: ../../tools/agentic_tools.rst:786 e63fd07a80984a839013e7ba63c2135f
 msgid "``discussion_section`` (string) (required) No description"
-msgstr "``discussion_section``（字符串）（必填）无描述"
+msgstr "``discussion_section``\\ （字符串）（必填）无描述"
 
 #: ../../tools/agentic_tools.rst:804 e9584ab8d5914e85b1175f464c198fca
 msgid "**ScientificTextSummarizer** (Type: AgenticTool)"
 msgstr ""
-"**ScientificTextSummarizer**（类型：AgenticTool）\n"
+"**ScientificTextSummarizer**\\ （类型：AgenticTool）\n"
 "\n"
 "上下文：文档"
 
@@ -1079,29 +1079,29 @@ msgid ""
 "papers with specified length and focus areas. Uses AI to extract key "
 "findings, methodology, and conclusions from complex biomedical "
 "literature."
-msgstr "**描述**：总结生物医学研究文本、摘要或论文，支持指定长度和关注领域。利用人工智能从复杂的生物医学文献中提取关键发现、研究方法和结论。"
+msgstr "**描述**\\ ：总结生物医学研究文本、摘要或论文，支持指定长度和关注领域。利用人工智能从复杂的生物医学文献中提取关键发现、研究方法和结论。"
 
 #: ../../tools/agentic_tools.rst:818 616398618d814175b0e33a428a82c5d7
 msgid ""
 "``text`` (string) (required) The biomedical text, abstract, or paper "
 "content to be summarized."
-msgstr "``text``（字符串）（必填）需要摘要的生物医学文本、摘要或论文内容。"
+msgstr "``text``\\ （字符串）（必填）需要摘要的生物医学文本、摘要或论文内容。"
 
 #: ../../tools/agentic_tools.rst:821 1f704517d6d949a7a642267fc1cbc929
 msgid ""
 "``summary_length`` (string) (required) Desired length of summary (e.g., "
 "'50', '100', '200 words')."
-msgstr "``summary_length``（字符串）（必填）摘要的期望长度（例如：'50'、'100'、'200 words'）。"
+msgstr "``summary_length``\\ （字符串）（必填）摘要的期望长度（例如：'50'、'100'、'200 words'）。"
 
 #: ../../tools/agentic_tools.rst:824 5bad8b72e3e046469cf0089c7055c196
 msgid ""
 "``focus_area`` (string) (required) What to focus on in the summary (e.g.,"
 " 'methodology', 'results', 'clinical implications', 'drug interactions')."
-msgstr "``focus_area``（字符串）（必填）摘要中需要关注的重点（例如：“方法论”、“结果”、“临床意义”、“药物相互作用”）。"
+msgstr "``focus_area``\\ （字符串）（必填）摘要中需要关注的重点（例如：“方法论”、“结果”、“临床意义”、“药物相互作用”）。"
 
 #: ../../tools/agentic_tools.rst:843 1679300e6caf4237b6f56d744f1bef28
 msgid "**TestCaseGenerator** (Type: AgenticTool)"
-msgstr "**TestCaseGenerator**（类型：AgenticTool）"
+msgstr "**TestCaseGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:845 c1c6fb728ae449b3913bcecb5d649502
 msgid ""
@@ -1125,18 +1125,18 @@ msgid ""
 "'arguments' (a dict of input arguments), covering different parameter "
 "combinations, edge cases, and typical usage. Can generate targeted test "
 "cases based on previous optimization feedback."
-msgstr "**描述**：根据工具的参数架构，为指定工具生成多样且具有代表性的ToolUniverse工具调用字典。每个工具调用应为一个JSON对象，包含“name”（工具名称）和“arguments”（输入参数的字典），覆盖不同的参数组合、边界情况以及典型用例。还可以根据先前的优化反馈生成针对性的测试用例。"
+msgstr "**描述**\\ ：根据工具的参数架构，为指定工具生成多样且具有代表性的ToolUniverse工具调用字典。每个工具调用应为一个JSON对象，包含“name”（工具名称）和“arguments”（输入参数的字典），覆盖不同的参数组合、边界情况以及典型用例。还可以根据先前的优化反馈生成针对性的测试用例。"
 
 #: ../../tools/agentic_tools.rst:857 aa1e8015b2af4993b8d334d9545e029f
 msgid ""
 "``tool_config`` (object) (required) The full configuration of the tool to"
 " generate test cases for. May include '_optimization_feedback' and "
 "'_iteration' fields for feedback-driven test generation."
-msgstr "``tool_config``（对象）（必填）工具的完整配置，用于生成测试用例。可能包含“_optimization_feedback”和“_iteration”字段，以支持基于反馈的测试生成。"
+msgstr "``tool_config``\\ （对象）（必填）工具的完整配置，用于生成测试用例。可能包含“_optimization_feedback”和“_iteration”字段，以支持基于反馈的测试生成。"
 
 #: ../../tools/agentic_tools.rst:874 36dd51cf03014b5caa97e91a07d74ce8
 msgid "**ToolImplementationGenerator** (Type: AgenticTool)"
-msgstr "**ToolImplementationGenerator**（类型：AgenticTool）"
+msgstr "**ToolImplementationGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:876 2174579ee74d412c9b55c9fa2c1d9241
 msgid ""
@@ -1157,39 +1157,39 @@ msgid ""
 "**Description**: Generates domain-specific, functional code "
 "implementations based on tool descriptions and requirements with "
 "intelligent algorithm selection"
-msgstr "**描述**：根据工具描述和需求，生成特定领域的功能代码实现，并智能选择算法"
+msgstr "**描述**\\ ：根据工具描述和需求，生成特定领域的功能代码实现，并智能选择算法"
 
 #: ../../tools/agentic_tools.rst:888 8aa836d9c4144811887bce37c8565f94
 msgid ""
 "``tool_description`` (string) (required) Detailed description of what the"
 " tool should accomplish"
-msgstr "``tool_description``（字符串）（必填）工具应完成任务的详细描述"
+msgstr "``tool_description``\\ （字符串）（必填）工具应完成任务的详细描述"
 
 #: ../../tools/agentic_tools.rst:891 896efbf150534cbf8341122b8071546e
 msgid ""
 "``tool_parameters`` (string) (required) JSON string of parameter schema "
 "for the tool"
-msgstr "``tool_parameters``（字符串）（必填）工具参数模式的 JSON 字符串"
+msgstr "``tool_parameters``\\ （字符串）（必填）工具参数模式的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:894 b8108980f5be4ef6ad43c0be39b172ea
 msgid "``domain`` (string) (optional) Domain area for specialized implementation"
-msgstr "``domain``（字符串）（可选）用于特定实现的领域区域"
+msgstr "``domain``\\ （字符串）（可选）用于特定实现的领域区域"
 
 #: ../../tools/agentic_tools.rst:897 6a13b7d433a64210aaa359887b6db052
 msgid ""
 "``complexity_level`` (string) (optional) Desired complexity level of "
 "implementation"
-msgstr "``complexity_level``（字符串）（可选）期望的实现复杂度级别"
+msgstr "``complexity_level``\\ （字符串）（可选）期望的实现复杂度级别"
 
 #: ../../tools/agentic_tools.rst:900 fd60ce66f256405bb3fe20d50e57a21f
 msgid ""
 "``performance_requirements`` (string) (optional) Performance requirements"
 " or constraints"
-msgstr "``performance_requirements``（字符串）（可选）性能要求或约束"
+msgstr "``performance_requirements``\\ （字符串）（可选）性能要求或约束"
 
 #: ../../tools/agentic_tools.rst:918 1dffb7238be2469c99cf7a819707b1fc
 msgid "**ToolMetadataGenerator** (Type: AgenticTool)"
-msgstr "**ToolMetadataGenerator**（类型：AgenticTool）"
+msgstr "**ToolMetadataGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:920 c0b8f9185c2d414186dd6fd9e15abfcf
 msgid ""
@@ -1209,13 +1209,13 @@ msgstr "**名称**: ``ToolMetadataGenerator``"
 msgid ""
 "**Description**: Generates a JSON structure with the metadata of a tool "
 "in ToolUniverse, given the JSON configuration of the tool."
-msgstr "**描述**：根据工具的JSON配置，生成包含ToolUniverse工具元数据的JSON结构。"
+msgstr "**描述**\\ ：根据工具的JSON配置，生成包含ToolUniverse工具元数据的JSON结构。"
 
 #: ../../tools/agentic_tools.rst:932 0cec11ba0aa84adfab7e765b3be232d3
 msgid ""
 "``tool_config`` (string) (required) JSON string of the tool configuration"
 " to extract metadata from"
-msgstr "``tool_config``（字符串）（必填）用于提取元数据的工具配置 JSON 字符串"
+msgstr "``tool_config``\\ （字符串）（必填）用于提取元数据的工具配置 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:935 29d57a0b0bc54b079c255638137bc4c2
 #, python-brace-format
@@ -1224,12 +1224,12 @@ msgid ""
 "toolType to a list of tool_config.type that fall under the toolType "
 "(e.g., {'Databases': ['XMLTool']})"
 msgstr ""
-"``tool_type_mappings``（对象）（可选）从简化的 toolType 映射到属于该 toolType 的 "
+"``tool_type_mappings``\\ （对象）（可选）从简化的 toolType 映射到属于该 toolType 的 "
 "tool_config.type 列表的映射关系（例如：{'Databases': ['XMLTool']}）"
 
 #: ../../tools/agentic_tools.rst:952 f0536fff41f049f58cd765e820fe3c44
 msgid "**ToolMetadataStandardizer** (Type: AgenticTool)"
-msgstr "**ToolMetadataStandardizer**（类型：AgenticTool）"
+msgstr "**ToolMetadataStandardizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:954 9f68fa416bb6473bbfe62a8e9d98f840
 msgid ""
@@ -1250,13 +1250,13 @@ msgid ""
 "**Description**: Standardizes and groups semantically equivalent metadata"
 " strings (e.g., sources, tags) into canonical forms for consistent "
 "downstream usage."
-msgstr "**描述**：将语义等价的元数据字符串（例如来源、标签）标准化并分组为规范形式，以确保下游使用的一致性。"
+msgstr "**描述**\\ ：将语义等价的元数据字符串（例如来源、标签）标准化并分组为规范形式，以确保下游使用的一致性。"
 
 #: ../../tools/agentic_tools.rst:966 2f414403890740ac83a0ff2e0e99ae06
 msgid ""
 "``metadata_list`` (array) (required) List of raw metadata strings (e.g., "
 "sources, tags) to standardize and group."
-msgstr "``metadata_list``（数组）（必填）原始元数据字符串的列表（例如：来源、标签），用于标准化和分组。"
+msgstr "``metadata_list``\\ （数组）（必填）原始元数据字符串的列表（例如：来源、标签），用于标准化和分组。"
 
 #: ../../tools/agentic_tools.rst:969 997b82f0d5414a1c856bad882b9fdece
 msgid ""
@@ -1264,12 +1264,12 @@ msgid ""
 "canonical strings to return. The LLM will group terms more aggressively "
 "to meet this limit, ensuring all raw strings are mapped."
 msgstr ""
-"``limit``（整数）（可选）如果提供，则表示返回的规范字符串的最大数量。LLM "
+"``limit``\\ （整数）（可选）如果提供，则表示返回的规范字符串的最大数量。LLM "
 "将更积极地对术语进行分组以满足此限制，确保所有原始字符串都被映射。"
 
 #: ../../tools/agentic_tools.rst:986 29ac381ad440488eb9135f8ef63fe1c6
 msgid "**ToolOptimizer** (Type: AgenticTool)"
-msgstr "**ToolOptimizer**（类型：AgenticTool）"
+msgstr "**ToolOptimizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:988 371f2a4a6a704f96b17781cb4180fa3c
 msgid ""
@@ -1290,19 +1290,19 @@ msgid ""
 "**Description**: Optimizes tool configurations based on quality feedback."
 " Improves tool specifications and implementations to address identified "
 "issues."
-msgstr "**描述**：根据质量反馈优化工具配置。改进工具规格和实现方式，以解决已识别的问题。"
+msgstr "**描述**\\ ：根据质量反馈优化工具配置。改进工具规格和实现方式，以解决已识别的问题。"
 
 #: ../../tools/agentic_tools.rst:1000 808a97c8e61e4e3b8db4ba84106ba868
 msgid ""
 "``tool_config`` (string) (required) JSON string of the original tool "
 "configuration"
-msgstr "``tool_config``（字符串）（必填）原始工具配置的 JSON 字符串"
+msgstr "``tool_config``\\ （字符串）（必填）原始工具配置的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:1003 03bac3c5d8204500b9e201c8955a85fc
 msgid ""
 "``quality_feedback`` (string) (required) JSON string of quality "
 "evaluation feedback"
-msgstr "``quality_feedback``（字符串）（必填）质量评估反馈的JSON字符串"
+msgstr "``quality_feedback``\\ （字符串）（必填）质量评估反馈的JSON字符串"
 
 #: ../../tools/agentic_tools.rst:1006 c94e17c258624d0db8ca59d7b310fa94
 #, fuzzy
@@ -1310,12 +1310,12 @@ msgid ""
 "``optimization_target`` (string) (required) What to optimize for "
 "(improve_quality, enhance_performance, etc.)"
 msgstr ""
-"``optimization_target``（字符串）（可选）优化目标（如：improve_quality、enhance_performance"
+"``optimization_target``\\ （字符串）（可选）优化目标（如：improve_quality、enhance_performance"
 " 等）。"
 
 #: ../../tools/agentic_tools.rst:1025 5d303ecb28524b1b9d25b8dd06e08b08
 msgid "**ToolQualityEvaluator** (Type: AgenticTool)"
-msgstr "**ToolQualityEvaluator**（类型：AgenticTool）"
+msgstr "**ToolQualityEvaluator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1027 fa7a4159ce1444678867324a28f3ea96
 msgid ""
@@ -1335,27 +1335,27 @@ msgstr "**名称**: ``ToolQualityEvaluator``"
 msgid ""
 "**Description**: Evaluates the quality of tool configurations and "
 "implementations. Provides detailed scoring and feedback for improvement."
-msgstr "**描述**：评估工具配置和实施的质量，并提供详细的评分和改进建议。"
+msgstr "**描述**\\ ：评估工具配置和实施的质量，并提供详细的评分和改进建议。"
 
 #: ../../tools/agentic_tools.rst:1039 4c7a46e894d144a588752d5292302818
 msgid "``tool_config`` (string) (required) JSON string of the tool configuration"
-msgstr "``tool_config``（字符串）（必填）工具配置的 JSON 字符串"
+msgstr "``tool_config``\\ （字符串）（必填）工具配置的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:1042 dbc9612fed9f4573bea53f4a4cc6ac1b
 #, fuzzy
 msgid "``test_cases`` (string) (required) JSON string of test cases"
-msgstr "``test_cases``（字符串）（必填）工具测试用例的 JSON 字符串"
+msgstr "``test_cases``\\ （字符串）（必填）工具测试用例的 JSON 字符串"
 
 #: ../../tools/agentic_tools.rst:1045 c7b2c9ad1b064ffc86151ad8b6bb9267
 #, fuzzy
 msgid ""
 "``evaluation_aspects`` (array) (required) Aspects to evaluate "
 "(functionality, usability, completeness, best_practices)"
-msgstr "``evaluation_aspects``（数组）（可选）需要评估的方面（功能性、可用性、完整性、最佳实践）"
+msgstr "``evaluation_aspects``\\ （数组）（可选）需要评估的方面（功能性、可用性、完整性、最佳实践）"
 
 #: ../../tools/agentic_tools.rst:1064 b96d7353f455480886257f8e7034602c
 msgid "**ToolRelationshipDetector** (Type: AgenticTool)"
-msgstr "**ToolRelationshipDetector**（类型：AgenticTool）"
+msgstr "**ToolRelationshipDetector**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1066 2f8436d9feaf4fd983bd343d344e9096
 msgid ""
@@ -1377,23 +1377,23 @@ msgid ""
 " identify meaningful, directional data flow compatibilities for "
 "scientific workflows. Returns a list of compatible pairs with direction "
 "and rationale."
-msgstr "**描述**：分析一个主要工具与其他工具列表之间的关系，以识别科学工作流中具有意义和方向性的数据流兼容性。返回包含方向和理由的兼容工具对列表。"
+msgstr "**描述**\\ ：分析一个主要工具与其他工具列表之间的关系，以识别科学工作流中具有意义和方向性的数据流兼容性。返回包含方向和理由的兼容工具对列表。"
 
 #: ../../tools/agentic_tools.rst:1078 8a0607015f7542f08db5eaeff896fea0
 msgid ""
 "``tool_a`` (string) (required) JSON string for the primary tool "
 "configuration (Tool A)."
-msgstr "``tool_a``（字符串）（必填）用于主要工具配置（工具 A）的 JSON 字符串。"
+msgstr "``tool_a``\\ （字符串）（必填）用于主要工具配置（工具 A）的 JSON 字符串。"
 
 #: ../../tools/agentic_tools.rst:1081 5496536375a848e4a6a97cf900c4fe0a
 msgid ""
 "``other_tools`` (string) (required) JSON string of a list of other tool "
 "configurations to compare against Tool A."
-msgstr "``other_tools``（字符串）（必填）用于与工具A进行比较的其他工具配置列表的JSON字符串。"
+msgstr "``other_tools``\\ （字符串）（必填）用于与工具A进行比较的其他工具配置列表的JSON字符串。"
 
 #: ../../tools/agentic_tools.rst:1099 6fc2c0ac68d0407a9092c34f576f021f
 msgid "**ToolSpecificationGenerator** (Type: AgenticTool)"
-msgstr "**ToolSpecificationGenerator**（类型：AgenticTool）"
+msgstr "**ToolSpecificationGenerator**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1101 a394656be5404ece86927751b8cdf785
 msgid ""
@@ -1415,26 +1415,26 @@ msgid ""
 "specifications based on a description and analysis of similar existing "
 "tools. Creates comprehensive tool configurations including parameters, "
 "prompts, and metadata."
-msgstr "**描述**：根据对类似现有工具的描述和分析，生成符合 ToolUniverse 标准的完整工具规范。创建包含参数、提示和元数据的全面工具配置。"
+msgstr "**描述**\\ ：根据对类似现有工具的描述和分析，生成符合 ToolUniverse 标准的完整工具规范。创建包含参数、提示和元数据的全面工具配置。"
 
 #: ../../tools/agentic_tools.rst:1113 cf5e6cdf35d84004b7c60ddc57cd59c4
 msgid ""
 "``tool_description`` (string) (required) Brief description of the desired"
 " tool functionality and purpose."
-msgstr "``tool_description``（字符串）（必填）简要描述所需工具的功能和用途。"
+msgstr "``tool_description``\\ （字符串）（必填）简要描述所需工具的功能和用途。"
 
 #: ../../tools/agentic_tools.rst:1116 400e69c1066449db907ad5e6ecc60fb7
 msgid ""
 "``tool_category`` (string) (required) Target category for the tool (e.g.,"
 " 'biomedical', 'data_analysis', 'text_processing')."
-msgstr "``tool_category``（字符串）（必填）工具的目标类别（例如：'biomedical'、'data_analysis'、'text_processing'）。"
+msgstr "``tool_category``\\ （字符串）（必填）工具的目标类别（例如：'biomedical'、'data_analysis'、'text_processing'）。"
 
 #: ../../tools/agentic_tools.rst:1119 e8bc0680cabb4438a9a32b64a6e24967
 msgid ""
 "``tool_type`` (string) (required) Specific ToolUniverse tool type (e.g., "
 "'AgenticTool', 'RESTTool', 'PythonTool')."
 msgstr ""
-"``tool_type``（字符串）（必填）指定的 ToolUniverse "
+"``tool_type``\\ （字符串）（必填）指定的 ToolUniverse "
 "工具类型（例如：'AgenticTool'、'RESTTool'、'PythonTool'）。"
 
 #: ../../tools/agentic_tools.rst:1122 c88236ed89b545c494af1c61845aae20
@@ -1442,17 +1442,17 @@ msgid ""
 "``similar_tools`` (string) (required) JSON string containing "
 "configurations of similar existing tools for analysis and "
 "differentiation."
-msgstr "``similar_tools``（字符串）（必填）包含用于分析和区分的类似现有工具配置的 JSON 字符串。"
+msgstr "``similar_tools``\\ （字符串）（必填）包含用于分析和区分的类似现有工具配置的 JSON 字符串。"
 
 #: ../../tools/agentic_tools.rst:1125 1078ba1a3321458c8b1016ef4b64d672
 msgid ""
 "``existing_tools_summary`` (string) (required) Summary of existing tools "
 "in the ecosystem to avoid duplication and identify gaps."
-msgstr "``existing_tools_summary``（字符串）（必填）生态系统中现有工具的摘要，用于避免重复并识别空白。"
+msgstr "``existing_tools_summary``\\ （字符串）（必填）生态系统中现有工具的摘要，用于避免重复并识别空白。"
 
 #: ../../tools/agentic_tools.rst:1146 36bd295a37ea4b99a4a86f198d790fa4
 msgid "**ToolSpecificationOptimizer** (Type: AgenticTool)"
-msgstr "**ToolSpecificationOptimizer**（类型：AgenticTool）"
+msgstr "**ToolSpecificationOptimizer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1148 d1814b92817a45d59a0773f5bfcf70b8
 msgid ""
@@ -1472,31 +1472,31 @@ msgstr "**名称**: ``ToolSpecificationOptimizer``"
 msgid ""
 "**Description**: Optimizes tool specifications for clarity, completeness,"
 " and usability with comprehensive benchmarking against similar tools"
-msgstr "**描述**：通过与类似工具的全面基准测试，优化工具规格以提高清晰度、完整性和可用性"
+msgstr "**描述**\\ ：通过与类似工具的全面基准测试，优化工具规格以提高清晰度、完整性和可用性"
 
 #: ../../tools/agentic_tools.rst:1160 398aa7b3850249b1aead6a6e7771f4a9
 msgid ""
 "``tool_config`` (string) (required) JSON string of current tool "
 "configuration to optimize"
-msgstr "``tool_config``（字符串）（必填）当前工具配置的 JSON 字符串，用于优化"
+msgstr "``tool_config``\\ （字符串）（必填）当前工具配置的 JSON 字符串，用于优化"
 
 #: ../../tools/agentic_tools.rst:1163 634cb79aff044792b479cf5e916b37a8
 msgid "``optimization_focus`` (string) (optional) Primary optimization focus"
-msgstr "``optimization_focus``（字符串）（可选）主要优化重点"
+msgstr "``optimization_focus``\\ （字符串）（可选）主要优化重点"
 
 #: ../../tools/agentic_tools.rst:1166 3fd77f8eea16479d95e254ac1bd86109
 msgid "``target_audience`` (string) (optional) Target user expertise level"
-msgstr "``target_audience``（字符串）（可选）目标用户专业水平"
+msgstr "``target_audience``\\ （字符串）（可选）目标用户专业水平"
 
 #: ../../tools/agentic_tools.rst:1169 a5e5ef5915664959ac9dc9f488cbb39d
 msgid ""
 "``similar_tools`` (string) (optional) JSON string array of similar tools "
 "for comparison and benchmarking"
-msgstr "``similar_tools``（字符串）（可选）用于比较和基准测试的相似工具的 JSON 字符串数组"
+msgstr "``similar_tools``\\ （字符串）（可选）用于比较和基准测试的相似工具的 JSON 字符串数组"
 
 #: ../../tools/agentic_tools.rst:1186 ae979776822843cd8080057380b125c4
 msgid "**WritingPresentationReviewer** (Type: AgenticTool)"
-msgstr "**WritingPresentationReviewer**（类型：AgenticTool）"
+msgstr "**WritingPresentationReviewer**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1188 41970ece994f411286b1baeba6ab95c2
 msgid "Assesses clarity, organization, grammar, and visual presentation quality."
@@ -1514,15 +1514,15 @@ msgstr "**名称**: ``WritingPresentationReviewer``"
 msgid ""
 "**Description**: Assesses clarity, organization, grammar, and visual "
 "presentation quality."
-msgstr "**描述**：评估清晰度、组织性、语法以及视觉呈现质量。"
+msgstr "**描述**\\ ：评估清晰度、组织性、语法以及视觉呈现质量。"
 
 #: ../../tools/agentic_tools.rst:1200 29074c909877454fb94d08096a3e0bb6
 msgid "``manuscript_text`` (string) (required) No description"
-msgstr "``manuscript_text``（字符串）（必填）无描述"
+msgstr "``manuscript_text``\\ （字符串）（必填）无描述"
 
 #: ../../tools/agentic_tools.rst:1217 bedaeafee3cb42549e91da31531047f4
 msgid "**call_agentic_human** (Type: AgenticTool)"
-msgstr "**call_agentic_human**（类型：AgenticTool）"
+msgstr "**call_agentic_human**\\ （类型：AgenticTool）"
 
 #: ../../tools/agentic_tools.rst:1219 12f080b60ba244189d0a3b6c039e8d1e
 msgid ""
@@ -1542,13 +1542,13 @@ msgstr "**名称**: ``call_agentic_human``"
 msgid ""
 "**Description**: Produces a concise, practical answer that emulates how a"
 " well-informed human would respond to the question."
-msgstr "**描述**：生成简洁且实用的答案，模拟一位知识渊博的人如何回答该问题。"
+msgstr "**描述**\\ ：生成简洁且实用的答案，模拟一位知识渊博的人如何回答该问题。"
 
 #: ../../tools/agentic_tools.rst:1231 cfc6ca662adf499aa6bd4eaf3e43b669
 msgid ""
 "``question`` (string) (required) The user's question to be answered in a "
 "human-like manner."
-msgstr "``question``（字符串）（必填）用户提出的问题，将以类似人类的方式进行回答。"
+msgstr "``question``\\ （字符串）（必填）用户提出的问题，将以类似人类的方式进行回答。"
 
 #: ../../tools/agentic_tools.rst:1248 4696576cd6184b8e80800330ee0bfd26
 msgid "Navigation"

@@ -721,7 +721,7 @@ msgstr ""
 msgid ""
 "For more help, see the :doc:`troubleshooting guide "
 "<../help/troubleshooting>`."
-msgstr "如需更多帮助，请参阅 :doc:`故障排除指南 <../help/troubleshooting>`。"
+msgstr "如需更多帮助，请参阅 :doc:`故障排除指南 <../help/troubleshooting>`\\ 。"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:653
 #: 604997751dc041f3bbb776b6d3b359ff
@@ -1185,47 +1185,47 @@ msgstr "为您的研究领域选择合适的工具："
 #: ../../tutorials/literature_search_tools_tutorial.rst:918
 #: 21739a4a46024cd2a94a832098453739
 msgid "**Physics/Math/CS**: ArXiv"
-msgstr "**物理/数学/计算机科学**：ArXiv"
+msgstr "**物理/数学/计算机科学**\\ ：ArXiv"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:919
 #: dcbadb1146c642df956eddafafa3e443
 msgid "**Medical/Life Sciences**: PubMed, Europe PMC, PMC"
-msgstr "**医学/生命科学**：PubMed、Europe PMC、PMC"
+msgstr "**医学/生命科学**\\ ：PubMed、Europe PMC、PMC"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:920
 #: df5d83fff63247a6a5776e1976cd5fa6
 msgid "**General Academic**: Crossref, Semantic Scholar, OpenAlex"
-msgstr "**通用学术**：Crossref、Semantic Scholar、OpenAlex"
+msgstr "**通用学术**\\ ：Crossref、Semantic Scholar、OpenAlex"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:921
 #: 8eea6bdb6fab4f9bbb548bfa9992f233
 msgid "**Computer Science**: DBLP"
-msgstr "**计算机科学**：DBLP"
+msgstr "**计算机科学**\\ ：DBLP"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:922
 #: 1273188ca9e14b75bf22f0b3b1ee91d7
 msgid "**Preprints**: BioRxiv, MedRxiv, HAL"
-msgstr "**预印本**：BioRxiv、MedRxiv、HAL"
+msgstr "**预印本**\\ ：BioRxiv、MedRxiv、HAL"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:923
 #: 7f38040da590485d9e5115ec0e2cc5a5
 msgid "**Open Access**: DOAJ, Unpaywall, CORE"
-msgstr "**开放获取**：DOAJ、Unpaywall、CORE"
+msgstr "**开放获取**\\ ：DOAJ、Unpaywall、CORE"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:924
 #: d31a3762f6b44a32a809b7813dfa43cd
 msgid "**Full-Text Biomedical**: PMC"
-msgstr "**全文生物医学**：PMC"
+msgstr "**全文生物医学**\\ ：PMC"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:925
 #: a77c0e0a83864059ad3a3120008811e2
 msgid "**Comprehensive Open Access**: CORE"
-msgstr "**全面开放获取**：CORE"
+msgstr "**全面开放获取**\\ ：CORE"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:926
 #: c5d6960d29c9471e8ca78bf44609ee8b
 msgid "**Research Data & Datasets**: Zenodo"
-msgstr "**研究数据与数据集**：Zenodo"
+msgstr "**研究数据与数据集**\\ ：Zenodo"
 
 #: ../../tutorials/literature_search_tools_tutorial.rst:929
 #: eefa63c1fdaf4103aed257b1a60896ab

@@ -14,25 +14,17 @@ API Documentation:
 - GenCC website: https://thegencc.org
 - Data downloads: https://search.thegencc.org/download
 
-Data is cached for 1 hour to avoid repeated downloads.
+The table is kept on disk as an SQLite file and checked for changes after an
+hour. Parsed in memory it took about 250 MB for as long as the process lived.
 """
 
-import csv
-import io
-import time
 import requests
-from typing import Dict, Any, List
+from typing import Any, Dict, List, Tuple
 from .base_tool import BaseTool
+from .bulk_table import BulkTable
 from .tool_registry import register_tool
 
 GENCC_TSV_URL = "https://search.thegencc.org/download/action/submissions-export-tsv"
-
-# Cache for GenCC data (module-level)
-_gencc_cache = {
-    "data": None,
-    "timestamp": 0,
-    "ttl": 3600,  # 1 hour cache
-}
 
 # Classification hierarchy from most to least confident
 CLASSIFICATION_ORDER = {
@@ -47,56 +39,132 @@ CLASSIFICATION_ORDER = {
 }
 
 
-def _disease_matches(record: Dict[str, str], query_lower: str) -> bool:
-    """Match a GenCC record by disease name or curie, with word-tokenized fallback.
+_TABLE = BulkTable(
+    "gencc_submissions",
+    GENCC_TSV_URL,
+    required=(
+        "gene_symbol",
+        "submitted_as_hgnc_symbol",
+        "disease_curie",
+        "disease_title",
+        "disease_original_curie",
+        "classification_title",
+        "submitter_title",
+    ),
+    keys={
+        "symbol_upper": lambda r: r["gene_symbol"].upper(),
+        "submitted_upper": lambda r: r["submitted_as_hgnc_symbol"].upper(),
+        "title_lower": lambda r: r["disease_title"].lower(),
+        "curie_lower": lambda r: r["disease_curie"].lower(),
+        "original_lower": lambda r: r["disease_original_curie"].lower(),
+        "classification_lower": lambda r: r["classification_title"].lower(),
+        "submitter_lower": lambda r: r["submitter_title"].lower(),
+        "gene": lambda r: r["gene_symbol"],
+        "disease": lambda r: r["disease_curie"],
+        "classification": lambda r: r["classification_title"],
+        "submitter": lambda r: r["submitter_title"],
+    },
+    max_age=3600,
+    timeout=120,
+    headers={"User-Agent": "ToolUniverse/GenCC"},
+    delimiter="\t",
+    indexed=(
+        "symbol_upper",
+        "submitted_upper",
+        "gene",
+        "disease",
+        "classification, submitter",
+    ),
+)
 
-    Exact substring match first. If that fails, falls back to requiring all
-    query words to appear in the disease title (handles hyphens in GenCC names,
-    e.g. 'breast cancer' matches 'breast-ovarian cancer, familial...').
+# HGNC renames genes (e.g. GBA to GBA1) and a submission may use the old name.
+_GENE_IS = "(symbol_upper = ? OR submitted_upper = ?)"
+
+
+def _disease_is(query: str) -> Tuple[str, List[str]]:
+    """The condition for a disease name or curie.
+
+    Substring match, or all words of the query in the disease title: GenCC
+    names have hyphens, e.g. 'breast cancer' is to match 'breast-ovarian
+    cancer, familial...'.
     """
-    title = record.get("disease_title", "").lower()
-    curie = record.get("disease_curie", "").lower()
-    orig = record.get("disease_original_curie", "").lower()
-    if query_lower in title or query_lower in curie or query_lower in orig:
-        return True
-    # Word-tokenized fallback: all words in the query must appear in title
-    words = query_lower.split()
-    return len(words) > 1 and all(w in title for w in words)
+    query = query.lower()
+    where = [
+        f"instr({column}, ?)"
+        for column in ("title_lower", "curie_lower", "original_lower")
+    ]
+    values = [query] * 3
+    words = query.split()
+    if len(words) > 1:
+        where.append("(" + " AND ".join(["instr(title_lower, ?)"] * len(words)) + ")")
+        values += words
+    return f"({' OR '.join(where)})", values
 
 
-def _gene_matches(record: Dict[str, str], gene_symbol: str) -> bool:
-    """Match a GenCC record by gene symbol, checking both current and submitted HGNC symbol.
+def _split_pmids(raw: str) -> List[str]:
+    """GenCC packs the supporting PMIDs of a submission into one string,
+    comma-delimited (15,889 of 31,868 submissions carry more than one)."""
+    if not raw:
+        return []
+    return [p.strip() for p in raw.replace(";", ",").split(",") if p.strip()]
 
-    Needed because HGNC renames genes (e.g. GBA → GBA1); submissions may use the old name.
+
+def _clean(value: str):
+    """Normalise a GenCC cell: strip, drop the non-breaking spaces GenCC
+    leaves in some URLs (e.g. 'PMID:\xa028106320'), empty string -> None."""
+    if not value:
+        return None
+    v = value.replace("\xa0", " ").strip()
+    return v or None
+
+
+def _submission_row(r: Dict[str, str]) -> Dict[str, Any]:
+    """One GenCC submission in the shape the tool returns.
+
+    Both search handlers call this, so a gene search and a disease search
+    carry the identical record (they used to each build their own and could
+    drift). Beyond the harmonised gene/disease/classification labels, the
+    substance of a GenCC submission is the evidence behind the call, and none
+    of it reached the caller: the PMIDs the assertion rests on (filled on
+    77% of submissions), the curator's public report URL (45%) and the
+    assertion-criteria framework it followed (96%). A "Definitive"
+    classification arrived with no way to read or cite why. The submitter's
+    own disease target (disease_original_curie / _title, 100%) is kept beside
+    the harmonised MONDO because harmonisation can retarget it, and the
+    submission uuid with the GenCC curies for classification, inheritance and
+    submitter are the keys to join or follow up.
     """
-    return (
-        record.get("gene_symbol", "").upper() == gene_symbol
-        or record.get("submitted_as_hgnc_symbol", "").upper() == gene_symbol
-    )
+    return {
+        "uuid": r.get("uuid"),
+        "gene_symbol": r.get("gene_symbol", ""),
+        "gene_curie": r.get("gene_curie", ""),
+        "disease_title": r.get("disease_title", ""),
+        "disease_curie": r.get("disease_curie", ""),
+        "disease_original_curie": r.get("disease_original_curie", ""),
+        "disease_original_title": r.get("disease_original_title", ""),
+        "classification": r.get("classification_title", ""),
+        "classification_curie": r.get("classification_curie", ""),
+        "mode_of_inheritance": r.get("moi_title", ""),
+        "mode_of_inheritance_curie": r.get("moi_curie", ""),
+        "submitter": r.get("submitter_title", ""),
+        "submitter_curie": r.get("submitter_curie", ""),
+        "submitted_date": r.get("submitted_as_date", ""),
+        "pmids": _split_pmids(r.get("submitted_as_pmids", "")),
+        "public_report_url": _clean(r.get("submitted_as_public_report_url")),
+        "assertion_criteria_url": _clean(r.get("submitted_as_assertion_criteria_url")),
+        "notes": _clean(r.get("submitted_as_notes")),
+    }
 
 
-def _download_gencc_data() -> List[Dict[str, str]]:
-    """Download and parse GenCC TSV data with caching."""
-    now = time.time()
-    if (
-        _gencc_cache["data"] is not None
-        and (now - _gencc_cache["timestamp"]) < _gencc_cache["ttl"]
-    ):
-        return _gencc_cache["data"]
-
-    response = requests.get(
-        GENCC_TSV_URL,
-        timeout=120,
-        headers={"User-Agent": "ToolUniverse/GenCC"},
-    )
-    response.raise_for_status()
-
-    reader = csv.DictReader(io.StringIO(response.text), delimiter="\t")
-    records = list(reader)
-
-    _gencc_cache["data"] = records
-    _gencc_cache["timestamp"] = now
-    return records
+def _submissions(
+    where: str, values: List[str], classification: str
+) -> List[Dict[str, str]]:
+    """The submissions that meet a condition, in GenCC's order."""
+    if classification:
+        where += " AND instr(classification_lower, ?)"
+        values = [*values, classification.lower()]
+    with _TABLE.open() as table:
+        return table.find(where, values)[1]
 
 
 @register_tool("GenCCTool")
@@ -155,19 +223,7 @@ class GenCCTool(BaseTool):
         classification_filter = arguments.get("classification", "")
 
         try:
-            records = _download_gencc_data()
-
-            # Filter by gene symbol
-            matches = [r for r in records if _gene_matches(r, gene_symbol)]
-
-            # Optional classification filter
-            if classification_filter:
-                matches = [
-                    r
-                    for r in matches
-                    if classification_filter.lower()
-                    in r.get("classification_title", "").lower()
-                ]
+            matches = _submissions(_GENE_IS, [gene_symbol] * 2, classification_filter)
 
             # Build structured results
             results = []
@@ -181,18 +237,7 @@ class GenCCTool(BaseTool):
                 if key in seen:
                     continue
                 seen.add(key)
-                results.append(
-                    {
-                        "gene_symbol": r.get("gene_symbol", ""),
-                        "gene_curie": r.get("gene_curie", ""),
-                        "disease_title": r.get("disease_title", ""),
-                        "disease_curie": r.get("disease_curie", ""),
-                        "classification": r.get("classification_title", ""),
-                        "mode_of_inheritance": r.get("moi_title", ""),
-                        "submitter": r.get("submitter_title", ""),
-                        "submitted_date": r.get("submitted_as_date", ""),
-                    }
-                )
+                results.append(_submission_row(r))
 
             # Sort by classification strength
             results.sort(
@@ -248,20 +293,7 @@ class GenCCTool(BaseTool):
         classification_filter = arguments.get("classification", "")
 
         try:
-            records = _download_gencc_data()
-
-            # Search by disease name (case-insensitive contains) or disease curie
-            disease_lower = disease.lower()
-            matches = [r for r in records if _disease_matches(r, disease_lower)]
-
-            # Optional classification filter
-            if classification_filter:
-                matches = [
-                    r
-                    for r in matches
-                    if classification_filter.lower()
-                    in r.get("classification_title", "").lower()
-                ]
+            matches = _submissions(*_disease_is(disease), classification_filter)
 
             # Deduplicate and structure results
             results = []
@@ -276,18 +308,7 @@ class GenCCTool(BaseTool):
                 if key in seen:
                     continue
                 seen.add(key)
-                results.append(
-                    {
-                        "gene_symbol": r.get("gene_symbol", ""),
-                        "gene_curie": r.get("gene_curie", ""),
-                        "disease_title": r.get("disease_title", ""),
-                        "disease_curie": r.get("disease_curie", ""),
-                        "classification": r.get("classification_title", ""),
-                        "mode_of_inheritance": r.get("moi_title", ""),
-                        "submitter": r.get("submitter_title", ""),
-                        "submitted_date": r.get("submitted_as_date", ""),
-                    }
-                )
+                results.append(_submission_row(r))
 
             # Sort by classification strength
             results.sort(
@@ -332,27 +353,36 @@ class GenCCTool(BaseTool):
         disease_filter = arguments.get("disease", "").strip().lower()
 
         try:
-            records = _download_gencc_data()
-
+            conditions, values = ["1"], []
             if gene_symbol:
-                records = [r for r in records if _gene_matches(r, gene_symbol)]
+                conditions.append(_GENE_IS)
+                values += [gene_symbol] * 2
             if disease_filter:
-                records = [r for r in records if _disease_matches(r, disease_filter)]
+                condition, wanted = _disease_is(disease_filter)
+                conditions.append(condition)
+                values += wanted
             if submitter_filter:
-                records = [
-                    r
-                    for r in records
-                    if submitter_filter.lower() in r.get("submitter_title", "").lower()
-                ]
+                conditions.append("instr(submitter_lower, ?)")
+                values.append(submitter_filter.lower())
 
-            # Count classifications
-            classification_counts = {}
-            submitter_counts = {}
-            for r in records:
-                cls = r.get("classification_title", "Unknown")
-                classification_counts[cls] = classification_counts.get(cls, 0) + 1
-                sub = r.get("submitter_title", "Unknown")
-                submitter_counts[sub] = submitter_counts.get(sub, 0) + 1
+            where = " AND ".join(conditions)
+            classification_counts: Dict[str, int] = {}
+            submitter_counts: Dict[str, int] = {}
+            with _TABLE.open() as table:
+                for cls, sub, rows in table.select(
+                    "classification, submitter, count(*)",
+                    where,
+                    values,
+                    "GROUP BY classification, submitter ORDER BY min(id)",
+                ):
+                    classification_counts[cls] = (
+                        classification_counts.get(cls, 0) + rows
+                    )
+                    submitter_counts[sub] = submitter_counts.get(sub, 0) + rows
+                genes, diseases = (
+                    next(table.select(f"count(DISTINCT {column})", where, values))[0]
+                    for column in ("gene", "disease")
+                )
 
             # Build ordered classification summary
             classifications = []
@@ -375,11 +405,9 @@ class GenCCTool(BaseTool):
                 "status": "success",
                 "data": {
                     "classifications": classifications,
-                    "total_submissions": len(records),
-                    "unique_genes": len(set(r.get("gene_symbol", "") for r in records)),
-                    "unique_diseases": len(
-                        set(r.get("disease_curie", "") for r in records)
-                    ),
+                    "total_submissions": sum(classification_counts.values()),
+                    "unique_genes": genes,
+                    "unique_diseases": diseases,
                     "top_submitters": [
                         {"name": s[0], "count": s[1]} for s in top_submitters
                     ],

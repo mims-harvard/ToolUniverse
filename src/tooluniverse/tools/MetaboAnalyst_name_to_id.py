@@ -1,7 +1,7 @@
 """
 MetaboAnalyst_name_to_id
 
-Map metabolite common names to database identifiers (KEGG, HMDB, PubChem, ChEBI). Resolves metabo...
+Map metabolite common names to database identifiers (KEGG, PubChem, ChEBI). Resolves metabolite n...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def MetaboAnalyst_name_to_id(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Map metabolite common names to database identifiers (KEGG, HMDB, PubChem, ChEBI). Resolves metabo...
+    Map metabolite common names to database identifiers (KEGG, PubChem, ChEBI). Resolves metabolite n...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def MetaboAnalyst_name_to_id(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

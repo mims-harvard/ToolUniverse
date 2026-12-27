@@ -54,6 +54,21 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - ``true``
      - Write to SQLite on background thread for non-blocking I/O. Set to ``false`` for immediate disk persistence.
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - ``1073741824``
+     - Size limit of the SQLite cache file in bytes (1 GB). Above it, the results unused for longest are deleted. ``0`` means no limit.
+   * - ``TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_SIZE``
+     - ``256``
+     - Maximum BYOK credential-partitioned tool instances retained per ``ToolUniverse`` object. ``0`` disables reuse.
+   * - ``TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_TTL``
+     - ``900``
+     - Idle lifetime in seconds for BYOK tool instances. ``0`` disables reuse and constructs an instance for every call.
+   * - ``TOOLUNIVERSE_HTTP_POOL_CONNECTIONS``
+     - ``64``
+     - Number of host connection pools retained by the identity-free shared REST transport.
+   * - ``TOOLUNIVERSE_HTTP_POOL_MAXSIZE``
+     - ``64``
+     - Reusable TCP/TLS connections retained per host by the shared REST transport.
 
 **Examples**::
 
@@ -69,6 +84,10 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    
    # Synchronous writes for critical data
    export TOOLUNIVERSE_CACHE_ASYNC_PERSIST=false
+
+   # Keep up to 128 isolated BYOK clients for 10 minutes of inactivity
+   export TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_SIZE=128
+   export TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_TTL=600
 
 **See also**: :doc:`../guide/cache_system` for complete caching guide.
 
@@ -128,6 +147,9 @@ Optimize startup time and memory usage by controlling how tools are loaded.
    * - ``TOOLUNIVERSE_STRICT_VALIDATION``
      - ``false``
      - Raise errors on unknown or extra parameters instead of silently ignoring them.
+   * - ``TOOLUNIVERSE_DISABLE_CATALOG_FILE``
+     - ``false``
+     - The first start writes the parsed configs of the packaged tools (about 10 MB) to the ``discovery`` folder of the user cache directory (``~/.cache/tooluniverse`` on Linux), and later starts read that file instead of the JSON files. Set to ``1`` to neither read nor write it.
 
 **Examples**::
 
@@ -267,6 +289,9 @@ Tune system resources and performance characteristics.
    * - ``TOOLUNIVERSE_TMPDIR``
      - (system temp)
      - Override temporary directory location. Useful for systems with custom temp partitions.
+   * - ``OPENBLAS_NUM_THREADS``
+     - ``1`` in the MCP and HTTP API servers, otherwise one per core
+     - Threads for one matrix calculation in numpy and scipy. The servers use 1 because several tool calls run at once. Raise it if you run single large calculations. The servers leave it alone if this, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS`` is set.
 
 **Examples**::
 
@@ -363,7 +388,7 @@ See: :doc:`../guide/api_keys`
    # NCBI (3x faster PubMed access)
    NCBI_API_KEY=your_key_here
    
-   # Semantic Scholar (no rate limits)
+   # Semantic Scholar (isolated authenticated quota)
    SEMANTIC_SCHOLAR_API_KEY=your_key_here
    
    # NVIDIA NIM (protein structure prediction)
@@ -574,6 +599,9 @@ Complete Variable List
      - Cache
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - true
+     - Cache
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - 1073741824
      - Cache
    * - ``TOOLUNIVERSE_LOG_LEVEL``
      - INFO

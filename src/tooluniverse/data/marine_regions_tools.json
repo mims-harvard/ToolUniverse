@@ -1,7 +1,7 @@
 [
   {
     "name": "MarineRegions_search_by_name",
-    "description": "Search the Marine Regions Gazetteer (VLIZ) for ocean/sea geographic features by name. Returns MRGID (Marine Regions Gazetteer ID), coordinates, place type, and source information. No authentication required. Covers IHO sea areas, exclusive economic zones, large marine ecosystems, ICES ecoregions, and 40,000+ other marine geographic features worldwide. Useful for standardizing geographic references in marine biology, oceanography, and environmental research.",
+    "description": "Search the Marine Regions Gazetteer (VLIZ) for ocean/sea geographic features by name. Returns at most 100 records per call. Continue with metadata.next_offset while metadata.has_more is true; the wrapper performs a one-record lookahead on full pages because the API does not return a total count. like, fuzzy, and offset are sent as official query parameters.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -14,21 +14,24 @@
             "boolean",
             "null"
           ],
-          "description": "If true, perform a partial/fuzzy name match (LIKE search). Default: true"
+          "default": true,
+          "description": "If true, perform a partial name match (SQL LIKE). Default: true"
         },
         "fuzzy": {
           "type": [
             "boolean",
             "null"
           ],
-          "description": "If true, perform fuzzy matching for approximate name searches. Default: false"
+          "default": false,
+          "description": "If true, perform Levenshtein fuzzy matching. Default: false"
         },
         "offset": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Pagination offset. Default: 0 (first page)",
+          "minimum": 0,
+          "description": "Zero-based record offset. Start at 0 and continue with metadata.next_offset.",
           "default": 0
         }
       },
@@ -37,8 +40,11 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.marineregions.org/rest/getGazetteerRecordsByName.json/{name}/like/true/false/{offset}",
-      "params": {}
+      "endpoint": "https://www.marineregions.org/rest/getGazetteerRecordsByName.json/{name}/",
+      "params": {
+        "count": 100
+      },
+      "pagination": "marine_regions_offset"
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -110,6 +116,41 @@
                   "null"
                 ],
                 "description": "MRGID of accepted (canonical) record"
+              },
+              "maxLatitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Northern edge of the bounding box, e.g. 61."
+              },
+              "maxLongitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Eastern edge of the bounding box, e.g. 3.4. The four bounds together are a BOX, not the region's actual outline -- a long curved coast's box covers far more sea than the region does."
+              },
+              "minLatitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Southern edge of the region's bounding box in decimal degrees, e.g. 51.037694. Present on 14 of 26 hits."
+              },
+              "minLongitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Western edge of the bounding box, e.g. -4.431527. Negative is west."
+              },
+              "precision": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Positional precision of the record in METRES, e.g. 711089.1. Present on 3 of 26 hits, and a value of several hundred kilometres means the point is a rough centroid, not a location."
               }
             }
           }
@@ -227,7 +268,19 @@
                 "integer",
                 "null"
               ]
+            },
+            "precision": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Positional precision of the record in METRES, e.g. 711089.1. A value of several hundred kilometres means the coordinates are a rough centroid of a large region, not a location."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

@@ -1,7 +1,7 @@
 """
 GlyGen_search_glycoproteins
 
-Search GlyGen for glycoproteins by organism, glycosylation evidence type, protein name, or gene n...
+Search GlyGen for glycoproteins by organism, glycosylation evidence/type, protein name, or gene n...
 """
 
 from typing import Any, Optional, Callable
@@ -9,24 +9,24 @@ from ._shared_client import get_shared_client
 
 
 def GlyGen_search_glycoproteins(
-    organism_id: Optional[int] = None,
+    organism_id: Optional[int | str] = None,
     glycosylation_evidence: Optional[str] = None,
     glycosylation_type: Optional[str] = None,
     protein_name: Optional[str] = None,
     gene_name: Optional[str] = None,
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    limit: Optional[int] = 20,
+    offset: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search GlyGen for glycoproteins by organism, glycosylation evidence type, protein name, or gene n...
+    Search GlyGen for glycoproteins by organism, glycosylation evidence/type, protein name, or gene n...
 
     Parameters
     ----------
-    organism_id : int
+    organism_id : int | str
         NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 10029 (Chinese hamst...
     glycosylation_evidence : str
         Evidence level filter. Options: 'reported' (experimentally confirmed).
@@ -37,9 +37,9 @@ def GlyGen_search_glycoproteins(
     gene_name : str
         Gene name to search. Example: 'EGFR'.
     limit : int
-        Maximum results to return (default 20, max 50).
+        Results per request (default 20, range 1-50).
     offset : int
-        Pagination offset (1-indexed, default 1).
+        One-based first result (default 1). Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -49,7 +49,7 @@ def GlyGen_search_glycoproteins(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

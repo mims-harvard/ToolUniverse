@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def RDKit_pharmacophore_features(
     smiles: str,
-    include_features: Optional[list[str] | Any] = None,
+    include_features: Optional[list[str]] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Extract pharmacophore feature centers from a SMILES string using RDKit SMARTS matching. Identifie...
 
@@ -23,7 +23,7 @@ def RDKit_pharmacophore_features(
     ----------
     smiles : str
         SMILES string of the molecule. Examples: 'CC(=O)Oc1ccccc1C(=O)O' (aspirin), '...
-    include_features : list[str] | Any
+    include_features : list[str]
         List of feature types to extract (default: all). Options: 'HBD', 'HBA', 'Arom...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def RDKit_pharmacophore_features(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

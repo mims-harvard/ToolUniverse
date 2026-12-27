@@ -59,7 +59,45 @@
               ]
             },
             "curves": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "curve_id": { "type": ["integer", "null"] },
+                  "apparent_tm_celsius": {
+                    "type": ["number", "null"],
+                    "description": "Apparent melting temperature: the inflection-point fitted parameter."
+                  },
+                  "apparent_tm_std_error": {
+                    "type": ["number", "null"],
+                    "description": "Standard error on the Tm (inflection) parameter; the uncertainty on the reported Tm."
+                  },
+                  "r_squared": { "type": ["number", "null"] },
+                  "p_value": { "type": ["number", "null"] },
+                  "bic": { "type": ["number", "null"] },
+                  "scope": { "type": ["string", "null"] },
+                  "fitted_parameters": {
+                    "type": "array",
+                    "description": "Labelled fitted sigmoid parameters with their std errors.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "parameter_id": { "type": ["integer", "null"] },
+                        "name": {
+                          "type": ["string", "null"],
+                          "description": "bottom, slope, or inflection (CURVE_TYPE_ID=2)."
+                        },
+                        "value": { "type": ["number", "null"] },
+                        "std_error": { "type": ["number", "null"] }
+                      }
+                    }
+                  },
+                  "fitted_parameter_values": {
+                    "type": "array",
+                    "description": "Raw fitted values in parameter order; kept for backward compatibility, prefer fitted_parameters."
+                  }
+                }
+              }
             }
           },
           "required": [

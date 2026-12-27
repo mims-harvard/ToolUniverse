@@ -25,6 +25,11 @@ PGS_API = "https://www.pgscatalog.org/rest"
 PGS_SOURCE = "PGS Catalog (pgscatalog.org, EMBL-EBI)"
 
 
+# Score ids per trait. MONDO_0005010 carries 88 and 8; the cap guards an
+# outlier rather than cutting a normal trait.
+PGS_IDS_PER_TRAIT = 500
+
+
 def _metric(m: Dict[str, Any]) -> Dict[str, Any]:
     """Normalize one performance metric record (effect size / accuracy / other)."""
     return {
@@ -56,15 +61,29 @@ def _performance_summary(p: Dict[str, Any]) -> Dict[str, Any]:
             "sample_number": s.get("sample_number"),
             "sample_cases": s.get("sample_cases"),
             "sample_controls": s.get("sample_controls"),
+            "sample_percent_male": s.get("sample_percent_male"),
+            "sample_age": s.get("sample_age"),
             "ancestry_broad": s.get("ancestry_broad"),
             "ancestry_free": s.get("ancestry_free"),
             "ancestry_country": s.get("ancestry_country"),
+            "ancestry_additional": s.get("ancestry_additional"),
             "phenotyping_free": s.get("phenotyping_free"),
+            # The follow-up time of the evaluation cohort: a hazard ratio or
+            # C-index above is only interpretable alongside it.
+            "followup_time": s.get("followup_time"),
             "cohorts": [
                 c.get("name_short")
                 for c in (s.get("cohorts") or [])
                 if c.get("name_short")
             ],
+            "cohorts_additional": s.get("cohorts_additional"),
+            # Which paper/accession the validation cohort itself came from --
+            # distinct from the publication reporting the score. Dropped on
+            # every evaluation sample until now, so a caller could not tell
+            # which cohort a reported OR/HR was measured in.
+            "source_PMID": s.get("source_PMID"),
+            "source_DOI": s.get("source_DOI"),
+            "source_GWAS_catalog": s.get("source_GWAS_catalog"),
         }
         for s in samples
     ]
@@ -112,7 +131,67 @@ def _score_summary(s: Dict[str, Any]) -> Dict[str, Any]:
             "doi": pub.get("doi"),
         },
         "scoring_file": s.get("ftp_scoring_file"),
+        # Whether the score includes variant-by-variant interaction terms
+        # (0 = additive). Present on every PGS Catalog score record and a
+        # basic property of what the score computes.
+        "variants_interactions": s.get("variants_interactions"),
     }
+
+
+def _score_full(body: Dict[str, Any]) -> Dict[str, Any]:
+    """A full PGS score record.
+
+    ``score/search?trait_id=`` returns the SAME record shape as
+    ``score/{id}``, so the list path (get_scores_by_trait) has every field the
+    single-score detail path does. It used to return only ``_score_summary``,
+    dropping on every listed score the ancestry distribution, the discovery
+    GWAS samples, the harmonized scoring files, the licence and the method
+    parameters -- the very fields a caller compares to pick a score to apply,
+    and exactly what the detail path was already fixed to surface. Building
+    both paths from this one function keeps them from drifting apart again.
+
+    The upstream keys are read with an explicit ``body.get("<key>")`` so the
+    read is greppable: ``body`` is the raw PGS Catalog score object, whether it
+    came from ``score/{id}`` or from a ``score/search`` result row.
+    """
+    summary = _score_summary(body)
+    summary["trait_efo"] = [
+        {"id": t.get("id"), "label": t.get("label")}
+        for t in (body.get("trait_efo") or [])
+    ]
+    summary["ancestry_distribution"] = body.get("ancestry_distribution")
+    summary["samples_training"] = body.get("samples_training")
+    # samples_training is where the weights were fitted; samples_variants is
+    # the GWAS the variants were discovered in, with its ancestry, its size and
+    # its GWAS Catalog accession. A score's transferability depends on both.
+    summary["samples_variants"] = [
+        {
+            "sample_number": v.get("sample_number"),
+            "ancestry_broad": v.get("ancestry_broad"),
+            "ancestry_free": v.get("ancestry_free"),
+            "source_PMID": v.get("source_PMID"),
+            "source_GWAS_catalog": v.get("source_GWAS_catalog"),
+            "cohorts": [
+                c.get("name_short")
+                for c in (v.get("cohorts") or [])
+                if c.get("name_short")
+            ],
+        }
+        for v in (body.get("samples_variants") or [])
+    ]
+    # The terms under which the scoring file may be reused.
+    summary["license"] = body.get("license")
+    # ftp_scoring_file is the author's original build; these are harmonized to
+    # GRCh37 and GRCh38, which is what a caller applying the score to their own
+    # genotypes actually needs.
+    summary["harmonized_scoring_files"] = body.get("ftp_harmonized_scoring_files")
+    # Whether the Catalog's own curation matches the paper it cites.
+    summary["matches_publication"] = body.get("matches_publication")
+    # method_name without method_params is "we used C+T" with no thresholds.
+    summary["method_params"] = body.get("method_params")
+    summary["date_release"] = body.get("date_release")
+    summary["trait_additional"] = body.get("trait_additional")
+    return summary
 
 
 @register_tool("PGSCatalogTool")
@@ -193,6 +272,33 @@ class PGSCatalogTool(BaseTool):
                 "label": t.get("label"),
                 "description": t.get("description"),
                 "n_scores": len(t.get("associated_pgs_ids", [])),
+                # The scores themselves, already in hand. A trait search
+                # exists to find them, and the row reported only how many.
+                "associated_pgs_ids": [
+                    i for i in (t.get("associated_pgs_ids") or []) if i
+                ][:PGS_IDS_PER_TRAIT],
+                # Scores attached to CHILD terms of the trait. Measured on
+                # MONDO_0005010: 8 of them, and none is returned by
+                # score/search?trait_id= -- so without this field they are
+                # reachable through no call this tool makes.
+                "child_associated_pgs_ids": [
+                    i for i in (t.get("child_associated_pgs_ids") or []) if i
+                ][:PGS_IDS_PER_TRAIT],
+                "n_child_scores": len(t.get("child_associated_pgs_ids") or []),
+                # Why the row matched: the query "coronary artery disease" is
+                # a SYNONYM of the label "coronary artery disorder".
+                "trait_synonyms": [
+                    syn for syn in (t.get("trait_synonyms") or []) if syn
+                ],
+                "trait_categories": [
+                    cat for cat in (t.get("trait_categories") or []) if cat
+                ],
+                "trait_mapped_terms": [
+                    term_id
+                    for term_id in (t.get("trait_mapped_terms") or [])
+                    if term_id
+                ],
+                "url": t.get("url"),
             }
             for t in results
         ]
@@ -203,6 +309,10 @@ class PGSCatalogTool(BaseTool):
                 "source": PGS_SOURCE,
                 "query": str(term),
                 "returned": len(traits),
+                "pgs_ids_per_trait": PGS_IDS_PER_TRAIT,
+                "note": "associated_pgs_ids are the trait's own scores; "
+                "child_associated_pgs_ids belong to child terms and are not "
+                "returned by get_scores_by_trait for this trait_id.",
             },
         }
 
@@ -220,7 +330,7 @@ class PGSCatalogTool(BaseTool):
         results = body.get("results", []) if isinstance(body, dict) else []
         return {
             "status": "success",
-            "data": [_score_summary(s) for s in results],
+            "data": [_score_full(s) for s in results],
             "metadata": {
                 "source": PGS_SOURCE,
                 "trait_id": str(trait_id).strip(),
@@ -246,17 +356,14 @@ class PGSCatalogTool(BaseTool):
                 "error": f"No PGS Catalog score found for '{pgs_id}'.",
             }
 
-        summary = _score_summary(body)
-        # add the richer fields available on the single-score endpoint
-        summary["trait_efo"] = [
-            {"id": t.get("id"), "label": t.get("label")}
-            for t in (body.get("trait_efo") or [])
-        ]
-        summary["ancestry_distribution"] = body.get("ancestry_distribution")
-        summary["samples_training"] = body.get("samples_training")
+        # The single-score endpoint and score/search?trait_id= return the same
+        # record shape, so both this detail path and get_scores_by_trait build
+        # from _score_full (PGS000018 has seven variant samples, from East
+        # Asian 11,323 to Hispanic/Latin American 4,095; PGS000746's
+        # method_params are p=1.23e-3, r^2=0.21).
         return {
             "status": "success",
-            "data": summary,
+            "data": _score_full(body),
             "metadata": {"source": PGS_SOURCE},
         }
 

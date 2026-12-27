@@ -96,7 +96,7 @@ Phase 2: Target Identification
 └── OUTPUT: Prioritized target list (scored by essentiality/conservation/druggability/precedent)
     |
 Phase 3: Structure Prediction (NvidiaNIM)
-├── AlphaFold2/ESMFold for targets
+├── OpenFold2/ESMFold for targets
 ├── Binding site identification
 ├── Quality assessment (pLDDT)
 └── OUTPUT: Target structures (docking-ready if pLDDT > 70)
@@ -139,13 +139,15 @@ Classify via NCBI Taxonomy (query param). Identify related pathogens with existi
 
 **Open pathogen genomic surveillance**: For the priority pathogens covered by Pathoplexus (west-nile, ebola-zaire, ebola-sudan, cchf, mpox), use `Pathoplexus_count_sequences` (params `organism`, `group_by` e.g. `geoLocCountry` or lineage) to gauge sequencing volume and geographic/lineage spread, and `Pathoplexus_get_mutations` (params `organism`, `min_proportion` e.g. 0.95) to pull characteristic high-prevalence mutations for the circulating population. Use early to quantify outbreak footprint and flag conserved mutations before target selection.
 
+**Phylogenetic context via Nextstrain**: For a tree-level view of how a pathogen is evolving and spreading (not just mutation counts), use `Nextstrain_list_datasets` (optional `pathogen` filter, e.g. `'mpox'`, `'ebola'`, `'flu'`, `'dengue'`, `'zika'`; pass `datasets_per_pathogen=0` to see every clade/lineage-level dataset rather than just the first 10) and `Nextstrain_get_dataset` (param `dataset`, e.g. `'mpox/clade-IIb'`) for a build's sequence count, last-update date, and available phylogenetic colorings (clade, lineage, region, host, etc.). Verified live: Nextstrain's mpox datasets list `Pathoplexus` in their own `data_provenance` alongside GenBank — the two tools draw from overlapping submissions, so cross-check mutation-level findings from Pathoplexus against the corresponding Nextstrain build's `updated` date and `num_sequences` to judge how current and well-powered the phylogenetic picture is.
+
 **Knowledge transfer principle**: Drugs effective against related pathogens are the highest-priority repurposing candidates. A protease inhibitor for SARS-CoV-1 is immediately relevant to SARS-CoV-2. Look up the related pathogen's approved drugs in ChEMBL before generating candidates from first principles.
 
 ### Phase 2: Target Identification
 Search UniProt for pathogen proteins (reviewed). Check ChEMBL for drug precedent. Score targets by: Essentiality (30%), Conservation (25%), Druggability (25%), Drug precedent (20%). Aim for 5+ targets.
 
 ### Phase 3: Structure Prediction
-Use NvidiaNIM AlphaFold2 for top 3 targets. Assess pLDDT confidence. Only dock structures with pLDDT > 70 (active site > 90 preferred). Fallback: alphafold_get_prediction or ESMFold_predict_structure.
+Use NvidiaNIM OpenFold2 for top 3 targets. Assess pLDDT confidence. Only dock structures with pLDDT > 70 (active site > 90 preferred). Fallback: alphafold_get_prediction or ESMFold_predict_structure.
 
 ### Phase 4: Drug Repurposing Screen
 Source candidates from: related pathogen drugs, broad-spectrum antivirals, target class drugs (DGIdb). Dock top 20+ candidates via get_diffdock_info. Rank by docking score and evidence tier.
@@ -212,7 +214,7 @@ Aggregate all findings into final report. Grade every candidate. Provide 3+ imme
 
 | Primary Tool | Fallback 1 | Fallback 2 |
 |--------------|------------|------------|
-| `NvidiaNIM_alphafold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | `alphafold_get_prediction` (AlphaFold DB by UniProt) | `ESMFold_predict_structure` |
+| `NvidiaNIM_openfold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | `alphafold_get_prediction` (AlphaFold DB by UniProt) | `ESMFold_predict_structure` |
 | `get_diffdock_info` | `NvidiaNIM_boltz2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | Manual docking |
 | `NCBIDatasets_suggest_taxonomy` | `UniProtTaxonomy_get_taxon` | Manual classification |
 | `ChEMBL_search_drugs` | `drugbank_vocab_search` | PubChem bioassays |

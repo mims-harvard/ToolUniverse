@@ -49,8 +49,12 @@ jobs:
 
       - name: Determine tag name
         id: tag
+        # Pass the ref/input through the environment rather than interpolating
+        # it into the script body, so a crafted tag cannot inject commands.
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          TAG="$INPUT_TAG"
           echo "name=$TAG" >> $GITHUB_OUTPUT
           echo "Building plugin zip for $TAG"
 

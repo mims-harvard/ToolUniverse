@@ -1,7 +1,7 @@
 """
 GtoPdb_get_interactions
 
-Get pharmacological interactions between targets and ligands from the Guide to Pharmacology datab...
+Get the curated ligand-target interactions of the Guide to Pharmacology (GtoPdb) for one target (...
 """
 
 from typing import Any, Optional, Callable
@@ -9,31 +9,40 @@ from ._shared_client import get_shared_client
 
 
 def GtoPdb_get_interactions(
-    gene_symbol: Optional[str | Any] = None,
-    targetId: Optional[int | Any] = None,
-    target_id: Optional[int | Any] = None,
-    ligandId: Optional[int | Any] = None,
-    species: Optional[str | Any] = None,
+    gene_symbol: Optional[str] = None,
+    targetId: Optional[int] = None,
+    target_id: Optional[int] = None,
+    ligandId: Optional[int] = None,
+    ligand_id: Optional[int] = None,
+    species: Optional[str] = None,
+    limit: Optional[int] = 25,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> dict[str, Any]:
     """
-    Get pharmacological interactions between targets and ligands from the Guide to Pharmacology datab...
+    Get the curated ligand-target interactions of the Guide to Pharmacology (GtoPdb) for one target (...
 
     Parameters
     ----------
-    gene_symbol : str | Any
-        Gene symbol convenience parameter — automatically resolves to GtoPdb targetId...
-    targetId : int | Any
-        GtoPdb target ID. Get from GtoPdb_search_targets. Examples: 2486 (dopamine be...
-    target_id : int | Any
-        Alias for targetId. GtoPdb target ID.
-    ligandId : int | Any
-        GtoPdb ligand ID. Get from GtoPdb_search_ligands. Examples: 5765 (aspirin), 7...
-    species : str | Any
-        Filter by species. Examples: 'Human', 'Mouse', 'Rat'
+    gene_symbol : str
+        HGNC gene symbol of the target, e.g. 'KRAS', 'HTR1A', 'GLP1R'. Matched exactl...
+    targetId : int
+        GtoPdb target ID, from GtoPdb_search_targets. Examples: 1 (5-HT1A receptor), ...
+    target_id : int
+        Alias for targetId.
+    ligandId : int
+        GtoPdb ligand ID, from GtoPdb_search_ligands. Examples: 4139 (aspirin), 1135 ...
+    ligand_id : int
+        Alias for ligandId.
+    species : str
+        Keep only one species: 'Human', 'Mouse' or 'Rat', or part of another species'...
+    limit : int
+        Records on this page (1-200; default 25).
+    offset : int
+        Zero-based offset. Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,7 +52,7 @@ def GtoPdb_get_interactions(
 
     Returns
     -------
-    list[Any]
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -55,7 +64,10 @@ def GtoPdb_get_interactions(
             "targetId": targetId,
             "target_id": target_id,
             "ligandId": ligandId,
+            "ligand_id": ligand_id,
             "species": species,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

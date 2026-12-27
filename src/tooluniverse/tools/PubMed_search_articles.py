@@ -1,7 +1,7 @@
 """
 PubMed_search_articles
 
-Search PubMed biomedical literature database using NCBI E-utilities (esearch + esummary). Returns...
+Search PubMed (MEDLINE), the main index of published biomedical and clinical literature, using NC...
 """
 
 from typing import Any, Optional, Callable
@@ -21,9 +21,9 @@ def PubMed_search_articles(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search PubMed biomedical literature database using NCBI E-utilities (esearch + esummary). Returns...
+    Search PubMed (MEDLINE), the main index of published biomedical and clinical literature, using NC...
 
     Parameters
     ----------
@@ -52,7 +52,7 @@ def PubMed_search_articles(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

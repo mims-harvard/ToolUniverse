@@ -14,6 +14,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 ENSEMBL_REST_BASE = "https://rest.ensembl.org"
@@ -74,11 +75,36 @@ class EnsemblOverlapTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    @staticmethod
+    def _attach_variation_fields(feature: Dict[str, Any], item: Dict[str, Any]) -> None:
+        """Add variation-specific fields when the overlapping feature is a variant.
+
+        Ensembl variation features carry the alleles, the consequence type and
+        any clinical significance -- the substance of a variant, which the
+        gene-overlap description promises ("...variants..."). These keys are
+        absent on structural features (gene/transcript/exon/regulatory), so
+        attach them only when present rather than widening every row with nulls.
+        """
+        if item.get("consequence_type"):
+            feature["consequence_type"] = item["consequence_type"]
+        if item.get("alleles"):
+            feature["alleles"] = item["alleles"]
+        if item.get("clinical_significance"):
+            feature["clinical_significance"] = item["clinical_significance"]
+
     def _overlap_region(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get features overlapping a genomic region."""
         species = arguments.get("species", "human")
         region = arguments.get("region", "")
         feature_types = arguments.get("feature_types", "gene")
+        try:
+            limit = max(1, int(arguments.get("limit") or 100))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
 
         if not region:
             return {
@@ -121,7 +147,7 @@ class EnsemblOverlapTool(BaseTool):
 
         # Format results
         formatted_features = []
-        for item in data[:100]:
+        for item in data[offset : offset + limit]:
             feature = {
                 "feature_type": item.get("feature_type"),
                 "id": item.get("id"),
@@ -136,29 +162,52 @@ class EnsemblOverlapTool(BaseTool):
                 feature["external_name"] = item["external_name"]
             if item.get("description"):
                 feature["description"] = item["description"][:200]
+            self._attach_variation_fields(feature, item)
             formatted_features.append(feature)
 
         type_summary = {k: len(v) for k, v in by_type.items()}
+        total_features = len(data)
+        has_more = offset + len(formatted_features) < total_features
 
         return {
             "status": "success",
             "data": {
                 "region": region,
                 "species": species,
+                "total_features": total_features,
+                "returned": len(formatted_features),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(formatted_features) if has_more else None,
                 "features": formatted_features,
                 "type_summary": type_summary,
             },
             "metadata": {
                 "source": "Ensembl REST API (rest.ensembl.org)",
-                "total_features": len(data),
+                "total_features": total_features,
                 "returned": len(formatted_features),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(formatted_features) if has_more else None,
             },
         }
 
     def _overlap_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get features overlapping an Ensembl gene ID."""
-        gene_id = arguments.get("gene_id", "")
+        gene_id = without_ensembl_version(arguments.get("gene_id", ""))
         feature_types = arguments.get("feature_types", "gene")
+        try:
+            limit = max(1, int(arguments.get("limit") or 100))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
 
         if not gene_id:
             return {
@@ -188,7 +237,7 @@ class EnsemblOverlapTool(BaseTool):
             by_type[ft].append(item)
 
         formatted_features = []
-        for item in data[:100]:
+        for item in data[offset : offset + limit]:
             feature = {
                 "feature_type": item.get("feature_type"),
                 "id": item.get("id"),
@@ -205,20 +254,35 @@ class EnsemblOverlapTool(BaseTool):
                 feature["description"] = item["description"][:200]
             if item.get("transcript_id"):
                 feature["transcript_id"] = item["transcript_id"]
+            self._attach_variation_fields(feature, item)
             formatted_features.append(feature)
 
         type_summary = {k: len(v) for k, v in by_type.items()}
+        total_features = len(data)
+        has_more = offset + len(formatted_features) < total_features
 
         return {
             "status": "success",
             "data": {
                 "gene_id": gene_id,
+                "total_features": total_features,
+                "returned": len(formatted_features),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(formatted_features) if has_more else None,
                 "features": formatted_features,
                 "type_summary": type_summary,
             },
             "metadata": {
                 "source": "Ensembl REST API (rest.ensembl.org)",
-                "total_features": len(data),
+                "total_features": total_features,
                 "returned": len(formatted_features),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(formatted_features) if has_more else None,
             },
         }

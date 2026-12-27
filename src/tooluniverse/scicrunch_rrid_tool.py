@@ -32,6 +32,41 @@ def _names(entries: Any) -> List[str]:
     return [e.get("name") for e in entries if isinstance(e, dict) and e.get("name")]
 
 
+def _alternate_identifiers(entries: Any) -> List[str]:
+    """Flatten SciCrunch's alternateIdentifiers to plain identifier strings.
+
+    Each entry carries a ``curie`` (e.g. "CLO:CLO_0003684", "bdsc:25709"),
+    an ``identifier`` (e.g. "SCR_024705", "BL25709"), or both; the curie is the
+    canonical cross-reference, the identifier a secondary/host id. Both are
+    kept, deduplicated, in order.
+    """
+    if not isinstance(entries, list):
+        return []
+    out: List[str] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        for key in ("curie", "identifier"):
+            value = entry.get(key)
+            if value and value not in out:
+                out.append(value)
+    return out
+
+
+def _availability(entries: Any) -> List[str]:
+    """SciCrunch availability/licence keywords, e.g. "Restricted", "Available"."""
+    if not isinstance(entries, list):
+        return []
+    out: List[str] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("keyword") or entry.get("description")
+        if value and value not in out:
+            out.append(value)
+    return out
+
+
 @register_tool("SciCrunchRRIDTool")
 class SciCrunchRRIDTool(BaseTool):
     """
@@ -115,10 +150,19 @@ class SciCrunchRRIDTool(BaseTool):
         source = hits[0].get("_source") or {}
         item = source.get("item") or {}
         rrid_info = source.get("rrid") or {}
+        distributions = source.get("distributions") or {}
         current_urls = [
             d.get("uri")
-            for d in (source.get("distributions") or {}).get("current") or []
-            if d.get("uri")
+            for d in distributions.get("current") or []
+            if isinstance(d, dict) and d.get("uri")
+        ]
+        # A software resource often has mirror/alternate landing pages (e.g. a
+        # NITRC project page beside the vendor homepage). Only "current" was
+        # read, so those mirrors were dropped.
+        alternate_urls = [
+            d.get("uri")
+            for d in distributions.get("alternate") or []
+            if isinstance(d, dict) and d.get("uri")
         ]
 
         return {
@@ -128,6 +172,18 @@ class SciCrunchRRIDTool(BaseTool):
                 "name": item.get("name"),
                 "description": item.get("description"),
                 "categories": _names(item.get("types")),
+                # The cross-reference identifiers SciCrunch maps this RRID to --
+                # Cellosaurus/BTO/CLO/EFO ids for a cell line, repository stock
+                # ids for an organism, merged/duplicate RRIDs for a tool. For a
+                # resolver these are the substance of the record, and every one
+                # was dropped.
+                "alternate_identifiers": _alternate_identifiers(
+                    item.get("alternateIdentifiers")
+                ),
+                # Whether the resource can be obtained and under what terms
+                # ("Available", "Restricted", "Free, open source"). Dropped on
+                # every call although the registry curates it.
+                "availability": _availability(item.get("availability")),
                 "keywords": [
                     k.get("keyword")
                     for k in item.get("keywords") or []
@@ -136,6 +192,7 @@ class SciCrunchRRIDTool(BaseTool):
                 "synonyms": _names(item.get("synonyms")),
                 "proper_citation": rrid_info.get("properCitation"),
                 "landing_page_urls": current_urls,
+                "alternate_landing_page_urls": alternate_urls,
             },
             "metadata": {
                 "rrid": rrid,

@@ -46,9 +46,10 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. Omit this parameter to include all reports regardless of death outcome."
+          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "reactionmeddraverse": {
           "type": "string",
@@ -79,7 +80,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -301,7 +303,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -514,7 +517,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -720,7 +724,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -923,7 +928,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -1087,7 +1093,8 @@
           "enum": [
             "Male",
             "Female"
-          ]
+          ],
+          "description": "Optional: Filter by patient sex. Omit this parameter if you don't want to filter by sex."
         },
         "patientagegroup": {
           "type": "string",
@@ -1098,11 +1105,13 @@
             "Adolescent",
             "Adult",
             "Elderly"
-          ]
+          ],
+          "description": "Optional: Filter by patient age group. Omit this parameter if you don't want to filter by age."
         },
         "occurcountry": {
           "type": "string",
-          "pattern": "^[A-Z]{2}$"
+          "pattern": "^[A-Z]{2}$",
+          "description": "Optional: Filter by country where event occurred (ISO2 code, e.g., 'US', 'GB'). Omit this parameter if you don't want to filter by country."
         },
         "manufacturer_name": {
           "type": "string",
@@ -1129,7 +1138,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -1317,7 +1327,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -1544,7 +1555,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ]
       },
       "return_fields": [
@@ -1706,7 +1718,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "seriousnessdeath": [
           "seriousnessdeath"
@@ -1891,9 +1904,10 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. Omit this parameter to include all reports regardless of death outcome."
+          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "manufacturer_name": {
           "type": "string",
@@ -1920,7 +1934,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2139,7 +2154,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2350,7 +2366,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2558,7 +2575,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2727,7 +2745,8 @@
           "enum": [
             "Male",
             "Female"
-          ]
+          ],
+          "description": "Optional: Filter by patient sex. Omit this parameter if you don't want to filter by sex."
         },
         "patientagegroup": {
           "type": "string",
@@ -2738,11 +2757,13 @@
             "Adolescent",
             "Adult",
             "Elderly"
-          ]
+          ],
+          "description": "Optional: Filter by patient age group. Omit this parameter if you don't want to filter by age."
         },
         "occurcountry": {
           "type": "string",
-          "pattern": "^[A-Z]{2}$"
+          "pattern": "^[A-Z]{2}$",
+          "description": "Optional: Filter by country where event occurred (ISO2 code, e.g., 'US', 'GB'). Omit this parameter if you don't want to filter by country."
         },
         "manufacturer_name": {
           "type": "string",
@@ -2769,7 +2790,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "patientsex": [
           "patient.patientsex"
@@ -2962,7 +2984,8 @@
         "medicinalproducts": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3199,7 +3222,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3364,7 +3388,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"
@@ -3536,7 +3561,8 @@
         "medicinalproduct": [
           "patient.drug.medicinalproduct",
           "patient.drug.openfda.generic_name",
-          "patient.drug.openfda.brand_name"
+          "patient.drug.openfda.brand_name",
+          "patient.drug.activesubstance.activesubstancename"
         ],
         "serious": [
           "serious"

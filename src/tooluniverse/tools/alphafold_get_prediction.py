@@ -18,7 +18,7 @@ def alphafold_get_prediction(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Retrieve full AlphaFold 3D structure predictions for a given protein. IMPORTANT: The qualifier mu...
 
@@ -31,7 +31,7 @@ def alphafold_get_prediction(
     uniprot_accession : str
         Alias for qualifier: UniProt accession (e.g., 'P69905').
     accession : str
-        Alias for qualifier. UniProt accession (e.g., 'P04637') -- the...
+        Alias for qualifier. UniProt accession (e.g., 'P04637') -- the same parameter...
     sequence_checksum : str
         Optional CRC64 checksum of the UniProt sequence.
     stream_callback : Callable, optional
@@ -43,7 +43,7 @@ def alphafold_get_prediction(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

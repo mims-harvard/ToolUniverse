@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def WHO_Guidelines_Search(
     query: str,
-    limit: int,
+    limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search WHO (World Health Organization) official clinical guidelines and health recommendations. P...
 
@@ -34,7 +34,7 @@ def WHO_Guidelines_Search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

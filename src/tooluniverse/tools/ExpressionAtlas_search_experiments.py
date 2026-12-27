@@ -1,7 +1,7 @@
 """
 ExpressionAtlas_search_experiments
 
-Search all EBI Expression Atlas experiments (baseline + differential) by gene and/or condition. R...
+Find EBI Expression Atlas experiments (baseline and differential). With `gene`, lists the experim...
 """
 
 from typing import Any, Optional, Callable
@@ -11,14 +11,16 @@ from ._shared_client import get_shared_client
 def ExpressionAtlas_search_experiments(
     gene: Optional[str] = None,
     condition: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
+    limit: Optional[int] = 50,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search all EBI Expression Atlas experiments (baseline + differential) by gene and/or condition. R...
+    Find EBI Expression Atlas experiments (baseline and differential). With `gene`, lists the experim...
 
     Parameters
     ----------
@@ -26,8 +28,12 @@ def ExpressionAtlas_search_experiments(
         Gene symbol or Ensembl ID
     condition : str
         Biological condition or tissue (e.g., 'brain', 'cancer', 'kidney')
-    species : str
-        Species name (optional, e.g., 'homo sapiens')
+    species : str | int
+        Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
+    limit : int
+        Maximum number of experiments to return (default 50, max 500). Compare with t...
+    offset : int
+        Zero-based index of the first experiment to return, for paging through result...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +50,13 @@ def ExpressionAtlas_search_experiments(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"gene": gene, "condition": condition, "species": species}.items()
+        for k, v in {
+            "gene": gene,
+            "condition": condition,
+            "species": species,
+            "limit": limit,
+            "offset": offset,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

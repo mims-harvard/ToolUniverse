@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``mcp_client_tools_example.json`` **Tool Type**: "
 "Local **Tools Count**: 4"
 msgstr ""
-"**配置文件**：``mcp_client_tools_example.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：4"
+"**配置文件**\\ ：``mcp_client_tools_example.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：4"
 
 #: ../../tools/mcp_client_tools_example.rst:8 74136d1ff7034705ac099be9db2e5b0d
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/mcp_client_tools_example.rst:14 b94193825cf24fb9b8c970a43e4222e7
 msgid "**mcp_auto_loader_server1** (Type: MCPAutoLoaderTool)"
-msgstr "**mcp_auto_loader_server1**（类型：MCPAutoLoaderTool）"
+msgstr "**mcp_auto_loader_server1**\\ （类型：MCPAutoLoaderTool）"
 
 #: ../../tools/mcp_client_tools_example.rst:16 af1a908685954034bed3418cd1c28962
 msgid ""
@@ -68,18 +68,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/mcp_client_tools_example.rst:22 bac8803b4d8d432e88392c08bfe0f771
 msgid "**Name**: ``mcp_auto_loader_server1``"
-msgstr "**名称**：``mcp_auto_loader_server1``"
+msgstr "**名称**\\ ：``mcp_auto_loader_server1``"
 
 #: ../../tools/mcp_client_tools_example.rst:23 03126902b68a4f3997cdb584e570fb98
 msgid "**Type**: ``MCPAutoLoaderTool``"
-msgstr "**类型**：``MCPAutoLoaderTool``"
+msgstr "**类型**\\ ：``MCPAutoLoaderTool``"
 
 #: ../../tools/mcp_client_tools_example.rst:24 a453309aab70407c86c6b6c05fbf7450
 msgid ""
 "**Description**: Automatically discover and load all tools from MCP "
 "Server 1. Can register discovered tools as individual ToolUniverse tools "
 "or provide tool configurations."
-msgstr "**描述**：自动发现并加载所有来自 MCP Server 1 的工具。可将发现的工具注册为独立的 ToolUniverse 工具，或提供工具配置。"
+msgstr "**描述**\\ ：自动发现并加载所有来自 MCP Server 1 的工具。可将发现的工具注册为独立的 ToolUniverse 工具，或提供工具配置。"
 
 #: ../../tools/mcp_client_tools_example.rst:26 35ee7ee808cd46318f2ca3357a32f4b8
 msgid "**Parameters:** No parameters required."
@@ -96,7 +96,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/mcp_client_tools_example.rst:41 67d0d49942d5423db2d349f3372d4824
 msgid "**mcp_client_example** (Type: MCPClientTool)"
-msgstr "**mcp_client_example**（类型：MCPClientTool）"
+msgstr "**mcp_client_example**\\ （类型：MCPClientTool）"
 
 #: ../../tools/mcp_client_tools_example.rst:43 ee058ddcf072419986339d1f5780d412
 msgid ""
@@ -120,7 +120,7 @@ msgstr "**类型**: ``MCPClientTool``"
 msgid ""
 "**Description**: Example MCP client to connect to an existing MCP server."
 " Supports all MCP operations including tools, resources, and prompts."
-msgstr "**描述**：示例MCP客户端，用于连接到现有的MCP服务器。支持所有MCP操作，包括工具、资源和提示。"
+msgstr "**描述**\\ ：示例MCP客户端，用于连接到现有的MCP服务器。支持所有MCP操作，包括工具、资源和提示。"
 
 #: ../../tools/mcp_client_tools_example.rst:53
 #: ../../tools/mcp_client_tools_example.rst:104
@@ -132,46 +132,46 @@ msgstr "**参数：**"
 
 #: ../../tools/mcp_client_tools_example.rst:55 ae81a7cccf65487d82e10b40d49ed5f1
 msgid "``operation`` (string) (required) The MCP operation to perform"
-msgstr "``operation``（字符串）（必填）要执行的MCP操作"
+msgstr "``operation``\\ （字符串）（必填）要执行的MCP操作"
 
 #: ../../tools/mcp_client_tools_example.rst:58 a2df4f6f278a40378dc3f9b0dca4563d
 #, fuzzy
 msgid ""
 "``tool_name`` (string) (required) Name of the tool to call (required for "
 "call_tool operation)"
-msgstr "``tool_name``（字符串）（可选）调用工具的名称（对于 call_tool 操作是必需的）"
+msgstr "``tool_name``\\ （字符串）（可选）调用工具的名称（对于 call_tool 操作是必需的）"
 
 #: ../../tools/mcp_client_tools_example.rst:61 567f2f00a69d452b9373e0530bb114c7
 #, fuzzy
 msgid ""
 "``tool_arguments`` (object) (required) Arguments to pass to the tool (for"
 " call_tool operation)"
-msgstr "``tool_arguments``（对象）（可选）用于传递给工具的参数（适用于 call_tool 操作）"
+msgstr "``tool_arguments``\\ （对象）（可选）用于传递给工具的参数（适用于 call_tool 操作）"
 
 #: ../../tools/mcp_client_tools_example.rst:64 b21d65d7defe4cdb97275a3b329f52ce
 #, fuzzy
 msgid ""
 "``uri`` (string) (required) Resource URI (required for read_resource "
 "operation)"
-msgstr "``uri``（字符串）（可选）资源 URI（在执行 read_resource 操作时必需）"
+msgstr "``uri``\\ （字符串）（可选）资源 URI（在执行 read_resource 操作时必需）"
 
 #: ../../tools/mcp_client_tools_example.rst:67 dea981b6b97d41c0a007d16f30966ffe
 #, fuzzy
 msgid ""
 "``prompt_name`` (string) (required) Name of the prompt to get (required "
 "for get_prompt operation)"
-msgstr "``prompt_name``（字符串）（可选）要获取的提示名称（对于 get_prompt 操作是必需的）"
+msgstr "``prompt_name``\\ （字符串）（可选）要获取的提示名称（对于 get_prompt 操作是必需的）"
 
 #: ../../tools/mcp_client_tools_example.rst:70 149eebf46c4644d38ef7170ca3ba7390
 #, fuzzy
 msgid ""
 "``prompt_arguments`` (object) (required) Arguments to pass to the prompt "
 "(for get_prompt operation)"
-msgstr "``prompt_arguments``（对象）（可选）用于传递给提示的参数（适用于 get_prompt 操作）"
+msgstr "``prompt_arguments``\\ （对象）（可选）用于传递给提示的参数（适用于 get_prompt 操作）"
 
 #: ../../tools/mcp_client_tools_example.rst:92 778f2719744e4bbcac0509a0c09e7f91
 msgid "**mcp_mock_calculator** (Type: MCPProxyTool)"
-msgstr "**mcp_mock_calculator**（类型：MCPProxyTool）"
+msgstr "**mcp_mock_calculator**\\ （类型：MCPProxyTool）"
 
 #: ../../tools/mcp_client_tools_example.rst:94 908092a7c85d4ffa876f0f5edf36a0eb
 msgid "A simple calculator tool for testing"
@@ -190,17 +190,17 @@ msgstr "**名称**: ``mcp_mock_calculator``"
 #: ../../tools/mcp_client_tools_example.rst:140
 #: 4d4a872ab1064f53b27eb6997a7be13a a4de9efd66e747e68e0ad63a0eeac355
 msgid "**Type**: ``MCPProxyTool``"
-msgstr "**类型**：``MCPProxyTool``"
+msgstr "**类型**\\ ：``MCPProxyTool``"
 
 #: ../../tools/mcp_client_tools_example.rst:102
 #: 204920591f2e4a9cab300400e97456a8
 msgid "**Description**: A simple calculator tool for testing"
-msgstr "**描述**：用于测试的简单计算器工具"
+msgstr "**描述**\\ ：用于测试的简单计算器工具"
 
 #: ../../tools/mcp_client_tools_example.rst:106
 #: a0cfebeaddf24784bfba59af94ec5d43
 msgid "``operation`` (string) (required) The mathematical operation to perform"
-msgstr "``operation``（字符串）（必填）要执行的数学运算"
+msgstr "``operation``\\ （字符串）（必填）要执行的数学运算"
 
 #: ../../tools/mcp_client_tools_example.rst:109
 #: 6bc83a95a16f4fa58b043737478e3382
@@ -215,7 +215,7 @@ msgstr "``b`` （数字）（必填）第二个数字"
 #: ../../tools/mcp_client_tools_example.rst:131
 #: 70840eee459c42698e879e385f71330c
 msgid "**mcp_mock_greeter** (Type: MCPProxyTool)"
-msgstr "**mcp_mock_greeter**（类型：MCPProxyTool）"
+msgstr "**mcp_mock_greeter**\\ （类型：MCPProxyTool）"
 
 #: ../../tools/mcp_client_tools_example.rst:133
 #: 0f3ed207fac145dea644e304abff0ca9
@@ -234,18 +234,18 @@ msgstr "**名称**: ``mcp_mock_greeter``"
 #: ../../tools/mcp_client_tools_example.rst:141
 #: f2ab52f390574e14802006ab84483b9e
 msgid "**Description**: A simple greeting tool"
-msgstr "**描述**：一个简单的问候工具"
+msgstr "**描述**\\ ：一个简单的问候工具"
 
 #: ../../tools/mcp_client_tools_example.rst:145
 #: 704eb28b2953443fb7d6b93a580610e7
 msgid "``name`` (string) (required) Name to greet"
-msgstr "``name``（字符串）（必填）用于问候的名称"
+msgstr "``name``\\ （字符串）（必填）用于问候的名称"
 
 #: ../../tools/mcp_client_tools_example.rst:148
 #: f87ff371ede1446183ea11c1c72ca48e
 #, fuzzy
 msgid "``language`` (string) (required) Language for greeting"
-msgstr "``language``（字符串）（可选）用于问候的语言"
+msgstr "``language``\\ （字符串）（可选）用于问候的语言"
 
 #: ../../tools/mcp_client_tools_example.rst:166
 #: 73fee456f4fb46d6b4f5f8315e54fa91

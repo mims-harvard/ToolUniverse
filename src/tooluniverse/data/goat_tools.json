@@ -2,7 +2,7 @@
   {
     "name": "GoaT_get_species",
     "type": "GoaTTool",
-    "description": "Look up genome sequencing status via GoaT (Genomes on a Tree), which indexes the Earth BioGenome Project, Darwin Tree of Life, Vertebrate Genomes Project, and ERGA against the full NCBI taxonomy. Returns assembly level, genome size, chromosome number, and ploidy. Example: taxon='Panthera leo' (African lion) returns a chromosome-level assembly with 38 chromosomes. Accepts a scientific name or NCBI taxon id; set include_descendants for genus- or family-level coverage.",
+    "description": "Look up genome sequencing status via GoaT (Genomes on a Tree), which indexes the Earth BioGenome Project, Darwin Tree of Life, Vertebrate Genomes Project, and ERGA against the full NCBI taxonomy. Returns the taxon's sequencing_status (where it sits in the pipeline: sample_collected, in_progress, insdc_open, etc.), assembly level, assembly span, contig and scaffold N50, assembly date, genome size, chromosome number, and ploidy. Example: taxon='Panthera leo' (African lion) returns a chromosome-level assembly with 38 chromosomes. Accepts a scientific name or NCBI taxon id; set include_descendants for genus- or family-level coverage.",
     "fields": {
       "operation": "get_species"
     },
@@ -36,8 +36,12 @@
               "taxon_rank": {"type": ["string", "null"]},
               "common_name": {"type": ["string", "null"]},
               "tolid_prefix": {"type": ["string", "null"]},
+              "sequencing_status": {"type": ["string", "null"]},
               "assembly_level": {"type": ["string", "null"]},
               "assembly_span_bp": {"type": ["number", "null"]},
+              "contig_n50_bp": {"type": ["number", "null"]},
+              "scaffold_n50_bp": {"type": ["number", "null"]},
+              "assembly_date": {"type": ["string", "null"]},
               "genome_size_bp": {"type": ["number", "null"]},
               "chromosome_number": {"type": ["number", "null"]},
               "ploidy": {"type": ["number", "null"]}

@@ -1,7 +1,7 @@
 """
 ensembl_get_sequence
 
-Get DNA or protein sequence for a gene, transcript, or genomic region. Returns sequence in JSON f...
+Get the DNA, cDNA, CDS or protein sequence of an Ensembl gene, transcript or protein ID. A gene I...
 """
 
 from typing import Any, Optional, Callable
@@ -13,24 +13,27 @@ def ensembl_get_sequence(
     type_: Optional[str] = "genomic",
     species: Optional[str] = None,
     multiple_sequences: Optional[bool] = True,
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> Any:
     """
-    Get DNA or protein sequence for a gene, transcript, or genomic region. Returns sequence in JSON f...
+    Get the DNA, cDNA, CDS or protein sequence of an Ensembl gene, transcript or protein ID. A gene I...
 
     Parameters
     ----------
     id : str
-        Ensembl gene/transcript ID (e.g., 'ENSG00000139618' or 'ENST00000380152')
+        Ensembl gene, transcript or protein ID (e.g., 'ENSG00000139618', 'ENST0000038...
     type_ : str
         Sequence type: 'genomic' (genomic DNA), 'cds' (coding sequence), 'cdna' (cDNA...
     species : str
         Species name (optional, defaults to human)
     multiple_sequences : bool
         Return multiple sequences if available (e.g., all transcripts)
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ensembl_get_sequence(
             "type": type_,
             "species": species,
             "multiple_sequences": multiple_sequences,
+            "assembly": assembly,
         }.items()
         if v is not None
     }

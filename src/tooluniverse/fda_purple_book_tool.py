@@ -38,6 +38,22 @@ _CSV_URL_PATTERN = re.compile(
     r'(\d{4})/purplebook-search-[^"\']+?-data-download\.csv)["\']'
 )
 
+# Maps every data column of the monthly snapshot to a response key. The CSV's
+# first column, "N/R/U", is the FDA download file's own New/Revised/Unchanged
+# change marker for the month's *changes* section, not a property of the product,
+# so it is the one column deliberately left out of the record.
+#
+# Earlier revisions mapped 17 of the 27 data columns, which dropped facts the
+# tool is named for. Measured against the October 2026 snapshot (2,256 products):
+# `Licensure` (the FDA licensure state -- Licensed / Voluntarily Revoked /
+# Revoked) was present on all 2,256 and distinct from Marketing Status;
+# `Product Presentation` (Autoinjector / Pre-Filled Syringe / Vial, what tells
+# two rows of one proprietary name apart) on 2,221; `Submission Type` on 2,247.
+# Two of the four exclusivity-date columns were among the dropped ten although
+# the tool's own description promises "exclusivity dates": `Ref. Product
+# Exclusivity Exp. Date` and `First Interchangeable Exclusivity Exp. Date` (36
+# products each -- the reference-product and interchangeable exclusivity windows
+# that are the whole point of a biosimilar/interchangeable listing).
 _FIELD_MAP = {
     "applicant": "Applicant",
     "bla_number": "BLA Number",
@@ -47,15 +63,25 @@ _FIELD_MAP = {
     "strength": "Strength",
     "dosage_form": "Dosage Form",
     "route_of_administration": "Route of Administration",
+    "product_presentation": "Product Presentation",
     "marketing_status": "Marketing Status",
+    "licensure": "Licensure",
     "approval_date": "Approval Date",
+    "interchangeable_approval_date": "Inter. Approval Date",
     "reference_product_proper_name": "Ref. Product Proper Name",
     "reference_product_proprietary_name": "Ref. Product Proprietary Name",
+    "supplement_number": "Supplement Number",
+    "submission_type": "Submission Type",
+    "interchangeable_supplement_number": "Inter. Supplement Number",
     "license_number": "License Number",
     "product_number": "Product Number",
     "center": "Center",
+    "date_of_first_licensure": "Date of First Licensure",
     "exclusivity_expiration_date": "Exclusivity Expiration Date",
+    "first_interchangeable_exclusivity_expiration_date": "First Interchangeable Exclusivity Exp. Date",
+    "reference_product_exclusivity_expiration_date": "Ref. Product Exclusivity Exp. Date",
     "orphan_exclusivity_expiration_date": "Orphan Exclusivity Exp. Date",
+    "patent_list_provided": "Patent List Provided",
 }
 
 _FILTERABLE = (

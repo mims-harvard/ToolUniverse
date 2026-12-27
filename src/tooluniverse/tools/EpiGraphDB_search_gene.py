@@ -9,25 +9,25 @@ from ._shared_client import get_shared_client
 
 
 def EpiGraphDB_search_gene(
-    gene_name: Optional[str | Any] = None,
-    gene_id: Optional[str | Any] = None,
+    gene_name: Optional[str] = None,
+    gene_id: Optional[str] = None,
     limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search for gene information in EpiGraphDB by gene symbol or Ensembl ID. Returns gene metadata inc...
 
     Parameters
     ----------
-    gene_name : str | Any
+    gene_name : str
         Gene symbol to search for (e.g., 'BRCA1', 'TP53', 'EGFR'). Either gene_name o...
-    gene_id : str | Any
+    gene_id : str
         Ensembl gene ID (e.g., 'ENSG00000012048'). Either gene_name or gene_id required.
     limit : int
-        Maximum results to return (default 10, max 50).
+        Maximum results to return (default 10, upstream max 200). A full fuzzy-name p...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def EpiGraphDB_search_gene(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

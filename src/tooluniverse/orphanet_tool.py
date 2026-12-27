@@ -5,10 +5,12 @@ Orphanet is the reference portal for rare diseases and orphan drugs.
 This tool uses the Orphadata API and RDcode API for programmatic access.
 
 API Documentation:
+
 - Orphadata: https://api.orphadata.com/
 - RDcode: https://api.orphacode.org/
 """
 
+import re
 import requests
 import urllib.parse
 from typing import Dict, Any, Optional, List
@@ -21,6 +23,14 @@ RDCODE_API_URL = "https://api.orphacode.org"
 
 # RDcode API requires apiKey header (any value accepted)
 RDCODE_API_KEY = "ToolUniverse"
+
+
+# How many subtypes of a parent disease are asked for their genes in one call.
+_MAX_SUBTYPES = 20
+
+# A term written as a gene symbol: FBN1, HLA-B, C9orf72. Lower-case words such
+# as "fibrillin" or "p53" are searched for in gene names as well.
+_GENE_SYMBOL = re.compile(r"^(?:[A-Z][A-Z0-9-]*|C(?:\d+|X|Y)orf\d+)$")
 
 
 def get_rdcode_headers():
@@ -47,6 +57,18 @@ def _encode_orphadata_gene_name(name: str) -> str:
     endpoint, not the separate RDcode disease-name search endpoints.
     """
     return urllib.parse.quote(name.replace("/", "-"), safe="")
+
+
+def _incomplete(failed_parts: List[str]) -> Dict[str, Any]:
+    """Metadata saying which parts of an answer could not be fetched."""
+    return {
+        "incomplete": True,
+        "failed_parts": failed_parts,
+        "note": (
+            "The request for these parts failed, so they are unknown, not "
+            f"absent: {', '.join(failed_parts)}. Retry later."
+        ),
+    }
 
 
 def _same_char_class(a: str, b: str) -> bool:
@@ -101,6 +123,7 @@ class OrphanetTool(BaseTool):
     Tool for querying Orphanet rare disease database.
 
     Orphanet provides:
+
     - Rare disease nomenclature and classification
     - Disease-gene associations
     - Epidemiology data (prevalence, inheritance)
@@ -163,6 +186,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - query: Search query (disease name, keyword)
                 - limit: Maximum results to return (default: 20)
                 - lang: Language code (en, fr, de, etc.). Default: en
@@ -177,6 +201,10 @@ class OrphanetTool(BaseTool):
         except (TypeError, ValueError):
             limit = 20
         limit = max(1, min(limit, 200))
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
 
         try:
             # Use RDcode API for approximate name search
@@ -199,7 +227,9 @@ class OrphanetTool(BaseTool):
                 results = data.get("entities", data.get("results", [data]))
 
             total_count = len(results)
-            results = results[:limit]
+            results = results[offset : offset + limit]
+            next_offset = offset + len(results)
+            has_more = next_offset < total_count
 
             return {
                 "status": "success",
@@ -207,13 +237,16 @@ class OrphanetTool(BaseTool):
                     "results": results,
                     "count": len(results),
                     "total_count": total_count,
+                    "offset": offset,
+                    "has_more": has_more,
+                    "next_offset": next_offset if has_more else None,
                     "query": query,
                     "language": lang,
                 },
                 "metadata": {
                     "source": "Orphanet RDcode API",
                     "query": query,
-                    "truncated": total_count > limit,
+                    "truncated": has_more,
                 },
             }
 
@@ -236,6 +269,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code (e.g., 558, 166024)
                 - lang: Language code (default: en)
         """
@@ -279,41 +313,39 @@ class OrphanetTool(BaseTool):
                 }
             return {"status": "error", "error": f"HTTP error: {e.response.status_code}"}
 
-        try:
-            # Get definition: /{lang}/ClinicalEntity/orphacode/{orphacode}/Definition
-            def_response = requests.get(
-                f"{RDCODE_API_URL}/{lang}/ClinicalEntity/orphacode/{orpha_code}/Definition",
-                timeout=self.timeout,
-                headers=headers,
-            )
-            if def_response.status_code == 200:
-                def_data = def_response.json()
-                if isinstance(def_data, dict):
-                    result_data["Definition"] = def_data.get("Definition", "")
-                else:
-                    result_data["Definition"] = str(def_data) if def_data else ""
-        except Exception:
-            result_data["Definition"] = ""
+        base = f"{RDCODE_API_URL}/{lang}/ClinicalEntity/orphacode/{orpha_code}"
+        failed_parts = []
 
-        try:
-            # Get synonyms: /{lang}/ClinicalEntity/orphacode/{orphacode}/Synonym
-            syn_response = requests.get(
-                f"{RDCODE_API_URL}/{lang}/ClinicalEntity/orphacode/{orpha_code}/Synonym",
-                timeout=self.timeout,
-                headers=headers,
+        def_data, failed = self._get_part(f"{base}/Definition", headers)
+        if failed:
+            failed_parts.append("Definition")
+        elif isinstance(def_data, dict):
+            result_data["Definition"] = def_data.get("Definition", "")
+        elif def_data is not None:
+            result_data["Definition"] = str(def_data)
+
+        syn_data, failed = self._get_part(f"{base}/Synonym", headers)
+        if failed:
+            failed_parts.append("Synonyms")
+        elif isinstance(syn_data, list):
+            result_data["Synonyms"] = syn_data
+        elif isinstance(syn_data, dict):
+            result_data["Synonyms"] = syn_data.get(
+                "Synonyms", syn_data.get("Synonym", [])
             )
-            if syn_response.status_code == 200:
-                syn_data = syn_response.json()
-                if isinstance(syn_data, list):
-                    result_data["Synonyms"] = syn_data
-                elif isinstance(syn_data, dict):
-                    result_data["Synonyms"] = syn_data.get(
-                        "Synonyms", syn_data.get("Synonym", [])
-                    )
-                else:
-                    result_data["Synonyms"] = []
-        except Exception:
+        elif syn_data is not None:
             result_data["Synonyms"] = []
+
+        if failed_parts:
+            return {
+                "status": "success",
+                "data": result_data,
+                "metadata": {
+                    "source": "Orphanet RDcode API",
+                    "orpha_code": orpha_code,
+                    **_incomplete(failed_parts),
+                },
+            }
 
         return {
             "status": "success",
@@ -323,6 +355,23 @@ class OrphanetTool(BaseTool):
                 "orpha_code": orpha_code,
             },
         }
+
+    def _get_part(self, url: str, headers: Dict[str, str]) -> "tuple[Any, bool]":
+        """Fetch one part of an answer; returns ``(payload, failed)``.
+
+        Orphanet answers 404 when it holds no such part for the disease, so 404
+        is ``(None, False)``. A timeout, any other status or a body that is not
+        JSON is ``(None, True)``: the caller must not report it as absent.
+        """
+        try:
+            response = requests.get(url, timeout=self.timeout, headers=headers)
+            if response.status_code == 404:
+                return None, False
+            if response.status_code != 200:
+                return None, True
+            return response.json(), False
+        except (requests.exceptions.RequestException, ValueError):
+            return None, True
 
     def _lookup_orpha_name(self, orpha_code: str) -> "tuple[bool, str | None]":
         """Resolve an ORPHA code against the RDcode Name endpoint.
@@ -391,6 +440,26 @@ class OrphanetTool(BaseTool):
                     "AssociationType": assoc.get("DisorderGeneAssociationType", ""),
                     "AssociationStatus": assoc.get("DisorderGeneAssociationStatus", ""),
                     "SourceOfValidation": assoc.get("SourceOfValidation", ""),
+                    # The gene's other names. A disease-to-gene answer is
+                    # looked up against other datasets by symbol, and a symbol
+                    # that has been renamed matches nothing -- Orphadata lists
+                    # the synonyms in the same record and the row dropped them.
+                    "Synonyms": [
+                        synonym
+                        for synonym in (gene_info.get("Synonym") or [])
+                        if isinstance(synonym, str) and synonym
+                    ],
+                    # Which external databases Orphadata cross-references the
+                    # gene to, so the symbol can be resolved rather than
+                    # matched.
+                    "ExternalReferences": [
+                        {
+                            "Source": ref.get("Source"),
+                            "Reference": ref.get("Reference"),
+                        }
+                        for ref in (gene_info.get("ExternalReference") or [])
+                        if isinstance(ref, dict)
+                    ],
                 }
             )
         return genes
@@ -472,6 +541,7 @@ class OrphanetTool(BaseTool):
         Get genes associated with a rare disease.
 
         Strategy:
+
         1. Try direct Orphadata orphacode lookup for gene associations
         2. If not found (parent codes often lack direct entries), search for
            subtype entries whose name matches the disease name
@@ -479,6 +549,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -511,7 +582,8 @@ class OrphanetTool(BaseTool):
                     "status": "error",
                     "error": f"Disease not found: ORPHA:{orpha_code}",
                 }
-            if name_response is not None and name_response.status_code == 200:
+            name_failed = name_response is None or name_response.status_code != 200
+            if not name_failed:
                 try:
                     name_data = name_response.json()
                     if isinstance(name_data, dict):
@@ -519,8 +591,10 @@ class OrphanetTool(BaseTool):
                             "Preferred term", name_data.get("Name", "")
                         )
                 except ValueError:
-                    pass
+                    name_failed = True
 
+            failed_parts = ["disease_name"] if name_failed else []
+            subtypes_not_queried = []
             subtype_sources = []
             orphadata_headers = {
                 "Accept": "application/json",
@@ -531,6 +605,12 @@ class OrphanetTool(BaseTool):
             genes, any_fetch_failed = self._fetch_genes_for_code(
                 orpha_code, orphadata_headers
             )
+            if any_fetch_failed:
+                failed_parts.append(f"genes of ORPHA:{orpha_code}")
+            # Without the name the subtypes cannot be looked up, so an empty
+            # list is not a confirmed "no genes".
+            if not genes and name_failed:
+                any_fetch_failed = True
 
             # Strategy 2: If no genes found and we have a disease name, search
             # for subtypes in the Orphadata orphacodes list (parent codes like
@@ -543,12 +623,22 @@ class OrphanetTool(BaseTool):
                     disease_name, orpha_code, orphadata_headers
                 )
                 any_fetch_failed = any_fetch_failed or subtype_search_failed
+                if subtype_search_failed:
+                    failed_parts.append("list of subtypes")
                 existing_symbols = set()
-                for entry in matching_codes[:5]:
+                subtypes_not_queried = [
+                    str(entry.get("ORPHAcode"))
+                    for entry in matching_codes[_MAX_SUBTYPES:]
+                ]
+                for entry in matching_codes[:_MAX_SUBTYPES]:
                     sub_genes, sub_failed = self._fetch_genes_for_code(
                         entry.get("ORPHAcode"), orphadata_headers
                     )
                     any_fetch_failed = any_fetch_failed or sub_failed
+                    if sub_failed:
+                        failed_parts.append(
+                            f"genes of subtype ORPHA:{entry.get('ORPHAcode')}"
+                        )
                     if not sub_genes:
                         continue
                     subtype_sources.append(
@@ -588,14 +678,16 @@ class OrphanetTool(BaseTool):
             if subtype_sources:
                 result_data["subtype_sources"] = subtype_sources
 
-            return {
-                "status": "success",
-                "data": result_data,
-                "metadata": {
-                    "source": "Orphanet Orphadata API",
-                    "orpha_code": orpha_code,
-                },
+            metadata = {
+                "source": "Orphanet Orphadata API",
+                "orpha_code": orpha_code,
             }
+            if failed_parts:
+                metadata.update(_incomplete(failed_parts))
+            if subtypes_not_queried:
+                metadata["subtypes_not_queried"] = subtypes_not_queried
+
+            return {"status": "success", "data": result_data, "metadata": metadata}
 
         except requests.exceptions.HTTPError as e:
             if e.response.status_code == 404:
@@ -610,28 +702,20 @@ class OrphanetTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
-    def _fetch_hierarchy_relation(self, orpha_code: str, relation: str) -> Any:
+    def _fetch_hierarchy_relation(
+        self, orpha_code: str, relation: str
+    ) -> "tuple[Any, bool]":
         """Fetch PreferentialParent or PreferentialChildren for an ORPHA
         code. The API returns a plain string message (not a dict/list) for
         "no such relation" cases (e.g. a leaf disease has no children, a
         top-level category has no parent) on both 200 and 404 responses --
         normalize all of those to None so callers don't have to special-
-        case string payloads."""
-        try:
-            response = requests.get(
-                f"{RDCODE_API_URL}/EN/ClinicalEntity/orphacode/{orpha_code}/{relation}",
-                timeout=self.timeout,
-                headers=get_rdcode_headers(),
-            )
-        except requests.exceptions.RequestException:
-            return None
-        if response.status_code not in (200, 404):
-            return None
-        try:
-            payload = response.json()
-        except ValueError:
-            return None
-        return payload if isinstance(payload, (dict, list)) else None
+        case string payloads. Returns ``(relation, failed)``."""
+        payload, failed = self._get_part(
+            f"{RDCODE_API_URL}/EN/ClinicalEntity/orphacode/{orpha_code}/{relation}",
+            get_rdcode_headers(),
+        )
+        return (payload if isinstance(payload, (dict, list)) else None), failed
 
     def _get_classification(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -639,6 +723,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
                 - lang: Language code (default: en)
         """
@@ -676,10 +761,20 @@ class OrphanetTool(BaseTool):
             response.raise_for_status()
             data = response.json()
 
-            parent = self._fetch_hierarchy_relation(orpha_code, "PreferentialParent")
-            children = self._fetch_hierarchy_relation(
+            parent, parent_failed = self._fetch_hierarchy_relation(
+                orpha_code, "PreferentialParent"
+            )
+            children, children_failed = self._fetch_hierarchy_relation(
                 orpha_code, "PreferentialChildren"
             )
+            failed_parts = [
+                part
+                for part, failed in (
+                    ("parent", parent_failed),
+                    ("children", children_failed),
+                )
+                if failed
+            ]
 
             return {
                 "status": "success",
@@ -692,6 +787,7 @@ class OrphanetTool(BaseTool):
                 "metadata": {
                     "source": "Orphanet RDcode API",
                     "orpha_code": orpha_code,
+                    **(_incomplete(failed_parts) if failed_parts else {}),
                 },
             }
 
@@ -719,6 +815,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - name: Disease name to search
                 - exact: Whether to match exactly (default: False)
                 - lang: Language code (default: en)
@@ -737,6 +834,10 @@ class OrphanetTool(BaseTool):
         except (TypeError, ValueError):
             limit = 20
         limit = max(1, min(limit, 200))
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
 
         try:
             # URL encode the search name
@@ -769,16 +870,21 @@ class OrphanetTool(BaseTool):
                 results = [data] if data else []
 
             total_count = len(results)
-            results = results[:limit]
+            results = results[offset : offset + limit]
+            next_offset = offset + len(results)
+            has_more = next_offset < total_count
             return {
                 "status": "success",
                 "data": {
                     "results": results,
                     "count": len(results),
                     "total": total_count,
+                    "offset": offset,
+                    "has_more": has_more,
+                    "next_offset": next_offset if has_more else None,
                     "search_name": name,
                     "exact_match": exact,
-                    "truncated": total_count > limit,
+                    "truncated": has_more,
                 },
                 "metadata": {
                     "source": "Orphanet RDcode API",
@@ -810,6 +916,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code (e.g., 558 for Marfan)
                 - orpha_id: Alias for orpha_code
         """
@@ -915,6 +1022,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -999,6 +1107,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
         """
         orpha_code = arguments.get("orpha_code", "")
@@ -1072,45 +1181,50 @@ class OrphanetTool(BaseTool):
         The Orphadata /genes/names/ endpoint only matches full gene names, not
         symbols.  When the caller passes a symbol, look it up in the gene list
         and return the full name so the name-search endpoint can find it.
-        Returns None if no match is found.
+        Returns None if no match is found; a failed request raises, because it
+        says nothing about whether Orphanet holds the gene.
         """
-        try:
-            response = requests.get(
-                f"{ORPHADATA_API_URL}/rd-associated-genes/genes?page=1",
-                timeout=self.timeout,
-                headers={
-                    "Accept": "application/json",
-                    "User-Agent": "ToolUniverse/Orphanet",
-                },
-            )
-            if response.status_code != 200:
-                return None
-            results = response.json().get("data", {}).get("results", [])
-            symbol_upper = symbol.upper()
-            for gene in results:
-                if gene.get("symbol", "").upper() == symbol_upper:
-                    return gene.get("name")
-        except Exception:
+        response = requests.get(
+            f"{ORPHADATA_API_URL}/rd-associated-genes/genes?page=1",
+            timeout=self.timeout,
+            headers={
+                "Accept": "application/json",
+                "User-Agent": "ToolUniverse/Orphanet",
+            },
+        )
+        if response.status_code == 404:
             return None
+        response.raise_for_status()
+        results = response.json().get("data", {}).get("results", [])
+        symbol_upper = symbol.upper()
+        for gene in results:
+            if (gene.get("symbol") or "").upper() == symbol_upper:
+                return gene.get("name")
         return None
 
     def _get_gene_diseases(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Get rare diseases associated with a gene name or symbol.
 
-        Uses Orphadata gene name search to find diseases associated with genes
-        matching the given search term. Accepts gene symbols (e.g., 'FBN1',
-        'BRCA1') or gene name keywords (e.g., 'fibrillin', 'huntingtin').
-        Gene symbols are auto-resolved to full names for the API query.
+        The exact gene symbol is looked up first. Only a term that is not
+        written as a symbol (e.g. 'fibrillin', 'huntingtin') is then searched
+        for in gene names: that search matches any gene whose NAME contains the
+        term, so CDK5 used to return the disease of CDK5RAP2 ("CDK5 regulatory
+        subunit associated protein 2").
 
         Args:
             arguments: Dict containing:
+
                 - gene_name: Gene symbol or name keyword (e.g., 'FBN1', 'fibrillin')
         """
         # Feature-83B-006: accept gene_symbol as alias for gene_name
         gene_name = arguments.get("gene_name") or arguments.get("gene_symbol", "")
+        gene_name = str(gene_name or "").strip()
         if not gene_name:
             return {"status": "error", "error": "Missing required parameter: gene_name"}
+        is_symbol = not arguments.get("gene_name") or bool(
+            _GENE_SYMBOL.match(gene_name)
+        )
 
         orphadata_headers = {
             "Accept": "application/json",
@@ -1118,23 +1232,27 @@ class OrphanetTool(BaseTool):
         }
 
         try:
-            encoded_name = _encode_orphadata_gene_name(gene_name)
-            response = requests.get(
-                f"{ORPHADATA_API_URL}/rd-associated-genes/genes/names/{encoded_name}",
-                timeout=self.timeout,
-                headers=orphadata_headers,
-            )
+            genes_url = f"{ORPHADATA_API_URL}/rd-associated-genes/genes"
 
-            # If 404 and input looks like a gene symbol, resolve it to the full name
+            def fetch(path):
+                return requests.get(
+                    f"{genes_url}/{path}",
+                    timeout=self.timeout,
+                    headers=orphadata_headers,
+                )
+
+            # Orphadata stores symbols in upper case and matches them exactly.
+            matched_by = "gene symbol"
+            symbol = urllib.parse.quote(gene_name.upper(), safe="")
+            response = fetch(f"symbols/{symbol}")
+            if response.status_code == 404 and not is_symbol:
+                matched_by = "gene name"
+                response = fetch(f"names/{_encode_orphadata_gene_name(gene_name)}")
             if response.status_code == 404:
                 full_name = self._resolve_gene_symbol(gene_name)
                 if full_name:
-                    encoded_name = _encode_orphadata_gene_name(full_name)
-                    response = requests.get(
-                        f"{ORPHADATA_API_URL}/rd-associated-genes/genes/names/{encoded_name}",
-                        timeout=self.timeout,
-                        headers=orphadata_headers,
-                    )
+                    matched_by = "gene symbol"
+                    response = fetch(f"names/{_encode_orphadata_gene_name(full_name)}")
 
             response.raise_for_status()
             data = response.json()
@@ -1181,6 +1299,18 @@ class OrphanetTool(BaseTool):
                 "metadata": {
                     "source": "Orphanet Orphadata API",
                     "gene_name": gene_name,
+                    "matched_by": matched_by,
+                    **(
+                        {
+                            "note": (
+                                f"'{gene_name}' is not a gene symbol in Orphanet; "
+                                "these are the diseases of every gene whose name "
+                                "contains it. Check 'genes' in each disease."
+                            )
+                        }
+                        if matched_by == "gene name"
+                        else {}
+                    ),
                 },
             }
 
@@ -1196,9 +1326,10 @@ class OrphanetTool(BaseTool):
                     "metadata": {
                         "note": (
                             f"No diseases found for gene '{gene_name}' in Orphanet. "
-                            "Orphanet uses full gene names, not symbols. If the gene "
-                            "symbol was recently renamed (e.g. GBA→GBA1), try the "
-                            "current HGNC-approved symbol."
+                            "If the gene symbol was recently renamed (e.g. "
+                            "GBA→GBA1), try the current HGNC-approved symbol; to "
+                            "search gene names, pass a word of the name as "
+                            "gene_name (e.g. 'fibrillin')."
                         )
                     },
                 }
@@ -1214,6 +1345,7 @@ class OrphanetTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - orpha_code: Orphanet disease code
                 - coding_system: Which coding system to retrieve (icd10, icd11, omim, snomed). Default: all
                 - lang: Language code (default: en)
@@ -1252,31 +1384,38 @@ class OrphanetTool(BaseTool):
         if not_found:
             return not_found
 
+        failed_systems = []
         for system in systems_to_query:
-            try:
-                response = requests.get(
-                    f"{RDCODE_API_URL}/{lang}/ClinicalEntity/orphacode/{orpha_code}/{system}",
-                    timeout=self.timeout,
-                    headers=headers,
-                )
-                if response.status_code == 200:
-                    data = response.json()
-                    if isinstance(data, dict):
-                        refs = data.get("References", data.get(f"Code {system}", []))
-                        if isinstance(refs, list):
-                            mappings[system] = refs
-                        elif isinstance(refs, str):
-                            mappings[system] = [{"code": refs}]
-                        else:
-                            mappings[system] = [refs] if refs else []
-                    elif isinstance(data, list):
-                        mappings[system] = data
-                    else:
-                        mappings[system] = []
+            data, failed = self._get_part(
+                f"{RDCODE_API_URL}/{lang}/ClinicalEntity/orphacode/{orpha_code}/{system}",
+                headers,
+            )
+            if failed:
+                # null, not []: [] means Orphanet holds no such code.
+                failed_systems.append(system)
+                mappings[system] = None
+                continue
+            mappings[system] = []
+            if isinstance(data, dict):
+                refs = data.get("References", data.get(f"Code {system}", []))
+                if isinstance(refs, list):
+                    mappings[system] = refs
+                elif isinstance(refs, str):
+                    mappings[system] = [{"code": refs}]
                 else:
-                    mappings[system] = []
-            except Exception:
-                mappings[system] = []
+                    mappings[system] = [refs] if refs else []
+            elif isinstance(data, list):
+                mappings[system] = data
+
+        if len(failed_systems) == len(systems_to_query):
+            return {
+                "status": "error",
+                "error": (
+                    f"Could not get the codes of ORPHA:{orpha_code}: every request "
+                    f"to Orphanet failed ({', '.join(failed_systems)}). This does "
+                    "not mean the disease has no codes; retry later."
+                ),
+            }
 
         return {
             "status": "success",
@@ -1288,5 +1427,6 @@ class OrphanetTool(BaseTool):
                 "source": "Orphanet RDcode API",
                 "orpha_code": orpha_code,
                 "coding_systems": systems_to_query,
+                **(_incomplete(failed_systems) if failed_systems else {}),
             },
         }

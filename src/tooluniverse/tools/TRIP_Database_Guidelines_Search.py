@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def TRIP_Database_Guidelines_Search(
     query: str,
-    limit: int,
-    search_type: str,
+    limit: Optional[int] = 10,
+    search_type: Optional[str] = "guideline",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search TRIP Database (Turning Research into Practice) for evidence-based clinical guidelines. TRI...
 
@@ -37,7 +37,7 @@ def TRIP_Database_Guidelines_Search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

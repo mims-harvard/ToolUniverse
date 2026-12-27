@@ -1,0 +1,132 @@
+[
+  {
+    "name": "humap3_get_complexes_by_gene",
+    "type": "HuMAP3Tool",
+    "description": "Find hu.MAP 3.0 predicted human protein complexes that contain a given gene (HGNC symbol, e.g. 'BRCA1'). hu.MAP 3.0 is a proteome-wide map of 15,326 complexes inferred by machine learning from mass-spectrometry interaction data. Returns each matching complex with its hu.MAP id, confidence score (1=highest), member genes and UniProt accessions. Downloads and caches the full complex table on first use. For manually curated complexes use CORUM_search_complexes or ComplexPortal_search_complexes.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene": {
+          "type": "string",
+          "description": "Human gene symbol to look up (case-insensitive, e.g. 'BRCA1', 'ABL1')."
+        }
+      },
+      "required": ["gene"]
+    },
+    "fields": {
+      "operation": "get_complexes_by_gene"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "gene": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "count", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"gene": "ABL1"},
+      {"gene": "CD247"}
+    ]
+  },
+  {
+    "name": "humap3_get_complexes_by_protein",
+    "type": "HuMAP3Tool",
+    "description": "Find hu.MAP 3.0 predicted human protein complexes that contain a given protein by its UniProt accession (e.g. 'P00519'). hu.MAP 3.0 maps 15,326 complexes inferred by machine learning from mass-spectrometry interaction data. Returns each matching complex with its hu.MAP id, confidence score (1=highest), member UniProt accessions and gene names. Downloads and caches the full complex table on first use.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "uniprot_accession": {
+          "type": "string",
+          "description": "UniProt accession to look up (case-insensitive, e.g. 'P00519' for ABL1)."
+        }
+      },
+      "required": ["uniprot_accession"]
+    },
+    "fields": {
+      "operation": "get_complexes_by_protein"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "uniprot_accession": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "count", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"uniprot_accession": "P00519"},
+      {"uniprot_accession": "P20963"}
+    ]
+  },
+  {
+    "name": "humap3_get_complex",
+    "type": "HuMAP3Tool",
+    "description": "Get the member composition of a single hu.MAP 3.0 predicted human protein complex by its hu.MAP identifier (e.g. 'huMAP3_00011.1'; obtain ids from humap3_get_complexes_by_gene/_by_protein). Returns the complex confidence score (1=highest), member UniProt accessions, member gene names and subunit count. Downloads and caches the full complex table on first use.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "complex_id": {
+          "type": "string",
+          "description": "hu.MAP 3.0 complex identifier (e.g. 'huMAP3_00011.1')."
+        }
+      },
+      "required": ["complex_id"]
+    },
+    "fields": {
+      "operation": "get_complex"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"complex_id": "huMAP3_00011.1"},
+      {"complex_id": "huMAP3_00000.1"}
+    ]
+  }
+]

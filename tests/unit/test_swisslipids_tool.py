@@ -54,6 +54,27 @@ class TestGetLipid(unittest.TestCase):
         "entity_id": "SLM:000000510",
         "entity_name": "hexadecanoate",
         "chemical_data": {"formula": "C16H31O2", "mass": 255.4167, "charge": -1, "mz": {"[M-H]-": 255.23}},
+        "structures": {
+            "smiles": "CCCCCCCCCCCCCCCC([O-])=O",
+            "inchi": "InChI=1S/C16H32O2/c1-2-...",
+            "inchikey": "InChIKey=IPCSVZSSVZVIGE-UHFFFAOYSA-M",
+            "structure": "<molfile>",
+        },
+        # SwissLipids answers classification as a DICT, not a list.
+        "classification": {
+            "level_name": "Isomeric subspecies",
+            "parents": {
+                "SLM:000389800": {
+                    "entity_id": "SLM:000389800",
+                    "entity_name": "Saturated fatty acids",
+                    "entity_type": "metabolite",
+                }
+            },
+            "children": {},
+            "total_nb_children": 0,
+        },
+        "has_reactions": True,
+        "reactions": {"SLCR:1": {}, "SLCR:2": {}},
         "xrefs": [
             {"source": "ChEBI", "id": "CHEBI:7896", "url": ""},
             {"source": "HMDB", "id": "HMDB00220", "url": "http://x"},
@@ -78,6 +99,21 @@ class TestGetLipid(unittest.TestCase):
         self.assertEqual(d["synonyms"], ["hexadecanoate", "palmitate"])
         # xref without an id is dropped.
         self.assertEqual([x["source"] for x in d["xrefs"]], ["ChEBI", "HMDB"])
+        # Structure identifiers are carried, not dropped.
+        self.assertEqual(d["smiles"], "CCCCCCCCCCCCCCCC([O-])=O")
+        self.assertEqual(d["inchikey"], "InChIKey=IPCSVZSSVZVIGE-UHFFFAOYSA-M")
+        self.assertTrue(d["inchi"].startswith("InChI="))
+        # classification is the parsed hierarchy dict, not [] (the old bug).
+        self.assertIsInstance(d["classification"], dict)
+        self.assertEqual(d["classification"]["level_name"], "Isomeric subspecies")
+        self.assertEqual(
+            [p["entity_name"] for p in d["classification"]["parents"]],
+            ["Saturated fatty acids"],
+        )
+        self.assertEqual(d["classification"]["children_total"], 0)
+        # reactions are disclosed by count rather than dropped silently.
+        self.assertTrue(d["has_reactions"])
+        self.assertEqual(d["reaction_count"], 2)
 
     def test_bare_number_gets_slm_prefix(self):
         tool = _make_tool("get_lipid")
@@ -99,7 +135,11 @@ class TestGetLipid(unittest.TestCase):
         # malformed ids -> translate to an actionable not-found, not "HTTP 500".
         tool = _make_tool("get_lipid")
         with patch("tooluniverse.swisslipids_tool.requests.get") as get:
-            get.return_value = _resp(500, {})
+            # The same endpoint still answers for an entry that exists.
+            get.side_effect = [
+                _resp(500, {}),
+                _resp(200, {"entity_id": "SLM:000000510"}),
+            ]
             result = tool.run({"entity_id": "SLM:999999999"})
         self.assertEqual(result["status"], "error")
         self.assertIn("No SwissLipids entry", result["error"])

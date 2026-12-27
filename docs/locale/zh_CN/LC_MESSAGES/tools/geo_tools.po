@@ -28,7 +28,7 @@ msgstr "地理工具"
 msgid ""
 "**Configuration File**: ``geo_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
-msgstr "**配置文件**: ``geo_tools.json`` **工具类型**: 本地 **工具数量**: 1"
+msgstr "**配置文件**: ``geo_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 1"
 
 #: ../../tools/geo_tools.rst:8 6d83c1af95ec46e39f73b5e80e032ce4
 msgid ""
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/geo_tools.rst:14 cc24ecdd9f96402e84ae5bad8339c701
 msgid "**GEO_search_expression_data** (Type: GEORESTTool)"
-msgstr "**GEO_search_expression_data**（类型：GEORESTTool）"
+msgstr "**GEO_search_expression_data**\\ （类型：GEORESTTool）"
 
 #: ../../tools/geo_tools.rst:16 82337e2cf7ce4be2b4450941466b8d1a
 msgid ""
@@ -73,7 +73,7 @@ msgid ""
 "generation sequencing, and other forms of high-throughput functional "
 "genomics data."
 msgstr ""
-"**描述**：从GEO数据库中搜索基因表达数据。GEO是一个公共存储库，用于存档并免费分发微阵列、下一代测序以及其他形式的高通量功能基因组数据。"
+"**描述**\\ ：从GEO数据库中搜索基因表达数据。GEO是一个公共存储库，用于存档并免费分发微阵列、下一代测序以及其他形式的高通量功能基因组数据。"
 
 #: ../../tools/geo_tools.rst:26 7cc94224ee6c4328bf9dba3876d1ac5e
 msgid "**Parameters:**"
@@ -83,40 +83,40 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query (e.g., 'cancer', 'diabetes', "
 "'microarray')"
-msgstr "``query``（字符串）（必填）搜索查询（例如：'癌症'、'糖尿病'、'微阵列'）"
+msgstr "``query``\\ （字符串）（必填）搜索查询（例如：'癌症'、'糖尿病'、'微阵列'）"
 
 #: ../../tools/geo_tools.rst:31 ef8cc98d5fab4661ae53e399f44a9206
 msgid ""
 "``organism`` (string) (optional) Organism name (e.g., 'Homo sapiens', 'Mus "
 "musculus')"
-msgstr "``organism``（字符串）（可选）生物名称（例如：'Homo sapiens'，'Mus musculus'）"
+msgstr "``organism``\\ （字符串）（可选）生物名称（例如：'Homo sapiens'，'Mus musculus'）"
 
 #: ../../tools/geo_tools.rst:34 68087b62a8b4436db3aa4ef1baa4492a
 msgid ""
 "``study_type`` (string) (optional) Type of study (e.g., 'expression', "
 "'methylation', 'genome')"
-msgstr "``study_type``（字符串）（可选）研究类型（例如：'expression'、'methylation'、'genome'）"
+msgstr "``study_type``\\ （字符串）（可选）研究类型（例如：'expression'、'methylation'、'genome'）"
 
 #: ../../tools/geo_tools.rst:37 f27b9e4a70734b92957d5f5583ec550e
 msgid ""
 "``platform`` (string) (optional) Platform used (e.g., 'GPL96', 'GPL570')"
-msgstr "``platform``（字符串）（可选）使用的平台（例如：'GPL96'，'GPL570'）"
+msgstr "``platform``\\ （字符串）（可选）使用的平台（例如：'GPL96'，'GPL570'）"
 
 #: ../../tools/geo_tools.rst:40 7f340cada510440b851302afd43efd53
 msgid ""
 "``date_range`` (string) (optional) Date range in format 'YYYY:YYYY' (e.g., "
 "'2020:2023')"
-msgstr "``date_range``（字符串）（可选）日期范围格式为“YYYY:YYYY”（例如，“2020:2023”）"
+msgstr "``date_range``\\ （字符串）（可选）日期范围格式为“YYYY:YYYY”（例如，“2020:2023”）"
 
 #: ../../tools/geo_tools.rst:43 ba27024e55af46a58da7529142b45b1d
 msgid ""
 "``limit`` (integer) (optional) Maximum number of results to return (default:"
 " 50)"
-msgstr "``limit``（整数）（可选）返回结果的最大数量（默认值：50）"
+msgstr "``limit``\\ （整数）（可选）返回结果的最大数量（默认值：50）"
 
 #: ../../tools/geo_tools.rst:46 9c7a600903554acb80204bf8e32fce73
 msgid "``sort`` (string) (optional) Sort order ('relevance', 'date', 'title')"
-msgstr "``sort``（字符串）（可选）排序顺序（“相关性”、“日期”、“标题”）"
+msgstr "``sort``\\ （字符串）（可选）排序顺序（“相关性”、“日期”、“标题”）"
 
 #: ../../tools/geo_tools.rst:49 e7d01793d1994328b7112846f996c3b1
 msgid "**Example Usage:**"

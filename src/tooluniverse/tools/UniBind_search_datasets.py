@@ -1,7 +1,7 @@
 """
 UniBind_search_datasets
 
-Search the UniBind catalog of curated, experimentally derived direct transcription factor (TF)-DN...
+Search the UniBind catalog of curated direct transcription factor (TF)-DNA binding-site datasets....
 """
 
 from typing import Any, Optional, Callable
@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def UniBind_search_datasets(
     operation: Optional[str] = "search_datasets",
     tf_name: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     cell_line: Optional[str] = None,
     collection: Optional[str] = None,
     order: Optional[str] = None,
@@ -21,9 +21,9 @@ def UniBind_search_datasets(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> dict[str, Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the UniBind catalog of curated, experimentally derived direct transcription factor (TF)-DN...
+    Search the UniBind catalog of curated direct transcription factor (TF)-DNA binding-site datasets....
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def UniBind_search_datasets(
         Operation selector. Must be 'search_datasets'.
     tf_name : str
         Transcription factor gene symbol to filter by, e.g. 'CTCF', 'SMAD3', 'ESR1'. ...
-    species : str
+    species : str | int
         Species scientific name to filter by, e.g. 'Homo sapiens', 'Mus musculus', 'D...
     cell_line : str
         Cell type / tissue / condition name to filter by, e.g. 'neural stem cells', '...
@@ -52,7 +52,7 @@ def UniBind_search_datasets(
 
     Returns
     -------
-    dict[str, Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

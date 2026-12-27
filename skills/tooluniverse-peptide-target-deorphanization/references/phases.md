@@ -34,7 +34,7 @@ Verification targets (all expected KEYLESS unless noted):
 - Phenotype / cross-species: `OpenTargets_get_disease_id_description_by_name`, `OpenTargets_get_associated_targets_by_disease_efoId`, `EnsemblCompara_get_paralogues`, `EnsemblCompara_get_orthologues`, `Alliance_get_gene_orthologs`
 - Target-engagement (soluble candidates, keyless): `ProteomicsDB_get_protein_meltome`
 - ID mapping / sequences: `UniProt_search`, `UniProt_get_sequence_by_accession`, `PDBeSIFTS_get_best_structures`
-- **Key-gated (note, do not block):** `NvidiaNIM_boltz2`, `NvidiaNIM_esmfold`, `NvidiaNIM_esm2_650m`, `NvidiaNIM_alphafold2_multimer`, `NvidiaNIM_openfold3` — require `NVIDIA_API_KEY`; `ClusPro_submit_peptide_docking` — requires a free academic `CLUSPRO_USERNAME` / `CLUSPRO_API_SECRET`.
+- **Key-gated (note, do not block):** `NvidiaNIM_boltz2`, `NvidiaNIM_esmfold`, `NvidiaNIM_openfold3` — require `NVIDIA_API_KEY`; `ClusPro_submit_peptide_docking` — requires a free academic `CLUSPRO_USERNAME` / `CLUSPRO_API_SECRET`.
 
 If any keyless tool fails to load, record it and use the Fallback Chains below. Do **not** abort the pipeline because a key-gated co-folding tool is unavailable — co-folding is Phase 5 (optional confirmation only).
 
@@ -244,7 +244,6 @@ Keep the shortlist to ≤15 (ideally ≤8) before Phase 5 — co-folding is slow
 For each shortlisted receptor, co-fold the peptide with the receptor's ectodomain/full sequence and rank by **interface confidence (ipTM / interface pLDDT)**:
 
 - `NvidiaNIM_boltz2` — peptide–protein complex prediction (preferred for ranking).
-- `NvidiaNIM_alphafold2_multimer` — classic multimer co-fold; rank by interface ipTM.
 - `NvidiaNIM_openfold3` — alternative co-fold backend.
 
 Inputs are the **peptide sequence** + each candidate **receptor protein sequence** (pull receptor sequences from `GPCRdb_get_protein` `sequence` field, or the ortholog `target_protein` ENSP for the assay species). **Load the exact schema with ToolSearch before calling** (`select:NvidiaNIM_boltz2`, etc.) — these are deferred/key-gated and will error if called without their schema.
@@ -299,13 +298,13 @@ Always state which evidence is **keyless/validated** vs **key-gated (co-fold not
 - **Cross-species:** `EnsemblCompara_get_orthologues`/`get_paralogues` **and** `Alliance_get_gene_orthologs` (prefixed gene_id). Do **not** use `EnsemblCompara_get_gene_tree` (returns empty tree for GLP1R).
 - **ID mapping (ENSG→symbol):** EnsemblCompara/OpenTargets return Ensembl IDs; resolve with `tooluniverse:translate-id` before intersecting with symbol-based panels.
 - **Ortholog sequences (for the interface alignment):** `UniProt_search {"query":"gene:<SYM>","organism":"<common name>"}` → `UniProt_get_sequence_by_accession`. The script does this automatically; the GPCRdb entry-name path is unreliable across species (its suffixes are common names like `_mouse`, not the `mus_musculus` token). **Gotcha:** UniProt_search `organism` takes a **common name** (`"human"`, `"mouse"`), NOT a taxid — `"9606"` errors. When UniProt is transiently down (`RemoteDisconnected`), seedless derivation and the InterPro accession→symbol map yield nothing; the run degrades to HGNC family + phenotype (still functional).
-- **Structure (optional):** keyless `ESMFold_predict_structure` for the monomer; key-gated `NvidiaNIM_boltz2` / `NvidiaNIM_alphafold2_multimer` / `NvidiaNIM_openfold3` for the **complex** co-fold confirmation, or academic-free `ClusPro_submit_peptide_docking` (needs a solved PDB; `PDBeSIFTS_get_best_structures` resolves one). If no key at all, report without Phase 5.
+- **Structure (optional):** keyless `ESMFold_predict_structure` for the monomer; key-gated `NvidiaNIM_boltz2` / `NvidiaNIM_openfold3` for the **complex** co-fold confirmation, or academic-free `ClusPro_submit_peptide_docking` (needs a solved PDB; `PDBeSIFTS_get_best_structures` resolves one). If no key at all, report without Phase 5.
 
 ---
 
 ## NVIDIA NIM / runtime notes
 
-- **Co-folding is key-gated AND slow.** `NvidiaNIM_boltz2`, `NvidiaNIM_alphafold2_multimer`, `NvidiaNIM_openfold3`, `NvidiaNIM_esmfold`, `NvidiaNIM_esm2_650m` all require `NVIDIA_API_KEY`. Configure via `tooluniverse:setup-keys` if you want Phase 5.
+- **Co-folding is key-gated AND slow.** `NvidiaNIM_boltz2`, `NvidiaNIM_openfold3` and `NvidiaNIM_esmfold` all require `NVIDIA_API_KEY`. NVIDIA retired its hosted AlphaFold2-Multimer and ESM2-650M endpoints (410 Gone), so they are no longer co-fold options. Configure via `tooluniverse:setup-keys` if you want Phase 5.
 - **Co-fold argument shapes** (the script builds these — documented here for manual calls): boltz2 → `{"polymers":[{"molecule_type":"protein","sequence":<pep>},{...receptor}]}` (add `"cyclic":true` to the peptide polymer for a cyclic peptide); alphafold2_multimer → `{"sequences":[<pep>,<receptor>]}`; openfold3 → `{"inputs":[{"input_id":"complex","molecules":[{"type":"protein","sequence":<pep>},{"type":"protein","sequence":<receptor>}]}]}` (ONE input, both chains in `molecules` — two separate inputs would be two monomer predictions, not a co-fold).
 - **Narrow to ≤15 candidates (ideally ≤8) before any co-fold.** Each peptide–receptor co-fold is minutes-scale; co-folding a 25-receptor panel is wasteful. Phases 1–4 exist precisely to shrink the panel first.
 - **BLAST is keyless but variable-runtime** (62 s–181 s observed on the control; documented up to 30 min on `nr`). Run it **first/async**; never abort before ~8 min.

@@ -90,12 +90,56 @@ class SwissModelTool(BaseTool):
             "created_date": s.get("created_date", ""),
             "provider": s.get("provider", ""),
             "coordinates_url": s.get("coordinates", ""),
+            # Whether the model is a monomer or an oligomer, which the
+            # complex_partners list implies only when there are partners.
+            "oligo_state": s.get("oligo-state"),
+            "md5": s.get("md5"),
+            # SWISS-MODEL's own quality numbers, which the class docstring
+            # promises as "quality metrics": qmean was read and these were not.
+            "gmqe": s.get("gmqe"),
+            "template_qsqe": s.get("template_qsqe"),
+            "sequence_identity": s.get("identity"),
+            "sequence_similarity": s.get("similarity"),
+            "found_by": s.get("found_by"),
+            "chain_ids": [
+                chain.get("id")
+                for chain in (s.get("chains") or [])
+                if isinstance(chain, dict) and chain.get("id")
+            ],
         }
-        # Quality metrics
+        # What is bound in the model. 266 of P04637's 325 structures carry a
+        # ligand -- zinc, magnesium -- and a structure tool that reports the
+        # protein partners and not the ligands answers half the complex.
+        ligands = []
+        for chain in s.get("ligand_chains") or []:
+            if not isinstance(chain, dict):
+                continue
+            for ligand in chain.get("ligands") or []:
+                if isinstance(ligand, dict):
+                    ligands.append(
+                        {
+                            "hetid": ligand.get("hetid"),
+                            "description": ligand.get("description"),
+                            "count": chain.get("count"),
+                        }
+                    )
+        if ligands:
+            model["ligands"] = ligands
+        model["ligand_count"] = len(ligands)
+        # Quality metrics. The repository API renamed its QMEAN fields: the
+        # global normalised score and its z-score now arrive as
+        # ``qmean4_norm_score`` / ``qmean4_z_score`` (alongside the QMEAN6
+        # variants and the QMEANDisCo ``avg_local_score``). Reading the old
+        # ``qmean4_global_score`` / ``qmean_z_score`` keys returned None for
+        # every model that actually carried QMEAN, so the one quality number
+        # the docstring promises was silently null. Read the current keys and
+        # pass the whole QMEAN block through so no sub-score is lost.
         qmean = s.get("qmean")
         if isinstance(qmean, dict):
-            model["qmean_global"] = qmean.get("qmean4_global_score")
-            model["qmean_z_score"] = qmean.get("qmean_z_score")
+            model["qmean_global"] = qmean.get("qmean4_norm_score")
+            model["qmean_z_score"] = qmean.get("qmean4_z_score")
+            model["qmean_avg_local_score"] = qmean.get("avg_local_score")
+            model["qmean"] = qmean
         # Complex partners if any
         complex_with = s.get("in_complex_with", {})
         if complex_with:
@@ -112,7 +156,7 @@ class SwissModelTool(BaseTool):
                                 }
                             )
             if partners:
-                model["complex_partners"] = partners[:10]
+                model["complex_partners"] = partners
         return model
 
     def _get_models(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -139,6 +183,14 @@ class SwissModelTool(BaseTool):
         template = arguments.get("template")
         if template:
             params["template"] = template
+        try:
+            limit = max(1, min(int(arguments.get("limit", 30)), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
 
         url = f"{SWISSMODEL_BASE_URL}/uniprot/{uniprot_id}.json"
         response = requests.get(url, params=params or None, timeout=self.timeout)
@@ -149,12 +201,21 @@ class SwissModelTool(BaseTool):
 
         models = [self._flatten_structure(s) for s in result_data.get("structures", [])]
 
+        total_models = len(models)
+        returned_models = models[offset : offset + limit]
+        has_more = offset + len(returned_models) < total_models
         result = {
             "uniprot_id": uniprot_id,
             "sequence_length": result_data.get("sequence_length"),
             "crc64": result_data.get("crc64"),
-            "model_count": len(models),
-            "models": models[:30],
+            "model_count": len(returned_models),
+            "total_models": total_models,
+            "returned": len(returned_models),
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "next_offset": offset + len(returned_models) if has_more else None,
+            "models": returned_models,
         }
         # Echo applied filters so the agent knows the result is scoped
         if params:
@@ -262,6 +323,8 @@ class SwissModelTool(BaseTool):
             }
 
         identifiers = ",".join(ids)
+        model_limit = max(1, min(int(arguments.get("model_limit", 30)), 500))
+        model_offset = max(0, int(arguments.get("model_offset", 0)))
         url = f"{SWISSMODEL_BASE_URL}/uniprot/{identifiers}.json"
         response = requests.get(url, timeout=self.timeout)
         response.raise_for_status()
@@ -272,13 +335,22 @@ class SwissModelTool(BaseTool):
             uniprot_entries = entry.get("uniprot_entries", []) or []
             acs = [e.get("ac") for e in uniprot_entries if e.get("ac")]
             structures = entry.get("structures", [])
+            page_structures = structures[model_offset : model_offset + model_limit]
+            has_more = model_offset + len(page_structures) < len(structures)
             results.append(
                 {
                     "uniprot_ids": acs,
                     "sequence_length": entry.get("sequence_length"),
                     "crc64": entry.get("crc64"),
                     "model_count": len(structures),
-                    "models": [self._flatten_structure(s) for s in structures[:30]],
+                    "model_offset": model_offset,
+                    "model_limit": model_limit,
+                    "models_returned": len(page_structures),
+                    "has_more": has_more,
+                    "next_model_offset": (
+                        model_offset + len(page_structures) if has_more else None
+                    ),
+                    "models": [self._flatten_structure(s) for s in page_structures],
                 }
             )
 
@@ -330,19 +402,12 @@ class SwissModelTool(BaseTool):
         }
 
         if best:
-            summary["best_model"] = {
-                "template": best.get("template", ""),
-                "method": best.get("method", ""),
-                "coverage": best.get("coverage"),
-                "from_residue": best.get("from"),
-                "to_residue": best.get("to"),
-                "created_date": best.get("created_date", ""),
-                "coordinates_url": best.get("coordinates", ""),
-            }
-            if "qmean" in best and isinstance(best["qmean"], dict):
-                summary["best_model"]["qmean_global"] = best["qmean"].get(
-                    "qmean4_global_score"
-                )
+            # The summary built its own narrower dict than _flatten_structure,
+            # so the provider, the ligands and the oligomeric state were
+            # missing here even after the model list carried them.
+            # _flatten_structure already reads the current QMEAN keys and
+            # passes the whole block through, so no extra (stale-key) read here.
+            summary["best_model"] = self._flatten_structure(best)
         else:
             summary["best_model"] = None
 
@@ -352,6 +417,23 @@ class SwissModelTool(BaseTool):
             m = s.get("method", "Unknown")
             methods[m] = methods.get(m, 0) + 1
         summary["methods_distribution"] = methods
+
+        # Two more distributions over the same list, which the summary had the
+        # data for and did not report.
+        providers: Dict[str, int] = {}
+        oligo_states: Dict[str, int] = {}
+        with_ligands = 0
+        for s in structures:
+            providers[s.get("provider") or "Unknown"] = (
+                providers.get(s.get("provider") or "Unknown", 0) + 1
+            )
+            state = s.get("oligo-state") or "Unknown"
+            oligo_states[state] = oligo_states.get(state, 0) + 1
+            if s.get("ligand_chains"):
+                with_ligands += 1
+        summary["providers_distribution"] = providers
+        summary["oligo_state_distribution"] = oligo_states
+        summary["models_with_ligands"] = with_ligands
 
         return {
             "status": "success",

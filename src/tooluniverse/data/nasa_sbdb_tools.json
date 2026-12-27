@@ -39,6 +39,18 @@
       },
       {
         "sstr": "433"
+      },
+      {
+        "sstr": "1P",
+        "phys-par": "true"
+      },
+      {
+        "sstr": "Bennu",
+        "phys-par": "true"
+      },
+      {
+        "sstr": "1939 RR",
+        "phys-par": "true"
       }
     ],
     "return_schema": {
@@ -53,16 +65,18 @@
                   "type": "string"
                 },
                 "not_valid_after": {
-                  "type": "null"
+                  "type": "null",
+                  "description": "Null for all 34 bodies measured, comets and interstellar objects among them. JPL does not expose this field to its query API, so no stronger statement than the sample is available."
                 },
                 "n_dop_obs_used": {
-                  "type": [
-                    "integer",
-                    "number"
-                  ]
+                  "type": ["integer", "number", "null"],
+                  "description": "Number of Doppler (radar) observations used in the fit. Measured null for bodies with none."
                 },
                 "soln_date": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "cov_epoch": {
                   "type": "string"
@@ -74,25 +88,36 @@
                   "type": "string"
                 },
                 "moid": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "moid_jup": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "sb_used": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "source": {
                   "type": "string"
                 },
                 "not_valid_before": {
-                  "type": "null"
+                  "type": "null",
+                  "description": "Null for all 34 bodies measured, comets and interstellar objects among them. JPL does not expose this field to its query API, so no stronger statement than the sample is available."
                 },
                 "orbit_id": {
                   "type": "string"
                 },
                 "two_body": {
-                  "type": "null"
+                  "type": ["string", "null"],
+                  "description": "JPL's flag for a two-body orbit solution, reported as the string 'T' or 'F'. 59,881 small bodies carry it -- '1939 RR' answers 'T' and '1994 VV7' answers 'F' -- while it is null for all 32 named bodies and comets measured."
                 },
                 "n_obs_used": {
                   "type": [
@@ -148,7 +173,10 @@
                   "type": "string"
                 },
                 "rms": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "elements": {
                   "type": "array",
@@ -162,7 +190,10 @@
                         "type": "string"
                       },
                       "sigma": {
-                        "type": "string"
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       },
                       "units": {
                         "type": [
@@ -180,25 +211,28 @@
                   }
                 },
                 "pe_used": {
-                  "type": "string"
+                  "type": [
+                    "null",
+                    "string"
+                  ]
                 },
                 "first_obs": {
                   "type": "string"
                 },
                 "n_del_obs_used": {
-                  "type": [
-                    "integer",
-                    "number"
-                  ]
+                  "type": ["integer", "number", "null"],
+                  "description": "Number of delay (radar) observations used in the fit. Measured null for 1P/Halley, which has none."
                 },
                 "equinox": {
                   "type": "string"
                 },
                 "condition_code": {
-                  "type": "string"
+                  "type": ["string", "null"],
+                  "description": "Orbit condition code. Measured null for solutions that do not carry one."
                 },
                 "comment": {
-                  "type": "null"
+                  "type": ["string", "null"],
+                  "description": "Note on the orbit solution, e.g. 'See Farnocchia et al. 2021'. Measured for Bennu. Null for solutions without one."
                 }
               }
             },
@@ -240,7 +274,8 @@
                   "type": "string"
                 },
                 "prefix": {
-                  "type": "null"
+                  "type": ["string", "null"],
+                  "description": "Designation prefix, 'P' for a periodic comet or 'C' for a non-periodic one. Measured for 1P (Halley). Null for asteroids."
                 },
                 "pha": {
                   "type": "boolean"
@@ -318,7 +353,7 @@
   },
   {
     "name": "NASASBDB_close_approaches",
-    "description": "Query NASA's Close Approach Data (CAD) API for asteroids and comets making close approaches to Earth or other planets. Returns upcoming or historical close approaches with distances, velocities, and object properties. Useful for planetary defense research, monitoring near-Earth objects, and studying asteroid flybys. Distance units: AU (1 AU = 149.6 million km). Minimum distance 0 (impact), typical close approaches < 0.05 AU.",
+    "description": "Query NASA/JPL Close Approach Data with explicit zero-based offset pagination and exact total metadata. Continue with metadata.next_offset while metadata.has_more is true. Results default to date order for stable traversal. Distance units are AU (1 AU = 149.6 million km).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -362,13 +397,31 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of results (default 50, max 10000)"
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 50,
+          "description": "Close approaches per page (default 50, max 10000)"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based result offset, mapped to JPL's limit-from. Continue with metadata.next_offset."
+        },
+        "sort": {
+          "type": "string",
+          "default": "date",
+          "description": "JPL CAD sort expression. Default 'date' for chronological traversal."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ssd-api.jpl.nasa.gov/cad.api"
+      "endpoint": "https://ssd-api.jpl.nasa.gov/cad.api",
+      "param_mapping": {
+        "offset": "limit-from"
+      },
+      "pagination": "jpl_cad_offset"
     },
     "type": "BaseRESTTool",
     "test_examples": [

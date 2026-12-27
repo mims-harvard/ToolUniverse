@@ -54,7 +54,7 @@ msgstr "**跨11个以上学术数据库的多数据库检索**"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:12
 #: 75f7f5a4cb33431287bd316e1eafd32a
 msgid "**AI-powered query expansion** for better search results"
-msgstr "**基于人工智能的查询扩展**，提升搜索结果质量"
+msgstr "**基于人工智能的查询扩展**\\ ，提升搜索结果质量"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:13
 #: ab838ff1b98e4863b68f17e1bd59fa5c
@@ -64,12 +64,12 @@ msgstr "**基于时间和主题分析的智能摘要**"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:14
 #: aa419c0a525641acaeae0ad1da7b6dda
 msgid "**Modern web interface** with paper card display"
-msgstr "**现代网页界面**，采用纸质卡片展示"
+msgstr "**现代网页界面**\\ ，采用纸质卡片展示"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:15
 #: a1348c125b914567a4d3734195143ee1
 msgid "**Real-time search status** and tool usage tracking"
-msgstr "**实时搜索状态**及工具使用跟踪"
+msgstr "**实时搜索状态**\\ 及工具使用跟踪"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:18
 #: ee483ff457fa43049e045415b0999105
@@ -83,7 +83,7 @@ msgid ""
 "Semantic Scholar, OpenAlex, DBLP, DOAJ, Europe PMC, HAL, MedRxiv, and "
 "Unpaywall"
 msgstr ""
-"**统一搜索界面**：可跨平台搜索 ArXiv、PubMed、Crossref、Semantic "
+"**统一搜索界面**\\ ：可跨平台搜索 ArXiv、PubMed、Crossref、Semantic "
 "Scholar、OpenAlex、DBLP、DOAJ、Europe PMC、HAL、MedRxiv 和 Unpaywall"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:21
@@ -91,7 +91,7 @@ msgstr ""
 msgid ""
 "**Smart Query Processing**: AI-powered query expansion to generate multiple "
 "search terms"
-msgstr "**智能查询处理**：基于人工智能的查询扩展，用于生成多个搜索词"
+msgstr "**智能查询处理**\\ ：基于人工智能的查询扩展，用于生成多个搜索词"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:22
 #: 845c72e8e98b4309b389f6f303e4c95a
@@ -101,7 +101,7 @@ msgid ""
 " - Thematic analysis of research areas - Key contributions identification - "
 "Research gaps and future directions"
 msgstr ""
-"**智能分析**：生成全面的文献综述，包括：  \n"
+"**智能分析**\\ ：生成全面的文献综述，包括：  \n"
 "- 研究概览与范围分析  \n"
 "- 研究趋势的时间分析  \n"
 "- 研究领域的主题分析  \n"
@@ -113,12 +113,12 @@ msgstr ""
 msgid ""
 "**Paper Card Display**: Modern, responsive interface showing papers with "
 "source identification"
-msgstr "**纸卡展示**：现代化、响应式界面，显示带有来源标识的论文"
+msgstr "**纸卡展示**\\ ：现代化、响应式界面，显示带有来源标识的论文"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:29
 #: 631f10c53dfd40a6843a0c6dcc55b701
 msgid "**Real-time Status**: Live updates on tool usage and search progress"
-msgstr "**实时状态**：工具使用情况和搜索进度的实时更新"
+msgstr "**实时状态**\\ ：工具使用情况和搜索进度的实时更新"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:32
 #: 9f71729a10ef4137ac9975e1c7bc5586
@@ -180,7 +180,7 @@ msgid ""
 "expand your search terms - Enable \"AI Summary\" to generate intelligent "
 "literature analysis - Adjust the result limit (default: 10)"
 msgstr ""
-"**选择搜索选项**：  \n"
+"**选择搜索选项**\\ ：  \n"
 "- 启用“AI 查询拆分”以自动扩展您的搜索词  \n"
 "- 启用“AI 摘要”以生成智能文献分析  \n"
 "- 调整结果限制（默认值：10）"
@@ -230,12 +230,12 @@ msgid ""
 " **Direct links** - **Source badge** with color-coded identification"
 msgstr ""
 "**纸质卡片** 每张纸质卡片显示以下内容：  \n"
-"- **标题** 和 **作者**  \n"
-"- **出版年份** 和 **来源数据库**  \n"
-"- **摘要**（截断显示，带展开选项）  \n"
+"- **标题** 和 **\\ 作者**  \n"
+"- **出版年份** 和 **\\ 来源数据库**  \n"
+"- **摘要**\\ （截断显示，带展开选项）  \n"
 "- **期刊/会议** 信息  \n"
-"- **DOI** 及 **直接链接**  \n"
-"- **来源标识徽章**，采用颜色编码识别"
+"- **DOI** 及 **\\ 直接链接**  \n"
+"- **来源标识徽章**\\ ，采用颜色编码识别"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:111
 #: 75972d1d24ec40ba98e67f313fd49234
@@ -248,14 +248,14 @@ msgid ""
 "patterns - **Research Gaps**: Identified gaps and future opportunities - "
 "**Methodology**: Information about the search process"
 msgstr ""
-"**智能摘要**（启用时）  \n"
-"- **研究概览**：范围、近期活动、数据来源  \n"
-"- **研究时间线**：出版趋势的时间分析  \n"
-"- **研究主题**：主要研究领域及方法论  \n"
-"- **关键贡献**：重要论文及其意义  \n"
-"- **研究趋势**：合作模式及新兴趋势  \n"
-"- **研究空白**：已识别的空白及未来机遇  \n"
-"- **方法论**：检索过程相关信息"
+"**智能摘要**\\ （启用时）  \n"
+"- **研究概览**\\ ：范围、近期活动、数据来源  \n"
+"- **研究时间线**\\ ：出版趋势的时间分析  \n"
+"- **研究主题**\\ ：主要研究领域及方法论  \n"
+"- **关键贡献**\\ ：重要论文及其意义  \n"
+"- **研究趋势**\\ ：合作模式及新兴趋势  \n"
+"- **研究空白**\\ ：已识别的空白及未来机遇  \n"
+"- **方法论**\\ ：检索过程相关信息"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:121
 #: 4b0c532c45824d76ae5ea849084673f6
@@ -275,17 +275,17 @@ msgstr "当启用“AI 查询拆分”时，系统会自动："
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:128
 #: 18984ee2a4834f658bccebbab13b4a2f
 msgid "**Analyzes your query** to identify key concepts"
-msgstr "**分析您的查询**以识别关键概念"
+msgstr "**分析您的查询**\\ 以识别关键概念"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:129
 #: cc8a4a8b9e344cbb8be378bb9e5a68e5
 msgid "**Generates related terms** and synonyms"
-msgstr "**生成相关术语**及同义词"
+msgstr "**生成相关术语**\\ 及同义词"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:130
 #: f0bc42d995b34761b664a45927d4ed93
 msgid "**Creates multiple search variations** for comprehensive coverage"
-msgstr "**创建多种搜索变体**以实现全面覆盖"
+msgstr "**创建多种搜索变体**\\ 以实现全面覆盖"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:131
 #: c44d3ffedb5741e292a005994211ff35
@@ -402,12 +402,12 @@ msgstr "Web UI 会自动检测您的 ToolUniverse 环境："
 #: 9bbd433d1c01437fb1f0198c66a31110
 msgid ""
 "**Full Mode**: When ToolUniverse is available, uses all integrated tools"
-msgstr "**全模式**：当 ToolUniverse 可用时，使用所有集成工具"
+msgstr "**全模式**\\ ：当 ToolUniverse 可用时，使用所有集成工具"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:239
 #: a236147e5f4b4293baf0cf3bc1c7f171
 msgid "**Demo Mode**: When ToolUniverse is not available, uses simulated data"
-msgstr "**演示模式**：当 ToolUniverse 不可用时，使用模拟数据"
+msgstr "**演示模式**\\ ：当 ToolUniverse 不可用时，使用模拟数据"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:241
 #: 332541d88b4f4ea7998d61dd084d00ed
@@ -429,22 +429,22 @@ msgstr "通过修改以下内容可以自定义网页用户界面："
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:248
 #: 4dda2a02929a48b58d2189ef50cee96c
 msgid "**Port**: Change the default port (5001) in `simple_app.py`"
-msgstr "**端口**：在 `simple_app.py` 中更改默认端口（5001）"
+msgstr "**端口**\\ ：在 `simple_app.py` 中更改默认端口（5001）"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:249
 #: 1e5dcf39519b4b74a3e04c2e4a3246db
 msgid "**Result limits**: Adjust default limits in the interface"
-msgstr "**结果限制**：调整界面中的默认限制"
+msgstr "**结果限制**\\ ：调整界面中的默认限制"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:250
 #: 94f8e0f789f946459ae78e84d953b34f
 msgid "**Database selection**: Enable/disable specific databases"
-msgstr "**数据库选择**：启用/禁用特定数据库"
+msgstr "**数据库选择**\\ ：启用/禁用特定数据库"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:251
 #: e8b937aca8c14c61b7580f15684ef281
 msgid "**UI styling**: Modify the HTML/CSS templates"
-msgstr "**UI 样式**：修改 HTML/CSS 模板"
+msgstr "**UI 样式**\\ ：修改 HTML/CSS 模板"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:254
 #: 5c0c0e3c7cd84746b14e79bf16cbaaf1
@@ -519,12 +519,12 @@ msgstr "**启用 AI 查询扩展** 以实现全面覆盖"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:290
 #: 4f4345d932d24970bf7683650901368c
 msgid "**Start with moderate result limits** (5-10) for faster searches"
-msgstr "**从适中的结果限制开始**（5-10），以加快搜索速度"
+msgstr "**从适中的结果限制开始**\\ （5-10），以加快搜索速度"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:291
 #: b127a85e684645e5a072964f045ee17e
 msgid "**Use the intelligent summary** to understand research landscape"
-msgstr "**使用智能摘要**了解研究全景"
+msgstr "**使用智能摘要**\\ 了解研究全景"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:294
 #: d284ea7e115b44f2aaf2e51014937c57
@@ -534,22 +534,22 @@ msgstr "结果分析"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:296
 #: 32b3bc21e116462682f41512f33833f7
 msgid "**Review the paper cards** for relevant publications"
-msgstr "**审查纸质卡片**以获取相关出版物信息"
+msgstr "**审查纸质卡片**\\ 以获取相关出版物信息"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:297
 #: d6e8bfd21b7b487bb3529480848223a2
 msgid "**Read the intelligent summary** for research insights"
-msgstr "**阅读智能摘要**以获取研究见解"
+msgstr "**阅读智能摘要**\\ 以获取研究见解"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:298
 #: 54a0145d1d82445d8cf4917f74109dfe
 msgid "**Check source diversity** to ensure comprehensive coverage"
-msgstr "**检查来源多样性**以确保覆盖全面"
+msgstr "**检查来源多样性**\\ 以确保覆盖全面"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:299
 #: f82ae176d09d416998e6938ef47a95c9
 msgid "**Use the timeline analysis** to understand research evolution"
-msgstr "**使用时间线分析**以了解研究演变过程"
+msgstr "**使用时间线分析**\\ 以了解研究演变过程"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:302
 #: c6a4dd87b44741999a1b693a90f13f07
@@ -559,7 +559,7 @@ msgstr "工作流集成"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:304
 #: b0502ce1da864034ba539b3b67c113a7
 msgid "**Start with broad searches** to understand the field"
-msgstr "**从广泛的搜索开始**，以了解该领域"
+msgstr "**从广泛的搜索开始**\\ ，以了解该领域"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:305
 #: 5f010bb10c314cd7bff362884a055d1c
@@ -574,7 +574,7 @@ msgstr "**为不同方面使用多个搜索会话**"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:307
 #: 58dc6c76ab3d4591a2b5348f1983e774
 msgid "**Export results** for further analysis"
-msgstr "**导出结果**以便进一步分析"
+msgstr "**导出结果**\\ 以便进一步分析"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:310
 #: 660a7e3c430449ddb74d36afcb334b7c
@@ -589,7 +589,7 @@ msgstr "文献综述准备"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:315
 #: 8e2878064d884d7b8ea7817a137d9441
 msgid "**Initial broad search**: \"artificial intelligence\""
-msgstr "**初步广泛搜索**：“人工智能”"
+msgstr "**初步广泛搜索**\\ ：“人工智能”"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:316
 #: 73e8cadad13e48f2a2f4de59010e8a01
@@ -599,24 +599,24 @@ msgstr "**启用 AI 扩展** 及摘要"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:317
 #: 6dcd06cc032b40ec987320727ec6e6c1
 msgid "**Review thematic analysis** to identify key areas"
-msgstr "**审查主题分析**以识别关键领域"
+msgstr "**审查主题分析**\\ 以识别关键领域"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:318
 #: 437d65fc13c84e99951edc6fc6c5deb5
 msgid ""
 "**Focus on specific themes**: \"computer vision\", \"natural language "
 "processing\""
-msgstr "**聚焦特定主题**：“计算机视觉”、“自然语言处理”"
+msgstr "**聚焦特定主题**\\ ：“计算机视觉”、“自然语言处理”"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:319
 #: c7a27356e27747cd91d6499cdcee37c4
 msgid "**Use temporal analysis** to understand recent developments"
-msgstr "**使用时序分析**以了解最新发展情况"
+msgstr "**使用时序分析**\\ 以了解最新发展情况"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:320
 #: 9870ff4435b54cf4ac271c929c665e32
 msgid "**Identify research gaps** for your contribution"
-msgstr "**确定研究空白**以突出您的贡献"
+msgstr "**确定研究空白**\\ 以突出您的贡献"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:323
 #: d46c9b507683434dbc369fd1a21c0c1a
@@ -626,22 +626,22 @@ msgstr "研究空白分析"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:325
 #: db16fc8c2fcf404a8fb2a99ca4f0a27a
 msgid "**Search your research area**: \"quantum machine learning\""
-msgstr "**搜索您的研究领域**：“量子机器学习”"
+msgstr "**搜索您的研究领域**\\ ：“量子机器学习”"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:326
 #: e488364d220a4c95815ebb8274a31417
 msgid "**Enable intelligent summary** to see research gaps"
-msgstr "**启用智能摘要**以识别研究空白"
+msgstr "**启用智能摘要**\\ 以识别研究空白"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:327
 #: 911562598c644223aed609374df73288
 msgid "**Review recent papers** (last 2-3 years)"
-msgstr "**审阅近期论文**（最近2-3年）"
+msgstr "**审阅近期论文**\\ （最近2-3年）"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:328
 #: 5f2267321af842629c389116883be114
 msgid "**Analyze collaboration patterns** for potential partnerships"
-msgstr "**分析协作模式**以寻找潜在合作伙伴"
+msgstr "**分析协作模式**\\ 以寻找潜在合作伙伴"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:329
 #: ba516d192e134be09ce010bfaa82ac97
@@ -671,12 +671,12 @@ msgstr "**审查竞争对手的最新出版物**"
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:337
 #: 92111dad0bb440b3846e75191f92230c
 msgid "**Analyze research trends** to understand market direction"
-msgstr "**分析研究趋势**以了解市场方向"
+msgstr "**分析研究趋势**\\ 以了解市场方向"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:338
 #: 80b36f900ea2421591783231f1cff86a
 msgid "**Identify emerging areas** for early entry"
-msgstr "**识别新兴领域**以实现早期进入"
+msgstr "**识别新兴领域**\\ 以实现早期进入"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:341
 #: fe0f4154df6440e287909b83363081e6
@@ -691,12 +691,12 @@ msgstr "以下是使用 Wide Research Web UI 的完整示例："
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:345
 #: bb07fdbfecf54333be5df3a7a42a4ece
 msgid "**Start the web UI**:"
-msgstr "**启动网页用户界面**："
+msgstr "**启动网页用户界面**\\ ："
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:351
 #: 1444b646c1034d3c97240f56b33f9afd
 msgid "**Open your browser** and go to http://localhost:5001"
-msgstr "**打开您的浏览器**，访问 http://localhost:5001"
+msgstr "**打开您的浏览器**\\ ，访问 http://localhost:5001"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:353
 #: b23baa7cff964ba5a72d0be99a043712
@@ -704,7 +704,7 @@ msgid ""
 "**Perform a search**: - Query: \"deep learning computer vision\" - Enable AI"
 " Query Split: ✓ - Enable AI Summary: ✓ - Limit: 5"
 msgstr ""
-"**执行搜索**：  \n"
+"**执行搜索**\\ ：  \n"
 "- 查询：\"深度学习计算机视觉\"  \n"
 "- 启用 AI 查询拆分：✓  \n"
 "- 启用 AI 摘要：✓  \n"
@@ -717,7 +717,7 @@ msgid ""
 "Read the intelligent summary for insights - Note the research timeline and "
 "themes"
 msgstr ""
-"**查看结果**：  \n"
+"**查看结果**\\ ：  \n"
 "- 检查纸质卡片中的相关出版物  \n"
 "- 阅读智能摘要以获取洞见  \n"
 "- 关注研究时间线和主题"
@@ -729,7 +729,7 @@ msgid ""
 "learning\" - Focus on recent papers: adjust date filters - Explore related "
 "themes from the summary"
 msgstr ""
-"**优化您的搜索**：  \n"
+"**优化您的搜索**\\ ：  \n"
 "- 尝试更具体的关键词：“目标检测 深度学习”  \n"
 "- 关注最新论文：调整日期筛选条件  \n"
 "- 从摘要中探索相关主题"
@@ -741,7 +741,7 @@ msgid ""
 "interesting papers for further reading - Use the summary for your literature"
 " review"
 msgstr ""
-"**导出结果**：  \n"
+"**导出结果**\\ ：  \n"
 "- 使用 API 编程访问结果  \n"
 "- 保存感兴趣的论文以便进一步阅读  \n"
 "- 使用摘要进行文献综述"
@@ -762,9 +762,9 @@ msgstr ""
 msgid ""
 "For more information about individual tools, see the `literature search "
 "tools tutorial <literature_search_tools_tutorial.html>`_."
-msgstr "有关各个工具的详细信息，请参阅`文献检索工具教程 <literature_search_tools_tutorial.html>`_。"
+msgstr "有关各个工具的详细信息，请参阅`文献检索工具教程 <literature_search_tools_tutorial.html>`_\\ 。"
 
 #: ../../tutorials/literature_search_web_ui_tutorial.rst:378
 #: d155a8f20f1542d9ae2603a91872b37f
 msgid "For API reference, see the `API documentation <../api/index.html>`_."
-msgstr "有关 API 参考，请参见 `API 文档 <../api/index.html>`_。"
+msgstr "有关 API 参考，请参见 `API 文档 <../api/index.html>`_\\ 。"

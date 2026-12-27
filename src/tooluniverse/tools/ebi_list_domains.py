@@ -1,7 +1,7 @@
 """
 ebi_list_domains
 
-List all available EBI Search domains. Returns metadata about all searchable domains including do...
+List the searchable EBI Search domains (about 180, nested under their parent domain), each with i...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def ebi_list_domains(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List all available EBI Search domains. Returns metadata about all searchable domains including do...
+    List the searchable EBI Search domains (about 180, nested under their parent domain), each with i...
 
     Parameters
     ----------
     format : str
-        Response format
+        Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

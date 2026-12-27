@@ -12,11 +12,12 @@ def ensembl_get_xrefs(
     id: str,
     external_db: Optional[str] = None,
     object_type: Optional[str] = None,
+    all_levels: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get cross-references (external database IDs) for an Ensembl gene, transcript, or protein. Returns...
 
@@ -25,9 +26,11 @@ def ensembl_get_xrefs(
     id : str
         Ensembl ID (gene, transcript, or protein ID, e.g., 'ENSG00000139618', 'ENST00...
     external_db : str
-        Filter by external database name (optional, e.g., 'UniProt', 'RefSeq', 'HGNC')
+        Keep one database (optional): 'UniProt', 'RefSeq', 'HGNC', 'EntrezGene', 'PDB...
     object_type : str
         Object type filter (optional, e.g., 'gene', 'transcript', 'translation')
+    all_levels : int
+        For a gene without external_db: also return the cross-references of its trans...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +40,7 @@ def ensembl_get_xrefs(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -48,6 +51,7 @@ def ensembl_get_xrefs(
             "id": id,
             "external_db": external_db,
             "object_type": object_type,
+            "all_levels": all_levels,
         }.items()
         if v is not None
     }

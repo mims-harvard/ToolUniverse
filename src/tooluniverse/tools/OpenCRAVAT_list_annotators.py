@@ -9,19 +9,19 @@ from ._shared_client import get_shared_client
 
 
 def OpenCRAVAT_list_annotators(
-    category: Optional[str | Any] = None,
+    category: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List all available annotation modules on the OpenCRAVAT server. Returns 182+ annotators including...
 
     Parameters
     ----------
-    category : str | Any
-        Filter annotators by type/category substring (e.g., 'annotator', 'converter')...
+    category : str
+        Filter annotators by a case-insensitive substring match against the module's ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def OpenCRAVAT_list_annotators(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

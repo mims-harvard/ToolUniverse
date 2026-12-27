@@ -10,6 +10,7 @@ import requests
 from typing import Any, Dict
 from .visualization_tool import VisualizationTool
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 @register_tool("ProteinStructure3DTool")
@@ -149,12 +150,12 @@ class ProteinStructure3DTool(VisualizationTool):
                 "py3Dmol is not installed. Please install it with: pip install py3Dmol",
                 "MissingDependency",
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
         except Exception as e:
             error_response = self.create_error_response(
                 f"Failed to create protein visualization: {str(e)}"
             )
-            return {"status": "error", "data": error_response}
+            return hoist_error(error_response)
 
     def _fetch_pdb_content(self, pdb_id: str) -> str:
         """Fetch PDB content from RCSB PDB database."""

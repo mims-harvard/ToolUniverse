@@ -43,6 +43,10 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "uuid": {
+                    "type": "string",
+                    "description": "GenCC's unique id for this submission."
+                  },
                   "gene_symbol": {
                     "type": "string"
                   },
@@ -53,19 +57,57 @@
                     "type": "string"
                   },
                   "disease_curie": {
+                    "type": "string",
+                    "description": "The harmonised disease identifier (usually MONDO)."
+                  },
+                  "disease_original_curie": {
+                    "type": "string",
+                    "description": "The disease identifier the submitter actually asserted (e.g. OMIM, Orphanet) before GenCC harmonised it."
+                  },
+                  "disease_original_title": {
                     "type": "string"
                   },
                   "classification": {
                     "type": "string"
                   },
+                  "classification_curie": {
+                    "type": "string",
+                    "description": "The GenCC classification term id (e.g. GENCC:100001 for Definitive)."
+                  },
                   "mode_of_inheritance": {
                     "type": "string"
+                  },
+                  "mode_of_inheritance_curie": {
+                    "type": "string",
+                    "description": "The HPO inheritance term id (e.g. HP:0000006)."
                   },
                   "submitter": {
                     "type": "string"
                   },
+                  "submitter_curie": {
+                    "type": "string"
+                  },
                   "submitted_date": {
                     "type": "string"
+                  },
+                  "pmids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PubMed IDs the submitter cited as evidence for this classification (empty when none were provided)."
+                  },
+                  "public_report_url": {
+                    "type": ["string", "null"],
+                    "description": "Link to the curator's full public gene-disease validity report, or null."
+                  },
+                  "assertion_criteria_url": {
+                    "type": ["string", "null"],
+                    "description": "The assertion-criteria framework the submitter followed (URL or PMID), or null."
+                  },
+                  "notes": {
+                    "type": ["string", "null"],
+                    "description": "Free-text curator notes, or null."
                   }
                 }
               }
@@ -142,6 +184,10 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "uuid": {
+                    "type": "string",
+                    "description": "GenCC's unique id for this submission."
+                  },
                   "gene_symbol": {
                     "type": "string"
                   },
@@ -152,19 +198,57 @@
                     "type": "string"
                   },
                   "disease_curie": {
+                    "type": "string",
+                    "description": "The harmonised disease identifier (usually MONDO)."
+                  },
+                  "disease_original_curie": {
+                    "type": "string",
+                    "description": "The disease identifier the submitter actually asserted (e.g. OMIM, Orphanet) before GenCC harmonised it."
+                  },
+                  "disease_original_title": {
                     "type": "string"
                   },
                   "classification": {
                     "type": "string"
                   },
+                  "classification_curie": {
+                    "type": "string",
+                    "description": "The GenCC classification term id (e.g. GENCC:100001 for Definitive)."
+                  },
                   "mode_of_inheritance": {
                     "type": "string"
+                  },
+                  "mode_of_inheritance_curie": {
+                    "type": "string",
+                    "description": "The HPO inheritance term id (e.g. HP:0000006)."
                   },
                   "submitter": {
                     "type": "string"
                   },
+                  "submitter_curie": {
+                    "type": "string"
+                  },
                   "submitted_date": {
                     "type": "string"
+                  },
+                  "pmids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PubMed IDs the submitter cited as evidence for this classification (empty when none were provided)."
+                  },
+                  "public_report_url": {
+                    "type": ["string", "null"],
+                    "description": "Link to the curator's full public gene-disease validity report, or null."
+                  },
+                  "assertion_criteria_url": {
+                    "type": ["string", "null"],
+                    "description": "The assertion-criteria framework the submitter followed (URL or PMID), or null."
+                  },
+                  "notes": {
+                    "type": ["string", "null"],
+                    "description": "Free-text curator notes, or null."
                   }
                 }
               }

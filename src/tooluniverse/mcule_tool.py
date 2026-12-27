@@ -24,7 +24,6 @@ API base: https://mcule.com/api/v1/
 Reference: https://doc.mcule.com/doku.php?id=api
 """
 
-import os
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
@@ -55,10 +54,6 @@ class MculeTool(BaseTool):
         self.required = self.parameter.get("required", [])
         self.session = requests.Session()
         self.session.headers.update({"Accept": "application/json"})
-        # Check for optional API key
-        api_key = os.environ.get("MCULE_API_KEY")
-        if api_key:
-            self.session.headers.update({"Authorization": "Token {}".format(api_key)})
         self.timeout = 30
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -99,14 +94,16 @@ class MculeTool(BaseTool):
     ) -> Dict[str, Any]:
         """Make request to Mcule API."""
         url = "{}/{}".format(MCULE_BASE_URL, path.lstrip("/"))
+        api_key = self.credential("MCULE_API_KEY")
+        headers = {"Authorization": f"Token {api_key}"} if api_key else {}
         try:
             if method == "GET":
                 response = self.session.get(
-                    url, params=params or {}, timeout=self.timeout
+                    url, params=params or {}, headers=headers, timeout=self.timeout
                 )
             else:
                 response = self.session.post(
-                    url, json=params or {}, timeout=self.timeout
+                    url, json=params or {}, headers=headers, timeout=self.timeout
                 )
 
             if response.status_code == 200:
@@ -208,7 +205,9 @@ class MculeTool(BaseTool):
             }
 
         data = result["data"]
-        properties = data.get("properties", {})
+        properties = data.get("properties")
+        if not isinstance(properties, dict):
+            properties = {}
 
         compound = {
             "mcule_id": data.get("mcule_id", mcule_id),
@@ -219,18 +218,24 @@ class MculeTool(BaseTool):
             "formula": data.get("formula"),
             "stereo_type": data.get("stereo_type"),
             "cas_numbers": data.get("cas_numbers", []),
-            "properties": {
-                "mol_mass": properties.get("mol_mass"),
-                "logp": properties.get("logp"),
-                "h_bond_acceptors": properties.get("h_bond_acceptors"),
-                "h_bond_donors": properties.get("h_bond_donors"),
-                "rotatable_bonds": properties.get("rotatable_bonds"),
-                "psa": properties.get("psa"),
-                "r5_violations": properties.get("r5_violations"),
-                "rings": properties.get("rings"),
-                "heavy_atoms": properties.get("heavy_atoms"),
-                "stereocenters": properties.get("stereocenters"),
-            },
+            # The MDL molfile (the 2D structure record) and the components of
+            # a multi-component compound (salts/mixtures) are part of the full
+            # chemical record this detail tool promises. A sourcing caller
+            # needs `components` to tell a single compound from a mixture, and
+            # `mol` is the only representation here that carries 2D
+            # coordinates. Both were dropped.
+            "mol": data.get("mol"),
+            "components": data.get("components", []),
+            # Pass Mcule's full property set through rather than a hand-picked
+            # ten. The sixteen that were dropped include the defined /
+            # undefined / unknown stereocenter and cis-trans bond breakdown --
+            # which, for a compound-PURCHASING platform, is what tells a single
+            # defined stereoisomer from a stereo-mixture, and which the ten
+            # kept only as the `stereocenters` total and `stereo_type`. They
+            # also include molar refractivity and the Rule-of-3 fragment filter
+            # (r3_violations), the companion to the r5_violations already kept.
+            # All are scalar descriptors from the response already fetched.
+            "properties": dict(properties),
         }
 
         return {
@@ -263,8 +268,18 @@ class MculeTool(BaseTool):
                     {
                         "filename": f.get("filename"),
                         "file_type": f.get("file_type"),
+                        "file_type_display": f.get("file_type_display"),
                         "size_mb": f.get("size_mb"),
                         "download_url": f.get("download_url"),
+                        # The means of checking the download. These files run
+                        # to 2.4 GB; the row gave the URL and the size and no
+                        # way to tell a complete download from a truncated
+                        # one. This is the sixth tool in this effort with the
+                        # same shape -- LINCS, Figshare, MassBank and ENA
+                        # were the others -- the data's location declared and
+                        # the means of verifying it dropped.
+                        "sha256_checksum": f.get("sha256_checksum"),
+                        "file_id": f.get("id"),
                     }
                 )
             databases.append(
@@ -312,8 +327,13 @@ class MculeTool(BaseTool):
                 {
                     "filename": f.get("filename"),
                     "file_type": f.get("file_type"),
+                    "file_type_display": f.get("file_type_display"),
                     "size_mb": f.get("size_mb"),
                     "download_url": f.get("download_url"),
+                    # Same omission as list_databases: the URL without the
+                    # checksum that verifies what it downloads.
+                    "sha256_checksum": f.get("sha256_checksum"),
+                    "file_id": f.get("id"),
                 }
             )
 

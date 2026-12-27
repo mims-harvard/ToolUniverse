@@ -11,10 +11,12 @@ Pathways: https://signor.uniroma2.it/getPathwayData.php
 Reference: Licata et al. (2020) Nucleic Acids Research
 """
 
+import threading
+
 import requests
-from functools import lru_cache
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 SIGNOR_DATA_URL = "https://signor.uniroma2.it/getData.php"
@@ -22,9 +24,23 @@ SIGNOR_PATHWAY_URL = "https://signor.uniroma2.it/getPathwayData.php"
 UNIPROT_SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
 
 
-@lru_cache(maxsize=256)
+_RESOLVED: Dict[tuple, str] = {}
+_RESOLVED_LOCK = threading.Lock()
+_RESOLVED_MAX = 256
+
+
 def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
-    """Resolve a gene symbol to a reviewed UniProt accession (cached per process)."""
+    """Resolve a gene symbol to a reviewed UniProt accession (cached per process).
+
+    Only a definite answer is cached -- an accession, or a 200 with no hit.
+    This was an lru_cache, which also kept the "" returned for a timeout or a
+    5xx, so one transient UniProt failure left that gene unresolvable for the
+    rest of the process.
+    """
+    key = (gene_symbol, taxon_id)
+    with _RESOLVED_LOCK:
+        if key in _RESOLVED:
+            return _RESOLVED[key]
     try:
         resp = requests.get(
             UNIPROT_SEARCH_URL,
@@ -36,13 +52,17 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
             },
             timeout=10,
         )
-        if resp.status_code == 200:
-            hits = resp.json().get("results", [])
-            if hits:
-                return hits[0].get("primaryAccession", "")
+        if resp.status_code != 200:
+            return ""
+        hits = resp.json().get("results", [])
     except Exception:
-        pass
-    return ""
+        return ""
+    accession = hits[0].get("primaryAccession", "") if hits else ""
+    with _RESOLVED_LOCK:
+        if len(_RESOLVED) >= _RESOLVED_MAX:
+            _RESOLVED.pop(next(iter(_RESOLVED)))
+        _RESOLVED[key] = accession
+    return accession
 
 
 # Column names for getData.php TSV response (no header row)
@@ -99,21 +119,63 @@ def _parse_tsv(
 
 
 def _format_interaction(row: Dict[str, str]) -> Dict[str, Any]:
-    """Convert a parsed TSV row into a structured interaction dict."""
+    """Convert a parsed TSV row into a structured interaction dict.
+
+    SIGNOR is a curated database of causal statements: each row is a mechanistic
+    claim extracted from the literature. Beyond the source/target/effect triple,
+    the record carries the curated evidence (``sentence``, ``pmid``, ``notes``,
+    ``annotator``), the identifier namespace needed to interpret ``source_id`` /
+    ``target_id`` across entity types (``databasea`` / ``databaseb``), and the
+    biological context in which the relationship was observed (organism, cell,
+    tissue, subcellular location of regulator and target). All of these are
+    passed through; ``regulator_location`` / ``target_location`` are only present
+    on pathway-relation rows and are null otherwise.
+    """
     return {
         "source_entity": row.get("entitya", ""),
         "source_type": row.get("typea", ""),
         "source_id": row.get("ida", ""),
+        "source_database": row.get("databasea", "") or None,
         "target_entity": row.get("entityb", ""),
         "target_type": row.get("typeb", ""),
         "target_id": row.get("idb", ""),
+        "target_database": row.get("databaseb", "") or None,
         "effect": row.get("effect", ""),
         "mechanism": row.get("mechanism", ""),
         "residue": row.get("residue", "") or None,
+        "sequence": row.get("sequence", "") or None,
         "pmid": row.get("pmid", "") or None,
         "direct": row.get("direct", "") == "t",
         "score": float(row["score"]) if row.get("score") else None,
         "signor_id": row.get("signor_id", ""),
+        "tax_id": row.get("tax_id", "") or None,
+        "cell_data": row.get("cell_data", "") or None,
+        "tissue_data": row.get("tissue_data", "") or None,
+        "regulator_location": row.get("regulator_location", "") or None,
+        "target_location": row.get("target_location", "") or None,
+        "sentence": row.get("sentence", "") or None,
+        "notes": row.get("notes", "") or None,
+        "annotator": row.get("annotator", "") or None,
+    }
+
+
+def _paginate(rows: List[Dict[str, str]], params: Dict[str, Any], default_limit: int):
+    """Return a recoverable local page for SIGNOR's unpaginated TSV APIs."""
+    limit = params.get("limit", default_limit)
+    offset = params.get("offset", 0)
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be an integer greater than or equal to 1")
+    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+        raise ValueError("offset must be a non-negative integer")
+    page = rows[offset : offset + limit]
+    next_offset = offset + len(page)
+    has_more = next_offset < len(rows)
+    return page, {
+        "total_interactions": len(rows),
+        "returned": len(page),
+        "offset": offset,
+        "has_more": has_more,
+        "next_offset": next_offset if has_more else None,
     }
 
 
@@ -136,7 +198,6 @@ class SIGNORTool(BaseTool):
             or ""
         )
         organism = params.get("organism", 9606)
-        limit = params.get("limit", 50)
         if not entity_id:
             return {
                 "status": "error",
@@ -186,15 +247,15 @@ class SIGNORTool(BaseTool):
                 }
 
         rows = _parse_tsv(resp.text, DATA_COLUMNS, has_header=False)
-        interactions = [_format_interaction(row) for row in rows[:limit]]
+        page, pagination = _paginate(rows, params, 50)
+        interactions = [_format_interaction(row) for row in page]
         return {
             "status": "success",
             "data": interactions,
             "metadata": {
                 "entity_id": entity_id,
                 "organism": organism,
-                "total_interactions": len(rows),
-                "returned": len(interactions),
+                **pagination,
             },
         }
 
@@ -227,7 +288,7 @@ class SIGNORTool(BaseTool):
             {
                 "pathway_id": r.get("sig_id", ""),
                 "name": r.get("path_name", ""),
-                "description": r.get("path_description", "")[:300] or None,
+                "description": r.get("path_description", "") or None,
                 "curator": r.get("path_curator", "") or None,
             }
             for r in rows
@@ -241,7 +302,6 @@ class SIGNORTool(BaseTool):
     def _get_pathway(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Get interactions belonging to a specific SIGNOR pathway."""
         pathway_id = params.get("pathway_id", "")
-        limit = params.get("limit", 100)
         if not pathway_id:
             return {
                 "status": "error",
@@ -301,14 +361,14 @@ class SIGNORTool(BaseTool):
             "score",
         ]
         rows = _parse_tsv(resp.text, path_cols, has_header=True)
-        interactions = [_format_interaction(row) for row in rows[:limit]]
+        page, pagination = _paginate(rows, params, 100)
+        interactions = [_format_interaction(row) for row in page]
         return {
             "status": "success",
             "data": interactions,
             "metadata": {
                 "pathway_id": pathway_id,
-                "total_interactions": len(rows),
-                "returned": len(interactions),
+                **pagination,
             },
         }
 
@@ -342,7 +402,6 @@ class SIGNORTool(BaseTool):
                 "error": f"Invalid level {level}; must be 1, 2, or 3.",
             }
 
-        limit = params.get("limit", 200)
         proteins_param = ",".join(proteins)
 
         resp = self.session.get(
@@ -366,18 +425,19 @@ class SIGNORTool(BaseTool):
             }
 
         rows = _parse_tsv(text, DATA_COLUMNS, has_header=False)
-        interactions = [_format_interaction(row) for row in rows[:limit]]
+        page, pagination = _paginate(rows, params, 200)
+        interactions = [_format_interaction(row) for row in page]
         return {
             "status": "success",
             "data": interactions,
             "metadata": {
                 "proteins": proteins,
                 "level": level,
-                "total_interactions": len(rows),
-                "returned": len(interactions),
+                **pagination,
             },
         }
 
+    @species_params(organism=TAXID_INT)
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.tool_config.get("fields", {}).get("operation", "")
         try:

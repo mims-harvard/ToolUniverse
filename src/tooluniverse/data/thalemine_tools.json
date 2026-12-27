@@ -1,0 +1,130 @@
+[
+  {
+    "name": "ThaleMine_get_gene",
+    "type": "ThaleMineTool",
+    "description": "Get the TAIR/Araport-curated Arabidopsis gene record from ThaleMine (the InterMine at the BAR). Resolves a locus id OR symbol OR synonym (LOOKUP) to symbol, full name, TAIR curator summary of gene function, short/computational descriptions, aliases and chromosome location. Example: gene='AG' (or 'AT4G18960') returns AGAMOUS with the curator summary 'Floral homeotic gene encoding a MADS domain transcription factor...'. Distinct from BAR_get_gene_info, which returns position/strand/aliases only and no TAIR curator summary.",
+    "fields": {
+      "operation": "get_gene"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["gene"],
+      "properties": {
+        "gene": {
+          "type": "string",
+          "description": "Arabidopsis locus id, gene symbol or synonym, e.g. 'AT4G18960', 'AG' or 'AGAMOUS'."
+        },
+        "organism": {
+          "type": ["string", "null"],
+          "description": "Organism short name scoping the LOOKUP, e.g. 'A. thaliana' (default)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "locus": {"type": ["string", "null"]},
+                  "symbol": {"type": ["string", "null"]},
+                  "name": {"type": ["string", "null"]},
+                  "brief_description": {"type": ["string", "null"]},
+                  "tair_short_description": {"type": ["string", "null"]},
+                  "tair_curator_summary": {"type": ["string", "null"]},
+                  "tair_computational_description": {"type": ["string", "null"]},
+                  "tair_aliases": {"type": ["string", "null"]},
+                  "chromosome": {"type": ["string", "null"]},
+                  "start": {"type": ["integer", "null"]},
+                  "end": {"type": ["integer", "null"]},
+                  "strand": {"type": ["string", "null"]},
+                  "organism": {"type": ["string", "null"]}
+                }
+              }
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"gene": "AT4G18960"},
+      {"gene": "AT1G01010"}
+    ]
+  },
+  {
+    "name": "ThaleMine_get_gene_publications",
+    "type": "ThaleMineTool",
+    "description": "Get the TAIR-curated literature attached to an Arabidopsis gene from ThaleMine (the InterMine at the BAR), newest first. Resolves a locus id OR symbol OR synonym (LOOKUP) and returns publications with PubMed id, title, year, first author and journal. Example: gene='AT4G18960' (AGAMOUS) returns its curated publication list. This gene-to-literature curation is not exposed by BAR_get_gene_info or the plant_reactome tools.",
+    "fields": {
+      "operation": "get_gene_publications"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["gene"],
+      "properties": {
+        "gene": {
+          "type": "string",
+          "description": "Arabidopsis locus id, gene symbol or synonym, e.g. 'AT4G18960', 'AG' or 'AGAMOUS'."
+        },
+        "organism": {
+          "type": ["string", "null"],
+          "description": "Organism short name scoping the LOOKUP, e.g. 'A. thaliana' (default)."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max publications to return, 1-200. Default 50."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pubmed_id": {"type": ["string", "null"]},
+                  "title": {"type": ["string", "null"]},
+                  "year": {"type": ["integer", "string", "null"]},
+                  "first_author": {"type": ["string", "null"]},
+                  "journal": {"type": ["string", "null"]}
+                }
+              }
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"gene": "AT4G18960", "limit": 10},
+      {"gene": "AG", "limit": 5}
+    ]
+  }
+]

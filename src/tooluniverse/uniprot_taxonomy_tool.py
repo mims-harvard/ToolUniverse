@@ -13,7 +13,9 @@ import requests
 import urllib.parse
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
+from .uniprot_pagination import pagination_metadata
 
 UNIPROT_BASE_URL = "https://rest.uniprot.org/taxonomy"
 
@@ -67,6 +69,7 @@ class UniProtTaxonomyTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "get_taxon")
 
+    @species_params(taxon_id=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the UniProt Taxonomy API call."""
         try:
@@ -96,6 +99,8 @@ class UniProtTaxonomyTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    OTHER_NAMES_PER_SEARCH_ROW = 15
+
     def _get_taxon(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get taxonomy details by NCBI taxon ID."""
         taxon_id = arguments.get("taxon_id")
@@ -121,6 +126,7 @@ class UniProtTaxonomyTool(BaseTool):
                 {
                     "taxon_id": item.get("taxonId"),
                     "scientific_name": item.get("scientificName"),
+                    "common_name": item.get("commonName"),
                     "rank": item.get("rank"),
                     "hidden": item.get("hidden", False),
                 }
@@ -148,10 +154,26 @@ class UniProtTaxonomyTool(BaseTool):
             "common_name": data.get("commonName"),
             "mnemonic": data.get("mnemonic"),
             "rank": data.get("rank"),
+            # Synonyms and misspellings UniProt itself records for this taxon.
+            # The tool's own description calls it "essential for
+            # cross-referencing species in protein databases", and a name that
+            # appears in one database's record and not in the lookup's answer
+            # is precisely what defeats cross-referencing: taxon 9606 answers
+            # "human" and 16 variants, none of which reached the caller.
+            "other_names": data.get("otherNames") or [],
             "lineage": lineage,
+            "external_links": data.get("links") or [],
             "statistics": {
                 "reviewed_protein_count": stats.get("reviewedProteinCount", 0),
                 "unreviewed_protein_count": stats.get("unreviewedProteinCount", 0),
+                # Whether UniProt holds a (reference) proteome for the taxon.
+                # The `statistics` object carries four counts and only the two
+                # protein counts were read; for a tool whose own description
+                # is about "cross-referencing species in protein databases",
+                # whether the species has a reference proteome at all is a
+                # different and often more useful fact than its protein total.
+                "proteome_count": stats.get("proteomeCount", 0),
+                "reference_proteome_count": stats.get("referenceProteomeCount", 0),
             },
         }
         metadata: Dict[str, Any] = {"source": "UniProt Taxonomy (rest.uniprot.org)"}
@@ -169,7 +191,11 @@ class UniProtTaxonomyTool(BaseTool):
             inactive.get("inactiveReasonType") if isinstance(inactive, dict) else None
         )
         obsolete_id = stated_from or (requested_id if merged_to else None)
-        if obsolete_id is None and requested_id is not None and returned_id != requested_id:
+        if (
+            obsolete_id is None
+            and requested_id is not None
+            and returned_id != requested_id
+        ):
             obsolete_id = requested_id
 
         if obsolete_id is not None and obsolete_id != returned_id:
@@ -218,9 +244,12 @@ class UniProtTaxonomyTool(BaseTool):
         size = arguments.get("size", 10)
 
         url = f"{UNIPROT_BASE_URL}/search"
+        params = {"query": query, "size": size}
+        if arguments.get("cursor"):
+            params["cursor"] = arguments["cursor"]
         response = requests.get(
             url,
-            params={"query": query, "size": size},
+            params=params,
             headers={"Accept": "application/json"},
             timeout=self.timeout,
         )
@@ -237,8 +266,35 @@ class UniProtTaxonomyTool(BaseTool):
                     "common_name": item.get("commonName"),
                     "mnemonic": item.get("mnemonic"),
                     "rank": item.get("rank"),
+                    # The synonyms and misspellings round twenty-six added to
+                    # _get_taxon for the same reason, left out of the search
+                    # beside it: a query for "human" can match on
+                    # "Homo sapien", and the row could not show why it
+                    # matched. Taxon 9606 carries 17 of them.
+                    "other_names": [
+                        name
+                        for name in (item.get("otherNames") or [])
+                        if name
+                    ][: self.OTHER_NAMES_PER_SEARCH_ROW],
+                    "other_name_count": len(item.get("otherNames") or []),
+                    # Whether the taxon is current, and what it sits under.
+                    "active": item.get("active"),
+                    "hidden": item.get("hidden"),
+                    "parent_taxon_id": (item.get("parent") or {}).get("taxonId")
+                    if isinstance(item.get("parent"), dict)
+                    else None,
+                    "parent_scientific_name": (item.get("parent") or {}).get(
+                        "scientificName"
+                    )
+                    if isinstance(item.get("parent"), dict)
+                    else None,
                     "reviewed_protein_count": stats.get("reviewedProteinCount", 0),
                     "unreviewed_protein_count": stats.get("unreviewedProteinCount", 0),
+                    # Same two proteome counts _get_taxon returns: the search
+                    # row dropped them while carrying the protein counts beside
+                    # them in the same statistics object.
+                    "proteome_count": stats.get("proteomeCount", 0),
+                    "reference_proteome_count": stats.get("referenceProteomeCount", 0),
                 }
             )
 
@@ -247,7 +303,7 @@ class UniProtTaxonomyTool(BaseTool):
             "data": results,
             "metadata": {
                 "source": "UniProt Taxonomy (rest.uniprot.org)",
-                "total_results": len(results),
                 "query": query,
+                **pagination_metadata(response, len(results)),
             },
         }

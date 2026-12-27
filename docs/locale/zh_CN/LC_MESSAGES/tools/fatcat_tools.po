@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``fatcat_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``fatcat_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``fatcat_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/fatcat_tools.rst:8 8710be01a27c494f8800014966f49bcb
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/fatcat_tools.rst:14 a1023bb81ed04da19fca6f5e5d5d40d7
 msgid "**Fatcat_search_scholar** (Type: FatcatScholarTool)"
-msgstr "**Fatcat_search_scholar**（类型：FatcatScholarTool）"
+msgstr "**Fatcat_search_scholar**\\ （类型：FatcatScholarTool）"
 
 #: ../../tools/fatcat_tools.rst:16 8823edf29c5d42da9053c9c5e3272734
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/fatcat_tools.rst:22 5ee439d003334c78b6a87881a44afe71
 msgid "**Name**: ``Fatcat_search_scholar``"
-msgstr "**名称**：``Fatcat_search_scholar``"
+msgstr "**名称**\\ ：``Fatcat_search_scholar``"
 
 #: ../../tools/fatcat_tools.rst:23 9c7f471f56fd40cb961d7c9912c6e192
 msgid "**Type**: ``FatcatScholarTool``"
-msgstr "**类型**：``FatcatScholarTool``"
+msgstr "**类型**\\ ：``FatcatScholarTool``"
 
 #: ../../tools/fatcat_tools.rst:24 babeb867cd6c46b3b926745f5f4ca16a
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 "Scholar, providing access to millions of research papers and academic "
 "publications."
 msgstr ""
-"**描述**：通过 Fatcat 发布搜索功能检索 Internet Archive Scholar。Fatcat 是支持 Internet "
+"**描述**\\ ：通过 Fatcat 发布搜索功能检索 Internet Archive Scholar。Fatcat 是支持 Internet "
 "Archive Scholar 的底层数据库，提供数百万篇研究论文和学术出版物的访问。"
 
 #: ../../tools/fatcat_tools.rst:26 597a3ae844d047bfa8d70548a20a840f
@@ -88,14 +88,14 @@ msgid ""
 "``query`` (string) (required) Search query for Fatcat releases. Use "
 "keywords to search across titles, abstracts, and metadata of research "
 "papers."
-msgstr "``query``（字符串）（必填）用于搜索Fatcat版本的查询条件。使用关键词在研究论文的标题、摘要和元数据中进行搜索。"
+msgstr "``query``\\ （字符串）（必填）用于搜索Fatcat版本的查询条件。使用关键词在研究论文的标题、摘要和元数据中进行搜索。"
 
 #: ../../tools/fatcat_tools.rst:31 1ffae0352b7d4fb680a9b3e0f3ab6479
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of results to return."
 " Default is 10, maximum is 100."
-msgstr "``max_results``（整数）（可选）返回的最大结果数。默认值为10，最大值为100。"
+msgstr "``max_results``\\ （整数）（可选）返回的最大结果数。默认值为10，最大值为100。"
 
 #: ../../tools/fatcat_tools.rst:34 9444482ee1a8474faff4743121b720d4
 msgid "**Example Usage:**"

@@ -12,19 +12,19 @@ def EnsemblReg_get_regulatory_elements(
     chrom: str,
     start: int,
     end: int,
-    species: Optional[str] = "homo_sapiens",
+    species: Optional[str | int] = "homo_sapiens",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get Ensembl regulatory features (enhancers, promoters, CTCF binding sites, open chromatin, TF bin...
 
     Parameters
     ----------
-    species : str
-        Species name (e.g., 'homo_sapiens', 'mus_musculus').
+    species : str | int
+        Species name (e.g., 'homo_sapiens', 'mus_musculus'). Common name ('human'), s...
     chrom : str
         Chromosome number without 'chr' prefix (e.g., '17', '7', 'X').
     start : int
@@ -40,7 +40,7 @@ def EnsemblReg_get_regulatory_elements(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

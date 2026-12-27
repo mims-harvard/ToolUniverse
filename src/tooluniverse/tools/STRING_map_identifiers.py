@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def STRING_map_identifiers(
     protein_ids: list[str],
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     limit: Optional[int] = 1,
     echo_query: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Map protein identifiers to STRING (Search Tool for Retrieval of Interacting Genes/Proteins) datab...
 
@@ -25,8 +25,8 @@ def STRING_map_identifiers(
     ----------
     protein_ids : list[str]
         List of protein identifiers to map (UniProt IDs, gene names, Ensembl IDs, Ref...
-    species : int
-        NCBI taxonomy ID (default: 9606 for human, 10090 for mouse)
+    species : int | str
+        NCBI taxonomy ID (default: 9606 for human, 10090 for mouse). Common name ('hu...
     limit : int
         Maximum number of matches per identifier (default: 1)
     echo_query : int
@@ -40,7 +40,7 @@ def STRING_map_identifiers(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

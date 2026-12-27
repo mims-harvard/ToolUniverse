@@ -19,24 +19,24 @@ def OpenNIH_rank_institutions(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Rank institutions within competitive Research Project Grant (RPG) research and return entity IDs ...
 
     Parameters
     ----------
     fiscal_year_start : int
-
+        First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
-
+        Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
     ic : str
-
+        NIH Institute/Center abbreviation, code, or name. Prefer an exact abbreviation.
     sort_by : str
         Ranking objective. Use funding_scale for 'top-funded'; composite is a weighte...
     limit : int
-
+        Maximum number of rows to return (1-50, default 20).
     offset : int
-
+        Zero-based row offset for paging, capped at 100000.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -46,7 +46,7 @@ def OpenNIH_rank_institutions(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

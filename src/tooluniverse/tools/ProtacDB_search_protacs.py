@@ -9,15 +9,15 @@ from ._shared_client import get_shared_client
 
 
 def ProtacDB_search_protacs(
-    operation: str,
-    target: Optional[str | Any] = None,
-    e3_ligase: Optional[str | Any] = None,
+    operation: Optional[str] = "search_protacs",
+    target: Optional[str] = None,
+    e3_ligase: Optional[str] = None,
     max_results: Optional[int] = 50,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search PROTAC-DB 3.0 for PROTAC (Proteolysis Targeting Chimera) compounds. Filter by target prote...
 
@@ -25,10 +25,10 @@ def ProtacDB_search_protacs(
     ----------
     operation : str
         Operation type
-    target : str | Any
-        Target protein name or gene symbol (e.g., 'BRD4', 'KRAS', 'AR', 'BCL2'). At l...
-    e3_ligase : str | Any
-        E3 ubiquitin ligase (e.g., 'CRBN', 'VHL', 'MDM2', 'XIAP'). At least one of ta...
+    target : str
+        Target protein name or gene symbol (e.g., 'BRD4', 'KRAS', 'AR', 'BCL2'). Requ...
+    e3_ligase : str
+        E3 ubiquitin ligase (e.g., 'CRBN', 'VHL', 'MDM2', 'XIAP'). Optional filter th...
     max_results : int
         Maximum number of compounds to return (default 50, max 100)
     stream_callback : Callable, optional
@@ -40,7 +40,7 @@ def ProtacDB_search_protacs(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

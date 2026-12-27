@@ -1,7 +1,7 @@
 """
 EOL_get_collection
 
-Get a curated collection from the Encyclopedia of Life. EOL collections are user-curated lists of...
+Get a curated collection from the Encyclopedia of Life: name, description and member items (speci...
 """
 
 from typing import Any, Optional, Callable
@@ -17,14 +17,14 @@ def EOL_get_collection(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get a curated collection from the Encyclopedia of Life. EOL collections are user-curated lists of...
+    Get a curated collection from the Encyclopedia of Life: name, description and member items (speci...
 
     Parameters
     ----------
     collection_id : int
-        EOL collection ID. Example: 176 (Fingertip Fauna), 6 (a sample collection).
+        EOL collection ID. Verified examples: 4 (Backyard Animals in CT), 100 (Gulf o...
     page : int
         Page number for paginated results.
     per_page : int
@@ -40,7 +40,7 @@ def EOL_get_collection(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

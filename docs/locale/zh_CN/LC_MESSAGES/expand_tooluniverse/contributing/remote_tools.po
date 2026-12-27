@@ -44,7 +44,7 @@ msgid ""
 "**Key Difference**: Remote tools don't require modifying ``__init__.py``, "
 "but you must provide a publicly accessible server or detailed deployment "
 "instructions."
-msgstr "**关键区别**：远程工具无需修改``__init__.py``，但您必须提供一个可公开访问的服务器或详细的部署说明。"
+msgstr "**关键区别**\\ ：远程工具无需修改``__init__.py``\\ ，但您必须提供一个可公开访问的服务器或详细的部署说明。"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:10
 #: 044c6734983b466abab45ff49857feb3
@@ -99,7 +99,7 @@ msgstr "**文档** - 服务器README和API文档"
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:22
 #: 035127008fcd4c918918ed1d9af47c04
 msgid "**Create Examples** - Working examples in ``examples/``"
-msgstr "**创建示例** - 在``examples/``中创建工作示例"
+msgstr "**创建示例** - 在``examples/``\\ 中创建工作示例"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:23
 #: b20b51970b25468e9679a212d13f6a9d
@@ -143,7 +143,7 @@ msgstr ""
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:60
 #: 4e56659dd76a42698b314fbddf40aeb9
 msgid "This guide focuses on **Option A** (Independent server)."
-msgstr "本指南重点介绍**选项A**（独立服务器）。"
+msgstr "本指南重点介绍**选项A**\\ （独立服务器）。"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:63
 #: 6bbeaacda6ba4581bf30e18d0e340831
@@ -504,8 +504,8 @@ msgid ""
 "`operation` (string, optional): Operation to perform (uppercase/lowercase)"
 msgstr ""
 "**参数：**  \n"
-"- `input_text`（字符串，必填）：需要处理的文本  \n"
-"- `operation`（字符串，可选）：要执行的操作（大写/小写）"
+"- `input_text`\\ （字符串，必填）：需要处理的文本  \n"
+"- `operation`\\ （字符串，可选）：要执行的操作（大写/小写）"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:330
 #: fe30dbd2070d44c09ebcbb19856cbfe7
@@ -514,9 +514,9 @@ msgid ""
 "Operation performed - `success` (boolean): Success status"
 msgstr ""
 "**返回值：**  \n"
-"- `result`（字符串）：处理后的文本  \n"
-"- `operation`（字符串）：执行的操作  \n"
-"- `success`（布尔值）：成功状态"
+"- `result`\\ （字符串）：处理后的文本  \n"
+"- `operation`\\ （字符串）：执行的操作  \n"
+"- `success`\\ （布尔值）：成功状态"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:335
 #: 307887b51d7c47c0be56936226d510a8
@@ -533,7 +533,7 @@ msgstr "步骤9：创建示例"
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:341
 #: 3584439940b04b459421bccfc4f4390e
 msgid "Create ``examples/my_remote_tool_example.py``:"
-msgstr "创建 ``examples/my_remote_tool_example.py``："
+msgstr "创建 ``examples/my_remote_tool_example.py``\\ ："
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:378
 #: 162ef3f360ad4bad8a0cb4dd30babe86
@@ -569,32 +569,32 @@ msgstr "## 修改内容"
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:413
 #: 9386c313d4634d8b99e0f3575d8f42ce
 msgid "✅ **MCP Server**: Complete server implementation in remote/my_service/"
-msgstr "✅ **MCP 服务器**：完整的服务器实现位于 remote/my_service/"
+msgstr "✅ **MCP 服务器**\\ ：完整的服务器实现位于 remote/my_service/"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:414
 #: 858ab76925f44509bfc711da820b6c6d
 msgid "✅ **Configuration**: JSON config in data/remote_tools/"
-msgstr "✅ **配置**：位于 data/remote_tools/ 的 JSON 配置"
+msgstr "✅ **配置**\\ ：位于 data/remote_tools/ 的 JSON 配置"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:415
 #: 9342cf4609ca41dda2b4dfa1e62db660
 msgid "✅ **Testing**: Integration tests with mocked server"
-msgstr "✅ **测试**：使用模拟服务器进行集成测试"
+msgstr "✅ **测试**\\ ：使用模拟服务器进行集成测试"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:416
 #: 3c886c30090d4e33b2e7c5dd0465595e
 msgid "✅ **Documentation**: Server README and API docs"
-msgstr "✅ **文档**：服务器README和API文档"
+msgstr "✅ **文档**\\ ：服务器README和API文档"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:417
 #: ff27c05d09fe47f59e2ef0c7fc7d4034
 msgid "✅ **Examples**: Working usage examples"
-msgstr "✅ **示例**：工作使用示例"
+msgstr "✅ **示例**\\ ：工作使用示例"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:418
 #: 49e0fdb9ce10421aab070bd73194f203
 msgid "✅ **Deployment**: Docker and cloud deployment instructions"
-msgstr "✅ **部署**：Docker 和云部署说明"
+msgstr "✅ **部署**\\ ：Docker 和云部署说明"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:420
 #: 78fb1306ff884f5b956bc97a2672026f
@@ -604,17 +604,17 @@ msgstr "## 服务器信息"
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:422
 #: 584acf0458354090819fb86f6f90ccab
 msgid "**Protocol**: MCP (Model Context Protocol)"
-msgstr "**协议**：MCP（模型上下文协议）"
+msgstr "**协议**\\ ：MCP（模型上下文协议）"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:423
 #: 0b547af6a4b4472ca621bd64c77b6e85
 msgid "**Transport**: HTTP"
-msgstr "**传输**：HTTP"
+msgstr "**传输**\\ ：HTTP"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:424
 #: 227f2f74f46b4149af1cd02d6402827a
 msgid "**Deployment**: [Cloud platform / Self-hosted]"
-msgstr "**部署**：[云平台 / 自托管]"
+msgstr "**部署**\\ ：[云平台 / 自托管]"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:425
 #: 8ab02bd953764418b452418c77654b68
@@ -820,14 +820,14 @@ msgstr "成功提交您的远程工具后："
 #: 8751bdbdda294a6db7381cd9623eabee
 msgid ""
 "🏠 **Local Tools**: :doc:`local_tools` - Learn about contributing local tools"
-msgstr "🏠 **本地工具**：:doc:`local_tools` - 了解如何贡献本地工具"
+msgstr "🏠 **本地工具**\\ ：:doc:`local_tools` - 了解如何贡献本地工具"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:515
 #: 6f03d847c3c648aebb0cf10e85850a0f
 msgid ""
 "📚 **MCP Server Development**: :doc:`../remote_tools/mcp_server` - Advanced "
 "MCP server patterns"
-msgstr "📚 **MCP服务器开发**：:doc:`../remote_tools/mcp_server` - 高级MCP服务器模式"
+msgstr "📚 **MCP服务器开发**\\ ：:doc:`../remote_tools/mcp_server` - 高级MCP服务器模式"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:516
 #: 29581ee833094145bfead14aa2c11be6
@@ -841,14 +841,14 @@ msgstr "🔍 **架构**: :doc:`../reference/architecture` - 了解 ToolUniverse 
 msgid ""
 "📊 **Comparison**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "📊 **比较**：请查看 :doc:`../contributing/index` 中的工具类型比较表"
+msgstr "📊 **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型比较表"
 
 #: ../../expand_tooluniverse/contributing/remote_tools.rst:520
 #: b369eb0852584abaa8a17c2294652489
 msgid ""
 "**Success Tips**: Start with simple servers, test thoroughly with real "
 "deployments, and provide clear documentation for users to run your service!"
-msgstr "**成功提示**：从简单的服务器开始，使用真实部署进行充分测试，并提供清晰的文档以帮助用户运行您的服务！"
+msgstr "**成功提示**\\ ：从简单的服务器开始，使用真实部署进行充分测试，并提供清晰的文档以帮助用户运行您的服务！"
 
 #~ msgid ""
 #~ "📊 **Comparison**: :doc:`../reference/comparison` - Compare tool types and "

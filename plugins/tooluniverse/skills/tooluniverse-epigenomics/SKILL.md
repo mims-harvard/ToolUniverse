@@ -27,14 +27,12 @@ deduplicated too early. Re-read the question's noun before reporting.
 
 ---
 
-## RULE ZERO — Check for pre-computed results FIRST
+## Compute the answer from the data
 
-Before following any instruction below, scan the data folder for:
-- `*_executed.ipynb` → read with `tu run read_executed_notebook '{"data_folder":"<path>","search":"<keyword>"}'` and cite its cell outputs as the authoritative answer
-- Pre-computed result files (CSV/TSV with names like `*results*`, `*deseq*`, `*enrich*`, `*stats*`, `*_simplified.csv`) → read directly and report the requested value
-- Canonical analysis scripts (`analysis.R`, `run_*.py`, `find_*.R`, `*.Rmd`) → execute as-is and read the output
-
-Only follow this skill's re-analysis recipe below if **none** of the above exist. Re-running from raw data produces different numbers than the published answer and is much slower (often 5-10× turn count).
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -108,7 +106,7 @@ CpG methylation CSVs typically have ONE ROW PER (sample × CpG site) — so `len
 
 For the chi-square uniformity test: expected counts = `chromosome_length / total_genome_length × n_unique_sites`. The chi-square statistic depends on the **count granularity** (rows vs unique sites) — a row-level chi-square gives a much higher chi-square than a unique-position chi-square because `n` is larger.
 
-**Precedence**: when an `*_executed.ipynb` exists, read its filtering code verbatim — `df[(df.MethylationPercentage > 90) | (df.MethylationPercentage < 10)]` (no dedup) and `df.drop_duplicates('Pos')` (with dedup) yield wildly different counts on the same dataset.
+**Dedup changes the count**: `df[(df.MethylationPercentage > 90) | (df.MethylationPercentage < 10)]` (no dedup) and `df.drop_duplicates('Pos')` (with dedup) yield wildly different counts on the same dataset. Follow the question's wording (sites vs rows), and say which you counted.
 
 ---
 
@@ -150,6 +148,17 @@ See `ANALYSIS_PROCEDURES.md` for decision tree.
 **GTEx tools**:
 - `GTEx_get_median_gene_expression`: `gene_symbol` (NOT Ensembl ID)
 - `GTEx_query_eqtl`: `gene_symbol`, `tissue_id` (case-sensitive exact, e.g., `"Whole_Blood"`)
+
+**EWAS Catalog** (published epigenome-wide association study results, not raw methylation data): `EWASCatalog_search_by_cpg` (`cpg_id`, e.g. `"cg00000029"`) or `EWASCatalog_search_by_gene` (`gene_symbol`) — use when the question is "has this CpG/gene been associated with a trait in a published EWAS," not for processing methylation data you already have.
+
+**EWAS Atlas** (curated EWAS knowledgebase, independent of the EWAS Catalog; use it when `EWASCatalog_*` returns HTTP 503, which it has since 2026-10-05, or to cross-check): `EWASAtlas_get_probe` (`probe_id`), `EWASAtlas_search_by_gene` (`gene_symbol`; probes ranked by association count plus `metadata.top_traits`), `EWASAtlas_search_by_region` (`chromosome`, `start`, `end` on GRCh37/hg19, window at most 1 Mb), `EWASAtlas_get_study` (`study_id` like `"ES00033"`: cohorts, tissue, platform, per-probe p-values), `EWASAtlas_get_publication` (`pmid`).
+
+```python
+hits = tu.tools.EWASAtlas_search_by_gene(gene_symbol="AHRR", limit=5)
+top = hits["metadata"]["top_traits"][:3]          # e.g. smoking, maternal smoking
+probe = hits["data"][0]                            # cg05575921, 131 associations
+study = tu.tools.EWASAtlas_get_study(study_id=probe["associations"][0]["study_id"])
+```
 
 **Other**: `ensembl_lookup_gene` (requires `species='homo_sapiens'`), `ensembl_get_regulatory_features` (NO "chr" prefix), `SCREEN_get_regulatory_elements`, `ChIPAtlas_*` (requires `operation` param), `SRA_search_experiments` (library_strategy: "ChIP-Seq"/"Bisulfite-Seq"/"ATAC-seq")
 

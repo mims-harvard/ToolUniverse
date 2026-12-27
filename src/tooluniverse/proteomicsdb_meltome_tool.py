@@ -27,6 +27,13 @@ _TIMEOUT = 30
 _MELTING_CURVE_TYPE_ID = 2  # ProteomicsDB curve type for protein melting curves
 _TM_MIN, _TM_MAX = 30.0, 90.0  # plausible Tm range (deg C) for the inflection param
 
+# CURVE_PARAMETER_ID -> name for CURVE_TYPE_ID=2 (melting curve), from the
+# ProteomicsDB CurveParameters resource. The fitted values arrive keyed only by
+# CURVE_PARAMETER_ID, so without this map the three numbers are unlabelled and a
+# caller cannot tell the inflection point (Tm) from the slope or the plateau.
+_MELTING_PARAM_NAMES = {6: "bottom", 7: "slope", 8: "inflection"}
+_INFLECTION_PARAM_ID = 8  # the inflection point == apparent melting temperature
+
 
 def _err(message: str, **extra: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {"status": "error", "error": message}
@@ -48,14 +55,51 @@ def _odata_get(path: str) -> List[Dict[str, Any]]:
     return (resp.json().get("d") or {}).get("results", [])
 
 
+def _labelled_fitted_parameters(
+    fitted: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Fitted parameters as labelled records, carrying the STD_ERROR the bare
+    value list dropped. Each is {parameter_id, name, value, std_error}."""
+    out: List[Dict[str, Any]] = []
+    for p in fitted:
+        pid = p.get("CURVE_PARAMETER_ID")
+        out.append(
+            {
+                "parameter_id": pid,
+                "name": _MELTING_PARAM_NAMES.get(pid),
+                "value": _num(p.get("VALUE")),
+                "std_error": _num(p.get("STD_ERROR")),
+            }
+        )
+    return out
+
+
 def _apparent_tm(fitted: List[Dict[str, Any]]) -> Optional[float]:
-    """The melting-curve inflection parameter is the fitted value in the Tm range."""
+    """The apparent melting temperature: the inflection-point parameter.
+
+    Keyed by CURVE_PARAMETER_ID (8 == inflection) when present; otherwise falls
+    back to the fitted value lying in the plausible Tm range.
+    """
+    for p in fitted:
+        if p.get("CURVE_PARAMETER_ID") == _INFLECTION_PARAM_ID:
+            v = _num(p.get("VALUE"))
+            if v is not None:
+                return round(v, 2)
     temps = [
         v
         for p in fitted
         if (v := _num(p.get("VALUE"))) is not None and _TM_MIN < v < _TM_MAX
     ]
     return round(temps[-1], 2) if temps else None
+
+
+def _apparent_tm_std_error(fitted: List[Dict[str, Any]]) -> Optional[float]:
+    """Standard error on the inflection-point (Tm) parameter -- the uncertainty
+    on the reported Tm, needed to judge whether a ligand-induced shift is real."""
+    for p in fitted:
+        if p.get("CURVE_PARAMETER_ID") == _INFLECTION_PARAM_ID:
+            return _num(p.get("STD_ERROR"))
+    return None
 
 
 @register_tool(
@@ -105,7 +149,44 @@ def _apparent_tm(fitted: List[Dict[str, Any]]) -> Optional[float]:
                                 "median_apparent_tm_celsius": {
                                     "type": ["number", "null"]
                                 },
-                                "curves": {"type": "array"},
+                                "curves": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "curve_id": {
+                                                "type": ["integer", "null"]
+                                            },
+                                            "apparent_tm_celsius": {
+                                                "type": ["number", "null"]
+                                            },
+                                            "apparent_tm_std_error": {
+                                                "type": ["number", "null"],
+                                                "description": (
+                                                    "Standard error on the Tm "
+                                                    "(inflection) parameter."
+                                                ),
+                                            },
+                                            "r_squared": {
+                                                "type": ["number", "null"]
+                                            },
+                                            "p_value": {"type": ["number", "null"]},
+                                            "bic": {"type": ["number", "null"]},
+                                            "scope": {"type": ["string", "null"]},
+                                            "fitted_parameters": {
+                                                "type": "array",
+                                                "description": (
+                                                    "Labelled fitted parameters "
+                                                    "(bottom/slope/inflection) "
+                                                    "with std errors."
+                                                ),
+                                            },
+                                            "fitted_parameter_values": {
+                                                "type": "array"
+                                            },
+                                        },
+                                    },
+                                },
                             },
                         },
                         "metadata": {"type": "object"},
@@ -177,10 +258,17 @@ class ProteomicsDBGetProteinMeltomeTool(BaseTool):
                 {
                     "curve_id": c.get("CURVE_ID"),
                     "apparent_tm_celsius": _apparent_tm(fitted),
+                    # Uncertainty on the Tm -- a ligand-induced Tm shift smaller
+                    # than its own error bar is not evidence of binding.
+                    "apparent_tm_std_error": _apparent_tm_std_error(fitted),
                     "r_squared": _num(c.get("COD")),
                     "p_value": _num(c.get("P_VALUE")),
                     "bic": _num(c.get("BIC")),
                     "scope": c.get("SCOPE"),
+                    # Labelled fitted parameters (bottom/slope/inflection) with
+                    # their std errors, so the three numbers are interpretable.
+                    "fitted_parameters": _labelled_fitted_parameters(fitted),
+                    # Kept for backward compatibility; prefer fitted_parameters.
                     "fitted_parameter_values": [p.get("VALUE") for p in fitted],
                 }
             )

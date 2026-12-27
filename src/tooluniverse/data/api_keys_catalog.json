@@ -12,6 +12,42 @@
     ]
   },
   {
+    "name": "AGINGRESEARCH_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Literature & Patents",
+    "register_url": "https://agingresearch.news/s/ktmbvv",
+    "purpose": "Raises the AgingResearch.News MCP lookup allowance from the signed-out daily limit to the account's plan; every free account has a key in Settings.",
+    "without": "Works at the signed-out allowance, about 30 lookups a day per address.",
+    "used_by": [
+      "mcp_auto_loader_agingresearch.json"
+    ]
+  },
+  {
+    "name": "AGINGRESEARCH_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Literature & Patents",
+    "register_url": "https://agingresearch.news/s/3b354i",
+    "purpose": "Endpoint URL for the opt-in AgingResearch.News aging-research MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://agingresearch.news/api/mcp \u2014 the public endpoint needs no account for lookups.",
+    "used_by": [
+      "mcp_auto_loader_agingresearch.json"
+    ]
+  },
+  {
+    "name": "AIMOSTI_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Genomics & Variants",
+    "register_url": "https://www.aimosti.com/developers",
+    "purpose": "Endpoint URL for the opt-in Aimosti DNA reference MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://www.aimosti.com/mcp \u2014 the public endpoint needs no account or key.",
+    "used_by": [
+      "mcp_auto_loader_aimosti.json"
+    ]
+  },
+  {
     "name": "ALPHA_GENOME_API_KEY",
     "requirement": "required",
     "type": "api_key",
@@ -80,7 +116,8 @@
     "purpose": "Retrieve protein\u2013protein and genetic interaction networks.",
     "without": "BioGRID tools are blocked without it. The key is free.",
     "used_by": [
-      "biogrid_tools.json"
+      "biogrid_tools.json",
+      "biogridorcs_tools.json"
     ]
   },
   {
@@ -132,6 +169,18 @@
     ]
   },
   {
+    "name": "CARBON_A_MCP_SERVER_HOST",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://huggingface.co/HuggingFaceBio/Carbon-A-1.2B",
+    "purpose": "Host of a self-hosted Carbon-A gene-annotation MCP server.",
+    "without": "Leave blank unless you run your own Carbon-A server.",
+    "used_by": [
+      "carbon_a_mcp_loader_tools.json"
+    ]
+  },
+  {
     "name": "CELLXGENE_CENSUS_PACKAGE_INSTALLED",
     "requirement": "required",
     "type": "secret",
@@ -180,6 +229,30 @@
     ]
   },
   {
+    "name": "CONSENSUS_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Literature & Patents",
+    "register_url": "https://consensus.app/home/api",
+    "purpose": "Search 220M+ peer-reviewed papers via the Consensus API.",
+    "without": "Consensus tools are blocked without it. Requires a paid Consensus account (Pro, Deep, or Teams plan).",
+    "used_by": [
+      "consensus_tools.json"
+    ]
+  },
+  {
+    "name": "DEEPDNA_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Genomics & Variants",
+    "register_url": "https://deepdna.ai/connect/",
+    "purpose": "Endpoint URL for the opt-in DeepDNA pharmacogenomics MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://deepdna.ai/mcp \u2014 the public endpoint needs no account or key.",
+    "used_by": [
+      "mcp_auto_loader_deepdna.json"
+    ]
+  },
+  {
     "name": "DISGENET_API_KEY",
     "requirement": "required",
     "type": "secret",
@@ -189,6 +262,32 @@
     "without": "Limited public data works without it; the key unlocks full access.",
     "used_by": [
       "disgenet_tools.json"
+    ]
+  },
+  {
+    "name": "EBI_EMAIL",
+    "requirement": "optional",
+    "type": "email",
+    "domain": "Proteins & Structure",
+    "register_url": "https://www.ebi.ac.uk/jdispatcher",
+    "purpose": "Your email address, which EMBL-EBI requires with every sequence analysis job (MSA, phylogeny, pairwise alignment, Pfam/Phobius/profile search, InterProScan).",
+    "without": "These tools ask for an address on each call and do not submit a job without one.",
+    "used_by": [
+      "ebi_alignment_tools.json",
+      "ebi_sequence_tools.json",
+      "interproscan_tools.json"
+    ]
+  },
+  {
+    "name": "EPA_COMPTOX_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Toxicology & Chemical Safety",
+    "register_url": "mailto:ccte_api@epa.gov",
+    "purpose": "Query EPA CompTox chemical identity, hazard, and ToxCast/Tox21 bioactivity data.",
+    "without": "CompTox tools are blocked without it.",
+    "used_by": [
+      "comptox_tools.json"
     ]
   },
   {
@@ -213,6 +312,30 @@
     "without": "Leave blank unless you run your own ESM server.",
     "used_by": [
       "mcp_auto_loader_esm.json"
+    ]
+  },
+  {
+    "name": "EXA_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Literature & Patents",
+    "register_url": "https://dashboard.exa.ai/",
+    "purpose": "Raises Exa's rate limits for production use of the web-search MCP connection.",
+    "without": "Works at Exa's free/casual rate limit without it.",
+    "used_by": [
+      "mcp_auto_loader_exa.json"
+    ]
+  },
+  {
+    "name": "EXA_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Literature & Patents",
+    "register_url": "https://exa.ai",
+    "purpose": "Endpoint URL for the opt-in Exa web-search MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://mcp.exa.ai/mcp \u2014 the public endpoint requires no account for casual use.",
+    "used_by": [
+      "mcp_auto_loader_exa.json"
     ]
   },
   {
@@ -251,6 +374,18 @@
     "without": "Falls back to a shared, rate-limited DEMO_KEY without it.",
     "used_by": [
       "fooddata_central_tools.json"
+    ]
+  },
+  {
+    "name": "FIRECRAWL_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://www.firecrawl.dev/app/api-keys",
+    "purpose": "Authenticate the backend='firecrawl' option (Firecrawl Search, https://api.firecrawl.dev/v2/search). Searches are billed against the account's credits (a free key includes 1,000) and use the account's rate limits instead of the keyless cap.",
+    "without": "backend='firecrawl' still works keyless within Firecrawl's per-IP daily request and credit cap (HTTP 429 past it, then the normal DDGS fallback). The cap is per IP, so users behind one shared server or NAT share it. The default web_search chain is unaffected.",
+    "used_by": [
+      "web_search_tools.json"
     ]
   },
   {
@@ -311,12 +446,13 @@
     "without": "Public models work without it; needed for gated or private repos.",
     "used_by": [
       "embedding_tools.json",
+      "esm2_variant_effect_tools.json",
       "huggingface_inference_tools.json"
     ]
   },
   {
     "name": "ICD_CLIENT_ID",
-    "requirement": "optional",
+    "requirement": "required",
     "type": "secret",
     "domain": "Clinical & Safety",
     "register_url": "https://icd.who.int/icdapi",
@@ -328,7 +464,7 @@
   },
   {
     "name": "ICD_CLIENT_SECRET",
-    "requirement": "optional",
+    "requirement": "required",
     "type": "secret",
     "domain": "Clinical & Safety",
     "register_url": "https://icd.who.int/icdapi",
@@ -340,7 +476,7 @@
   },
   {
     "name": "IUCN_API_KEY",
-    "requirement": "optional",
+    "requirement": "required",
     "type": "secret",
     "domain": "Ecology & Biodiversity",
     "register_url": "https://api.iucnredlist.org/",
@@ -351,8 +487,20 @@
     ]
   },
   {
-    "name": "LDLINK_TOKEN",
+    "name": "KEENABLE_API_KEY",
     "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://keenable.ai/",
+    "purpose": "Authenticate the backend='keenable' option against Keenable's keyed Search API (https://api.keenable.ai/v1/search) for the account's rate limits.",
+    "without": "backend='keenable' still works keyless via Keenable's public endpoint (https://api.keenable.ai/v1/search/public), which is rate-limited. The default web_search chain is unaffected.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
+    "name": "LDLINK_TOKEN",
+    "requirement": "required",
     "type": "secret",
     "domain": "Genomics & Variants",
     "register_url": "https://ldlink.nih.gov/?tab=apiaccess",
@@ -387,7 +535,20 @@
       "icite_tools.json",
       "ncbi_datasets_tools.json",
       "pubmed_tools.json",
-      "pubtator3_ext_tools.json"
+      "pubtator3_ext_tools.json",
+      "unified_guideline_tools.json"
+    ]
+  },
+  {
+    "name": "NEUPRINT_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://neuprint.janelia.org",
+    "purpose": "Personal neuPrint (Janelia FlyEM) bearer token authorizing connectome graph queries (neuron search and connectivity). Obtained from the signed-in account page at https://neuprint.janelia.org/account.",
+    "without": "NeuPrint_find_neurons and NeuPrint_get_connectivity are unavailable; the public NeuPrint_list_datasets and NeuPrint_get_version tools still work.",
+    "used_by": [
+      "neuprint_tools.json"
     ]
   },
   {
@@ -488,6 +649,18 @@
     ]
   },
   {
+    "name": "OUTCRAWL_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://outcrawl.ai/sign-in",
+    "purpose": "Authenticate the backend='outcrawl' option (Outcrawl Search, https://api.outcrawl.ai/v1/search). Searches are billed against the account's credits (the free tier includes 1,000 credits a month).",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='outcrawl' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "PHARMVAR_API_KEY",
     "requirement": "required",
     "type": "secret",
@@ -500,6 +673,66 @@
     ]
   },
   {
+    "name": "PROTOCOLS_IO_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Molecular Cloning & Lab Methods",
+    "register_url": "https://www.protocols.io/api-clients",
+    "purpose": "Search and retrieve published lab protocols from protocols.io.",
+    "without": "protocols.io tools are blocked without it.",
+    "used_by": [
+      "protocolsio_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_ACCESS_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token secret used to sign the session-token request.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_ACCESS_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a access token from the one-time browser authorization step; exchanged for a 12-hour session token.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer key identifying the client for signed sequence queries.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
+    "name": "PUBMLST_CONSUMER_SECRET",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://bigsdb.readthedocs.io/en/latest/rest.html#authentication",
+    "purpose": "PubMLST OAuth 1.0a consumer secret used to sign requests.",
+    "without": "PubMLST_type_sequence is unavailable; the read-only PubMLST tools still work.",
+    "used_by": [
+      "pubmlst_tools.json"
+    ]
+  },
+  {
     "name": "REPLICATE_API_TOKEN",
     "requirement": "required",
     "type": "secret",
@@ -509,6 +742,18 @@
     "without": "Replicate tools return a clear missing-token error and cannot run model inference.",
     "used_by": [
       "replicate_tools.json"
+    ]
+  },
+  {
+    "name": "RFDIFFUSION2_MCP_SERVER_HOST",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://github.com/RosettaCommons/RFdiffusion2",
+    "purpose": "Host of a self-hosted RFdiffusion2 protein-design MCP server.",
+    "without": "Leave blank unless you run your own RFdiffusion2 server.",
+    "used_by": [
+      "rfdiffusion2_mcp_loader_tools.json"
     ]
   },
   {
@@ -537,6 +782,42 @@
     ]
   },
   {
+    "name": "SERPBASE_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://serpbase.dev",
+    "purpose": "Query the backend='serpbase' option for real Google SERP results (https://api.serpbase.dev), billed per request.",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='serpbase' is blocked without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
+    "name": "SOFYA_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://sofya.co/dashboard",
+    "purpose": "Authenticate the backend='sofya' option (Sofya Search, https://sofya.co/v1/search). Searches are billed against the account's credits (pay as you go; failed requests are not charged).",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='sofya' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
+    "name": "SPECSTREAM_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://specstream.ai/signup",
+    "purpose": "Authenticate the backend='specstream' option (SpecStream Search API, https://api.specstream.ai/v1/web-search). Searches are billed against the account's balance.",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='specstream' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "TXAGENT_MCP_SERVER_HOST",
     "requirement": "required",
     "type": "endpoint",
@@ -549,8 +830,20 @@
     ]
   },
   {
+    "name": "TYPESAFE_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Tool Discovery",
+    "register_url": "https://typesafe.ai/",
+    "purpose": "Grade retrieved tool candidates for relevance so Tool_Finder_Jev can rank them.",
+    "without": "Tool_Finder_Jev is not loaded; the other tool finders are unaffected.",
+    "used_by": [
+      "finder_tools.json"
+    ]
+  },
+  {
     "name": "UMLS_API_KEY",
-    "requirement": "optional",
+    "requirement": "required",
     "type": "secret",
     "domain": "Clinical & Safety",
     "register_url": "https://uts.nlm.nih.gov/uts/signup-login",
@@ -558,6 +851,18 @@
     "without": "UMLS/SNOMED/LOINC tools are blocked without it (free UMLS license).",
     "used_by": [
       "umls_tools.json"
+    ]
+  },
+  {
+    "name": "USGS_WATER_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://api.waterdata.usgs.gov/signup/",
+    "purpose": "Raise the rate limit for USGS Water Data API requests (streamflow, gage height, water temperature).",
+    "without": "Works anonymously at a lower rate limit.",
+    "used_by": [
+      "usgs_water_tools.json"
     ]
   },
   {
@@ -582,6 +887,18 @@
     "without": "Leave blank unless you run your own USPTO server.",
     "used_by": [
       "uspto_downloader_tools.json"
+    ]
+  },
+  {
+    "name": "VEUPATHDB_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Pathogens & Microbiology",
+    "register_url": "https://w1.veupathdb.org/veupathdb/app/user/profile#serviceAccess",
+    "purpose": "Query the VEuPathDB WDK service for pathogen gene searches and records.",
+    "without": "VEuPathDB returns 401 'Valid API Key required for this endpoint.' Only the record-type listing stays open.",
+    "used_by": [
+      "veupathdb_tools.json"
     ]
   },
   {

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``dblp_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
 msgstr ""
-"**配置文件**：``dblp_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``dblp_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/dblp_tools.rst:8 dfcc6b11118b488ab54a7b45d2019972
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/dblp_tools.rst:14 eeb81ae11cfe4580847cd10911ff92ae
 msgid "**DBLP_search_publications** (Type: DBLPTool)"
-msgstr "**DBLP_search_publications**（类型：DBLP工具）"
+msgstr "**DBLP_search_publications**\\ （类型：DBLP工具）"
 
 #: ../../tools/dblp_tools.rst:16 692c5a7f18c54cf991d22658a1146bcb
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/dblp_tools.rst:22 c545c607f9ce499e978c6634be0ef0d3
 msgid "**Name**: ``DBLP_search_publications``"
-msgstr "**名称**：``DBLP_search_publications``"
+msgstr "**名称**\\ ：``DBLP_search_publications``"
 
 #: ../../tools/dblp_tools.rst:23 21ec147b245a49ad8a3bb50bb908c4d8
 msgid "**Type**: ``DBLPTool``"
-msgstr "**类型**：``DBLPTool``"
+msgstr "**类型**\\ ：``DBLPTool``"
 
 #: ../../tools/dblp_tools.rst:24 4de4ae80af1941fe8a19839ab30d9cf2
 msgid ""
 "**Description**: Search DBLP Computer Science Bibliography for "
 "publications. Returns publications with title, authors, year, venue, URL,"
 " and electronic edition link."
-msgstr "**描述**：搜索 DBLP 计算机科学文献数据库中的出版物。返回包含标题、作者、年份、发表地点、URL 及电子版链接的出版物信息。"
+msgstr "**描述**\\ ：搜索 DBLP 计算机科学文献数据库中的出版物。返回包含标题、作者、年份、发表地点、URL 及电子版链接的出版物信息。"
 
 #: ../../tools/dblp_tools.rst:26 6eede9248e1d4664a28923a05143e86b
 msgid "**Parameters:**"
@@ -84,14 +84,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for DBLP publications. Use "
 "keywords separated by spaces to refine your search."
-msgstr "``query``（字符串）（必填）用于搜索DBLP出版物的查询。使用空格分隔的关键词以细化搜索。"
+msgstr "``query``\\ （字符串）（必填）用于搜索DBLP出版物的查询。使用空格分隔的关键词以细化搜索。"
 
 #: ../../tools/dblp_tools.rst:31 80b03b4e28c148a4b93a2e9fdb705e6a
 #, fuzzy
 msgid ""
 "``limit`` (integer) (required) Number of publications to return. This "
 "sets the maximum number of publications retrieved from DBLP."
-msgstr "``limit``（整数）（可选）返回的出版物数量。此参数设置从 DBLP 检索的最大出版物数量。"
+msgstr "``limit``\\ （整数）（可选）返回的出版物数量。此参数设置从 DBLP 检索的最大出版物数量。"
 
 #: ../../tools/dblp_tools.rst:34 efa9ef021e5d41d78eaec4b6741ba606
 msgid "**Example Usage:**"

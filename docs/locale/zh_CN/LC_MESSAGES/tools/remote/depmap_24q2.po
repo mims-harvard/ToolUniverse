@@ -84,7 +84,7 @@ msgstr "**基因索引** - 基因符号到矩阵索引的映射"
 
 #: ../../tools/remote/depmap_24q2.md:39 e78405fd6caa4714a257b962a2b7b61e
 msgid "**Adjusted p-values** (optional) - FDR-corrected p-values"
-msgstr "**调整后的 p 值**（可选）- FDR 校正的 p 值"
+msgstr "**调整后的 p 值**\\ （可选）- FDR 校正的 p 值"
 
 #: ../../tools/remote/depmap_24q2.md:41 ad465558fb3444a7861d2474587b8b5b
 msgid "**Data Sources:**"
@@ -98,13 +98,13 @@ msgstr "**DepMap门户**: https://depmap.org/portal/download/"
 msgid ""
 "**DepMap 24Q2 Release**: Contains CRISPR knockout data for 1,320+ cell "
 "lines"
-msgstr "**DepMap 24Q2 发布版**：包含针对1,320+细胞系的CRISPR敲除数据"
+msgstr "**DepMap 24Q2 发布版**\\ ：包含针对1,320+细胞系的CRISPR敲除数据"
 
 #: ../../tools/remote/depmap_24q2.md:44 3a1e0ee7264f4c9492d79971642f2b45
 msgid ""
 "**CERES Algorithm**: Standardized gene effect scores for dependency "
 "analysis"
-msgstr "**CERES 算法**：用于依赖性分析的标准化基因效应评分"
+msgstr "**CERES 算法**\\ ：用于依赖性分析的标准化基因效应评分"
 
 #: ../../tools/remote/depmap_24q2.md:46 9004f16c45274f66b07af1d1aa36916e
 msgid "2. Directory Structure Setup"
@@ -140,15 +140,15 @@ msgstr "该工具接受基因符号对进行相关性分析："
 msgid ""
 "**Gene Symbols**: Standard HUGO gene nomenclature (e.g., \"BRAF\", "
 "\"TP53\", \"MAPK1\")"
-msgstr "**基因符号**：标准HUGO基因命名法（例如，“BRAF”、“TP53”、“MAPK1”）"
+msgstr "**基因符号**\\ ：标准HUGO基因命名法（例如，“BRAF”、“TP53”、“MAPK1”）"
 
 #: ../../tools/remote/depmap_24q2.md:79 66ad8f4f1bf64de198d8bea0bcabbce8
 msgid "**Case Insensitive**: Tool automatically standardizes gene symbols"
-msgstr "**不区分大小写**：工具会自动标准化基因符号"
+msgstr "**不区分大小写**\\ ：工具会自动标准化基因符号"
 
 #: ../../tools/remote/depmap_24q2.md:80 3b565ca37d30418b89089e68b51a147b
 msgid "**Validation**: Checks gene availability in the correlation matrix"
-msgstr "**验证**：检查相关矩阵中的基因可用性"
+msgstr "**验证**\\ ：检查相关矩阵中的基因可用性"
 
 #: ../../tools/remote/depmap_24q2.md:82 bff5347640364e27b7a42c602f2f1f7d
 msgid "Output Format"
@@ -166,23 +166,23 @@ msgstr "**输出字段：**"
 
 #: ../../tools/remote/depmap_24q2.md:105 43767617df544be6aacbd1c60fd5da3b
 msgid "`correlation_data` (dict): Statistical measures"
-msgstr "`correlation_data`（字典）：统计指标"
+msgstr "`correlation_data`\\ （字典）：统计指标"
 
 #: ../../tools/remote/depmap_24q2.md:106 053e56d3ab304147b24bd03a066297b7
 msgid "`correlation` (float): Pearson correlation coefficient (-1.0 to 1.0)"
-msgstr "`correlation`（浮点数）：皮尔逊相关系数（-1.0 至 1.0）"
+msgstr "`correlation`\\ （浮点数）：皮尔逊相关系数（-1.0 至 1.0）"
 
 #: ../../tools/remote/depmap_24q2.md:107 31eb1bdf717b4024880d8153407a44c6
 msgid "`p_value` (float): Statistical significance of correlation"
-msgstr "`p_value`（浮点数）：相关性的统计显著性"
+msgstr "`p_value`\\ （浮点数）：相关性的统计显著性"
 
 #: ../../tools/remote/depmap_24q2.md:108 906701febd634f6da43b6a5b762041be
 msgid "`adjusted_p_value` (float, optional): FDR-corrected p-value"
-msgstr "`adjusted_p_value`（浮点数，可选）：FDR校正后的p值"
+msgstr "`adjusted_p_value`\\ （浮点数，可选）：FDR校正后的p值"
 
 #: ../../tools/remote/depmap_24q2.md:109 42e68f065a0c4ee6b7dad1eec4c457db
 msgid "`interpretation` (dict): Biological and statistical context"
-msgstr "`interpretation`（词典）：生物学和统计学背景"
+msgstr "`interpretation`\\ （词典）：生物学和统计学背景"
 
 #: ../../tools/remote/depmap_24q2.md:110 e7285f90dfef44c48d71a3f9115e2917
 msgid "`strength` (str): Correlation strength classification"
@@ -194,23 +194,23 @@ msgstr "`significance` (str)：统计显著性解释"
 
 #: ../../tools/remote/depmap_24q2.md:112 8aa085e949244776b4eaedff6930b534
 msgid "`direction` (str): Relationship type (similar vs opposing effects)"
-msgstr "`direction`（字符串）：关系类型（相似效果与相反效果）"
+msgstr "`direction`\\ （字符串）：关系类型（相似效果与相反效果）"
 
 #: ../../tools/remote/depmap_24q2.md:113 c79a79a4b6b64c84b23c928cc1fd8885
 msgid "`biological_relationship` (str): Biological interpretation"
-msgstr "`biological_relationship`（字符串）：生物学解释"
+msgstr "`biological_relationship`\\ （字符串）：生物学解释"
 
 #: ../../tools/remote/depmap_24q2.md:114 a81b128a27834c6591b5b466a24566b7
 msgid "`summary` (str): Comprehensive analysis summary"
-msgstr "`summary`（字符串）：综合分析摘要"
+msgstr "`summary`\\ （字符串）：综合分析摘要"
 
 #: ../../tools/remote/depmap_24q2.md:115 e98a0ad7c6b545b2aec1af7283e0ed95
 msgid "`context_info` (list): Analysis metadata and messages"
-msgstr "`context_info`（列表）：分析元数据和消息"
+msgstr "`context_info`\\ （列表）：分析元数据和消息"
 
 #: ../../tools/remote/depmap_24q2.md:116 e6784a4d0f444541ae4e5f0a067c48ba
 msgid "`error` (str, optional): Error description if analysis failed"
-msgstr "`error`（字符串，可选）：分析失败时的错误描述"
+msgstr "`error`\\ （字符串，可选）：分析失败时的错误描述"
 
 #: ../../tools/remote/depmap_24q2.md:118 dbdfd3ab68974034a3ef3bfa86a8655b
 msgid "Running the MCP Server"
@@ -230,19 +230,19 @@ msgstr "服务器以以下默认设置运行："
 
 #: ../../tools/remote/depmap_24q2.md:136 ee687f0203d842b896cc01aaacc8fe8a
 msgid "**Host**: `0.0.0.0` (accepts connections from any IP)"
-msgstr "**主机**：`0.0.0.0`（接受来自任何IP的连接）"
+msgstr "**主机**\\ ：`0.0.0.0`\\ （接受来自任何IP的连接）"
 
 #: ../../tools/remote/depmap_24q2.md:137 9ec806d8a9bd4f54bc4607034067785b
 msgid "**Port**: `7002` (configured to avoid conflicts)"
-msgstr "**端口**：`7002`（已配置以避免冲突）"
+msgstr "**端口**\\ ：`7002`\\ （已配置以避免冲突）"
 
 #: ../../tools/remote/depmap_24q2.md:138 1228e5dc40064992bf8899cd8cbcc0f4
 msgid "**Transport**: `streamable-http`"
-msgstr "**传输**：`streamable-http`"
+msgstr "**传输**\\ ：`streamable-http`"
 
 #: ../../tools/remote/depmap_24q2.md:139 d96f83f756e840c69cbcd40b5a7ecfdc
 msgid "**Mode**: Stateless HTTP"
-msgstr "**模式**：无状态 HTTP"
+msgstr "**模式**\\ ：无状态 HTTP"
 
 #: ../../tools/remote/depmap_24q2.md:142 91efeae7571b4a389cca8752b4283dba
 msgid "Common Issues"
@@ -292,7 +292,7 @@ msgstr "确保相关矩阵格式正确（.npy 或 .h5）"
 msgid ""
 "Verify gene index files are present (`gene_idx_array.npy` or "
 "`gene_names.txt`)"
-msgstr "确认基因索引文件是否存在（`gene_idx_array.npy` 或 `gene_names.txt`）"
+msgstr "确认基因索引文件是否存在（`gene_idx_array.npy` 或 `gene_names.txt`\\ ）"
 
 #: ../../tools/remote/depmap_24q2.md:166 9ec78232720244a68218c6f949dbafab
 msgid "Check file permissions and accessibility"
@@ -304,7 +304,7 @@ msgstr "参考文献"
 
 #: ../../tools/remote/depmap_24q2.md:171 cdccfdffdc4c415fbbeb65841b42b772
 msgid "**DepMap Project**: [Broad Institute DepMap Portal](https://depmap.org/)"
-msgstr "**DepMap 项目**：[Broad Institute DepMap 入口网站](https://depmap.org/)"
+msgstr "**DepMap 项目**\\ ：[Broad Institute DepMap 入口网站](https://depmap.org/)"
 
 #: ../../tools/remote/depmap_24q2.md:172 16f8e61aea734ceb887635f0cc4411e5
 msgid ""
@@ -320,10 +320,10 @@ msgid ""
 "improves specificity of CRISPR-Cas9 essentiality screens in cancer "
 "cells](https://www.nature.com/articles/s41588-018-0194-x)"
 msgstr ""
-"**CERES算法**：[计算校正拷贝数效应提升CRISPR-"
+"**CERES算法**\\ ：[计算校正拷贝数效应提升CRISPR-"
 "Cas9在癌细胞中必需性筛选的特异性](https://www.nature.com/articles/s41588-018-0194-x)"
 
 #: ../../tools/remote/depmap_24q2.md:174 4bc0f5949cf54479bc11887c7fb9a2a5
 msgid "**Data Portal**: https://depmap.org/portal/download/"
-msgstr "**数据门户**：https://depmap.org/portal/download/"
+msgstr "**数据门户**\\ ：https://depmap.org/portal/download/"
 

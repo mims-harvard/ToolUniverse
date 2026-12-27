@@ -1,7 +1,7 @@
 """
 iPTMnet_get_proteoform_ppi
 
-Get proteoform-state-level protein-protein interactions from iPTMnet. Unlike iPTMnet_get_ptm_ppi ...
+NOTE (checked 2026-10-08): iPTMnet's REST API (research.bioinformatics.udel.edu/iptmnet/api) has ...
 """
 
 from typing import Any, Optional, Callable
@@ -9,15 +9,15 @@ from ._shared_client import get_shared_client
 
 
 def iPTMnet_get_proteoform_ppi(
-    operation: str,
     uniprot_id: str,
+    operation: Optional[str] = "get_proteoform_ppi",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get proteoform-state-level protein-protein interactions from iPTMnet. Unlike iPTMnet_get_ptm_ppi ...
+    NOTE (checked 2026-10-08): iPTMnet's REST API (research.bioinformatics.udel.edu/iptmnet/api) has ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def iPTMnet_get_proteoform_ppi(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

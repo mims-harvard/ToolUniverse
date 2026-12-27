@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def GBIF_suggest_species(
     q: str,
-    limit: Optional[int | Any] = None,
+    limit: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Autocomplete species names using the GBIF species suggestion endpoint. Returns quick matches as y...
 
@@ -23,7 +23,7 @@ def GBIF_suggest_species(
     ----------
     q : str
         Partial or full species/taxon name to autocomplete. Examples: 'Homo sap', 'Qu...
-    limit : int | Any
+    limit : int
         Maximum number of suggestions to return (1-20, default 10).
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def GBIF_suggest_species(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

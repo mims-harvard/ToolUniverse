@@ -5,6 +5,7 @@ This module provides structured default configurations for tool metadata,
 including MCP annotations and future extensible fields.
 
 Design Principles:
+
 - Python code for efficiency (no runtime file I/O)
 - Structured dataclass for type safety and extensibility
 - Multi-level override system (default → type → category → tool)
@@ -51,6 +52,7 @@ class ToolDefaultsConfig:
     Structured configuration for tool defaults.
 
     Supports multi-level overrides:
+
     1. default_annotations: Base defaults for all tools
     2. tool_type_overrides: Override by tool class type (e.g., "AgenticTool")
     3. category_overrides: Override by tool category (e.g., "agents")
@@ -147,6 +149,7 @@ def get_annotations_for_tool(
     from source_file if not present.
 
     Override priority (highest to lowest):
+
     1. tool_config.mcp_annotations or tool_config.readOnlyHint/destructiveHint
     2. category_overrides[category]
     3. tool_type_overrides[tool_type]
@@ -209,6 +212,13 @@ def get_annotations_for_tool(
                 annotations["readOnlyHint"] = tool_override["readOnlyHint"]
             if "destructiveHint" in tool_override:
                 annotations["destructiveHint"] = tool_override["destructiveHint"]
+            # The connectors directory requires a title on every tool. It is
+            # not a hint, but it travels in the same block and is dropped here
+            # unless it is carried through: a tool that spells out its own
+            # title would otherwise fall back to its name with the underscores
+            # removed.
+            if tool_override.get("title"):
+                annotations["title"] = tool_override["title"]
 
         # Also support top-level fields
         if "readOnlyHint" in tool_config:

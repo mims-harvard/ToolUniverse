@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def STITCH_get_chemical_protein_interactions(
-    identifiers: Optional[list[str]] = None,
+    identifiers: Optional[list[str] | str] = None,
     chemical: Optional[str] = None,
     species: Optional[int] = 9606,
     required_score: Optional[int] = 400,
@@ -18,13 +18,13 @@ def STITCH_get_chemical_protein_interactions(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get chemical-protein interactions from STITCH. Returns known and predicted interactions between c...
 
     Parameters
     ----------
-    identifiers : list[str]
+    identifiers : list[str] | str
         Chemical names, drug names, or STITCH IDs (e.g., ['aspirin', 'ibuprofen'] or ...
     chemical : str
         Single chemical name or STITCH ID (alias for identifiers, e.g., 'aspirin' or ...
@@ -43,7 +43,7 @@ def STITCH_get_chemical_protein_interactions(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

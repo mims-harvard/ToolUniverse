@@ -62,7 +62,12 @@ def _body(taxon_id, name, **extra):
         "mnemonic": "STAAU",
         "rank": "species",
         "lineage": [{"taxonId": 2, "scientificName": "Bacteria", "rank": "domain"}],
-        "statistics": {"reviewedProteinCount": 10262, "unreviewedProteinCount": 8368},
+        "statistics": {
+            "reviewedProteinCount": 10262,
+            "unreviewedProteinCount": 8368,
+            "proteomeCount": 821,
+            "referenceProteomeCount": 1,
+        },
     }
     body.update(extra)
     return body
@@ -165,10 +170,10 @@ def test_active_taxon_is_not_flagged_by_a_stale_from_param(monkeypatch):
 
 
 def test_non_numeric_taxon_id_does_not_crash(monkeypatch):
-    """A junk id must not raise; it simply cannot be compared."""
+    """A junk id must not raise; the error names what is accepted."""
     result = _run(monkeypatch, {"taxon_id": "not-a-taxon"}, _body(1280, "S. aureus"))
-    assert result["status"] == "success"
-    assert result["data"]["query_taxon_id"] == "not-a-taxon"
+    assert result["status"] == "error"
+    assert "'not-a-taxon'" in result["error"] and "9606" in result["error"]
 
 
 # ---------------------------------------------------------------------------
@@ -185,11 +190,17 @@ def test_existing_fields_are_untouched(monkeypatch):
     assert data["statistics"] == {
         "reviewed_protein_count": 10262,
         "unreviewed_protein_count": 8368,
+        "proteome_count": 821,
+        "reference_proteome_count": 1,
     }
     assert data["lineage"] == [
         {
             "taxon_id": 2,
             "scientific_name": "Bacteria",
+            # UniProt records a common name on some ancestors and not others;
+            # the key is always present so a caller does not have to tell a
+            # missing key from a missing name.
+            "common_name": None,
             "rank": "domain",
             "hidden": False,
         }

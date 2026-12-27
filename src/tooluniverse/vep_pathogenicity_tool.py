@@ -63,6 +63,12 @@ class VEPPathogenicityTool(BaseTool):
     most-severe consequence.
     """
 
+    # Upper bound on colocated known variants returned per record, to keep a
+    # multiallelic/COSMIC-heavy locus from overflowing the response. The cap is
+    # disclosed per record via colocated_variants_total /
+    # colocated_variants_truncated.
+    COLOCATED_CAP = 25
+
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         self.parameter = tool_config.get("parameter", {})
@@ -200,6 +206,13 @@ class VEPPathogenicityTool(BaseTool):
                     "consequence_terms": tc.get("consequence_terms"),
                     "amino_acids": tc.get("amino_acids"),
                     "codons": tc.get("codons"),
+                    # Where the substitution sits in the protein. Without the
+                    # residue position, amino_acids "T/A" says what changed but
+                    # not where -- a per-transcript missense prediction with no
+                    # p.<pos> to anchor it. protein_start/protein_end are on
+                    # every coding transcript_consequence VEP returns.
+                    "protein_start": tc.get("protein_start"),
+                    "protein_end": tc.get("protein_end"),
                     "impact": tc.get("impact"),
                     "sift_prediction": tc.get("sift_prediction"),
                     "sift_score": tc.get("sift_score"),
@@ -238,6 +251,23 @@ class VEPPathogenicityTool(BaseTool):
             has_am = any(
                 p.get("alphamissense_pathogenicity") is not None for p in predictions
             )
+            # Known (colocated) variants at this locus carry the CURATED
+            # pathogenicity this tool exists to surface -- ClinVar clinical
+            # significance (clin_sig / clin_sig_allele), the ClinVar/OMIM/
+            # COSMIC/UniProt cross-references (var_synonyms), literature
+            # (pubmed), gnomAD population allele frequencies (frequencies) and
+            # the somatic flags. VEP returns all of it in this same call; the
+            # predictor scores (AlphaMissense/SIFT/PolyPhen) are the PREDICTED
+            # half and clin_sig is the KNOWN half, so dropping it left a
+            # pathogenicity answer with the expert classification missing.
+            # Pass each colocated variant through verbatim (null values dropped
+            # for compactness) and disclose the cap so a trimmed list is never
+            # read as complete.
+            colocated_all = rec.get("colocated_variants", []) or []
+            colocated = [
+                {k: v for k, v in cv.items() if v is not None}
+                for cv in colocated_all[: self.COLOCATED_CAP]
+            ]
             out.append(
                 {
                     "input": rec.get("input"),
@@ -250,6 +280,11 @@ class VEPPathogenicityTool(BaseTool):
                     "most_severe_consequence": rec.get("most_severe_consequence"),
                     "has_alphamissense": has_am,
                     "predictions": predictions,
+                    "colocated_variants": colocated,
+                    "colocated_variants_total": len(colocated_all),
+                    "colocated_variants_truncated": (
+                        len(colocated_all) > self.COLOCATED_CAP
+                    ),
                 }
             )
 

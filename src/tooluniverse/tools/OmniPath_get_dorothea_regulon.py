@@ -9,22 +9,25 @@ from ._shared_client import get_shared_client
 
 
 def OmniPath_get_dorothea_regulon(
-    tf_gene: str,
-    confidence_levels: Optional[str | Any] = None,
+    tf_gene: str | list[Any],
+    confidence_levels: Optional[str] = None,
+    limit: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get the complete DoRothEA regulon for a transcription factor from OmniPath. Returns all target ge...
 
     Parameters
     ----------
-    tf_gene : str
+    tf_gene : str | list[Any]
         Transcription factor gene symbol (e.g., 'TP53', 'MYC', 'STAT3', 'NF2')
-    confidence_levels : str | Any
+    confidence_levels : str
         Comma-separated DoRothEA confidence levels to include (e.g., 'A,B' for high c...
+    limit : int
+        Return only this many, best curated first; metadata has the total. A well-stu...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,14 +37,18 @@ def OmniPath_get_dorothea_regulon(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"tf_gene": tf_gene, "confidence_levels": confidence_levels}.items()
+        for k, v in {
+            "tf_gene": tf_gene,
+            "confidence_levels": confidence_levels,
+            "limit": limit,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

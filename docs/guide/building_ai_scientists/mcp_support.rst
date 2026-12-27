@@ -1,7 +1,7 @@
 MCP Support
 ===========
 
-ToolUniverse runs as a `Model Context Protocol <https://modelcontextprotocol.io/>`_ server, exposing 1000+ scientific tools to any MCP-compatible AI client.
+ToolUniverse runs as a `Model Context Protocol <https://modelcontextprotocol.io/>`_ server, exposing 2,700+ scientific tools to any MCP-compatible AI client.
 
 For platform-specific setup, see :doc:`index`.
 
@@ -27,7 +27,7 @@ CLI Options
    --host TEXT                    Bind host. Default: 0.0.0.0
    --transport [http|stdio|sse]   Transport protocol. Default: http
    --name TEXT                    Server display name
-   --max-workers INT              Worker pool size
+   --max-workers INT              Tool calls that run at once. Default: 20
    --verbose                      Enable verbose logs
 
    # Tool selection

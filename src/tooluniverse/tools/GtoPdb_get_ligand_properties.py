@@ -1,7 +1,7 @@
 """
 GtoPdb_get_ligand_properties
 
-Get the chemical structure and computed molecular properties of a ligand from the Guide to Pharma...
+Get the structure and computed molecular properties of one Guide to Pharmacology (GtoPdb) ligand ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,16 +15,16 @@ def GtoPdb_get_ligand_properties(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get the chemical structure and computed molecular properties of a ligand from the Guide to Pharma...
+    Get the structure and computed molecular properties of one Guide to Pharmacology (GtoPdb) ligand ...
 
     Parameters
     ----------
     ligand_id : int
-        GtoPdb ligand ID. Get from GtoPdb_search_ligands. Examples: 4139 (aspirin), 1...
+        GtoPdb ligand ID. Examples: 4139 (aspirin), 1135 (exenatide).
     ligandId : int
-        Alias for ligand_id. GtoPdb ligand ID.
+        Alias for ligand_id.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def GtoPdb_get_ligand_properties(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

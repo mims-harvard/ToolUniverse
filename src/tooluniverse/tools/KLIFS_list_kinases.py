@@ -9,22 +9,22 @@ from ._shared_client import get_shared_client
 
 
 def KLIFS_list_kinases(
-    kinase_group: Optional[str | Any] = None,
-    species: Optional[str | Any] = None,
+    kinase_group: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     List kinases in the Kinase-Ligand Interaction Fingerprints and Structures (KLIFS) database. KLIFS...
 
     Parameters
     ----------
-    kinase_group : str | Any
+    kinase_group : str
         Filter by kinase group: 'TK' (tyrosine kinase), 'TKL' (TK-like), 'STE', 'CK1'...
-    species : str | Any
-        Filter by species: 'Human', 'Mouse', 'Rat'
+    species : str | int
+        Filter by species: 'Human', 'Mouse', 'Rat'. Common name ('human'), scientific...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def KLIFS_list_kinases(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -48,22 +48,22 @@ msgstr "本地工具通过自定义 Python 功能扩展 ToolUniverse。它们与
 #: ../../expand_tooluniverse/local_tools/index.rst:11
 #: 2417256ffb2b44fd8e2d07235d98a81b
 msgid "**High Performance**: No network overhead"
-msgstr "**高性能**：无网络开销"
+msgstr "**高性能**\\ ：无网络开销"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:12
 #: 78b93ee90bdb42c9b10b71e7d7154a42
 msgid "**Easy Development**: Simple Python classes"
-msgstr "**轻松开发**：简单的 Python 类"
+msgstr "**轻松开发**\\ ：简单的 Python 类"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:13
 #: eb46b7a3b3ca4e6f88355ec569a43089
 msgid "**Automatic Discovery**: Tools auto-register with decorators"
-msgstr "**自动发现**：工具通过装饰器自动注册"
+msgstr "**自动发现**\\ ：工具通过装饰器自动注册"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:14
 #: dd430ca550c94b1c97c76a7449dd075c
 msgid "**Full Integration**: Access to all ToolUniverse features"
-msgstr "**完全集成**：访问所有 ToolUniverse 功能"
+msgstr "**完全集成**\\ ：访问所有 ToolUniverse 功能"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:16
 #: a98dc2867450440b9d8b61185ec3d79f
@@ -150,8 +150,8 @@ msgid ""
 "``__init__.py`` changes - **Contribution**: Config in JSON file, must modify"
 " ``__init__.py``"
 msgstr ""
-"**自用与贡献** - **自用**：在装饰器中配置，无需修改``__init__.py`` - "
-"**贡献**：在JSON文件中配置，必须修改``__init__.py``"
+"**自用与贡献** - **\\ 自用**\\ ：在装饰器中配置，无需修改``__init__.py`` - "
+"**贡献**\\ ：在JSON文件中配置，必须修改``__init__.py``"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:60
 #: b8a63d3a8e004876865d868b19520a0d
@@ -329,8 +329,8 @@ msgid ""
 "returns dict with ``\"success\"`` field"
 msgstr ""
 "**执行失败** - 验证类是否继承自``BaseTool`` - "
-"检查``__init__``是否调用``super().__init__(tool_config)`` - "
-"确保``run()``返回包含``\"success\"``字段的字典"
+"检查``__init__``\\ 是否调用``super().__init__(tool_config)`` - "
+"确保``run()``\\ 返回包含``\"success\"``\\ 字段的字典"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:219
 #: dfb3802348ac43778ace03a90a1c11f4
@@ -368,14 +368,14 @@ msgstr "🎁 **贡献**: :doc:`../contributing/local_tools` - 向 ToolUniverse �
 msgid ""
 "🔧 **Advanced**: :doc:`advanced_features` - Learn advanced BaseTool "
 "capabilities"
-msgstr "🔧 **高级**：:doc:`advanced_features` - 了解 BaseTool 的高级功能"
+msgstr "🔧 **高级**\\ ：:doc:`advanced_features` - 了解 BaseTool 的高级功能"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:231
 #: 52a8496a23cd427b920d853ddfdb1ada
 msgid ""
 "🔍 **Compare**: Review the tool type comparison table in "
 ":doc:`../contributing/index`"
-msgstr "🔍 **比较**：请查看 :doc:`../contributing/index` 中的工具类型对比表"
+msgstr "🔍 **比较**\\ ：请查看 :doc:`../contributing/index` 中的工具类型对比表"
 
 #: ../../expand_tooluniverse/local_tools/index.rst:241
 #: fd122891c1274ad5bd8cc133f8ec465e
@@ -383,7 +383,7 @@ msgid ""
 "**Getting Started**: We recommend starting with the quick start tutorial to "
 "understand the basics, then following the comprehensive tutorial for "
 "detailed development guidance."
-msgstr "**入门指南**：我们建议先从快速入门教程开始，以了解基础内容，然后再参考综合教程以获得详细的开发指导。"
+msgstr "**入门指南**\\ ：我们建议先从快速入门教程开始，以了解基础内容，然后再参考综合教程以获得详细的开发指导。"
 
 #~ msgid ""
 #~ "🔍 **Compare**: :doc:`../reference/comparison` - Compare with remote tools"

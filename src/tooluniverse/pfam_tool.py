@@ -17,10 +17,20 @@ No authentication required. Free public access.
 import re
 import requests
 from typing import Dict, Any, Optional
+from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
+
+# InterPro keeps GO terms on its own entries: `go_terms` of a Pfam entry is always
+# null, whatever the family does.
+_GO_NOTE = (
+    "InterPro records no GO terms on Pfam entries themselves, so go_terms is empty "
+    "here for every family. Pfam_get_family_detail reads them from the InterPro "
+    "entry the family belongs to (integrated_interpro)."
+)
 
 
 def _json_or_none(response):
@@ -57,6 +67,7 @@ class PfamTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search_families")
 
+    @species_params(tax_id=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Pfam API call."""
         try:
@@ -114,6 +125,22 @@ class PfamTool(BaseTool):
             return ""
         return re.sub(r"<[^>]+>", "", text).strip()
 
+    @staticmethod
+    def _next_cursor(data: Dict[str, Any]) -> Optional[str]:
+        """Extract InterPro's opaque cursor from its next-page URL."""
+        next_url = data.get("next")
+        if not next_url:
+            return None
+        values = parse_qs(urlparse(next_url).query).get("cursor", [])
+        return values[0] if values else None
+
+    @staticmethod
+    def _add_cursor(params: Dict[str, Any], arguments: Dict[str, Any]) -> None:
+        """Forward a caller-provided InterPro cursor without interpreting it."""
+        cursor = arguments.get("cursor")
+        if cursor:
+            params["cursor"] = cursor
+
     def _search_families(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Pfam families by keyword."""
         query = arguments.get("query", "")
@@ -123,10 +150,11 @@ class PfamTool(BaseTool):
                 "error": "query parameter is required (e.g., 'kinase', 'zinc finger')",
             }
 
-        max_results = min(arguments.get("max_results", 20), 100)
+        max_results = max(1, min(int(arguments.get("max_results") or 20), 100))
 
         url = f"{INTERPRO_BASE_URL}/entry/pfam/"
         params = {"search": query, "page_size": max_results}
+        self._add_cursor(params, arguments)
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         # HTTP 204 / empty body == "no family matched"; report it as an empty
@@ -135,6 +163,7 @@ class PfamTool(BaseTool):
 
         total = data.get("count", 0)
         results = data.get("results", [])
+        next_cursor = self._next_cursor(data)
 
         families = []
         for r in results:
@@ -145,6 +174,14 @@ class PfamTool(BaseTool):
                     "name": meta.get("name", ""),
                     "type": meta.get("type", ""),
                     "integrated_interpro": meta.get("integrated"),
+                    # Which member database the entry comes from. A Pfam
+                    # search answers Pfam entries, and the field says so for
+                    # every row -- which matters because the same endpoint
+                    # serves InterPro's other member databases.
+                    "source_database": meta.get("source_database"),
+                    "member_databases": meta.get("member_databases"),
+                    "go_terms": meta.get("go_terms") or [],
+                    "description": meta.get("description"),
                 }
             )
 
@@ -154,13 +191,41 @@ class PfamTool(BaseTool):
                 "query": query,
                 "total_results": total,
                 "returned": len(families),
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
                 "families": families,
             },
             "metadata": {
                 "source": "InterPro API (Pfam family search)",
+                "go_terms_note": _GO_NOTE,
                 "query": query,
             },
         }
+
+    def _go_terms(self, meta: Dict[str, Any]):
+        """Return (GO terms or None if unread, where they come from)."""
+        if meta.get("go_terms"):
+            return meta["go_terms"], "the Pfam entry"
+        interpro = meta.get("integrated")
+        if not interpro:
+            return [], (
+                "none: InterPro lists GO terms on its own entries, and this family "
+                "is not part of one"
+            )
+        try:
+            response = requests.get(
+                f"{INTERPRO_BASE_URL}/entry/interpro/{interpro}", timeout=self.timeout
+            )
+            response.raise_for_status()
+            entry = (_json_or_none(response) or {})["metadata"]
+        except (requests.exceptions.RequestException, ValueError, KeyError):
+            return None, (
+                f"not read: InterPro entry {interpro}, which carries them, did not "
+                "answer. This does not mean the family has none; try again."
+            )
+        return entry.get("go_terms") or [], (
+            f"InterPro entry {interpro}, which this family is part of"
+        )
 
     def _get_family_detail(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get detailed information about a specific Pfam family."""
@@ -217,8 +282,7 @@ class PfamTool(BaseTool):
         lit = meta.get("literature", {})
         literature_count = len(lit) if lit else 0
 
-        # Extract GO terms
-        go_terms = meta.get("go_terms", []) or []
+        go_terms, go_source = self._go_terms(meta)
 
         return {
             "status": "success",
@@ -229,7 +293,7 @@ class PfamTool(BaseTool):
                 "type": meta.get("type", ""),
                 "source_database": meta.get("source_database", ""),
                 "integrated_interpro": meta.get("integrated"),
-                "description": description[:2000] if description else None,
+                "description": description or None,
                 "clan_accession": clan_accession,
                 "clan_name": clan_name,
                 "counters": {
@@ -248,11 +312,13 @@ class PfamTool(BaseTool):
                 else None,
                 "wikipedia_title": wikipedia_title,
                 "literature_count": literature_count,
-                "go_terms": go_terms[:20] if go_terms else [],
+                "go_terms": go_terms or [],
+                "go_terms_total": None if go_terms is None else len(go_terms),
             },
             "metadata": {
                 "source": "InterPro API (Pfam family detail)",
                 "pfam_accession": pfam_acc,
+                "go_terms_source": go_source,
             },
         }
 
@@ -265,7 +331,7 @@ class PfamTool(BaseTool):
                 "error": "pfam_accession parameter is required (e.g., 'PF00001')",
             }
 
-        max_results = min(arguments.get("max_results", 20), 100)
+        max_results = max(1, min(int(arguments.get("max_results") or 20), 100))
         reviewed_only = arguments.get("reviewed_only", True)
         tax_id = arguments.get("tax_id", None)
 
@@ -277,6 +343,7 @@ class PfamTool(BaseTool):
             url = f"{INTERPRO_BASE_URL}/protein/{db}/entry/pfam/{pfam_acc}/"
 
         params = {"page_size": max_results}
+        self._add_cursor(params, arguments)
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         # HTTP 204 / empty body == "no protein matched this family (+ filter)".
@@ -284,6 +351,7 @@ class PfamTool(BaseTool):
 
         total = data.get("count", 0)
         results = data.get("results", [])
+        next_cursor = self._next_cursor(data)
 
         proteins = []
         for r in results:
@@ -301,6 +369,14 @@ class PfamTool(BaseTool):
                                 {
                                     "start": frag.get("start"),
                                     "end": frag.get("end"),
+                                    # The match score and the model it was
+                                    # matched against. A domain position
+                                    # without them is a claim with no
+                                    # strength attached.
+                                    "score": loc.get("score"),
+                                    "model_accession": loc.get("model")
+                                    or loc.get("model_acc"),
+                                    "dc_status": frag.get("dc-status"),
                                 }
                             )
 
@@ -314,6 +390,45 @@ class PfamTool(BaseTool):
                     "tax_id": organism.get("taxId") if organism else None,
                     "domain_positions": domain_positions,
                     "in_alphafold": meta.get("in_alphafold", False),
+                    # Reviewed (Swiss-Prot) or not, which is the quality
+                    # distinction the `reviewed_only` filter is about and
+                    # which the rows never stated; plus the organism's full
+                    # name and the entry types matched.
+                    "source_database": meta.get("source_database"),
+                    "organism_full_name": organism.get("fullName")
+                    if organism
+                    else None,
+                    "entry_types": sorted(
+                        {
+                            entry.get("entry_type")
+                            for entry in entries
+                            if isinstance(entry, dict) and entry.get("entry_type")
+                        }
+                    ),
+                    "entry_source_databases": sorted(
+                        {
+                            entry.get("source_database")
+                            for entry in entries
+                            if isinstance(entry, dict) and entry.get("source_database")
+                        }
+                    ),
+                    "entries_integrated": sorted(
+                        {
+                            entry.get("entry_integrated")
+                            for entry in entries
+                            if isinstance(entry, dict) and entry.get("entry_integrated")
+                        }
+                    ),
+                    # The taxonomy rows the same response carries for the
+                    # organism, where the protein row gave a tax id.
+                    "taxa": [
+                        {
+                            "accession": taxon.get("accession"),
+                            "source_database": taxon.get("source_database"),
+                        }
+                        for taxon in (r.get("taxa") or [])
+                        if isinstance(taxon, dict)
+                    ],
                 }
             )
 
@@ -323,6 +438,8 @@ class PfamTool(BaseTool):
                 "pfam_accession": pfam_acc,
                 "total_proteins": total,
                 "returned": len(proteins),
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
                 "reviewed_only": reviewed_only,
                 "tax_id_filter": tax_id,
                 "proteins": proteins,
@@ -380,6 +497,27 @@ class PfamTool(BaseTool):
                                 "start": frag.get("start"),
                                 "end": frag.get("end"),
                                 "score": loc.get("score"),
+                                # Which protein the domain is on, and from
+                                # which database. The row named the Pfam
+                                # family and the coordinates and left the
+                                # protein unnamed, so a multi-protein answer
+                                # could not be split.
+                                "protein_accession": p.get("accession"),
+                                "protein_source_database": p.get("source_database"),
+                                "protein_organism": p.get("organism"),
+                                "protein_length": p.get("protein_length"),
+                                "protein_name": p.get("name"),
+                                "model_accession": loc.get("model")
+                                or loc.get("model_acc"),
+                                "fragment_dc_status": frag.get("dc-status"),
+                                # Which member database the entry is from and
+                                # what kind of entry it is: the same endpoint
+                                # serves InterPro's other member databases,
+                                # and "domain" against "family" changes what
+                                # the match means.
+                                "source_database": meta.get("source_database"),
+                                "entry_type": meta.get("type"),
+                                "go_terms": meta.get("go_terms") or [],
                             }
                         )
 
@@ -396,6 +534,7 @@ class PfamTool(BaseTool):
             },
             "metadata": {
                 "source": "InterPro API (Pfam annotations for protein)",
+                "go_terms_note": _GO_NOTE,
                 "accession": accession,
             },
         }
@@ -403,10 +542,11 @@ class PfamTool(BaseTool):
     def _search_clans(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Pfam clans (superfamilies)."""
         query = arguments.get("query", "")
-        max_results = min(arguments.get("max_results", 20), 100)
+        max_results = max(1, min(int(arguments.get("max_results") or 20), 100))
 
         url = f"{INTERPRO_BASE_URL}/set/pfam/"
         params = {"page_size": max_results}
+        self._add_cursor(params, arguments)
         if query:
             params["search"] = query
 
@@ -417,6 +557,7 @@ class PfamTool(BaseTool):
 
         total = data.get("count", 0)
         results = data.get("results", [])
+        next_cursor = self._next_cursor(data)
 
         clans = []
         for r in results:
@@ -435,6 +576,8 @@ class PfamTool(BaseTool):
                 "query": query if query else "(all clans)",
                 "total_results": total,
                 "returned": len(clans),
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
                 "clans": clans,
             },
             "metadata": {
@@ -452,10 +595,11 @@ class PfamTool(BaseTool):
                 "error": "pfam_accession parameter is required (e.g., 'PF00001')",
             }
 
-        max_results = min(arguments.get("max_results", 20), 100)
+        max_results = max(1, min(int(arguments.get("max_results") or 20), 100))
 
         url = f"{INTERPRO_BASE_URL}/proteome/uniprot/entry/pfam/{pfam_acc}/"
         params = {"page_size": max_results}
+        self._add_cursor(params, arguments)
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         # HTTP 204 / empty body == "no proteome carries this family".
@@ -463,6 +607,7 @@ class PfamTool(BaseTool):
 
         total = data.get("count", 0)
         results = data.get("results", [])
+        next_cursor = self._next_cursor(data)
 
         proteomes = []
         for r in results:
@@ -473,6 +618,39 @@ class PfamTool(BaseTool):
                     "organism_name": meta.get("name", ""),
                     "taxonomy_id": meta.get("taxonomy"),
                     "is_reference": meta.get("is_reference", False),
+                    # Where the proteome sits in the tree, and how the family
+                    # matches in it: a proteome row that cannot say which
+                    # proteins matched, how long they are or how well they
+                    # scored is a name and a tax id.
+                    "lineage": meta.get("lineage"),
+                    "source_database": meta.get("source_database"),
+                    "strain": meta.get("strain"),
+                    "assembly": meta.get("assembly"),
+                    "proteins": [
+                        {
+                            "accession": entry.get("accession"),
+                            "protein_length": entry.get("protein_length"),
+                            "source_database": entry.get("source_database"),
+                            "entry_type": entry.get("entry_type"),
+                            # The InterPro entry this Pfam family is
+                            # integrated into, which is how a Pfam match is
+                            # carried into InterPro's own classification.
+                            "entry_integrated": entry.get("entry_integrated"),
+                            "locations": [
+                                {
+                                    "start": fragment.get("start"),
+                                    "end": fragment.get("end"),
+                                    "score": location.get("score"),
+                                }
+                                for location in (
+                                    entry.get("entry_protein_locations") or []
+                                )
+                                for fragment in (location.get("fragments") or [])
+                            ],
+                        }
+                        for entry in (r.get("entries") or [])
+                        if isinstance(entry, dict)
+                    ],
                 }
             )
 
@@ -482,6 +660,8 @@ class PfamTool(BaseTool):
                 "pfam_accession": pfam_acc,
                 "total_proteomes": total,
                 "returned": len(proteomes),
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
                 "proteomes": proteomes,
             },
             "metadata": {

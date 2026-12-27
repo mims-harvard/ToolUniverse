@@ -10,8 +10,10 @@ from ._shared_client import get_shared_client
 
 def OMIM_get_entry(
     mim_number: str,
-    operation: Optional[str] = None,
-    include: Optional[str] = "text,clinicalSynopsis,geneMap",
+    operation: Optional[str] = "get_entry",
+    include: Optional[
+        str
+    ] = "text,clinicalSynopsis,geneMap,allelicVariantList,referenceList,externalLinks",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,7 +29,7 @@ def OMIM_get_entry(
     mim_number : str
         OMIM MIM number (e.g., 164730, 219700). Can include OMIM: prefix.
     include : str
-        Data sections to include (default: text,clinicalSynopsis,geneMap)
+        Data sections to include (default: text,clinicalSynopsis,geneMap,allelicVaria...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

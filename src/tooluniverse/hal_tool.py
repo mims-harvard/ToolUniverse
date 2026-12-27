@@ -30,10 +30,11 @@ class HALTool(BaseTool):
         return self._search(query, max_results)
 
     def _search(self, query, max_results):
+        rows = max(1, min(max_results, 100))
         params = {
             "q": query,
             "wt": "json",
-            "rows": max(1, min(max_results, 100)),
+            "rows": rows,
             "fl": (
                 "title_s,authFullName_s,producedDateY_i,uri_s,doiId_s,"
                 "docType_s,abstract_s,source_s"
@@ -60,7 +61,8 @@ class HALTool(BaseTool):
                 "suggestion": "HAL API may be under maintenance. Retry in a few minutes.",
             }
 
-        docs = data.get("response", {}).get("docs", [])
+        response = data.get("response", {}) or {}
+        docs = response.get("docs", [])
         results = []
         for d in docs:
             title = d.get("title_s") or [None]
@@ -86,4 +88,23 @@ class HALTool(BaseTool):
                 }
             )
 
-        return results
+        # HAL's Solr response carries numFound: the total number of documents
+        # matching the query, of which only `rows` were returned. The wrapper
+        # used to return a bare list, so a caller shown 10 of 3,223 hits could
+        # not tell this was a page -- the row-axis silent failure #824 swept
+        # across the catalogue but did not reach here. Report the total, how
+        # many came back, and whether the result set was cut.
+        total = response.get("numFound")
+        returned = len(results)
+        truncated = isinstance(total, int) and total > returned
+        return {
+            "status": "success",
+            "results": results,
+            "metadata": {
+                "query": query,
+                "total_results": total,
+                "returned": returned,
+                "truncated": truncated,
+                "has_more": truncated,
+            },
+        }

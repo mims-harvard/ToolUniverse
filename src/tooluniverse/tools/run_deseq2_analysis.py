@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def run_deseq2_analysis(
-    operation: str,
+    operation: Optional[str] = "deseq2",
     counts_file: Optional[str] = None,
     metadata_file: Optional[str] = None,
     design: Optional[str] = None,

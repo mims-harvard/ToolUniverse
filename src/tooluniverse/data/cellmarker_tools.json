@@ -2,34 +2,44 @@
   {
     "name": "CellMarker_search_by_gene",
     "type": "CellMarkerTool",
-    "description": "Search the CellMarker 2.0 database for cell types that express a given marker gene. Returns curated cell type annotations from single-cell RNA-seq studies and experimental literature. CellMarker 2.0 covers >500 cell types across >400 tissue types in human and mouse. Use this to identify which cell types a gene marks, enabling cell type annotation in scRNA-seq analysis. Example: CD3D marks T cells, CD68 marks macrophages, EPCAM marks epithelial cells.",
+    "description": "Search the CellMarker 3.0 database for cell types that express a given marker gene. Returns curated record-level annotations with limit/offset pagination and explicit total/has_more metadata. CellMarker 3.0 covers human and mouse cell types across many tissues. Example: CD3D marks T cells, CD68 marks macrophages, and EPCAM marks epithelial cells.",
     "category": "Genomics & Transcriptomics",
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {
-          "type": "string",
-          "enum": [
-            "search_by_gene"
-          ],
-          "description": "Operation type",
-          "default": "search_by_gene"
-        },
         "gene_symbol": {
           "type": "string",
           "description": "Gene symbol to search for (e.g., 'CD3D', 'CD68', 'EPCAM', 'MS4A1')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species filter: 'Human' or 'Mouse'. If omitted, searches both species."
+          "description": "Species filter: 'Human' or 'Mouse'. If omitted, searches both species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "tissue_type": {
           "type": "string",
           "description": "Filter results by tissue type (e.g., 'Blood', 'Lung', 'Brain'). Case-insensitive partial match."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": 200,
+          "description": "Maximum records to return. Default 200; total_records reports how many matched, so raise this or page with offset when it is larger.",
+          "maximum": 1000
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Records to skip before returning, for paging through total_records. Use data.next_offset for the next page."
         }
       },
       "required": [
@@ -76,6 +86,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }
@@ -102,34 +156,44 @@
   {
     "name": "CellMarker_search_by_cell_type",
     "type": "CellMarkerTool",
-    "description": "Search the CellMarker 2.0 database for marker genes of a specific cell type. Returns curated lists of marker genes that define a cell type, sourced from single-cell RNA-seq studies and experimental literature. Use this to find canonical markers for cell type annotation, or to build gene sets for cell scoring. Example: 'T cell' returns CD3D, CD3E, CD3G, etc. 'Macrophage' returns CD68, CD163, MARCO, etc.",
+    "description": "Search the CellMarker 3.0 database for marker genes of a cell-type phrase. Matching respects phrase boundaries, so 'T cell' includes qualified T-cell names but does not incorrectly match 'Fat cell' or 'Mast cell'. Marker summaries and curated records use limit/offset pagination with separate totals and has_more flags. Example: 'T cell' returns CD3D, CD3E, and CD3G; 'Macrophage' returns CD68 and CD163.",
     "category": "Genomics & Transcriptomics",
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {
-          "type": "string",
-          "enum": [
-            "search_by_cell_type"
-          ],
-          "description": "Operation type",
-          "default": "search_by_cell_type"
-        },
         "cell_name": {
           "type": "string",
           "description": "Cell type name to search for (e.g., 'T cell', 'Macrophage', 'B cell', 'Fibroblast')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species filter. If omitted, searches both species."
+          "description": "Species filter. If omitted, searches both species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "tissue_type": {
           "type": "string",
           "description": "Filter results by tissue type (e.g., 'Blood', 'Lung', 'Brain'). Case-insensitive partial match."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": 200,
+          "description": "Maximum records to return. Default 200; total_records reports how many matched, so raise this or page with offset when it is larger.",
+          "maximum": 1000
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Records to skip before returning, for paging through total_records. Use data.next_offset for the next page."
         }
       },
       "required": [
@@ -185,6 +249,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }
@@ -211,30 +319,21 @@
   {
     "name": "CellMarker_list_cell_types",
     "type": "CellMarkerTool",
-    "description": "List available cell types in the CellMarker 2.0 database for a given tissue and species. Returns all annotated cell types found in that tissue context. Use this to explore what cell types have been characterized in a specific tissue, or to get an overview of CellMarker's coverage. Supports both normal and cancer cell contexts.",
+    "description": "List available cell types in the CellMarker 3.0 database for a given tissue and species. Returns all annotated cell types found in that tissue context. Use this to explore what cell types have been characterized in a specific tissue, or to get an overview of CellMarker's coverage. Supports both normal and cancer cell contexts.",
     "category": "Genomics & Transcriptomics",
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {
-          "type": "string",
-          "enum": [
-            "list_cell_types"
-          ],
-          "description": "Operation type",
-          "default": "list_cell_types"
-        },
         "tissue_type": {
           "type": "string",
           "description": "Tissue type to list cell types for (e.g., 'Blood', 'Lung', 'Brain', 'Liver'). If omitted, returns a global list."
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species to query (default: 'Human')"
+          "description": "Species to query (default: 'Human'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "cell_class": {
           "type": "string",
@@ -295,19 +394,11 @@
   {
     "name": "CellMarker_search_cancer_markers",
     "type": "CellMarkerTool",
-    "description": "Search the CellMarker 2.0 database for cancer-specific cell markers. Returns marker genes and cell types found in cancer tissue contexts. Use this to identify tumor-specific markers, immune cell markers in the tumor microenvironment, or cancer stem cell markers. Filters results to 'Cancer cell' annotations only. At least one search parameter is required: cancer_type (tissue), gene_symbol, or cell_type.",
+    "description": "Search the CellMarker 3.0 database for cancer-context marker records with complete limit/offset pagination and explicit total/has_more metadata. Cell-type phrase matching respects boundaries, so 'T cell' does not match 'Fat cell' or 'Mast cell'. At least one of cancer_type, gene_symbol, or cell_type is required.",
     "category": "Genomics & Transcriptomics",
     "parameter": {
       "type": "object",
       "properties": {
-        "operation": {
-          "type": "string",
-          "enum": [
-            "search_cancer_markers"
-          ],
-          "description": "Operation type",
-          "default": "search_cancer_markers"
-        },
         "cancer_type": {
           "type": "string",
           "description": "Cancer tissue type (e.g., 'Breast', 'Lung', 'Brain', 'Liver'). Filters by tissue where cancer occurs."
@@ -319,6 +410,25 @@
         "cell_type": {
           "type": "string",
           "description": "Cancer cell type to search for (e.g., 'Cancer stem cell', 'T cell', 'Macrophage')"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": 200,
+          "description": "Maximum records to return. Default 200; total_records reports how many matched, so raise this or page with offset when it is larger.",
+          "maximum": 1000
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Records to skip before returning, for paging through total_records. Use data.next_offset for the next page."
         }
       },
       "required": []
@@ -371,6 +481,50 @@
               },
               "supports": {
                 "type": "integer"
+              },
+              "cell_ontology_id": {
+                "type": "string",
+                "description": "Cell Ontology (CL) identifier for the cell type as curated by CellMarker (underscore form, e.g. 'CL_0000115'). Empty when not assigned."
+              },
+              "uberon_id": {
+                "type": "string",
+                "description": "UBERON anatomy identifier for the tissue (underscore form, e.g. 'UBERON_0001013'). Empty when not assigned."
+              },
+              "gene_id": {
+                "type": "string",
+                "description": "NCBI Gene ID of the marker gene. Empty when not assigned."
+              },
+              "gene_name": {
+                "type": "string",
+                "description": "Full name of the marker gene."
+              },
+              "gene_type": {
+                "type": "string",
+                "description": "Gene biotype (e.g. 'protein_coding')."
+              },
+              "uniprot_id": {
+                "type": "string",
+                "description": "UniProt accession of the marker gene product. Empty when not assigned."
+              },
+              "technology": {
+                "type": "string",
+                "description": "Experimental technology/assay that reported the marker (CellMarker 'technology_seq', e.g. 'scRNA-seq', 'FACS')."
+              },
+              "pmid": {
+                "type": "string",
+                "description": "PubMed ID of the publication that curated this marker-cell assignment. Empty when the source is not a PubMed article."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the source publication."
+              },
+              "journal": {
+                "type": "string",
+                "description": "Journal of the source publication."
+              },
+              "year": {
+                "type": "string",
+                "description": "Publication year of the source."
               }
             }
           }

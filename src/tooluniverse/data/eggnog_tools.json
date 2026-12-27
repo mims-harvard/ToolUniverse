@@ -1,0 +1,110 @@
+[
+  {
+    "name": "eggNOG_get_orthologous_group_summary",
+    "description": "Summarise an eggNOG 5.0 orthologous group (OG) by its identifier. eggNOG is the source of the COG/KOG/arCOG gene families. Returns one row per taxonomic level at which the group is defined, each with its COG functional category (code + name), the consensus function description, the number of member proteins (nseqs) and species (nspecies), and a sample of member proteins. Accepts COG/KOG/arCOG ids or eggNOG ENOG ids. Example: COG0001 returns the 'Coenzyme transport and metabolism' (H) group 'glutamate-1-semialdehyde 2,1-aminomutase' with 4869 members in 3358 species at root level. Complements OMA/OrthoDB (genome orthology) and PANTHER (protein families) by exposing eggNOG's COG functional-category classification. Use eggNOG_get_orthologous_group_annotations for the GO/KEGG/Pfam breakdown.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "og_id": {
+          "type": "string",
+          "description": "eggNOG orthologous group identifier, e.g. 'COG0001', 'KOG0001', 'arCOG00001', or an eggNOG id like 'ENOG502QPQT'."
+        }
+      },
+      "required": ["og_id"]
+    },
+    "fields": {
+      "operation": "get_og_summary"
+    },
+    "type": "EggNOGTool",
+    "test_examples": [
+      {"og_id": "COG0001"},
+      {"og_id": "KOG0001"}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "og_id": {"type": "string"},
+            "num_levels": {"type": "integer"},
+            "matches": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nogname": {"type": "string"},
+                  "funcat": {"type": "string"},
+                  "funcatname": {"type": "string"},
+                  "fundesc": {"type": "string"},
+                  "nseqs": {"type": ["integer", "number"]},
+                  "nspecies": {"type": ["integer", "number"]},
+                  "level": {"type": ["integer", "number", "string"]},
+                  "levelname": {"type": "string"},
+                  "quick_members": {"type": "array"}
+                }
+              }
+            }
+          },
+          "required": ["status", "matches"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "eggNOG_get_orthologous_group_annotations",
+    "description": "Get the functional annotation of an eggNOG 5.0 orthologous group (OG) by its identifier: the Gene Ontology terms (grouped into Biological Process, Molecular Function, Cellular Component), KEGG orthologs/pathways (KO ids), and Pfam protein domains enriched across the group's member proteins. Each entry carries the member count ('SeqCount') and frequency (percent of members) so you can judge how representative the annotation is. Accepts COG/KOG/arCOG ids or eggNOG ENOG ids. Example: COG0001 returns GO:0003824 'catalytic activity' (425 members), KEGG KO K01845 and Pfam 'Aminotran_3'. Use eggNOG_get_orthologous_group_summary first for the group overview and member/species counts.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "og_id": {
+          "type": "string",
+          "description": "eggNOG orthologous group identifier, e.g. 'COG0001', 'KOG0001', 'arCOG00001', or an eggNOG id like 'ENOG502QPQT'."
+        }
+      },
+      "required": ["og_id"]
+    },
+    "fields": {
+      "operation": "get_og_annotations"
+    },
+    "type": "EggNOGTool",
+    "test_examples": [
+      {"og_id": "COG0001"},
+      {"og_id": "ENOG502QPQT"}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "og_id": {"type": "string"},
+            "go_terms": {"type": "object"},
+            "go_header": {"type": "array"},
+            "kegg_pathways": {"type": "array"},
+            "kegg_header": {"type": "array"},
+            "domains": {"type": "object"},
+            "dom_header": {"type": "array"}
+          },
+          "required": ["status", "go_terms", "kegg_pathways", "domains"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    }
+  }
+]

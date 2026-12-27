@@ -2,7 +2,7 @@
   {
     "name": "GTEx_get_median_gene_expression",
     "type": "GTExV2Tool",
-    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020) -- confirmed live no V11 dataset is queryable via this API (dataset_id accepts gtex_v7/gtex_v8/gtex_v10). Set dataset_id='gtex_v10' for the newer release; gene IDs are resolved to each dataset's own GENCODE version automatically, so V10 returns full results. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene.",
+    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020); set dataset_id='gtex_v11' for the latest release (2026) or 'gtex_v10'; gene IDs are resolved to each dataset's own GENCODE version automatically, and unresolved genes or resolver failures return an error before the expression query instead of an empty success. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -36,10 +36,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
-          "description": "GTEx dataset version (default: gtex_v8, the most widely cited release). gtex_v10 is the newer release (943 eQTL donors vs 838) and is fully queryable -- gene IDs are resolved to each dataset's own GENCODE version automatically."
+          "description": "GTEx dataset version (default: gtex_v8, the most widely cited release). gtex_v10 and gtex_v11 (latest) are newer; gene IDs are resolved to each dataset's own GENCODE version automatically."
         },
         "page": {
           "type": "integer",
@@ -135,6 +136,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -420,6 +422,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -428,13 +431,15 @@
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": []
@@ -545,20 +550,24 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version (default gtex_v8)"
         },
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": []
@@ -675,9 +684,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version (default gtex_v8)"
         }
       },
       "required": [
@@ -814,20 +825,24 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version (default gtex_v8)"
         },
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": [
@@ -892,7 +907,7 @@
   {
     "name": "GTEx_get_dataset_info",
     "type": "GTExV2Tool",
-    "description": "Get GTEx dataset metadata and version information. Returns dataset details including GENCODE version, genome build (GRCh38/hg38), dbSNP build, sample counts, tissue counts, and release information. Lists the actual queryable datasets (gtex_v7, gtex_v8, gtex_v10, kids_first_harmonization -- confirmed live no V11 exists via this API); shows GTEx V8 (2020) details by default. Use for: understanding data versions, checking sample sizes, verifying genome builds, documentation. Check this first to understand what data is available.",
+    "description": "Get GTEx dataset metadata and version information. Returns dataset details including GENCODE version, genome build (GRCh38/hg38), dbSNP build, sample counts, tissue counts, and release information. Lists every queryable dataset (gtex_v7, gtex_v8, gtex_v10, gtex_v11, kids_first_harmonization). Use for: understanding data versions, checking sample sizes, verifying genome builds, documentation. Check this first to understand what data is available.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -909,6 +924,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "description": "Optional: Specific dataset ID. Omit to get all datasets"
@@ -1017,7 +1033,7 @@
   {
     "name": "GTEx_get_gene_expression",
     "type": "GTExV2Tool",
-    "description": "Get gene expression data at individual sample level (not aggregated). Returns normalized expression values (TPM) for each sample, allowing detailed distribution analysis. Can subset by donor attributes (sex, age_bracket) for demographic-specific analysis. Much more data than median expression. Use for: expression variability analysis, outlier detection, sample-level QC, demographic comparisons. Warning: large result sets for multiple genes/tissues.",
+    "description": "Get gene expression data at individual sample level (not aggregated). Returns normalized expression values (TPM) for each sample, allowing detailed distribution analysis. Can subset by donor attributes (sex, age_bracket) for demographic-specific analysis -- NOTE (checked 2026-09-22): attribute_subset only takes effect with dataset_id='gtex_v10' or 'gtex_v11'; with the default 'gtex_v8' the API silently ignores it and returns one unstratified row (subsetGroup: null) regardless of the value given. Much more data than median expression. Use for: expression variability analysis, outlier detection, sample-level QC, demographic comparisons. Warning: large result sets for multiple genes/tissues.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1052,27 +1068,31 @@
             "sex",
             "ageBracket"
           ],
-          "description": "Optional: Subset by donor sex or age bracket"
+          "description": "Optional: Subset by donor sex or age bracket. Only works with dataset_id='gtex_v10' or 'gtex_v11'; the default gtex_v8 dataset ignores this parameter."
         },
         "dataset_id": {
           "type": "string",
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version (default gtex_v8)"
         },
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": [
@@ -1111,7 +1131,10 @@
                 "type": "string"
               },
               "subsetGroup": {
-                "type": "null"
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -1136,7 +1159,8 @@
         "tissue_site_detail_id": [
           "Liver"
         ],
-        "attribute_subset": "sex"
+        "attribute_subset": "sex",
+        "dataset_id": "gtex_v10"
       }
     ],
     "fields": {
@@ -1207,20 +1231,24 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version (default gtex_v8)"
         },
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": []
@@ -1260,7 +1288,11 @@
                 "type": "string"
               },
               "pathologyNotes": {
-                "type": "null"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Pathologist's note for the sample, e.g. '2 pieces diffuse established cirrhosis, ...'. Non-null for all 20 Liver samples measured. Null for tissues that carry no note."
               },
               "sampleId": {
                 "type": "string"
@@ -1293,7 +1325,11 @@
                 "type": "string"
               },
               "autolysisScore": {
-                "type": "null"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Autolysis score, e.g. 'Mild'. Non-null for all 20 Liver samples measured. Null where it was not scored."
               },
               "datasetId": {
                 "type": "string"
@@ -1322,6 +1358,13 @@
         ],
         "sex": "female",
         "items_per_page": 10
+      },
+      {
+        "operation": "get_sample_info",
+        "tissue_site_detail_id": [
+          "Liver"
+        ],
+        "items_per_page": 20
       }
     ],
     "fields": {
@@ -1356,20 +1399,24 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
-          "default": "gtex_v8"
+          "default": "gtex_v8",
+          "description": "GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another version is refused."
         },
         "page": {
           "type": "integer",
           "minimum": 0,
-          "default": 0
+          "default": 0,
+          "description": "Page number (0-based)"
         },
         "items_per_page": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100000,
-          "default": 250
+          "default": 250,
+          "description": "Results per page"
         }
       },
       "required": [
@@ -2338,6 +2385,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -2397,6 +2445,48 @@
                   "string",
                   "null"
                 ]
+              },
+              "datasetId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which GTEx release the value comes from, e.g. 'gtex_v8'. Medians are not comparable across releases, and the number alone does not say which one it is."
+              },
+              "ontologyId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UBERON id of the tissue, e.g. 'UBERON:0013756'. The tissue name GTEx uses is its own label; this is the id that joins to other resources."
+              },
+              "chromosome": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Chromosome of the variant, e.g. 'chr5' - with the 'chr' prefix, unlike several other GTEx fields."
+              },
+              "geneSymbolUpper": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The gene symbol in upper case, e.g. 'ERAP2'. Same caveat - gene symbols are normally mixed case."
+              },
+              "pos": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Position of the variant, e.g. 96659855."
+              },
+              "snpIdUpper": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The variant's rsID in upper case, e.g. 'RS72772072'. Note the case: it will not match a lower-case 'rs72772072' in a string comparison."
               }
             }
           }
@@ -2490,6 +2580,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
@@ -2528,6 +2619,20 @@
                   "string",
                   "null"
                 ]
+              },
+              "datasetId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which GTEx release the value comes from, e.g. 'gtex_v8'. Medians are not comparable across releases, and the number alone does not say which one it is."
+              },
+              "ontologyId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UBERON id of the tissue, e.g. 'UBERON:0013756'. The tissue name GTEx uses is its own label; this is the id that joins to other resources."
               }
             }
           }
@@ -2609,6 +2714,7 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_snrnaseq_pilot",
@@ -2718,6 +2824,20 @@
                     }
                   }
                 }
+              },
+              "ontologyId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UBERON id of the tissue, e.g. 'UBERON:0013756'. The tissue name GTEx uses is its own label; this is the id that joins to other resources."
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The unit the expression values are in, e.g. 'log(CP10K)'. Log-transformed counts per 10,000 - averaging or summing them as if they were linear counts is wrong, and nothing else states the transform."
               }
             }
           }
@@ -2820,10 +2940,11 @@
           "enum": [
             "gtex_v8",
             "gtex_v10",
+            "gtex_v11",
             "gtex_snrnaseq_pilot"
           ],
           "default": "gtex_v8",
-          "description": "GTEx dataset version (default gtex_v8)"
+          "description": "GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another version is refused."
         }
       },
       "required": []
@@ -2906,6 +3027,20 @@
                   "number",
                   "null"
                 ]
+              },
+              "datasetId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which GTEx release the value comes from, e.g. 'gtex_v8'. Medians are not comparable across releases, and the number alone does not say which one it is."
+              },
+              "ontologyId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UBERON id of the tissue, e.g. 'UBERON:0013756'. The tissue name GTEx uses is its own label; this is the id that joins to other resources."
               }
             }
           }

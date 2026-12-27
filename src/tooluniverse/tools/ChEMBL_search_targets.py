@@ -1,7 +1,7 @@
 """
 ChEMBL_search_targets
 
-Search targets by name, organism, target type, or other criteria. Use this tool to find target Ch...
+Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to f...
 """
 
 from typing import Any, Optional, Callable
@@ -22,14 +22,14 @@ def ChEMBL_search_targets(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search targets by name, organism, target type, or other criteria. Use this tool to find target Ch...
+    Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to f...
 
     Parameters
     ----------
     target_chembl_id : str
         Filter by target ChEMBL ID
     pref_name__contains : str
-        Filter by target name (contains)
+        Gene symbol or protein name, or part of the name (e.g., 'EGFR', 'epidermal gr...
     organism : str
         Filter by organism (e.g., 'Homo sapiens')
     target_type : str
@@ -37,9 +37,9 @@ def ChEMBL_search_targets(
     fields : list[str]
         Optional list of ChEMBL target fields to include in each returned target obje...
     limit : int
-
+        Maximum number of results (default: 20, max: 1000)
     offset : int
-
+        Offset for pagination (default: 0)
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

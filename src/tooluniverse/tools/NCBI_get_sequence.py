@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def NCBI_get_sequence(
     accession: str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "fetch_sequence",
     format: Optional[str] = "fasta",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> str:
+) -> str | dict[str, Any]:
     """
     Retrieve DNA/RNA sequence data from NCBI by accession number. Returns sequences in specified form...
 
@@ -37,7 +37,7 @@ def NCBI_get_sequence(
 
     Returns
     -------
-    str
+    str | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

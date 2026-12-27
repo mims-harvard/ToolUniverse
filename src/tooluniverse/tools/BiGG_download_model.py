@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def BiGG_download_model(
-    operation: str,
     model_id: str,
+    operation: Optional[str] = "download_model",
     format: Optional[str] = "json",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Download a complete FBA-ready COBRA metabolic model from BiGG. Unlike BiGG_get_model (which retur...
 
@@ -37,7 +37,7 @@ def BiGG_download_model(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

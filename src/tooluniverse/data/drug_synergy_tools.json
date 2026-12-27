@@ -2,7 +2,7 @@
   {
     "name": "DrugSynergy_calculate_bliss",
     "type": "DrugSynergyTool",
-    "description": "Calculate Bliss Independence synergy score for a drug combination. Model: E_expected = E_a + E_b - E_a*E_b. Synergy score = (E_combo - E_expected) * 100. Positive = synergy; Negative = antagonism. Inputs are fractional inhibition values (0-1). Based on Bliss (1939). Use for: single-concentration combination screening, high-throughput synergy assessment.",
+    "description": "Calculate Bliss Independence synergy for a drug combination. Model: E_expected = E_a + E_b - E_a*E_b; bliss_synergy_score = E_combo - E_expected in fractional-inhibition units (not multiplied by 100). Positive is synergy and negative is antagonism. The interpretation is ToolUniverse-derived from the raw, unrounded score: >=0.10 strong synergy, (0,0.10) synergy, 0 additivity, (-0.10,0) antagonism, and <=-0.10 strong antagonism. interpretation_criteria exposes the exact units, raw value, boundaries, and provenance. Inputs are fractional inhibition values (0-1). Based on Bliss (1939).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -63,6 +63,10 @@
         "interpretation": {
           "type": "string"
         },
+        "interpretation_criteria": {
+          "type": "object",
+          "description": "Machine-readable ToolUniverse derivation provenance, raw score, units, and exact classification rules."
+        },
         "note": {
           "type": "string"
         }
@@ -83,7 +87,7 @@
   {
     "name": "DrugSynergy_calculate_hsa",
     "type": "DrugSynergyTool",
-    "description": "Calculate Highest Single Agent (HSA) synergy score for drug combinations across dose points. HSA expected = max(E_a, E_b) at each dose. Synergy = observed - HSA expected. Requires matching arrays of effects for drug A, drug B, and the combination. Use for: multi-dose combination matrices, identifying synergistic dose ranges.",
+    "description": "Calculate Highest Single Agent (HSA) synergy scores across dose points. HSA expected = max(E_a, E_b) and synergy = observed - expected in fractional-inhibition units. Inputs must be 0-1 fractions; percentage values are rejected. The mean interpretation is ToolUniverse-derived from the raw, unrounded mean using the same explicit +/-0.10 rules returned in interpretation_criteria. Requires matching arrays for drug A, drug B, and the combination.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -100,7 +104,7 @@
           "items": {
             "type": "number"
           },
-          "description": "Array of drug A inhibition effects at each dose point (0-1 or 0-100)"
+          "description": "Array of drug A fractional inhibition effects at each dose point (0-1; percentages are not accepted)"
         },
         "effects_b": {
           "type": "array",
@@ -147,6 +151,10 @@
         "interpretation": {
           "type": "string"
         },
+        "interpretation_criteria": {
+          "type": "object",
+          "description": "Machine-readable ToolUniverse derivation provenance, raw mean score, units, and exact classification rules."
+        },
         "note": {
           "type": "string"
         }
@@ -182,7 +190,7 @@
   {
     "name": "DrugSynergy_calculate_zip",
     "type": "DrugSynergyTool",
-    "description": "Calculate ZIP (Zero Interaction Potency) delta synergy score from a full dose-response matrix. Fits Hill curves to marginal dose-response data for each drug and calculates expected additivity. Returns delta matrix where positive values indicate synergy. Based on Yadav et al. (2015). IMPORTANT: Each drug must have \u22653 non-zero dose points with measurable inhibition for Hill curve fitting to succeed. A 3\u00d73 matrix with non-zero doses_a and doses_b (no zero-dose rows/columns) is the minimum; 4\u00d74 or larger matrices are recommended. If Hill fitting fails, use calculate_bliss instead. Interpretation: score > 10 = Synergy, -10 to 10 = Additivity, < -10 = Antagonism. Use for: comprehensive combination screening matrices.",
+    "description": "Calculate ZIP (Zero Interaction Potency) delta synergy score from a full dose-response matrix. Fits Hill curves to marginal dose-response data for each drug and calculates expected additivity. Returns delta matrix where positive values indicate synergy. Based on Yadav et al. (2015). IMPORTANT: Each drug must have ≥3 non-zero dose points with measurable inhibition for Hill curve fitting to succeed. A 3×3 matrix with non-zero doses_a and doses_b (no zero-dose rows/columns) is the minimum; 4×4 or larger matrices are recommended. If Hill fitting fails, use calculate_bliss instead. Interpretation: score > 10 = Synergy, -10 to 10 = Additivity, < -10 = Antagonism. Use for: comprehensive combination screening matrices.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -245,6 +253,13 @@
         },
         "interpretation": {
           "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The thresholds the ZIP delta must be read against. Measured value: 'ZIP delta > 10: synergy; < -10: antagonism. Based on Yadav et al. (2015).' A delta between -10 and 10 is neither, and nothing else in the reply says so."
         }
       }
     },

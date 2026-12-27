@@ -10,14 +10,15 @@ from ._shared_client import get_shared_client
 
 def WHOGHO_get_indicator_data(
     indicator_code: str,
-    filter: Optional[str | Any] = None,
-    top: Optional[int | Any] = None,
-    orderby: Optional[str | Any] = None,
+    filter: Optional[str] = None,
+    top: Optional[int] = 100,
+    orderby: Optional[str] = None,
+    skip: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get actual health data values for a specific WHO Global Health Observatory indicator by its code....
 
@@ -25,12 +26,14 @@ def WHOGHO_get_indicator_data(
     ----------
     indicator_code : str
         WHO GHO indicator code. Examples: 'WHOSIS_000001' (life expectancy), 'MALARIA...
-    filter : str | Any
+    filter : str
         OData filter for data rows. Examples: "SpatialDim eq 'USA'", "TimeDim eq 2022...
-    top : int | Any
-        Maximum number of data rows to return (default 100). One row is one country-...
-    orderby : str | Any
+    top : int
+        Maximum number of data rows to return per page (default 100, max 1000). One r...
+    orderby : str
         OData $orderby clause controlling row order, which also determines which rows...
+    skip : int
+        Zero-based OData offset. Continue with metadata.next_skip.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +43,7 @@ def WHOGHO_get_indicator_data(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +55,7 @@ def WHOGHO_get_indicator_data(
             "filter": filter,
             "top": top,
             "orderby": orderby,
+            "skip": skip,
         }.items()
         if v is not None
     }

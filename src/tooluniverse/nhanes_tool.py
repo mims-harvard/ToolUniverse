@@ -5,16 +5,21 @@ Provides information about NHANES (National Health and Nutrition Examination Sur
 Supports dataset discovery, search, and direct XPT download+parse for analysis.
 """
 
+from __future__ import annotations
+
+import html as html_lib
 import io
 import math
 import re
-from typing import Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any, Optional
 
-import pandas as pd
 import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 
 @register_tool("NHANESTool")
@@ -42,6 +47,8 @@ class NHANESTool(BaseTool):
         "2001-2002",
         "1999-2000",
     ]
+    # Field work of 2019 to March 2020 merged with 2017-2018, files named P_*.
+    _PREPANDEMIC = "2017-2020"
 
     _COMPONENTS = [
         "Demographics",
@@ -56,8 +63,20 @@ class NHANESTool(BaseTool):
         """Build the CDC data-listing URL for a component within a cycle."""
         return (
             "https://wwwn.cdc.gov/nchs/nhanes/search/datapage.aspx"
-            f"?Component={component}&CycleBeginYear={cycle.split('-')[0]}"
+            f"?Component={component}&{NHANESTool._cycle_query(cycle)}"
         )
+
+    @staticmethod
+    def _cycle_query(cycle: str) -> str:
+        # CDC lists the two cycles longer than two years only by their name;
+        # CycleBeginYear=2021 is an empty page.
+        if cycle in (NHANESTool._PREPANDEMIC, "2021-2023"):
+            return f"Cycle={cycle}"
+        return f"CycleBeginYear={cycle.split('-')[0]}"
+
+    @classmethod
+    def _known_cycles(cls) -> list:
+        return [cls._CYCLES[0], cls._PREPANDEMIC, *cls._CYCLES[1:]]
 
     def _get_dataset_info(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get NHANES dataset information."""
@@ -67,14 +86,14 @@ class NHANESTool(BaseTool):
         # An unrecognised cycle used to fall through to the two most recent
         # ones, so asking for 2021-2023 returned rows labelled 2017-2018 under
         # status "success". Reject it instead of answering about another year.
-        if year and year not in self._CYCLES:
+        if year and year not in self._known_cycles():
             return {
                 "status": "error",
                 "error": (
                     f"Unknown NHANES cycle '{year}'. Valid cycles: "
-                    f"{', '.join(self._CYCLES)}. NHANES has no standalone "
+                    f"{', '.join(self._known_cycles())}. NHANES has no standalone "
                     "2019-2020 cycle; those data are published as the "
-                    "'2017-2020 pre-pandemic' files."
+                    "2017-2020 pre-pandemic files (cycle '2017-2020')."
                 ),
             }
 
@@ -117,6 +136,23 @@ class NHANESTool(BaseTool):
         search_term = arguments.get("search_term", "").lower()
         year = arguments.get("year")
         limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
+
+        if year and year not in self._known_cycles():
+            return {
+                "status": "error",
+                "error": (
+                    f"Unknown NHANES cycle '{year}'. Valid cycles: "
+                    f"{', '.join(self._known_cycles())}."
+                ),
+            }
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         # Omitting `year` used to silently restrict the search to a single
         # hardcoded cycle (2017-2018), which reported a false "no results"
@@ -137,23 +173,56 @@ class NHANESTool(BaseTool):
         datasets: list = []
         seen_files: set = set()
         cycles_searched: list = []
+        failures: list = []
         for cycle in cycles:
             cycles_searched.append(cycle)
-            self._search_cycle(cycle, components, search_term, limit, datasets, seen_files)
-            if len(datasets) >= limit:
-                break
+            failures += (
+                self._search_cycle(cycle, components, search_term, datasets, seen_files)
+                or []
+            )
+        if len(failures) == len(cycles) * len(components):
+            return {
+                "status": "error",
+                "error": (
+                    "The CDC variable catalog could not be read, so nothing is "
+                    f"known about what matches '{search_term}': {failures[0]}"
+                ),
+            }
+
+        total = len(datasets)
+        page = datasets[offset : offset + limit]
+        has_more = offset + len(page) < total
 
         return {
             "status": "success",
             "data": {
-                "datasets": datasets,
-                "count": len(datasets),
+                "datasets": page,
+                "count": len(page),
+                "total_count": total,
                 "search_term": search_term,
                 "cycles_searched": cycles_searched,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                "result_set_complete": (
+                    offset == 0 and len(page) == total and not failures
+                ),
             },
             "metadata": {
                 "source": "NHANES Variable List (wwwn.cdc.gov)",
                 "components_searched": components,
+                **(
+                    {
+                        "not_searched": failures,
+                        "note": (
+                            f"{len(failures)} part(s) of the catalog could not be "
+                            "read; total_count leaves them out."
+                        ),
+                    }
+                    if failures
+                    else {}
+                ),
             },
         }
 
@@ -162,67 +231,97 @@ class NHANESTool(BaseTool):
         cycle: str,
         components: list,
         search_term: str,
-        limit: int,
         datasets: list,
         seen_files: set,
-    ) -> None:
-        """Search one NHANES cycle's variable list, appending hits in place."""
-        cycle_year = cycle.split("-")[0]
+    ) -> list:
+        """Search one cycle's variable list, appending hits in place.
+
+        Returns what could not be read, one text per component.
+        """
+        failures: list = []
         for component in components:
             url = (
                 "https://wwwn.cdc.gov/Nchs/Nhanes/search/variablelist.aspx"
-                f"?Component={component}&CycleBeginYear={cycle_year}"
+                f"?Component={component}&{self._cycle_query(cycle)}"
             )
             try:
                 resp = requests.get(url, timeout=15)
                 if resp.status_code != 200:
+                    failures.append(f"{component} {cycle}: HTTP {resp.status_code}")
                     continue
                 html = resp.text
                 # Each row has 8 <td> cells: VarName, VarDesc, FileName,
-                # FileDesc, CycleBegin, CycleEnd, Component, Constraints
+                # FileDesc, CycleBegin, CycleEnd, Component, UseConstraints.
+                # The last cell is "None" for a public file or "RDC Only" for
+                # one withheld from the public site and released only through
+                # an approved NHANES Research Data Center project (136 of the
+                # 885 Laboratory 2017-2018 variables are RDC Only). Dropping it
+                # meant a restricted file (e.g. HSV_J_R, Herpes Simplex Virus
+                # Type 2) came back with a public download_url that 404s,
+                # indistinguishable from a file a caller can actually fetch.
                 rows = re.findall(
                     r"<td>([^<]+)</td>\s*<td>([^<]+)</td>"
                     r"<td>([^<]+)</td>\s*<td>([^<]+)</td>"
                     r"<td>[^<]*</td>\s*<td>[^<]*</td>"
-                    r"<td>[^<]*</td>\s*<td>[^<]*</td>",
+                    r"<td>[^<]*</td>\s*<td>([^<]*)</td>",
                     html,
                 )
-                for var_name, var_desc, file_name, file_desc in rows:
+                if not rows:
+                    # Every component of every cycle has variables: no row
+                    # means another page (maintenance, block) was sent.
+                    failures.append(f"{component} {cycle}: no variable table")
+                    continue
+                for row_cells in rows:
+                    (
+                        var_name,
+                        var_desc,
+                        file_name,
+                        file_desc,
+                        use_constraints,
+                    ) = (html_lib.unescape(cell) for cell in row_cells)
                     if search_term and not any(
-                        search_term in s.lower() for s in [var_desc, var_name, file_desc]
+                        search_term in s.lower()
+                        for s in [var_desc, var_name, file_desc]
                     ):
                         continue
                     if file_name not in seen_files:
                         seen_files.add(file_name)
-                        datasets.append(
-                            {
-                                "file_name": file_name,
-                                "file_description": file_desc,
-                                "component": component,
-                                "matching_variable": var_name,
-                                "variable_description": var_desc,
-                                "cycle": cycle,
-                                "download_url": (
-                                    f"https://wwwn.cdc.gov/Nchs/Nhanes/"
-                                    f"{cycle}/DataFiles/{file_name}.XPT"
-                                ),
-                            }
-                        )
-                    if len(datasets) >= limit:
-                        return
-            except Exception:
-                continue
-            if len(datasets) >= limit:
-                return
+                        constraint = use_constraints.strip() or "None"
+                        public = constraint.lower() == "none"
+                        public_url = self._build_xpt_url(cycle, file_name)
+                        row = {
+                            "file_name": file_name,
+                            "file_description": file_desc,
+                            "component": component,
+                            "matching_variable": var_name,
+                            "variable_description": var_desc,
+                            "cycle": cycle,
+                            "use_constraints": constraint,
+                            "publicly_downloadable": public,
+                            # A restricted file is not on the public CDC site,
+                            # so a public download_url would 404; return null
+                            # for it rather than a link that cannot be fetched.
+                            "download_url": public_url if public else None,
+                        }
+                        if not public:
+                            row["access_note"] = (
+                                f"Restricted ('{constraint}'): this file is not "
+                                "on the public NHANES site and requires an "
+                                "approved NHANES Research Data Center (RDC) "
+                                "project. download_url is null for that reason."
+                            )
+                        datasets.append(row)
+            except Exception as exc:
+                failures.append(f"{component} {cycle}: {type(exc).__name__}: {exc}")
+        return failures
 
-    # Cycle suffix mapping: cycle -> letter suffix for NHANES filenames
-    _CYCLE_SUFFIX = {
-        "2011-2012": "_G",
-        "2013-2014": "_H",
-        "2015-2016": "_I",
-        "2017-2018": "_J",
-        "2019-2020": "_K",
-    }
+    @classmethod
+    def _cycle_suffix(cls, cycle: str) -> Optional[str]:
+        """File name suffix of a cycle: none for 1999-2000, _B for 2001-2002, ..."""
+        if cycle not in cls._CYCLES:
+            return None
+        index = (int(cycle.split("-")[0]) - 1999) // 2
+        return f"_{chr(ord('A') + index)}" if index else ""
 
     # Component -> default filename prefix (without suffix)
     _COMPONENT_PREFIX = {
@@ -238,16 +337,14 @@ class NHANESTool(BaseTool):
         self, component: str, cycle: str, dataset_name: Optional[str] = None
     ) -> str:
         """Resolve component + cycle to the XPT filename (without .XPT)."""
-        suffix = self._CYCLE_SUFFIX.get(cycle, "")
-        if not suffix:
-            # Try to derive suffix from cycle year
-            start_year = int(cycle.split("-")[0])
-            # 2011=G(7th), each +2 years = +1 letter
-            idx = (start_year - 2011) // 2
-            if 0 <= idx < 26:
-                suffix = f"_{chr(ord('G') + idx)}"
-            else:
-                return ""
+        if cycle == self._PREPANDEMIC:
+            name = dataset_name or self._COMPONENT_PREFIX.get(component)
+            if not name or name.startswith("P_"):
+                return name or ""
+            return f"P_{name}"
+        suffix = self._cycle_suffix(cycle)
+        if suffix is None:
+            return ""
 
         if dataset_name:
             # Fix-R16B-2: nhanes_search_datasets' own results carry the
@@ -255,13 +352,18 @@ class NHANESTool(BaseTool):
             # live that passing that value straight through here appended
             # the suffix a second time ("BMX_J" + "_J" -> 404 downloading
             # BMX_J_J.XPT). Don't double it if it's already present.
-            if dataset_name.endswith(suffix):
+            if not suffix or dataset_name.endswith(suffix):
                 return dataset_name
             return f"{dataset_name}{suffix}"
 
         prefix = self._COMPONENT_PREFIX.get(component)
         if not prefix:
             return ""
+        # One recall day, in one file, before 2003.
+        if prefix in ("DR1TOT", "DR2TOT") and cycle in ("1999-2000", "2001-2002"):
+            if prefix == "DR2TOT":
+                return ""
+            prefix = "DRXTOT"
         return f"{prefix}{suffix}"
 
     def _build_xpt_url(self, cycle: str, filename: str) -> str:
@@ -284,6 +386,9 @@ class NHANESTool(BaseTool):
 
     def _download_xpt(self, url: str) -> pd.DataFrame:
         """Download and parse an XPT file from CDC. Returns a DataFrame."""
+        # Imported here: only the download-and-parse tool needs pandas.
+        import pandas as pd
+
         resp = requests.get(url, timeout=120)
         if resp.status_code != 200:
             raise ValueError(f"HTTP {resp.status_code} downloading {url}")
@@ -394,7 +499,8 @@ class NHANESTool(BaseTool):
                 "error": (
                     f"Cannot resolve filename for component='{component}', "
                     f"cycle='{cycle}'. Supported cycles: "
-                    f"{', '.join(sorted(self._CYCLE_SUFFIX.keys()))}"
+                    f"{', '.join(self._known_cycles())}. "
+                    "DietaryDay2 starts in 2003-2004."
                 ),
             }
 
@@ -436,9 +542,14 @@ class NHANESTool(BaseTool):
                             f"RIDAGEYR {bounds} (merged with {demo_filename})"
                         )
                     except Exception as exc:
-                        warnings.append(
-                            f"Age filter failed (could not load DEMO): {exc}"
-                        )
+                        return {
+                            "status": "error",
+                            "error": (
+                                "The age filter could not be applied: ages are in "
+                                f"{demo_filename}, which failed to load ({exc}). "
+                                "Without age_min/age_max the file itself loads."
+                            ),
+                        }
 
         # Variable selection
         if variables:

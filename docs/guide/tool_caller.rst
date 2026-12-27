@@ -133,7 +133,7 @@ SMCP Server Overview
 The SMCP (Scientific Model Context Protocol) server extends standard MCP with scientific domain expertise and intelligent tool discovery.
 
 Key Features:
-- **Scientific Tool Integration**: Access to 1000+ specialized tools
+- **Scientific Tool Integration**: Access to 2,700+ specialized tools
 - **AI-Powered Tool Discovery**: Multi-tiered intelligent search system
 - **Full MCP Protocol Support**: Complete implementation of MCP specification
 - **High-Performance Architecture**: Production-ready features
@@ -152,6 +152,7 @@ Python Configuration
    server = SMCP(
        name="Scientific Research Server",
        tool_categories=["uniprot", "opentarget", "ChEMBL"],
+       expose_agentic_prompts=True,
        search_enabled=True,
        max_workers=10
    )
@@ -181,6 +182,9 @@ Command Line Setup
 
    # List available categories
    tooluniverse-smcp --list-categories
+
+   # Expose AgenticTool templates as prompts executed by the connected host model
+   tooluniverse-smcp --expose-agentic-prompts
 
 MCP Client Integration
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -231,12 +235,15 @@ Python MCP Client Examples
 .. code-block:: python
 
    from mcp.client.session import ClientSession
-   from mcp.client.streamable_http import streamablehttp_client
+   from mcp.client.streamable_http import streamable_http_client
    import asyncio
 
    async def connect_via_http():
-       # Connect to HTTP MCP server
-       async with streamablehttp_client("http://localhost:8000/mcp") as (read, write, get_session_id):
+       # Connect to HTTP MCP server. On mcp 1.x this yields a third element,
+       # the get_session_id callback, which 2.0 removed; index the streams
+       # rather than unpacking if you support both.
+       async with streamable_http_client("http://localhost:8000/mcp") as streams:
+           read, write = streams[0], streams[1]
            async with ClientSession(read, write) as session:
                await session.initialize()
 

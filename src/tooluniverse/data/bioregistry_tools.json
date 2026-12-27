@@ -67,7 +67,7 @@
   },
   {
     "name": "Bioregistry_get_registry",
-    "description": "Get metadata for a biological database/ontology by its Bioregistry prefix. Returns name, description, homepage, ID pattern, URI format, example IDs, and synonyms. Covers 2600+ resources including UniProt, ChEBI, GO, PDB, Ensembl, HGNC, and many more.",
+    "description": "Get metadata for a biological database/ontology by its Bioregistry prefix. Returns name, description, homepage, ID pattern, URI format, example IDs, synonyms, and the complete publication list with publications_count; publications are not limited to the former five-item prefix.",
     "type": "BioregistryTool",
     "parameter": {
       "type": "object",
@@ -116,6 +116,79 @@
             },
             "example": {
               "type": "string"
+            },
+            "keywords": {
+              "type": "array"
+            },
+            "synonyms": {
+              "type": "array"
+            },
+            "publications": {
+              "type": "array",
+              "description": "Complete Bioregistry publication metadata"
+            },
+            "publications_count": {
+              "type": "integer"
+            },
+            "license": {
+              "type": "string",
+              "description": "Data license of the resource (e.g. 'CC-BY-4.0')."
+            },
+            "preferred_prefix": {
+              "type": "string",
+              "description": "Canonical prefix casing (e.g. 'CHEBI')."
+            },
+            "version": {
+              "type": "string",
+              "description": "Resource version string when curated."
+            },
+            "deprecated": {
+              "type": "boolean",
+              "description": "Whether this prefix is deprecated in Bioregistry."
+            },
+            "contact": {
+              "type": "object",
+              "description": "Maintainer contact (name, orcid, email, github) when curated."
+            },
+            "repository": {
+              "type": "string",
+              "description": "Source repository URL for the resource."
+            },
+            "providers": {
+              "type": "array",
+              "description": "Extra provider URL formatters registered for this prefix."
+            },
+            "rdf_uri_format": {
+              "type": "string",
+              "description": "RDF URI pattern for the prefix."
+            },
+            "banana": {
+              "type": "string",
+              "description": "Redundant prefix embedded in local identifiers (e.g. 'CHEBI' in CHEBI:1234)."
+            },
+            "namespace_in_lui": {
+              "type": "boolean",
+              "description": "Whether the namespace is embedded in the local unique identifier."
+            },
+            "depends_on": {
+              "type": "array",
+              "description": "Prefixes this resource depends on."
+            },
+            "appears_in": {
+              "type": "array",
+              "description": "Prefixes this resource appears in."
+            },
+            "download_json": {
+              "type": "string",
+              "description": "Direct JSON download URL for the resource."
+            },
+            "download_obo": {
+              "type": "string",
+              "description": "Direct OBO download URL for the resource."
+            },
+            "download_owl": {
+              "type": "string",
+              "description": "Direct OWL download URL for the resource."
             }
           }
         }
@@ -201,7 +274,7 @@
   },
   {
     "name": "Bioregistry_search_registries",
-    "description": "Search the Bioregistry for databases, ontologies, and resources by keyword. Use to find the correct prefix for identifier resolution, or to discover databases related to a topic (e.g., 'protein', 'gene ontology', 'metabolite').",
+    "description": "Search the Bioregistry for databases, ontologies, and resources by keyword. The upstream search returns all matches; this wrapper exposes total, has_more, truncated, and next_offset so later prefixes are reachable.",
     "type": "BioregistryTool",
     "parameter": {
       "type": "object",
@@ -220,6 +293,12 @@
           "type": "integer",
           "description": "Maximum results to return (default: 10)",
           "default": 10
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based result offset. Continue with data.next_offset while has_more is true."
         }
       },
       "required": [
@@ -229,36 +308,56 @@
     "return_schema": {
       "type": "object",
       "properties": {
-        "status": {
+        "query": {
           "type": "string"
         },
-        "data": {
-          "type": "object",
-          "properties": {
-            "query": {
-              "type": "string"
-            },
-            "results": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "prefix": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  }
-                }
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "matched_alias": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which alias of the registry matched the query, e.g. 'grprotein'. Measured on 1 of 10 hits, and the only explanation for a hit whose name does not resemble the query."
               }
-            },
-            "total": {
-              "type": "integer"
             }
           }
+        },
+        "total": {
+          "type": "integer"
+        },
+        "returned": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       }
     },

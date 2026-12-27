@@ -10,15 +10,15 @@ from ._shared_client import get_shared_client
 
 def DataONE_search_datasets(
     q: str,
-    fl: Optional[str | Any] = None,
-    rows: Optional[int | Any] = None,
-    start: Optional[int | Any] = None,
-    sort: Optional[str | Any] = None,
+    fl: Optional[str] = "id,title,author,dateUploaded,keywords",
+    rows: Optional[int] = 10,
+    start: Optional[int] = 0,
+    sort: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search DataONE (Data Observation Network for Earth) for open scientific datasets. DataONE indexes...
 
@@ -26,13 +26,13 @@ def DataONE_search_datasets(
     ----------
     q : str
         Search query using Solr query syntax. Examples: 'climate change', 'author:Smi...
-    fl : str | Any
+    fl : str
         Comma-separated list of fields to return. Default: 'id,title,author,dateUploa...
-    rows : int | Any
+    rows : int
         Number of results to return (default 10, max 1000)
-    start : int | Any
+    start : int
         Offset for pagination (default 0)
-    sort : str | Any
+    sort : str
         Sort order. Examples: 'dateUploaded desc', 'score desc', 'title asc'
     stream_callback : Callable, optional
         Callback for streaming output
@@ -43,7 +43,7 @@ def DataONE_search_datasets(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

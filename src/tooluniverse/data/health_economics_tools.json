@@ -1,0 +1,200 @@
+[
+  {
+    "name": "HealthEcon_icer",
+    "type": "HealthEconomicsTool",
+    "description": "Cost-effectiveness efficiency frontier across competing strategies. Give strategies as a list of {name, cost, effect} (effect is typically QALYs). Returns the frontier with each option's incremental cost-effectiveness ratio (ICER) versus the next-cheaper frontier option, the strongly dominated strategies (another option costs no more and is no less effective) and the extendedly dominated strategies (ICER ordering violated). Pass wtp (willingness-to-pay per unit effect) to also get each strategy's net monetary benefit and the optimal choice. Pure arithmetic on your costs and effects.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["icer"], "description": "Operation type", "default": "icer"},
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "cost": {"type": "number"},
+              "effect": {"type": "number"}
+            },
+            "required": ["cost", "effect"]
+          },
+          "description": "Competing strategies, each with a cost and a health effect (e.g. QALYs)."
+        },
+        "wtp": {"type": "number", "description": "Optional willingness-to-pay per unit of effect; triggers net monetary benefit and the optimal-strategy selection."}
+      },
+      "required": ["strategies"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "frontier": {"type": "array"},
+          "dominated": {"type": "array"},
+          "extended_dominated": {"type": "array"},
+          "wtp": {"type": "number"},
+          "net_monetary_benefit": {"type": "array"},
+          "optimal_strategy": {"type": "string"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "icer", "strategies": [{"name": "A", "cost": 1000, "effect": 5}, {"name": "B", "cost": 2000, "effect": 6}], "wtp": 1500}
+    ],
+    "fields": {"operation": "icer"}
+  },
+  {
+    "name": "HealthEcon_net_benefit",
+    "type": "HealthEconomicsTool",
+    "description": "Net monetary benefit (NMB = wtp*effect - cost) and net health benefit (NHB = effect - cost/wtp) for one strategy at a willingness-to-pay threshold. Supply comparator_cost and comparator_effect to also get the incremental cost, incremental effect, ICER (with what its sign means), incremental NMB and whether the strategy is cost-effective at that threshold. Pure arithmetic on your inputs.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["net_benefit"], "description": "Operation type", "default": "net_benefit"},
+        "cost": {"type": "number", "description": "Cost of the strategy."},
+        "effect": {"type": "number", "description": "Health effect of the strategy (e.g. QALYs)."},
+        "wtp": {"type": "number", "description": "Willingness-to-pay per unit of effect (threshold, > 0)."},
+        "comparator_cost": {"type": "number", "description": "Optional comparator cost for an incremental analysis."},
+        "comparator_effect": {"type": "number", "description": "Optional comparator effect for an incremental analysis."}
+      },
+      "required": ["cost", "effect", "wtp"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "nmb": {"type": "number"},
+          "nhb": {"type": "number"},
+          "wtp": {"type": "number"},
+          "incremental_cost": {"type": "number"},
+          "incremental_effect": {"type": "number"},
+          "icer": {"type": ["number", "null"]},
+          "incremental_nmb": {"type": "number"},
+          "cost_effective_at_wtp": {"type": "boolean"},
+          "icer_interpretation": {"type": "string", "description": "Whether the ICER is a cost per unit gained, a saving per unit lost, or no price at all (dominance)."}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "net_benefit", "cost": 20000, "effect": 1.5, "wtp": 50000, "comparator_cost": 10000, "comparator_effect": 1.0}
+    ],
+    "fields": {"operation": "net_benefit"}
+  },
+  {
+    "name": "HealthEcon_discount",
+    "type": "HealthEconomicsTool",
+    "description": "Present value of a stream of future costs or health effects: PV = sum of cashflows[t] / (1+rate)^t. Set first_period=0 when the first flow is at the present (t=0) or 1 when it is at the end of the first period (t=1). Returns the present value and the per-period discounted values. Standard CEA discounting (commonly 3% per year); pure arithmetic.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["discount"], "description": "Operation type", "default": "discount"},
+        "cashflows": {"type": "array", "items": {"type": "number"}, "description": "Costs or effects, one per period in time order."},
+        "rate": {"type": "number", "description": "Per-period discount rate, e.g. 0.03 for 3%."},
+        "first_period": {"type": "integer", "enum": [0, 1], "description": "0 if the first flow occurs now (t=0), 1 if at the end of the first period. Default 0."}
+      },
+      "required": ["cashflows", "rate"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "present_value": {"type": "number"},
+          "discounted_flows": {"type": "array"},
+          "rate": {"type": "number"},
+          "first_period": {"type": "number"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "discount", "cashflows": [1000, 1000, 1000], "rate": 0.03, "first_period": 0}
+    ],
+    "fields": {"operation": "discount"}
+  },
+  {
+    "name": "HealthEcon_markov_trace",
+    "type": "HealthEconomicsTool",
+    "description": "Run a cohort Markov model and return total discounted cost and QALYs. Supply transition_matrix (square, each row summing to 1), initial state distribution, per-cycle state_costs and state_utilities (annual utility weights, multiplied by cycle_length_years), and the number of cycles. Optional: discount_rate_cost / discount_rate_effect (or a single discount_rate, default 0.03), cycle_length_years (default 1), half_cycle_correction (default false), and return_trace to include the per-cycle membership. The model is entirely yours; this computes the trace and discounted totals from it.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["markov_trace"], "description": "Operation type", "default": "markov_trace"},
+        "transition_matrix": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}, "description": "Square matrix of per-cycle transition probabilities; each row must sum to 1."},
+        "initial": {"type": "array", "items": {"type": "number"}, "description": "Initial state distribution (normalized to a cohort of size 1)."},
+        "state_costs": {"type": "array", "items": {"type": "number"}, "description": "Cost incurred per cycle in each state (not scaled by cycle_length_years)."},
+        "state_utilities": {"type": "array", "items": {"type": "number"}, "description": "Utility of each state as an annual weight (0-1). It is multiplied by cycle_length_years, so do not scale it to the cycle yourself."},
+        "cycles": {"type": "integer", "description": "Number of cycles (time horizon)."},
+        "discount_rate": {"type": "number", "description": "Per-year discount rate applied to both cost and effect unless overridden (default 0.03)."},
+        "discount_rate_cost": {"type": "number", "description": "Per-year discount rate for costs (overrides discount_rate)."},
+        "discount_rate_effect": {"type": "number", "description": "Per-year discount rate for effects (overrides discount_rate)."},
+        "cycle_length_years": {"type": "number", "description": "Length of one cycle in years (default 1)."},
+        "half_cycle_correction": {"type": "boolean", "description": "Trapezoidal half-cycle correction: averages the membership at the start and the end of every cycle, so the horizon stays the given number of cycles. The trace then has one more row, the end of the last cycle. Default false."},
+        "return_trace": {"type": "boolean", "description": "Include the per-cycle state membership, cost and QALY."}
+      },
+      "required": ["transition_matrix", "initial", "state_costs", "state_utilities", "cycles"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "total_discounted_cost": {"type": "number"},
+          "total_discounted_qaly": {"type": "number"},
+          "cycles": {"type": "number"},
+          "discount_rate_cost": {"type": "number"},
+          "discount_rate_effect": {"type": "number"},
+          "half_cycle_correction": {"type": "boolean"},
+          "trace": {"type": "array"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "markov_trace", "transition_matrix": [[0.9, 0.1], [0, 1]], "initial": [1, 0], "state_costs": [100, 0], "state_utilities": [1, 0], "cycles": 3, "discount_rate": 0.03}
+    ],
+    "fields": {"operation": "markov_trace"}
+  },
+  {
+    "name": "HealthEcon_psa",
+    "type": "HealthEconomicsTool",
+    "description": "Probabilistic sensitivity analysis (PSA): Monte-Carlo propagation of parameter uncertainty into the cost-effectiveness acceptability curve (CEAC), expected net benefit with 95% credible intervals, and the expected value of perfect information (EVPI). Give strategies as a list of {name, cost, effect} where each cost and effect is either a fixed number or a distribution object {\"dist\": \"gamma\"|\"lognormal\"|\"normal\"|\"beta\"|\"uniform\"|\"triangular\"|\"fixed\", ...params} (gamma/lognormal for costs, beta for utilities/probabilities, normal for log-scale effects). Supply wtp_values (a list) and/or wtp_range ({min,max,step}) for the CEAC+EVPI curve, and/or a single wtp for per-strategy NMB credible intervals; pass baseline (a strategy name) for the incremental-NMB distribution versus that comparator at the single wtp. Set seed for reproducibility and iterations (default 1000). The distributions are entirely yours; this only samples them and does the net-benefit arithmetic. This is the deterministic tools' answer to decision uncertainty.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["psa"], "description": "Operation type", "default": "psa"},
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "cost": {"description": "A fixed number, or a distribution object {dist, ...params}."},
+              "effect": {"description": "A fixed number, or a distribution object {dist, ...params}."}
+            },
+            "required": ["cost", "effect"]
+          },
+          "description": "Competing strategies, each with a cost and a health effect (e.g. QALYs) given as a number or a {dist, ...} distribution. Distributions: fixed{value}, normal{mean,sd}, lognormal{meanlog,sdlog}, gamma{shape,scale}, beta{alpha,beta}, uniform{low,high}, triangular{low,high,mode?}."
+        },
+        "wtp_values": {"type": "array", "items": {"type": "number"}, "description": "Willingness-to-pay thresholds to evaluate for the CEAC and EVPI curve."},
+        "wtp_range": {"type": "object", "properties": {"min": {"type": "number"}, "max": {"type": "number"}, "step": {"type": "number"}}, "description": "Alternative to wtp_values: generate the threshold grid from min to max in steps of step."},
+        "wtp": {"type": "number", "description": "A single willingness-to-pay threshold for per-strategy NMB credible intervals and the incremental decision versus baseline."},
+        "baseline": {"type": "string", "description": "Name of the comparator strategy for the incremental-NMB distribution at the single wtp."},
+        "iterations": {"type": "integer", "description": "Number of Monte-Carlo iterations (default 1000, max 100000).", "default": 1000},
+        "seed": {"type": "integer", "description": "Random seed for reproducible draws. Omit for a fresh random stream."}
+      },
+      "required": ["strategies"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"data": {"type": "object", "properties": {
+          "iterations": {"type": "number"},
+          "seed": {"type": ["number", "null"]},
+          "strategies": {"type": "array"},
+          "ceac": {"type": "array"},
+          "at_wtp": {"type": "object"}
+        }}}, "not": {"required": ["error"]}},
+        {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "psa", "iterations": 2000, "seed": 7, "strategies": [{"name": "SoC", "cost": {"dist": "gamma", "shape": 100, "scale": 50}, "effect": {"dist": "normal", "mean": 4.0, "sd": 0.3}}, {"name": "New", "cost": {"dist": "gamma", "shape": 49, "scale": 714.3}, "effect": {"dist": "normal", "mean": 5.0, "sd": 0.6}}], "wtp_values": [20000, 30000, 50000], "wtp": 50000, "baseline": "SoC"}
+    ],
+    "fields": {"operation": "psa"}
+  }
+]

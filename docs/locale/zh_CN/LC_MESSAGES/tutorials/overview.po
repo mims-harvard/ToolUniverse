@@ -103,25 +103,25 @@ msgstr "**TxAgent** 是一款用于精准治疗和个性化治疗推荐的人工
 #: ../../tutorials/overview.md:27 349e651627fc43a49361be858dfa0bac
 msgid ""
 "**Add Custom Tools**: Create your own tools using the decorator-based system"
-msgstr "**添加自定义工具**：使用基于装饰器的系统创建您自己的工具"
+msgstr "**添加自定义工具**\\ ：使用基于装饰器的系统创建您自己的工具"
 
 #: ../../tutorials/overview.md:28 7272ef745e8b49cfa087aa9f6dd7514d
 msgid ""
 "**Expose TxAgent as an MCP Server**: Make TxAgent accessible via the Model "
 "Context Protocol"
 msgstr ""
-"**将 TxAgent 暴露为 MCP 服务器**：通过模型上下文协议（Model Context Protocol）使 TxAgent 可访问"
+"**将 TxAgent 暴露为 MCP 服务器**\\ ：通过模型上下文协议（Model Context Protocol）使 TxAgent 可访问"
 
 #: ../../tutorials/overview.md:29 e6aa15b905b94e639fa68bb245173c24
 msgid ""
 "**Integrate with ToolUniverse**: Use TxAgent tools within the ToolUniverse "
 "framework"
-msgstr "**集成到ToolUniverse**：在ToolUniverse框架中使用TxAgent工具"
+msgstr "**集成到ToolUniverse**\\ ：在ToolUniverse框架中使用TxAgent工具"
 
 #: ../../tutorials/overview.md:30 a94e113ca14549b88f491fc227dfee9c
 msgid ""
 "**Create Your Own MCP Tools**: Convert any Python program into an MCP server"
-msgstr "**创建您自己的MCP工具**：将任意Python程序转换为MCP服务器"
+msgstr "**创建您自己的MCP工具**\\ ：将任意Python程序转换为MCP服务器"
 
 #: ../../tutorials/overview.md:32 f5f64df614fe4500bbe6b3621223eb0a
 msgid "Key Components"
@@ -133,15 +133,15 @@ msgstr "MCP 服务器"
 
 #: ../../tutorials/overview.md:35 4c0472fc07e64962b3318649ac203079
 msgid "**Purpose**: Standardized way to expose AI tools and functions"
-msgstr "**目的**：以标准化方式公开AI工具和功能"
+msgstr "**目的**\\ ：以标准化方式公开AI工具和功能"
 
 #: ../../tutorials/overview.md:36 693b5de4c72d4fdab92db065d4aaf27b
 msgid "**Protocol**: HTTP-based communication"
-msgstr "**协议**：基于HTTP的通信"
+msgstr "**协议**\\ ：基于HTTP的通信"
 
 #: ../../tutorials/overview.md:37 eae0e694183c438bb577008f23944509
 msgid "**Benefits**: Remote access, scalability, standardization"
-msgstr "**优势**：远程访问、可扩展性、标准化"
+msgstr "**优势**\\ ：远程访问、可扩展性、标准化"
 
 #: ../../tutorials/overview.md:39 0c4a19cf7e23405db5f5b197603a085b
 msgid "ToolUniverse Integration"
@@ -149,15 +149,15 @@ msgstr "ToolUniverse 集成"
 
 #: ../../tutorials/overview.md:40 f201006f2ae54ae6aaad0bc09090b4a6
 msgid "**Auto-discovery**: Automatically finds and registers MCP tools"
-msgstr "**自动发现**：自动查找并注册MCP工具"
+msgstr "**自动发现**\\ ：自动查找并注册MCP工具"
 
 #: ../../tutorials/overview.md:41 74219790161a45e295df4449efc6ab28
 msgid "**Unified Interface**: Single API for multiple tool types"
-msgstr "**统一界面**：为多种工具类型提供单一 API"
+msgstr "**统一界面**\\ ：为多种工具类型提供单一 API"
 
 #: ../../tutorials/overview.md:42 65fa27d3d50b4133a10d9e805f00b456
 msgid "**Configuration**: JSON-based tool definitions"
-msgstr "**配置**：基于JSON的工具定义"
+msgstr "**配置**\\ ：基于JSON的工具定义"
 
 #: ../../tutorials/overview.md:44 9b692422cf0d44268f7df1153b6ed6bf
 msgid "FastMCP Framework"
@@ -165,15 +165,15 @@ msgstr "FastMCP 框架"
 
 #: ../../tutorials/overview.md:45 57b1e428435a487d9a930c1ed536f897
 msgid "**Library**: Python framework for creating MCP servers"
-msgstr "**库**：用于创建 MCP 服务器的 Python 框架"
+msgstr "**库**\\ ：用于创建 MCP 服务器的 Python 框架"
 
 #: ../../tutorials/overview.md:46 17082aca899744e0997e2724cd96600f
 msgid "**Features**: Easy decorator-based tool definition"
-msgstr "**功能**：基于装饰器的简便工具定义"
+msgstr "**功能**\\ ：基于装饰器的简便工具定义"
 
 #: ../../tutorials/overview.md:47 bbda9e82fbe94e0abed9652655551c65
 msgid "**Transport**: HTTP and other protocols supported"
-msgstr "**传输**：支持 HTTP 及其他协议"
+msgstr "**传输**\\ ：支持 HTTP 及其他协议"
 
 #: ../../tutorials/overview.md:49 a87cce8f23774d20a99694d8922d78d2
 msgid "Getting Started"

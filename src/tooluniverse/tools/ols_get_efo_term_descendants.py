@@ -16,7 +16,7 @@ def ols_get_efo_term_descendants(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     List transitive DESCENDANTS of an EFO term (the full subtree, not just direct children). Provide ...
 
@@ -25,7 +25,7 @@ def ols_get_efo_term_descendants(
     iri : str
         Term IRI returned by `ols_search_efo_terms`.
     obo_id : str
-        OBO ID like 'EFO:0001444' (will be converted to an EFO IRI).
+        OBO ID like 'EFO:0001444' or 'MONDO:0005015'.
     size : int
         Maximum number of descendant rows to return (the full subtree size is reporte...
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def ols_get_efo_term_descendants(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

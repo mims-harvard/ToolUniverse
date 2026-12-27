@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``openalex_tools.json`` **Tool Type**: Local **Tools"
 " Count**: 1"
 msgstr ""
-"**配置文件**：``openalex_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``openalex_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/openalex_tools.rst:8 112f0300206a47cca8b9a3fa96803108
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/openalex_tools.rst:14 386cd69f8ce44ccbaa274b3558a2aaf1
 msgid "**openalex_literature_search** (Type: OpenAlexTool)"
-msgstr "**openalex_literature_search**（类型：OpenAlex工具）"
+msgstr "**openalex_literature_search**\\ （类型：OpenAlex工具）"
 
 #: ../../tools/openalex_tools.rst:16 932f822a292943c49f32fc8d9773275d
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/openalex_tools.rst:22 7807a413b70744e3850b9e26c47ba931
 msgid "**Name**: ``openalex_literature_search``"
-msgstr "**名称**：``openalex_literature_search``"
+msgstr "**名称**\\ ：``openalex_literature_search``"
 
 #: ../../tools/openalex_tools.rst:23 71b1f221808f4ed4a1fc94ef97970c22
 msgid "**Type**: ``OpenAlexTool``"
-msgstr "**类型**：``OpenAlexTool``"
+msgstr "**类型**\\ ：``OpenAlexTool``"
 
 #: ../../tools/openalex_tools.rst:24 e9400ae388694dff90497bdd6d3f12a7
 msgid ""
 "**Description**: Search for academic literature using OpenAlex API. "
 "Retrieves papers with title, abstract, authors, publication year, and "
 "organizational affiliations based on search keywords."
-msgstr "**描述**：使用 OpenAlex API 搜索学术文献。根据搜索关键词检索包含标题、摘要、作者、出版年份以及机构关联信息的论文。"
+msgstr "**描述**\\ ：使用 OpenAlex API 搜索学术文献。根据搜索关键词检索包含标题、摘要、作者、出版年份以及机构关联信息的论文。"
 
 #: ../../tools/openalex_tools.rst:26 3d4ada9cc39848c196283cc9b933fc70
 msgid "**Parameters:**"
@@ -84,13 +84,13 @@ msgstr "**参数：**"
 msgid ""
 "``search_keywords`` (string) (required) Keywords to search for in paper "
 "titles, abstracts, and content. Use relevant scientific terms or phrases."
-msgstr "``search_keywords``（字符串）（必填）用于在论文标题、摘要和内容中搜索的关键词。请使用相关的科学术语或短语。"
+msgstr "``search_keywords``\\ （字符串）（必填）用于在论文标题、摘要和内容中搜索的关键词。请使用相关的科学术语或短语。"
 
 #: ../../tools/openalex_tools.rst:31 46544f7bc8084fb88d7ccc193f601d1b
 msgid ""
 "``max_results`` (integer) (optional) Maximum number of papers to retrieve "
 "(default: 10, maximum: 200)."
-msgstr "``max_results``（整数）（可选）要检索的论文最大数量（默认值：10，最大值：200）。"
+msgstr "``max_results``\\ （整数）（可选）要检索的论文最大数量（默认值：10，最大值：200）。"
 
 #: ../../tools/openalex_tools.rst:34 50485be57cab44fab3226d3713c2acde
 msgid ""
@@ -98,14 +98,14 @@ msgid ""
 "(e.g., 2020). Optional parameter to limit search to papers published from "
 "this year onwards."
 msgstr ""
-"``year_from``（整数）（可选）用于筛选出版日期的起始年份（例如：2020）。这是一个可选参数，用于将搜索范围限制为从该年份起发布的论文。"
+"``year_from``\\ （整数）（可选）用于筛选出版日期的起始年份（例如：2020）。这是一个可选参数，用于将搜索范围限制为从该年份起发布的论文。"
 
 #: ../../tools/openalex_tools.rst:37 a601c5475cc6497fbdeb6287dc76be22
 msgid ""
 "``year_to`` (integer) (optional) End year for publication date filter (e.g.,"
 " 2023). Optional parameter to limit search to papers published up to this "
 "year."
-msgstr "``year_to``（整数）（可选）用于筛选出版日期的结束年份（例如：2023）。可选参数，用于将搜索范围限制为截至该年份发表的论文。"
+msgstr "``year_to``\\ （整数）（可选）用于筛选出版日期的结束年份（例如：2023）。可选参数，用于将搜索范围限制为截至该年份发表的论文。"
 
 #: ../../tools/openalex_tools.rst:40 0b731c7d788e43b58b596059b637c72c
 msgid ""
@@ -113,7 +113,7 @@ msgid ""
 " to true for open access papers, false for non-open access, or omit for all "
 "papers."
 msgstr ""
-"``open_access``（布尔值）（可选）仅筛选开放获取的论文。设置为 true 表示仅开放获取的论文，设置为 false "
+"``open_access``\\ （布尔值）（可选）仅筛选开放获取的论文。设置为 true 表示仅开放获取的论文，设置为 false "
 "表示非开放获取的论文，或省略以包含所有论文。"
 
 #: ../../tools/openalex_tools.rst:43 afbd15100f1548839b883066b9889397

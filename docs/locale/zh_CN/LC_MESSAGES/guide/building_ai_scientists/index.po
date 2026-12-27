@@ -57,7 +57,7 @@ msgstr "开发过程通常包括三个步骤："
 #: bd94e3fc2e0a4b47a8888f488c0102bd
 msgid ""
 "Installing ToolUniverse with a single command (``pip install tooluniverse``)"
-msgstr "使用单条命令安装 ToolUniverse（``pip install tooluniverse``）"
+msgstr "使用单条命令安装 ToolUniverse（``pip install tooluniverse``\\ ）"
 
 #: ../../guide/building_ai_scientists/index.rst:12
 #: a437604559ba47389e33b71f405d62ec
@@ -108,7 +108,7 @@ msgid ""
 "**LLMs**: API-based (GPT, Claude, Gemini) or open-weight models (LLaMA, "
 "DeepSeek, Qwen)"
 msgstr ""
-"**大型语言模型（LLMs）**：基于API的模型（GPT、Claude、Gemini）或开源权重模型（LLaMA、DeepSeek、Qwen）"
+"**大型语言模型（LLMs）**\\ ：基于API的模型（GPT、Claude、Gemini）或开源权重模型（LLaMA、DeepSeek、Qwen）"
 
 #: ../../guide/building_ai_scientists/index.rst:26
 #: 7f23cb2a58024410987ecbdd72b8b87b
@@ -116,7 +116,7 @@ msgid ""
 "**Reasoning Models**: Enhance problem-solving capabilities by applying "
 "built-in chains of thought to analyze the current step before interacting "
 "with ToolUniverse"
-msgstr "**推理模型**：通过应用内置的思维链，在与ToolUniverse交互之前分析当前步骤，从而增强问题解决能力。"
+msgstr "**推理模型**\\ ：通过应用内置的思维链，在与ToolUniverse交互之前分析当前步骤，从而增强问题解决能力。"
 
 #: ../../guide/building_ai_scientists/index.rst:27
 #: 9808a8edaf3b4c47a51db0c9fee8a7b3
@@ -125,11 +125,11 @@ msgid ""
 "models with agentic feedback loops to autonomously manage multi-step problem"
 " solving and tool use"
 msgstr ""
-"**智能智能体系统**：如 Gemini CLI 或 Claude Code，将推理模型与智能智能体反馈循环相结合，实现多步骤问题解决和工具使用的自主管理。"
+"**智能智能体系统**\\ ：如 Gemini CLI 或 Claude Code，将推理模型与智能智能体反馈循环相结合，实现多步骤问题解决和工具使用的自主管理。"
 
 #: ../../guide/building_ai_scientists/index.rst:28
 #: 154a844a43324e7b9f70b0f3cc143d6d
 msgid ""
 "**Specialized Agents**: Trained for specific scientific domains, enabling "
 "stronger performance on targeted tasks"
-msgstr "**专业智能体**：针对特定科学领域进行培训，提升在目标任务上的表现能力"
+msgstr "**专业智能体**\\ ：针对特定科学领域进行培训，提升在目标任务上的表现能力"

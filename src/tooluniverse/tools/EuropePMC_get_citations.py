@@ -1,7 +1,7 @@
 """
 EuropePMC_get_citations
 
-Get citations for an article from Europe PMC. Citations are articles that cite the specified arti...
+Get one page of citations for an article from Europe PMC. Returns exact hitCount-derived paginati...
 """
 
 from typing import Any, Optional, Callable
@@ -17,9 +17,9 @@ def EuropePMC_get_citations(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get citations for an article from Europe PMC. Citations are articles that cite the specified arti...
+    Get one page of citations for an article from Europe PMC. Returns exact hitCount-derived paginati...
 
     Parameters
     ----------
@@ -40,7 +40,7 @@ def EuropePMC_get_citations(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

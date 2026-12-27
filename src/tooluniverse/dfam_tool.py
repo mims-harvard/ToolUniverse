@@ -10,12 +10,17 @@ API: https://www.dfam.org/api/
 No authentication required.
 """
 
+from urllib.parse import quote
+
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .species_forms import Form, species_params
 from .tool_registry import register_tool
 
 DFAM_BASE_URL = "https://www.dfam.org/api"
+# Other names ('Primates') are looked up in Dfam's own taxonomy.
+CLADE = Form(lambda s: s.taxid, lambda text: text, "")
 
 
 @register_tool("DfamTool")
@@ -37,6 +42,7 @@ class DfamTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search_families")
 
+    @species_params(clade=CLADE)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Dfam API call."""
         try:
@@ -70,8 +76,27 @@ class DfamTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown endpoint: {self.endpoint}"}
 
+    def _unknown_clade(self, name: str) -> Optional[str]:
+        """The error text when Dfam has no clade called ``name``, else None."""
+        response = requests.get(
+            f"{DFAM_BASE_URL}/taxa",
+            params=f"name={quote(name)}",  # Dfam refuses '+' for a space
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        for taxon in response.json().get("taxa") or []:
+            # Two clades of one name are 'Mus <genus>' and 'Mus <subgenus>'.
+            if str(taxon.get("name", "")).split(" <")[0].lower() == name.lower():
+                return None
+        return (
+            f"Dfam knows no clade called {name!r}. Give a scientific name "
+            "('Primates', 'Homo sapiens'), a usual common name ('human') or an NCBI "
+            "taxon id (9443)."
+        )
+
     def _search_families(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Dfam TE families by name prefix, clade, or repeat type."""
+        url = f"{DFAM_BASE_URL}/families"
         params = {"format": "summary"}
 
         name_prefix = arguments.get("name_prefix")
@@ -80,16 +105,42 @@ class DfamTool(BaseTool):
 
         clade = arguments.get("clade")
         if clade:
-            params["clade"] = clade
+            clade = str(clade).strip()
+            if not clade.isdigit():
+                # Dfam drops the filter without a word when it does not know the name.
+                error = self._unknown_clade(clade)
+                if error:
+                    return {"status": "error", "error": error}
+            # Dfam refuses the '+' that requests writes for a space.
+            url += f"?clade={quote(clade)}"
 
         repeat_type = arguments.get("repeat_type")
         if repeat_type:
             params["type"] = repeat_type
 
         limit = arguments.get("limit", 20)
-        params["limit"] = min(limit, 50)
+        offset = arguments.get("offset", 0)
+        if limit is None:
+            limit = 20
+        if offset is None:
+            offset = 0
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 1000
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer between 1 and 1000",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
+        params["limit"] = limit
+        params["start"] = offset
 
-        url = f"{DFAM_BASE_URL}/families"
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         data = response.json()
@@ -110,13 +161,22 @@ class DfamTool(BaseTool):
                 }
             )
 
+        total = data.get("total_count", len(families))
+        returned = len(families)
+        has_more = offset + returned < total
         return {
             "status": "success",
             "data": families,
             "metadata": {
                 "source": "Dfam (dfam.org)",
-                "total_count": data.get("total_count", len(families)),
-                "returned": len(families),
+                "total_count": total,
+                "returned": returned,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + returned if has_more else None,
+                "total_is_exact": True,
             },
         }
 
@@ -144,11 +204,38 @@ class DfamTool(BaseTool):
                 }
             )
 
+        # The protein(s) a retroelement encodes -- gag/pol/env with their
+        # translated sequence and model coordinates -- are core TE biology for
+        # a family whose description promises "understanding repeat element
+        # structure". HERVIP10F (DF000000186) carries three: HERVIP10F_env,
+        # _pol, _gag. The raw records also hold an alignment blob (align_data)
+        # and internal ids that are not part of the biology, so a curated
+        # subset is passed through.
+        coding_seqs = []
+        for cs in data.get("coding_seqs", []):
+            coding_seqs.append(
+                {
+                    "product": cs.get("product"),
+                    "protein_type": cs.get("protein_type"),
+                    "description": cs.get("description"),
+                    "translation": cs.get("translation"),
+                    "start": cs.get("start"),
+                    "end": cs.get("end"),
+                    "reverse": cs.get("reverse"),
+                    "exon_count": cs.get("exon_count"),
+                    "percent_identity": cs.get("percent_identity"),
+                    "frameshifts": cs.get("frameshifts"),
+                    "stop_codons": cs.get("stop_codons"),
+                    "external_reference": cs.get("external_reference"),
+                }
+            )
+
         return {
             "status": "success",
             "data": {
                 "accession": data.get("accession"),
                 "name": data.get("name"),
+                "version": data.get("version"),
                 "title": data.get("title"),
                 "description": data.get("description"),
                 "length": data.get("length"),
@@ -156,11 +243,15 @@ class DfamTool(BaseTool):
                 "repeat_type": data.get("repeat_type_name"),
                 "repeat_subtype": data.get("repeat_subtype_name"),
                 "consensus_sequence": data.get("consensus_sequence"),
+                "target_site_cons": data.get("target_site_cons"),
+                "hmm_general_threshold": data.get("hmm_general_threshold"),
                 "author": data.get("author"),
                 "date_created": data.get("date_created"),
                 "date_modified": data.get("date_modified"),
                 "curation_state": data.get("curation_state_name"),
                 "clades": data.get("clades", []),
+                "coding_seqs": coding_seqs,
+                "features": data.get("features", []),
                 "citations": citations,
                 "aliases": data.get("aliases", []),
             },

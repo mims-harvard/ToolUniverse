@@ -2,7 +2,7 @@
   {
     "type": "WikidataSPARQLTool",
     "name": "Wikidata_SPARQL_query",
-    "description": "Execute SPARQL queries against Wikidata to retrieve structured data. This tool powers Scholia-style visualizations and can query academic topics, authors, institutions, and research relationships.",
+    "description": "Execute SPARQL queries against Wikidata to retrieve structured data. This tool powers Scholia-style visualizations and can query academic topics, authors, institutions, and research relationships. SELECT queries return an array of result rows; an ASK query returns {\"boolean\": true/false}.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -21,18 +21,45 @@
       ]
     },
     "return_schema": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "item": {
-            "type": "string"
-          },
-          "itemLabel": {
-            "type": "string"
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "itemLabel": {
+                "type": "string"
+              }
+            }
           }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "boolean": {
+              "type": "boolean",
+              "description": "Result of a SPARQL ASK query (true/false)."
+            }
+          },
+          "required": [
+            "boolean"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {

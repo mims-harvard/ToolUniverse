@@ -1,7 +1,7 @@
 """
 iDigBio_search_media
 
-Search the iDigBio specimen MEDIA index (specimen photographs and scans) for a Darwin Core query....
+Search the iDigBio specimen MEDIA index (photographs and scans) with exact offset pagination. Met...
 """
 
 from typing import Any, Optional, Callable
@@ -20,25 +20,26 @@ def iDigBio_search_media(
     phylum: Optional[str] = None,
     class_: Optional[str] = None,
     order: Optional[str] = None,
-    limit: Optional[int] = None,
+    limit: Optional[int] = 10,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the iDigBio specimen MEDIA index (specimen photographs and scans) for a Darwin Core query....
+    Search the iDigBio specimen MEDIA index (photographs and scans) with exact offset pagination. Met...
 
     Parameters
     ----------
     scientificname : str
         Full scientific name, e.g. 'Puma concolor'.
     genus : str
-        Genus, e.g. 'Puma'.
+        Genus, e.g. 'Puma'. GBIF has no occurrence filter for this rank, so the name ...
     family : str
-        Family name.
+        Family name. GBIF has no occurrence filter for this rank, so the name is firs...
     country : str
-        Country, e.g. 'United States'.
+        Country, as an ISO 3166-1 name or code -- 'United States', 'USA' or 'US' all ...
     stateprovince : str
         State/province.
     recordedby : str
@@ -48,13 +49,15 @@ def iDigBio_search_media(
     collectioncode : str
         Collection code.
     phylum : str
-        Phylum.
+        Phylum. GBIF has no occurrence filter for this rank, so the name is first res...
     class_ : str
-        Class.
+        Class. GBIF has no occurrence filter for this rank, so the name is first reso...
     order : str
-        Order.
+        Order. GBIF has no occurrence filter for this rank, so the name is first reso...
     limit : int
-        Max media records (default 10, max 100).
+        Media records per page (1-100).
+    offset : int
+        Zero-based media offset. Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -64,7 +67,7 @@ def iDigBio_search_media(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -84,6 +87,7 @@ def iDigBio_search_media(
             "class": class_,
             "order": order,
             "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

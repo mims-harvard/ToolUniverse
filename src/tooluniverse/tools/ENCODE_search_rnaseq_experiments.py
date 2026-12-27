@@ -9,37 +9,40 @@ from ._shared_client import get_shared_client
 
 
 def ENCODE_search_rnaseq_experiments(
-    biosample_term_name: Optional[str | Any] = None,
-    biosample: Optional[str | Any] = None,
-    cell_type: Optional[str | Any] = None,
-    tissue: Optional[str | Any] = None,
-    organism: Optional[str] = "Homo sapiens",
+    biosample_term_name: Optional[str] = None,
+    biosample: Optional[str] = None,
+    cell_type: Optional[str] = None,
+    tissue: Optional[str] = None,
+    organism: Optional[str | int] = "Homo sapiens",
     assay_type: Optional[str] = "total RNA-seq",
     limit: Optional[int] = 25,
+    organ: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search ENCODE RNA-seq experiments by biosample (cell type or tissue), organism, and assay type (t...
 
     Parameters
     ----------
-    biosample_term_name : str | Any
+    biosample_term_name : str
         Biosample name from ENCODE ontology (e.g., 'K562', 'HepG2', 'GM12878', 'liver...
-    biosample : str | Any
+    biosample : str
         Alias for biosample_term_name. Cell type or tissue (e.g., 'K562', 'liver').
-    cell_type : str | Any
+    cell_type : str
         Alias for biosample_term_name. Cell type (e.g., 'K562', 'HepG2', 'GM12878').
-    tissue : str | Any
-        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'brain', 'heart').
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    tissue : str
+        Alias for biosample_term_name. Tissue type (e.g., 'liver', 'heart').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     assay_type : str
         RNA-seq assay type: 'total RNA-seq' (default, all RNA), 'polyA plus RNA-seq' ...
     limit : int
         Maximum number of results to return (1-100).
+    organ : str
+        Organ or tissue system as ENCODE groups biosamples (e.g. 'brain', 'liver', 'h...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -49,7 +52,7 @@ def ENCODE_search_rnaseq_experiments(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -64,6 +67,7 @@ def ENCODE_search_rnaseq_experiments(
             "organism": organism,
             "assay_type": assay_type,
             "limit": limit,
+            "organ": organ,
         }.items()
         if v is not None
     }

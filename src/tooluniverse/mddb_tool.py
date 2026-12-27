@@ -178,14 +178,19 @@ class MDDBTool(BaseTool):
                 "program": metadata.get("PROGRAM"),
                 "chains": payload.get("chains") or [],
                 "md_replica_count": payload.get("mdcount"),
-                "total_simulated_time_ps": payload.get("totalTime"),
+                # MDDB's `totalTime` is in nanoseconds, not picoseconds: for
+                # MD-A001RE (NAME "...100 ns MD...") it is 100.1, matching the
+                # metadata LENGTH of 100 ns and FRAMESTEP(ns) * totalFrames. The
+                # field was named `_ps`, reporting a 100 ns run as 100 ps --
+                # off by 1000x under the total simulated time the tool promises.
+                "total_simulated_time_ns": payload.get("totalTime"),
                 "total_frames": payload.get("totalFrames"),
                 "total_size_bytes": payload.get("totalSize"),
             },
             "metadata": {
                 "accession": accession,
-                "note": "total_simulated_time_ps is summed across all MD "
-                "replicas listed under md_replica_count.",
+                "note": "total_simulated_time_ns is in nanoseconds, summed "
+                "across all MD replicas listed under md_replica_count.",
                 "source": "MDDB (Molecular Dynamics Database)",
             },
         }

@@ -1,7 +1,7 @@
 """
 FDA_get_drug_label
 
-Get the complete FDA-approved prescribing information for a specific drug by name. Returns all cl...
+Get the complete FDA-approved prescribing information for a specific drug by name. Pass 'route' w...
 """
 
 from typing import Any, Optional, Callable
@@ -10,21 +10,24 @@ from ._shared_client import get_shared_client
 
 def FDA_get_drug_label(
     drug_name: str,
-    max_section_chars: Optional[int | Any] = None,
+    max_section_chars: Optional[int] = 25000,
+    route: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get the complete FDA-approved prescribing information for a specific drug by name. Returns all cl...
+    Get the complete FDA-approved prescribing information for a specific drug by name. Pass 'route' w...
 
     Parameters
     ----------
     drug_name : str
         Brand or generic drug name (e.g., 'warfarin', 'Eliquis', 'apixaban', 'atorvas...
-    max_section_chars : int | Any
+    max_section_chars : int
         Maximum characters returned per clinical section (default: 25000, 0 = no limi...
+    route : str
+        Optional route of administration of the product whose label you want, as open...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +37,7 @@ def FDA_get_drug_label(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -44,6 +47,7 @@ def FDA_get_drug_label(
         for k, v in {
             "drug_name": drug_name,
             "max_section_chars": max_section_chars,
+            "route": route,
         }.items()
         if v is not None
     }

@@ -2,6 +2,7 @@ from typing import Dict, Any, List, Optional
 import requests
 import re
 from tooluniverse.base_tool import BaseTool
+from tooluniverse.generic_drug_name import retry_with_generic_name
 from tooluniverse.tool_registry import register_tool
 
 
@@ -19,6 +20,7 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
     }
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Executes the tool to retrieve and filter pharmacogenomic biomarkers.
@@ -28,13 +30,15 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
                 - drug_name (str, optional): Filter by drug name (case-insensitive partial match).
                 - biomarker (str, optional): Filter by biomarker (case-insensitive partial match).
                 - limit (int, optional): Maximum number of results to return (default: 10).
+                - offset (int, optional): Zero-based offset into filtered results.
 
         Returns:
             Dict[str, Any]: A dictionary containing the 'count' and 'results' list.
         """
         drug_name_filter = arguments.get("drug_name")
         biomarker_filter = arguments.get("biomarker")
-        limit = arguments.get("limit", 10)
+        limit = max(1, int(arguments.get("limit", 10)))
+        offset = max(0, int(arguments.get("offset", 0)))
 
         try:
             # TODO: Add caching mechanism if available in the ecosystem
@@ -62,13 +66,17 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
                 if match:
                     filtered_results.append(record)
 
-            # Apply limit
-            limited_results = filtered_results[:limit]
+            page = filtered_results[offset : offset + limit]
+            next_offset = offset + len(page)
+            has_more = next_offset < len(filtered_results)
 
             payload = {
                 "count": len(filtered_results),
-                "shown": len(limited_results),
-                "results": limited_results,
+                "shown": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
+                "results": page,
             }
             return {"status": "success", **payload, "data": payload}
 
@@ -153,6 +161,21 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
                                 clean_header
                             ):  # Store unmapped columns if header is not empty
                                 record[clean_header] = cell_text
+
+                            # Each Drug cell hyperlinks to that drug's
+                            # Drugs@FDA record; the text-only extraction dropped
+                            # the href, losing the pointer to the actual
+                            # labeling document (the table is of biomarkers *in
+                            # drug labeling*). Surface the link and the FDA
+                            # application number parsed from it.
+                            if key == "Drug":
+                                anchor = cell.find("a")
+                                href = anchor.get("href") if anchor else None
+                                if href:
+                                    record["DrugLabelingURL"] = href
+                                    appl = re.search(r"varApplNo=(\d+)", href)
+                                    if appl:
+                                        record["ApplicationNumber"] = appl.group(1)
 
                     if record.get("Drug"):  # Only add valid records
                         records.append(record)

@@ -7,16 +7,18 @@ prescribing information including indications, dosing, contraindications,
 warnings, drug interactions, and pharmacology.
 
 API: https://open.fda.gov/apis/drug/label/
-No authentication required. Set the FDA_API_KEY env var to raise the
-default ~40 req/min anonymous rate limit (https://open.fda.gov/apis/authentication/).
+No authentication required. Supply FDA_API_KEY as a request credential or environment
+fallback to raise the default ~40 req/min anonymous rate limit
+(https://open.fda.gov/apis/authentication/).
 """
 
-import os
 import re
 import requests
 from typing import Any
 
 from .base_tool import BaseTool
+from .fda_label_routes import normalise_route, route_clause
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 FDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
@@ -98,8 +100,13 @@ _SECTION_FIELDS = (
     "drug_interactions",
     "use_in_specific_populations",
     "precautions",
+    "overdosage",
     "clinical_pharmacology",
     "mechanism_of_action",
+    "pharmacodynamics",
+    "pharmacokinetics",
+    "nonclinical_toxicology",
+    "clinical_studies",
 )
 
 
@@ -148,6 +155,79 @@ def _name_queries(field: str, drug_name: str) -> list[str]:
         anded = " AND ".join(f'"{t}"' for t in tokens)
         queries.append(f"{field}:({anded})")
     return queries
+
+
+# Labels openFDA never linked to its drug records carry no `openfda` block, so
+# they have no `openfda.brand_name` / `openfda.generic_name` for the name search
+# to match. Measured on the live API: `_missing_:openfda` matches 177,901 labels,
+# and they include current, approved prescription drugs -- TAGRISSO
+# (osimertinib) is one, so both `openfda.generic_name:"osimertinib"` and
+# `openfda.brand_name:"tagrisso"` return NOT_FOUND although its label is there.
+#
+# The only name field such a label has is `spl_product_data_elements`, the raw
+# product text: "TAGRISSO osimertinib OSIMERTINIB OSIMERTINIB MANNITOL ...".
+# That text also lists every ingredient, and searching it alone answers
+# "magnesium stearate" with a gabapentin label (5,172 unlinked labels mention
+# mannitol). Case does not separate the two -- some labels are written all in
+# lower case ("Ambien zolpidem tartrate zolpidem tartrate zolpidem hypromelloses
+# lactose magnesium stearate ...") -- but repetition does: each product block
+# names the drug as brand, generic name, active ingredient and active moiety,
+# while each inactive ingredient appears once. See `_names_product_itself`.
+_PRODUCT_TEXT_FIELD = "spl_product_data_elements"
+_PRODUCT_TEXT_FETCH = 50
+
+
+def _names_product_itself(product_text: str, drug_name: str) -> bool:
+    """True when `drug_name` is this label's product or generic name, not an ingredient.
+
+    Looks at the first product block only -- a label with several strengths
+    repeats the block, starting again at the brand name, which would otherwise
+    repeat its inactive ingredients too. Within it, `drug_name` must open the
+    block (the brand) or appear at least twice (generic name plus active
+    ingredient): "TAGRISSO osimertinib OSIMERTINIB OSIMERTINIB MANNITOL ..."
+    names osimertinib three times and mannitol once.
+    """
+    tokens = [t for t in re.split(r"[^0-9A-Za-z]+", drug_name) if t]
+    words = product_text.split()
+    if not tokens or not words:
+        return False
+    block = product_text.strip()
+    brand = re.escape(words[0])
+    repeat = re.search(
+        rf"(?<!\S){brand}(?!\S)", block[len(words[0]) :], flags=re.IGNORECASE
+    )
+    if repeat:
+        block = block[: len(words[0]) + repeat.start()]
+    pattern = re.compile(
+        r"(?<![0-9A-Za-z])"
+        + r"[^0-9A-Za-z]+".join(map(re.escape, tokens))
+        + r"(?![0-9A-Za-z])",
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(block))
+    return bool(matches) and (matches[0].start() == 0 or len(matches) >= 2)
+
+
+def _with_route(query: str, route: str | None) -> str:
+    return f"({query}) AND {route_clause(route)}" if route else query
+
+
+def _route_argument(arguments: dict) -> tuple[str | None, str | None]:
+    """(route, error) from the caller's optional `route`; (None, None) when absent."""
+    route = arguments.get("route")
+    if route is None or not str(route).strip():
+        return None, None
+    return normalise_route(route)
+
+
+def _no_match_suggestion(route: str | None) -> str:
+    if not route:
+        return _NO_MATCH_SUGGESTION
+    return (
+        f"No label of this drug matched route {route}. Call again without route to "
+        f"see which routes its labels have (each label's 'route' field); if that "
+        f"finds nothing either: " + _NO_MATCH_SUGGESTION
+    )
 
 
 def _valid_api_key(value: Any) -> bool:
@@ -253,6 +333,13 @@ def _extract_label(
         "adverse_reactions": section("adverse_reactions"),
         "drug_interactions": section("drug_interactions"),
         "use_in_specific_populations": section("use_in_specific_populations"),
+        # SPL section 10, OVERDOSAGE: signs, symptoms and management of an
+        # overdose. Its own numbered section, never folded into any other, so
+        # reading only the sections above dropped it entirely -- measured on
+        # the live API it is present on 85,119 labels. For a tool advertising
+        # the "complete" prescribing information this is core clinical content
+        # (for warfarin, the vitamin-K reversal guidance).
+        "overdosage": section("overdosage"),
         # On a pre-PLR label the PRECAUTIONS section is where drug-interaction,
         # pediatric- and geriatric-use guidance is subheaded when the label has
         # no separate top-level section for it -- 18,821 labels have
@@ -266,9 +353,50 @@ def _extract_label(
         "precautions": section("precautions") or section("general_precautions"),
         "clinical_pharmacology": section("clinical_pharmacology"),
         "mechanism_of_action": section("mechanism_of_action"),
+        # SPL 12.2 and 12.3. On a PLR label openFDA keeps these inside
+        # clinical_pharmacology, but it also exposes them as their own fields
+        # (pharmacokinetics on 51,757 labels, pharmacodynamics on 33,182), and
+        # pharmacokinetics is named in this tool's own description as a section
+        # it returns -- yet no field carried it. Surfaced the same way
+        # mechanism_of_action already is, so the promised section has a home
+        # even on labels where clinical_pharmacology is absent or split.
+        "pharmacodynamics": section("pharmacodynamics"),
+        "pharmacokinetics": section("pharmacokinetics"),
+        # SPL section 13 (carcinogenesis/mutagenesis/fertility and other
+        # nonclinical findings, 42,453 labels) and section 14 (CLINICAL
+        # STUDIES, 47,407 labels). Both are their own numbered sections, not
+        # part of any section returned above, so they were dropped whole from
+        # a tool that advertises "all clinical sections".
+        "nonclinical_toxicology": section("nonclinical_toxicology"),
+        "clinical_studies": section("clinical_studies"),
         "spl_id": result.get("id"),
     }
+    if not record["brand_name"] and not record["generic_name"]:
+        # An unlinked label: say what the product is, from the label's own text.
+        product = section(_PRODUCT_TEXT_FIELD)
+        record["product"] = product[:200] if product else None
     return _apply_section_limit(record, max_chars)
+
+
+class _RetryableGet:
+    """Adapts ``request_with_retry``'s session protocol onto ``requests.get``.
+
+    openFDA throttles per minute as well as per day, so a burst of label
+    lookups can hit 429 even with a valid key; these calls used to go straight
+    to ``raise_for_status()`` and fail. Routing them through the shared helper
+    reuses its backoff and ``Retry-After`` handling.
+
+    The indirection keeps this module's HTTP surface as ``requests.get`` rather
+    than ``requests.request``, so the call shape stays what it has always been.
+    ``requests`` is resolved at call time, not captured at import.
+    """
+
+    @staticmethod
+    def request(method, url, **kwargs):
+        # Forward only what the caller actually set. request_with_retry always
+        # passes headers/json/data, and sending those as explicit ``None`` would
+        # change the call signature this module has always used.
+        return requests.get(url, **{k: v for k, v in kwargs.items() if v is not None})
 
 
 @register_tool("FDALabelTool")
@@ -284,7 +412,12 @@ class FDALabelTool(BaseTool):
     def __init__(self, tool_config: dict[str, Any]):
         super().__init__(tool_config)
         self.query_type = tool_config.get("fields", {}).get("query_type", "search")
-        self.api_key = os.getenv("FDA_API_KEY")
+
+    @property
+    def api_key(self):
+        """Resolve the optional openFDA key from the active request."""
+
+        return self.credential("FDA_API_KEY")
 
     def _params(self, **kwargs: Any) -> dict:
         """Build request params, adding api_key when a valid FDA_API_KEY is set.
@@ -329,80 +462,193 @@ class FDALabelTool(BaseTool):
             return {"status": "error", "error": f"Unexpected error: {e}"}
 
     def _query_drug_fields(
-        self, drug_name: str, limit: int, max_chars: int | None = None
-    ) -> tuple[list[dict] | None, list[str]]:
-        """Search generic_name then brand_name, exact phrase then all-tokens.
+        self,
+        drug_name: str,
+        limit: int,
+        max_chars: int | None = None,
+        route: str | None = None,
+        offset: int = 0,
+    ) -> tuple[list[dict] | None, list[str], dict]:
+        """Search generic_name then brand_name, exact phrase then all-tokens,
+        then the product text of labels openFDA never linked.
 
-        Returns (extracted label results, truncated section names) on the first
-        match, or (None, []) if no results found. See `_name_queries` for the
+        Returns (extracted label results, truncated section names, paging) on
+        the first match, or (None, [], {}) if no results found. `paging` carries
+        the match `total` and the `matched_query`. See `_name_queries` for the
         query forms and why every term has to stay bound to the name field.
+        A `route` (openFDA's spelling) is ANDed onto every query.
         """
         for field in ("openfda.generic_name", "openfda.brand_name"):
             for q in _name_queries(field, drug_name):
-                resp = requests.get(
+                resp = request_with_retry(
+                    _RetryableGet,
+                    "GET",
                     FDA_LABEL_URL,
-                    params=self._params(search=q, limit=limit),
+                    params=self._params(
+                        search=_with_route(q, route), limit=limit, skip=offset
+                    ),
                     timeout=20,
                 )
                 if resp.status_code == 404:
                     continue
                 resp.raise_for_status()
-                results = resp.json().get("results", [])
+                body = resp.json()
+                results = body.get("results", [])
                 if results:
-                    labels: list[dict] = []
-                    truncated: list[str] = []
-                    for r in results:
-                        record, cut = _extract_label(r, max_chars)
-                        labels.append(record)
-                        truncated.extend(cut)
-                    return labels, truncated
-        return None, []
+                    labels, truncated = self._extract_all(results, max_chars)
+                    total = (
+                        body.get("meta", {})
+                        .get("results", {})
+                        .get("total", len(results))
+                    )
+                    return labels, truncated, {"total": total, "matched_query": q}
+        return self._query_unlinked_labels(drug_name, limit, max_chars, route, offset)
+
+    def _query_unlinked_labels(
+        self,
+        drug_name: str,
+        limit: int,
+        max_chars: int | None,
+        route: str | None,
+        offset: int = 0,
+    ) -> tuple[list[dict] | None, list[str], dict]:
+        """Last resort: labels openFDA never linked, found by their product text.
+
+        Runs only after every `openfda` name query missed, so it cannot change
+        an answer the linked labels already give. See `_names_product_itself`
+        for why matches in the ingredient lists are dropped. The ingredient
+        filter runs locally, so `offset` pages the filtered list here rather
+        than being sent upstream as `skip`.
+        """
+        fetch = min(max(offset + limit, _PRODUCT_TEXT_FETCH), 1000)
+        q = _with_route(_phrase(_PRODUCT_TEXT_FIELD, drug_name), route)
+        resp = request_with_retry(
+            _RetryableGet,
+            "GET",
+            FDA_LABEL_URL,
+            params=self._params(search=q, limit=fetch),
+            timeout=20,
+        )
+        if resp.status_code == 404:
+            return None, [], {}
+        resp.raise_for_status()
+        body = resp.json()
+        fetched = body.get("results", [])
+        own = [
+            r
+            for r in fetched
+            if not r.get("openfda")
+            and _names_product_itself(
+                " ".join(r.get(_PRODUCT_TEXT_FIELD) or []), drug_name
+            )
+        ]
+        page = own[offset : offset + limit]
+        if not page:
+            return None, [], {}
+        upstream_total = (
+            body.get("meta", {}).get("results", {}).get("total", len(fetched))
+        )
+        labels, truncated = self._extract_all(page, max_chars)
+        return (
+            labels,
+            truncated,
+            {
+                "total": len(own),
+                "total_is_exact": upstream_total <= len(fetched),
+                "matched_query": q,
+            },
+        )
+
+    @staticmethod
+    def _extract_all(
+        results: list[dict], max_chars: int | None
+    ) -> tuple[list[dict], list[str]]:
+        labels: list[dict] = []
+        truncated: list[str] = []
+        for r in results:
+            record, cut = _extract_label(r, max_chars)
+            labels.append(record)
+            truncated.extend(cut)
+        return labels, truncated
 
     def _search(self, arguments: dict) -> Any:
         drug_name = arguments.get("drug_name")
         indication = arguments.get("indication")
         limit = min(int(arguments.get("limit", 5)), 20)
         max_chars = self._max_section_chars(arguments)
+        offset = max(0, int(arguments.get("offset", 0)))
 
         if not drug_name and not indication:
             return {"status": "error", "error": "Provide drug_name or indication"}
 
+        route, error = _route_argument(arguments)
+        if error:
+            return {"status": "error", "error": error}
         if drug_name:
-            labels, truncated = self._query_drug_fields(drug_name, limit, max_chars)
+            labels, truncated, paging = self._query_drug_fields(
+                drug_name, limit, max_chars, route, offset
+            )
+            labels = labels or []
+            total = paging.get("total", 0)
+            next_offset = offset + len(labels)
+            has_more = next_offset < total
+            extra = {}
+            if "total_is_exact" in paging:
+                extra["total_is_exact"] = paging["total_is_exact"]
             response = _disclose_truncation(
                 _ok(
-                    labels or [],
+                    labels,
                     query=drug_name,
                     query_field="drug_name",
                     max_section_chars=max_chars or 0,
+                    **({"route": route} if route else {}),
+                    matched_query=paging.get("matched_query"),
+                    total=total,
+                    returned=len(labels),
+                    offset=offset,
+                    has_more=has_more,
+                    next_offset=next_offset if has_more else None,
+                    **extra,
                 ),
                 truncated,
                 max_chars,
             )
             if not labels:
-                response["suggestion"] = _NO_MATCH_SUGGESTION
+                response["suggestion"] = _no_match_suggestion(route)
             return response
 
-        q = _phrase("indications_and_usage", indication)
-        resp = requests.get(
+        q = _with_route(_phrase("indications_and_usage", indication), route)
+        resp = request_with_retry(
+            _RetryableGet,
+            "GET",
             FDA_LABEL_URL,
-            params=self._params(search=q, limit=limit),
+            params=self._params(search=q, limit=limit, skip=offset),
             timeout=20,
         )
         labels = []
         truncated = []
+        total = 0
         if resp.status_code != 404:
             resp.raise_for_status()
-            for r in resp.json().get("results", []):
+            body = resp.json()
+            for r in body.get("results", []):
                 record, cut = _extract_label(r, max_chars)
                 labels.append(record)
                 truncated.extend(cut)
+            total = body.get("meta", {}).get("results", {}).get("total", len(labels))
+        next_offset = offset + len(labels)
+        has_more = next_offset < total
         return _disclose_truncation(
             _ok(
                 labels,
                 query=indication,
                 query_field="indication",
                 max_section_chars=max_chars or 0,
+                total=total,
+                returned=len(labels),
+                offset=offset,
+                has_more=has_more,
+                next_offset=next_offset if has_more else None,
             ),
             truncated,
             max_chars,
@@ -414,16 +660,22 @@ class FDALabelTool(BaseTool):
             return {"status": "error", "error": "drug_name is required"}
 
         max_chars = self._max_section_chars(arguments)
+        route, error = _route_argument(arguments)
+        if error:
+            return {"status": "error", "error": error}
 
         # Fetch candidates untruncated so the best-match choice below is made on
         # complete records, and only the record we actually return gets cut --
         # otherwise the disclosure would name sections from discarded matches.
-        results, _ = self._query_drug_fields(drug_name, limit=10, max_chars=None)
+        results, _, _ = self._query_drug_fields(
+            drug_name, limit=10, max_chars=None, route=route
+        )
         if not results:
             return {
                 "status": "error",
-                "error": f"No FDA label found for '{drug_name}'",
-                "suggestion": _NO_MATCH_SUGGESTION,
+                "error": f"No FDA label found for '{drug_name}'"
+                + (f" with route {route}" if route else ""),
+                "suggestion": _no_match_suggestion(route),
             }
 
         dn_upper = drug_name.upper()
@@ -438,23 +690,43 @@ class FDALabelTool(BaseTool):
         results.sort(key=_match_score)
         label, truncated = _apply_section_limit(results[0], max_chars)
         return _disclose_truncation(
-            _ok(label, query=drug_name, max_section_chars=max_chars or 0),
+            _ok(
+                label,
+                query=drug_name,
+                max_section_chars=max_chars or 0,
+                **({"route": route} if route else {}),
+            ),
             truncated,
             max_chars,
         )
 
     def _list_classes(self, arguments: dict) -> Any:
         limit = min(int(arguments.get("limit", 20)), 100)
-        resp = requests.get(
+        offset = max(0, int(arguments.get("offset", 0)))
+        resp = request_with_retry(
+            _RetryableGet,
+            "GET",
             FDA_LABEL_URL,
             params=self._params(
                 count="openfda.pharm_class_epc.exact",
-                limit=limit,
+                limit=1000,
             ),
             timeout=20,
         )
         resp.raise_for_status()
         data = resp.json()
         results = data.get("results", [])
-        classes = [{"drug_class": r["term"], "count": r["count"]} for r in results]
-        return _ok(classes)
+        page = results[offset : offset + limit]
+        classes = [{"drug_class": r["term"], "count": r["count"]} for r in page]
+        accessible_total = len(results)
+        next_offset = offset + len(classes)
+        has_more = next_offset < accessible_total
+        return _ok(
+            classes,
+            accessible_total=accessible_total,
+            total_is_exact=accessible_total < 1000,
+            returned=len(classes),
+            offset=offset,
+            has_more=has_more,
+            next_offset=next_offset if has_more else None,
+        )

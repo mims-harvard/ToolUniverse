@@ -1,0 +1,210 @@
+[
+  {
+    "type": "BioGRIDORCSTool",
+    "name": "BioGRIDORCS_list_screens",
+    "description": "List curated CRISPR loss-of-function screens in BioGRID-ORCS (the Open Repository of CRISPR Screens). Each screen is a published genome-wide knockout/knockdown experiment with its organism, cell line, source publication and scoring. Optionally filter by organism (name or NCBI taxid) and source. Returns a JSON object keyed by screen id. Distinct from the BioGRID interaction/PTM tools. Requires a free BIOGRID_ACCESS_KEY.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "organism": {
+          "type": ["string", "null"],
+          "description": "Organism name (e.g. 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g. '9606'). Leave empty for all organisms."
+        },
+        "source": {
+          "type": ["string", "null"],
+          "description": "Filter by screen source/dataset label (e.g. 'PUBMED', a curator source). Leave empty for all sources."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum screens to return on this page (default 100, max 10000).",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based record offset for pagination. Continue with metadata.next_offset while metadata.has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": []
+    },
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "description": "Screens keyed by screen id; each value is a screen-metadata object (SCREEN_ID, ORGANISM_ID, ORGANISM_OFFICIAL, SOURCE, AUTHOR, PUBMED_ID, CELL_LINE, LIBRARY, THROUGHPUT, SCORE.* labels, etc.).",
+              "additionalProperties": {"type": "object"}
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "fields": {"operation": "list_screens"},
+    "implementation": {
+      "language": "python",
+      "dependencies": ["requests"],
+      "source_file": "biogridorcs_tool.py",
+      "class_name": "BioGRIDORCSTool"
+    },
+    "test_examples": [
+      {"organism": "9606", "limit": 10},
+      {"organism": "Mus musculus", "limit": 5, "offset": 0}
+    ]
+  },
+  {
+    "type": "BioGRIDORCSTool",
+    "name": "BioGRIDORCS_get_screen",
+    "description": "Retrieve the per-gene results of a single BioGRID-ORCS CRISPR screen by its numeric screen id. Returns the gene-level records for that screen (official symbol, Entrez id, organism, numeric SCORE.* columns and the HIT flag), keyed by record id. Use BioGRIDORCS_list_screens to find screen ids. Requires a free BIOGRID_ACCESS_KEY.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "screen_id": {
+          "type": ["integer", "string"],
+          "description": "Numeric BioGRID-ORCS screen id (e.g. 1). Obtain from BioGRIDORCS_list_screens."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum gene records to return on this page (default 100, max 10000).",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based record offset for pagination. Continue with metadata.next_offset while metadata.has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": ["screen_id"]
+    },
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "description": "Gene-level screen results keyed by record id; each value carries OFFICIAL_SYMBOL, IDENTIFIER_ID (Entrez), ORGANISM_ID, SCORE.* numeric columns and HIT (yes/no).",
+              "additionalProperties": {"type": "object"}
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "fields": {"operation": "get_screen"},
+    "implementation": {
+      "language": "python",
+      "dependencies": ["requests"],
+      "source_file": "biogridorcs_tool.py",
+      "class_name": "BioGRIDORCSTool"
+    },
+    "test_examples": [
+      {"screen_id": 1, "limit": 20},
+      {"screen_id": 2, "limit": 10, "offset": 0}
+    ]
+  },
+  {
+    "type": "BioGRIDORCSTool",
+    "name": "BioGRIDORCS_get_gene_screens",
+    "description": "Find every BioGRID-ORCS CRISPR screen in which a gene (given by NCBI Entrez Gene ID) was scored, with its per-screen HIT flag and numeric scores. Defaults to hits-only (screens where the gene was called a hit); set hits_only=false for all screens that tested it. Use to ask 'in which loss-of-function screens is this gene essential/a hit?'. Requires a free BIOGRID_ACCESS_KEY.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene_id": {
+          "type": ["integer", "string"],
+          "description": "NCBI Entrez Gene ID (e.g. 7157 for TP53, 1017 for CDK2). Not a gene symbol."
+        },
+        "hits_only": {
+          "type": "boolean",
+          "description": "If true (default), return only screens where the gene was called a hit. If false, return all screens that assayed the gene.",
+          "default": true
+        },
+        "organism": {
+          "type": ["string", "null"],
+          "description": "Optional organism filter: name (e.g. 'Homo sapiens') or NCBI taxonomy ID (e.g. '9606')."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum records to return on this page (default 100, max 10000).",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based record offset for pagination. Continue with metadata.next_offset while metadata.has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": ["gene_id"]
+    },
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "description": "Per-screen records for the gene keyed by record id; each carries SCREEN_ID, OFFICIAL_SYMBOL, ORGANISM_ID, SCORE.* numeric columns and HIT (yes/no).",
+              "additionalProperties": {"type": "object"}
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "fields": {"operation": "get_gene_screens"},
+    "implementation": {
+      "language": "python",
+      "dependencies": ["requests"],
+      "source_file": "biogridorcs_tool.py",
+      "class_name": "BioGRIDORCSTool"
+    },
+    "test_examples": [
+      {"gene_id": 7157, "hits_only": true, "limit": 20},
+      {"gene_id": 1017, "hits_only": false, "limit": 10}
+    ]
+  }
+]

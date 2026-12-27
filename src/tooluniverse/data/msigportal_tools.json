@@ -1,0 +1,109 @@
+[
+  {
+    "name": "mSigPortal_list_signature_sets",
+    "type": "MSigPortalTool",
+    "description": "List mutational-signature sets and signatures available in mSigPortal (NCI/DCEG). Covers every COSMIC SBS/DBS/ID/CN/SV release (v1 through v3.6, GRCh37/GRCh38 and mouse/rat builds) plus published, experimental and study signature sets. Returns one record per (signatureSetName, signatureName). Filter by source (default 'Reference_signatures'), profile (SBS/DBS/ID/CN/SV/RNA/RS), matrix, study or signatureSetName. Use this to discover valid signatureSetName values for mSigPortal_get_signature_profile. Keyless public API.",
+    "fields": {"operation": "list_signature_sets"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["list_signature_sets"], "default": "list_signature_sets", "description": "Operation (fixed)."},
+        "source": {"type": ["string", "null"], "description": "Signature source: 'Reference_signatures' (default, includes all COSMIC sets), 'Published_signatures', 'Experimental_signatures', or 'Study_signatures'."},
+        "profile": {"type": ["string", "null"], "description": "Mutation profile type: SBS, DBS, ID, CN, SV, RNA, or RS. Optional filter."},
+        "matrix": {"type": ["integer", "null"], "description": "Matrix size, e.g. 96 (SBS96), 78 (DBS78), 83 (ID83), 48 (CN48). Optional filter."},
+        "strategy": {"type": ["string", "null"], "description": "Sequencing strategy, e.g. 'WGS' or 'WES'. Optional filter."},
+        "study": {"type": ["string", "null"], "description": "Study identifier, e.g. 'Reference' or 'PCAWG-PanCancer-NG2024-MuSiCal'. Optional filter."},
+        "signatureSetName": {"type": ["string", "null"], "description": "Exact signature-set name, e.g. 'COSMIC_v3.4_Signatures_GRCh37_SBS96'. Optional filter."},
+        "signatureName": {"type": ["string", "null"], "description": "Signature name, e.g. 'SBS4'. Optional filter."},
+        "limit": {"type": ["integer", "null"], "default": 500, "description": "Max records to return (default 500). Set higher to enumerate large sources."},
+        "offset": {"type": ["integer", "null"], "default": 0, "description": "Zero-based pagination offset (default 0)."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "list_signature_sets", "source": "Reference_signatures", "profile": "SBS", "matrix": 96, "signatureSetName": "COSMIC_v3.4_Signatures_GRCh37_SBS96"},
+      {"source": "Reference_signatures", "profile": "ID", "limit": 50}
+    ],
+    "label": ["mSigPortal", "Cancer", "MutationalSignatures", "COSMIC"],
+    "metadata": {
+      "tags": ["cancer", "mutational signatures", "COSMIC", "SBS", "DBS", "indel", "NCI", "oncology"],
+      "estimated_execution_time": "1-3 seconds"
+    }
+  },
+  {
+    "name": "mSigPortal_get_signature_profile",
+    "type": "MSigPortalTool",
+    "description": "Get the per-mutation-type contribution vector (profile) of a reference mutational signature from mSigPortal. Example: SBS1 in 'COSMIC_v3.4_Signatures_GRCh37_SBS96' returns 96 rows, each a trinucleotide mutation type (e.g. 'A[C>T]G') and its probability. signatureSetName is required; omit signatureName to return every signature in the set. Supports SBS/DBS/ID/CN/SV matrices across all COSMIC releases. Use mSigPortal_list_signature_sets to find valid set names. Keyless public API.",
+    "fields": {"operation": "get_signature_profile"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["get_signature_profile"], "default": "get_signature_profile", "description": "Operation (fixed)."},
+        "signatureSetName": {"type": "string", "minLength": 1, "description": "Exact signature-set name, e.g. 'COSMIC_v3.4_Signatures_GRCh37_SBS96'. Required. Discover via mSigPortal_list_signature_sets."},
+        "signatureName": {"type": ["string", "null"], "description": "Signature to return, e.g. 'SBS4'. If omitted, all signatures in the set are returned."},
+        "source": {"type": ["string", "null"], "default": "Reference_signatures", "description": "Signature source (default 'Reference_signatures')."},
+        "profile": {"type": ["string", "null"], "description": "Mutation profile type: SBS, DBS, ID, CN, SV. Optional; disambiguates when a set name is reused."},
+        "matrix": {"type": ["integer", "null"], "description": "Matrix size, e.g. 96, 78, 83. Optional filter."},
+        "strategy": {"type": ["string", "null"], "description": "Sequencing strategy, e.g. 'WGS'. Optional filter."},
+        "study": {"type": ["string", "null"], "description": "Study identifier. Optional filter."},
+        "limit": {"type": ["integer", "null"], "description": "Max rows to return. Omit to return the full profile (e.g. all 96 SBS96 channels)."},
+        "offset": {"type": ["integer", "null"], "description": "Zero-based pagination offset."}
+      },
+      "required": ["signatureSetName"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_signature_profile", "signatureSetName": "COSMIC_v3.4_Signatures_GRCh37_SBS96", "signatureName": "SBS1"},
+      {"signatureSetName": "COSMIC_v3.3_Signatures_GRCh37_ID83", "signatureName": "ID1"}
+    ],
+    "label": ["mSigPortal", "Cancer", "MutationalSignatures", "COSMIC"],
+    "metadata": {
+      "tags": ["cancer", "mutational signatures", "COSMIC", "SBS96", "signature profile", "NCI", "oncology"],
+      "estimated_execution_time": "1-3 seconds"
+    }
+  },
+  {
+    "name": "mSigPortal_get_signature_etiology",
+    "type": "MSigPortalTool",
+    "description": "Get curated proposed etiologies/aetiologies for mutational signatures from mSigPortal. Each record names a signature (e.g. 'SBS4'), its proposed cause (e.g. 'Smoking', 'UV light', 'Age of diagnosis'), the originating study with a PubMed link, and a free-text description of dominant features and strand bias. Filter by signature, etiology, or category (e.g. 'CancerSpecificSignatures_2022'). Use this to interpret which biological process a detected signature reflects. Keyless public API.",
+    "fields": {"operation": "get_signature_etiology"},
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "enum": ["get_signature_etiology"], "default": "get_signature_etiology", "description": "Operation (fixed)."},
+        "signature": {"type": ["string", "null"], "description": "Signature name to filter on, e.g. 'SBS4' or 'SBS7a'. Optional."},
+        "etiology": {"type": ["string", "null"], "description": "Proposed etiology to filter on, e.g. 'Smoking', 'UV light'. Optional."},
+        "category": {"type": ["string", "null"], "description": "Etiology category to filter on, e.g. 'CancerSpecificSignatures_2022'. Optional."},
+        "limit": {"type": ["integer", "null"], "default": 100, "description": "Max records to return (default 100)."},
+        "offset": {"type": ["integer", "null"], "default": 0, "description": "Zero-based pagination offset (default 0)."}
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array"}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+        {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}}, "required": ["error"]}
+      ]
+    },
+    "test_examples": [
+      {"operation": "get_signature_etiology", "signature": "SBS4"},
+      {"etiology": "UV light", "limit": 20}
+    ],
+    "label": ["mSigPortal", "Cancer", "MutationalSignatures", "Etiology"],
+    "metadata": {
+      "tags": ["cancer", "mutational signatures", "etiology", "aetiology", "COSMIC", "NCI", "oncology"],
+      "estimated_execution_time": "1-3 seconds"
+    }
+  }
+]

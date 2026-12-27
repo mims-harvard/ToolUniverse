@@ -13,6 +13,20 @@
         "target": {
           "type": "string",
           "description": "Alias for query. Target gene symbol or protein name."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       },
       "required": [
@@ -67,9 +81,39 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI of the paper the affinity was measured in, e.g. '10.1021/jm00130a020'. The citation for the measurement."
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, when the offset is past the end, or when there are none."
             }
           },
           "required": [
@@ -116,6 +160,20 @@
         "uniprot_id": {
           "type": "string",
           "description": "UniProt accession ID (e.g., P00533 for EGFR)"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -167,9 +225,39 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI of the paper the affinity was measured in, e.g. '10.1016/j.chembiol.2004.02.012'. The citation for the measurement, which nothing else in the row gives."
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, when the offset is past the end, or when there are none."
             }
           },
           "required": [
@@ -216,6 +304,20 @@
         "uniprot_ids": {
           "type": "string",
           "description": "Comma-separated UniProt IDs (e.g., P00176,P00183)"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -267,9 +369,39 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI of the paper the affinity was measured in, e.g. '10.1021/jm00130a020'. The citation for the measurement."
                   }
                 }
               }
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, when the offset is past the end, or when there are none."
             }
           },
           "required": [
@@ -318,6 +450,20 @@
           "type": "integer",
           "description": "Minimum sequence identity % (default: 100)",
           "default": 100
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many measurements to return, strongest first (default 100). total_affinities says how many there are; a well-studied target has tens of thousands."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many to skip (default 0). Continue with next_offset while has_more is true."
         }
       }
     },
@@ -369,9 +515,46 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI of the paper the affinity was measured in, e.g. '10.1016/j.chembiol.2004.02.012'. The citation for the measurement, which nothing else in the row gives."
                   }
                 }
               }
+            },
+            "sequence_identity": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent identity between the queried target's sequence and the sequence the affinity was measured against, e.g. 100. Below 100 the affinity was measured on a different protein, so a number here that is not 100 changes what the result means."
+            },
+            "total_affinities": {
+              "type": "integer",
+              "description": "All measurements within the cutoff, of which affinities is one page."
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when more measurements exist than were returned, when the offset is past the end, or when there are none."
             }
           },
           "required": [
@@ -391,7 +574,11 @@
         }
       ]
     },
-    "test_examples": []
+    "test_examples": [
+      {
+        "pdb_ids": "1Q0L,3ANM"
+      }
+    ]
   },
   {
     "type": "BindingDBTool",
@@ -463,6 +650,34 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "inhibitor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "BindingDB's own label for the compound in the measurement, e.g. 'Cobweb_bdb'."
+                  },
+                  "smiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "SMILES of the compound as BindingDB holds it, e.g. 'CC(=O)Oc1ccccc1C(=O)O'. Confirms which compound the affinity belongs to; a name can resolve to several."
+                  },
+                  "species": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Species of that target, e.g. 'Human'. An affinity measured on a rat orthologue is not a human affinity, and the number alone does not say."
+                  },
+                  "target": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The protein the affinity was measured against, e.g. 'ATP-binding cassette sub-family C member 4'."
                   }
                 }
               }

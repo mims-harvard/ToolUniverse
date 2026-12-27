@@ -11,6 +11,7 @@ API: https://massive.ucsd.edu/ProteoSAFe/proxi/v0.1/datasets
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import TAXID_OR_NAME, species_params
 from .tool_registry import register_tool
 
 MASSIVE_BASE_URL = "https://massive.ucsd.edu/ProteoSAFe/proxi/v0.1"
@@ -32,6 +33,8 @@ class MassIVETool(BaseTool):
             "operation", "search_datasets"
         )
 
+    # MassIVE also looks a word up in its species names: 'Macaca' finds M. mulatta.
+    @species_params(species=TAXID_OR_NAME)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the MassIVE API call."""
         op = self.operation
@@ -109,11 +112,31 @@ class MassIVETool(BaseTool):
     def _search_datasets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search MassIVE datasets."""
         page_size = arguments.get("page_size", 10)
+        page_number = arguments.get("page_number", 1)
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 100
+        ):
+            return {
+                "status": "error",
+                "error": "page_size must be an integer between 1 and 100",
+            }
+        if (
+            isinstance(page_number, bool)
+            or not isinstance(page_number, int)
+            or page_number < 1
+        ):
+            return {
+                "status": "error",
+                "error": "page_number must be a positive integer (1-based)",
+            }
         species = arguments.get("species")
 
         params = {
             "resultType": "compact",
-            "pageSize": min(int(page_size), 100),
+            "pageSize": page_size,
+            "pageNumber": page_number,
         }
         if species:
             params["species"] = species
@@ -138,7 +161,26 @@ class MassIVETool(BaseTool):
             }
 
         datasets = [self._parse_dataset(item) for item in data]
-        return {"status": "success", "data": datasets}
+        returned = len(datasets)
+        possible_more = returned == page_size
+        records_through_page = (page_number - 1) * page_size + returned
+        metadata = {
+            "page_number": page_number,
+            "page_size": page_size,
+            "returned": returned,
+            "has_more": None if possible_more else False,
+            "possible_more": possible_more,
+            "next_page": page_number + 1 if possible_more else None,
+            "results_lower_bound": records_through_page,
+            "total_results": records_through_page if not possible_more else None,
+            "total_results_is_exact": not possible_more,
+        }
+        if possible_more:
+            metadata["warning"] = (
+                "MassIVE ProXI does not expose a total or next link. This full "
+                "page may have a successor; request next_page to continue."
+            )
+        return {"status": "success", "data": datasets, "metadata": metadata}
 
     def _get_dataset(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get details for a specific MassIVE dataset."""
@@ -163,6 +205,15 @@ class MassIVETool(BaseTool):
         # Add extra fields available in detail view
         result["contacts"] = self._parse_cv_groups(data.get("contacts", []))
         result["publications"] = self._parse_cv_groups(data.get("publications", []))
+
+        # The detail record carries a `datasetLink` block holding the dataset's
+        # MassIVE landing-page URI and its FTP download location -- i.e. how to
+        # actually reach the raw data. The compact search response omits this
+        # block, so this detail view is the only place it is exposed; surface
+        # it rather than dropping it.
+        result["dataset_links"] = self._extract_all_cv_values(
+            data.get("datasetLink", [])
+        )
 
         modifications = []
         for mod in data.get("modifications", []):

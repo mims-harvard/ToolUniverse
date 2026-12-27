@@ -17,6 +17,10 @@ current_dir = Path(__file__).parent
 src_path = current_dir.parent.parent / "src"
 sys.path.insert(0, str(src_path))
 
+# The Python executors are disabled by default (they run caller-supplied code);
+# opt in before loading ToolUniverse. A value already in the environment wins.
+os.environ.setdefault("TOOLUNIVERSE_ENABLE_CODE_EXECUTOR", "1")
+
 from tooluniverse import ToolUniverse
 
 
@@ -61,7 +65,6 @@ print(f"结果: {result}")
             "arguments": {
                 "script_path": script_path,
                 "dependencies": ["keggtools.api"],  # 指定需要的子模块
-                "auto_install_dependencies": False,  # 不自动安装
                 "require_confirmation": True,  # 需要用户确认
                 "timeout": 30
             }

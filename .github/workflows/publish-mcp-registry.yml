@@ -29,6 +29,10 @@ jobs:
 
       - name: Get version
         id: get_version
+        # The version input is read from the environment, not interpolated into
+        # the script body, so a crafted value cannot inject shell commands.
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           # Always read the current version from pyproject.toml as source of truth
           PYPROJECT_VERSION=$(python3 -c "
@@ -40,8 +44,8 @@ jobs:
           echo "pyproject.toml version: $PYPROJECT_VERSION"
           
           # Use explicit input if provided, otherwise use pyproject.toml
-          if [ -n "${{ inputs.version }}" ]; then
-            VERSION="${{ inputs.version }}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
             echo "Using input version: $VERSION"
           else
             VERSION="$PYPROJECT_VERSION"
@@ -104,10 +108,15 @@ jobs:
           echo "Authenticating with MCP Registry using GitHub OIDC..."
           ./mcp-publisher login github-oidc
 
-      - name: Validate server.json (dry run)
+      - name: Validate server.json
         run: |
-          echo "Running dry-run validation..."
-          ./mcp-publisher publish --dry-run
+          echo "Validating server.json..."
+          # The mcp-publisher binary is downloaded at `latest`; its CLI dropped
+          # the `publish --dry-run` flag in favour of a dedicated `validate`
+          # subcommand ("Validate server.json without publishing"). Using the
+          # removed flag failed every release at this step with
+          # "flag provided but not defined: -dry-run".
+          ./mcp-publisher validate
 
       - name: Publish to MCP Registry
         id: mcp_publish

@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def SCXA_search_gene(
     gene: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Search the EBI Single Cell Expression Atlas for single-cell experiments where a specific gene is ...
 
@@ -23,8 +23,8 @@ def SCXA_search_gene(
     ----------
     gene : str
         Gene symbol (e.g., 'TP53', 'BRCA1', 'INS') or Ensembl gene ID (e.g., 'ENSG000...
-    species : str
-        Species name to filter (e.g., 'Homo sapiens', 'Mus musculus'). Optional.
+    species : str | int
+        Species name to filter (e.g., 'Homo sapiens', 'Mus musculus'). Optional. Comm...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def SCXA_search_gene(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

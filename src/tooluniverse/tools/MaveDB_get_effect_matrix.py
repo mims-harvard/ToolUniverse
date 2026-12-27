@@ -16,7 +16,7 @@ def MaveDB_get_effect_matrix(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     One-shot DMS data loader: fetch a MaveDB score set, parse HGVS to (ref_aa, position, alt_aa), fil...
 
@@ -25,9 +25,9 @@ def MaveDB_get_effect_matrix(
     urn : str
         MaveDB score set URN (e.g., 'urn:mavedb:00000115-a-7'). Obtain from MaveDB_se...
     uniprot_id : str
-        Optional UniProt accession (e.g., 'P01116' for KRAS). If supplied, the tool f...
+        Optional UniProt accession (e.g. 'P01116' for KRAS). If given, the wild-type ...
     score_field : str
-        Optional explicit column name to use as the variant score (e.g., 'score', 'dd...
+        Optional column to use as the score (e.g. 'score', 'dG'); an unknown name is ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def MaveDB_get_effect_matrix(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

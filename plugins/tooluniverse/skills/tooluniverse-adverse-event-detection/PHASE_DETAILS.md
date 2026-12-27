@@ -20,7 +20,12 @@ moa = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(chemblId=ch
 
 # Step 3: Get blackbox warning status
 blackbox = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId=chembl_id)
-# Response: {data: {drug: {name: "ATORVASTATIN", hasBeenWithdrawn: false, blackBoxWarning: false}}}
+# Response: {data: {drug: {id: "CHEMBL122", name: "ROFECOXIB", drugWarnings: [{warningType: "Black Box Warning"}, {warningType: "Withdrawn", toxicityClass: "cardiotoxicity"}]}}}
+# drugWarnings is left out when Open Targets lists none (atorvastatin). "Withdrawn" can be one country only:
+# OpenTargets_get_drug_warnings_by_chemblId gives country and year.
+warning_types = {w["warningType"] for w in blackbox["data"]["drug"].get("drugWarnings") or []}
+has_blackbox = "Black Box Warning" in warning_types
+was_withdrawn = "Withdrawn" in warning_types
 
 # Step 4: Get DrugBank info (safety, toxicity)
 drugbank = tu.tools.drugbank_get_safety_by_drug_name_or_drugbank_id(
@@ -340,7 +345,10 @@ ddi_dailymed = tu.tools.DailyMed_parse_drug_interactions(drug_name="atorvastatin
 ```python
 pgx_search = tu.tools.PharmGKB_search_drugs(query="atorvastatin")
 pgx_details = tu.tools.PharmGKB_get_drug_details(drug_id="PA448500")
-dosing = tu.tools.PharmGKB_get_dosing_guidelines(gene="SLCO1B1")
+# Dosing guidelines are fetched by guideline ID: list CPIC guidelines for the gene, take the
+# `clinpgxid` field (not `pharmgkbid`), then fetch the guideline from PharmGKB
+cpic = tu.tools.CPIC_list_guidelines(gene="SLCO1B1")
+dosing = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=cpic['data'][0]['clinpgxid'])  # e.g. PA166264281
 fda_pgx = tu.tools.fda_pharmacogenomic_biomarkers(drug_name="atorvastatin", limit=10)
 ```
 
@@ -360,9 +368,8 @@ openalex = tu.tools.openalex_search_works(
     limit=15
 )
 preprints = tu.tools.EuropePMC_search_articles(
-    query="atorvastatin safety signal",
-    source="PPR",
-    pageSize=10
+    query="atorvastatin safety signal AND SRC:PPR",  # SRC:PPR restricts to preprints; a `source` argument is ignored
+    limit=10
 )
 ```
 

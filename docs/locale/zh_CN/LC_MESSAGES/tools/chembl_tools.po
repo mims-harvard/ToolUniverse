@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``chembl_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``chembl_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``chembl_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/chembl_tools.rst:8 dcd696d53774477c9f6c3cd9d4bc5be9
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/chembl_tools.rst:14 584c857d34964a20a3e85fa9c687d587
 msgid "**ChEMBL_search_similar_molecules** (Type: ChEMBLTool)"
-msgstr "**ChEMBL_search_similar_molecules**（类型：ChEMBL工具）"
+msgstr "**ChEMBL_search_similar_molecules**\\ （类型：ChEMBL工具）"
 
 #: ../../tools/chembl_tools.rst:16 1df4e17c5dcf46deb45d2b957c4ac792
 msgid ""
@@ -63,17 +63,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/chembl_tools.rst:22 788b871da0ca408db6224ddb58034ea8
 msgid "**Name**: ``ChEMBL_search_similar_molecules``"
-msgstr "**名称**：``ChEMBL_search_similar_molecules``"
+msgstr "**名称**\\ ：``ChEMBL_search_similar_molecules``"
 
 #: ../../tools/chembl_tools.rst:23 f47da4da1853408486bd6e30b555e3f3
 msgid "**Type**: ``ChEMBLTool``"
-msgstr "**类型**：``ChEMBLTool``"
+msgstr "**类型**\\ ：``ChEMBLTool``"
 
 #: ../../tools/chembl_tools.rst:24 2ab8588897ed49d7b1e82d2c656803d8
 msgid ""
 "**Description**: Search for molecules similar to a given SMILES, "
 "chembl_id, or compound or drug name, using the ChEMBL Web Services."
-msgstr "**描述**：使用ChEMBL Web服务，根据给定的SMILES、chembl_id或化合物或药物名称搜索相似的分子。"
+msgstr "**描述**\\ ：使用ChEMBL Web服务，根据给定的SMILES、chembl_id或化合物或药物名称搜索相似的分子。"
 
 #: ../../tools/chembl_tools.rst:26 f7d62d9948e14c15b87cddedf955d229
 msgid "**Parameters:**"
@@ -83,19 +83,19 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) SMILES string, chembl_id, or compound or "
 "drug name."
-msgstr "``query``（字符串）（必填）SMILES字符串、chembl_id、化合物名称或药物名称。"
+msgstr "``query``\\ （字符串）（必填）SMILES字符串、chembl_id、化合物名称或药物名称。"
 
 #: ../../tools/chembl_tools.rst:31 460d793dce0340c7bd7f6f11c367aac1
 #, fuzzy
 msgid ""
 "``similarity_threshold`` (integer) (required) Similarity threshold "
 "(0–100)."
-msgstr "``similarity_threshold``（整数）（可选）相似度阈值（0–100）。"
+msgstr "``similarity_threshold``\\ （整数）（可选）相似度阈值（0–100）。"
 
 #: ../../tools/chembl_tools.rst:34 16cf87174cf04faa867a5388693609b1
 #, fuzzy
 msgid "``max_results`` (integer) (required) Maximum number of results to return."
-msgstr "``max_results``（整数）（可选）返回结果的最大数量。"
+msgstr "``max_results``\\ （整数）（可选）返回结果的最大数量。"
 
 #: ../../tools/chembl_tools.rst:37 fed6ac2622924502bc81fa6e05506f9f
 msgid "**Example Usage:**"

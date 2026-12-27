@@ -12,8 +12,16 @@
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
           "description": "Number of results to return (default: 10, max: 100)."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based search offset. Continue with metadata.next_start while metadata.has_more is true."
         },
         "format": {
           "type": "string",
@@ -34,7 +42,8 @@
       "return_format": "JSON",
       "params": {
         "format": "json"
-      }
+      },
+      "pagination": "intermine_start"
     },
     "return_schema": {
       "oneOf": [
@@ -71,14 +80,43 @@
                   }
                 }
               }
+            },
+            "executionTime": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When FlyMine ran the query, in its own format 'YYYY.MM.DD HH::MM::SS', e.g. '2026.11.11 01:46::18'. Note the doubled colons; it is not ISO 8601."
+            },
+            "statusCode": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "HTTP status FlyMine reported for the query, e.g. 200."
+            },
+            "wasSuccessful": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "FlyMine's own success flag. False with an otherwise well-formed reply means the results are not trustworthy."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
           "type": "object",
           "properties": {
             "error": {
-              "type": "string"
+              "type": [
+                "null",
+                "string"
+              ]
             }
           },
           "required": [
@@ -119,8 +157,16 @@
         },
         "size": {
           "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
           "default": 10,
           "description": "Number of results to return (default: 10)."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based search offset. Continue with metadata.next_start while metadata.has_more is true."
         }
       },
       "required": [
@@ -133,7 +179,8 @@
       "params": {
         "format": "json",
         "facet_Category": "Gene"
-      }
+      },
+      "pagination": "intermine_start"
     },
     "return_schema": {
       "oneOf": [
@@ -181,14 +228,47 @@
                   }
                 }
               }
+            },
+            "executionTime": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When FlyMine ran the query, in its own format 'YYYY.MM.DD HH::MM::SS', e.g. '2026.11.11 01:46::18'. Note the doubled colons; it is not ISO 8601."
+            },
+            "facets": {
+              "type": "object",
+              "description": "Facet counts by category, organism, and pathway"
+            },
+            "statusCode": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "HTTP status FlyMine reported for the query, e.g. 200."
+            },
+            "wasSuccessful": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "FlyMine's own success flag. False with an otherwise well-formed reply means the results are not trustworthy."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
           "type": "object",
           "properties": {
             "error": {
-              "type": "string"
+              "type": [
+                "null",
+                "string"
+              ]
             }
           },
           "required": [

@@ -1,7 +1,7 @@
 """
 EPMC_get_article_genes
 
-Get genes and proteins mentioned in a biomedical article, identified by text mining from Europe P...
+Get the complete deduplicated set of genes and proteins mentioned in a biomedical article, identi...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def EPMC_get_article_genes(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get genes and proteins mentioned in a biomedical article, identified by text mining from Europe P...
+    Get the complete deduplicated set of genes and proteins mentioned in a biomedical article, identi...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def EPMC_get_article_genes(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

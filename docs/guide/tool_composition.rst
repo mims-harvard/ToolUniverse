@@ -1,7 +1,7 @@
 Tool Composition Tutorial
 =========================
 
-**Chain ToolUniverse's 1000+ tools into powerful scientific workflows**
+**Chain ToolUniverse's 2,700+ tools into powerful scientific workflows**
 
 Overview
 --------
@@ -217,13 +217,17 @@ Core Composition Patterns
 
        top_targets = targets_result["data"]["disease"]["associatedTargets"]["rows"][:5]
 
-       # Step 2: Find known drugs for this disease
+       # Step 2: Find the drugs approved for this disease
        drugs_result = call_tool('OpenTargets_get_associated_drugs_by_disease_efoId', {
-           'efoId': disease_id,
-           'size': 20
+           'efoId': disease_id
        })
 
-       drug_rows = drugs_result["data"]["disease"]["knownDrugs"]["rows"]
+       # maxClinicalStage is the furthest stage for this disease;
+       # row["drug"]["maximumClinicalStage"] is the furthest for any disease
+       drug_rows = [
+           row for row in drugs_result["data"]["disease"]["drugAndClinicalCandidates"]["rows"]
+           if row["maxClinicalStage"] == "APPROVAL"
+       ]
 
        # Step 3: Extract SMILES and assess safety
        safety_assessments = []

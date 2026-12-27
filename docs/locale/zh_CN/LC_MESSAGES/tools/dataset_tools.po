@@ -28,13 +28,13 @@ msgstr "数据集工具"
 msgid ""
 "**Configuration File**: ``dataset_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 7"
-msgstr "**配置文件**：``dataset_tools.json`` **工具类型**：本地 **工具数量**：7"
+msgstr "**配置文件**\\ ：``dataset_tools.json`` **\\ 工具类型**\\ ：本地 **\\ 工具数量**\\ ：7"
 
 #: ../../tools/dataset_tools.rst:8 59498e73f0194acba93087db6b8514c3
 msgid ""
 "This page contains all tools defined in the ``dataset_tools.json`` "
 "configuration file."
-msgstr "本页面包含在``dataset_tools.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``dataset_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/dataset_tools.rst:11 b1af07145e224f86bdb67d618fca9ee9
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/dataset_tools.rst:14 aa67c994bbd745b0a0c7b5384303d4a1
 msgid "**dict_search** (Type: DatasetTool)"
-msgstr "**dict_search**（类型：DatasetTool）"
+msgstr "**dict_search**\\ （类型：DatasetTool）"
 
 #: ../../tools/dataset_tools.rst:16 9bc523ba14ab48b2a631a25e3d73f95f
 msgid ""
@@ -86,7 +86,7 @@ msgid ""
 "**Description**: Search the DICTrank dataset for drug-induced "
 "cardiotoxicity (DICT) risk information by trade name, generic name, or "
 "active ingredient. Searching with exact match is not recommeded."
-msgstr "**描述**：通过商品名、通用名或活性成分在DICTrank数据集中搜索药物诱发心脏毒性（DICT）风险信息。不建议使用精确匹配进行搜索。"
+msgstr "**描述**\\ ：通过商品名、通用名或活性成分在DICTrank数据集中搜索药物诱发心脏毒性（DICT）风险信息。不建议使用精确匹配进行搜索。"
 
 #: ../../tools/dataset_tools.rst:26 ../../tools/dataset_tools.rst:73
 #: ../../tools/dataset_tools.rst:120 ../../tools/dataset_tools.rst:167
@@ -103,14 +103,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Free-text query (e.g. 'ZYPREXA', "
 "'Olanzapine')."
-msgstr "``query``（字符串）（可选）自由文本查询（例如：'ZYPREXA'，'Olanzapine'）。"
+msgstr "``query``\\ （字符串）（可选）自由文本查询（例如：'ZYPREXA'，'Olanzapine'）。"
 
 #: ../../tools/dataset_tools.rst:31 82e9ef90e4954eb480e4a0944c7aa971
 #, fuzzy
 msgid ""
 "``search_fields`` (array) (required) Columns to search. Choose from: "
 "'Trade Name', 'Generic/Proper Name(s)', 'Active Ingredient(s)'."
-msgstr "``search_fields``（数组）（可选）要搜索的列。可选择以下内容：'商品名'、'通用名/规范名称'、'活性成分'。"
+msgstr "``search_fields``\\ （数组）（可选）要搜索的列。可选择以下内容：'商品名'、'通用名/规范名称'、'活性成分'。"
 
 #: ../../tools/dataset_tools.rst:34 ../../tools/dataset_tools.rst:81
 #: ../../tools/dataset_tools.rst:128 ../../tools/dataset_tools.rst:175
@@ -121,7 +121,7 @@ msgstr "``search_fields``（数组）（可选）要搜索的列。可选择以�
 msgid ""
 "``case_sensitive`` (boolean) (required) Match text with exact case if "
 "true."
-msgstr "``case_sensitive``（布尔值）（可选）如果为 true，则精确匹配大小写的文本。"
+msgstr "``case_sensitive``\\ （布尔值）（可选）如果为 true，则精确匹配大小写的文本。"
 
 #: ../../tools/dataset_tools.rst:37 ../../tools/dataset_tools.rst:84
 #: ../../tools/dataset_tools.rst:131 ../../tools/dataset_tools.rst:178
@@ -132,7 +132,7 @@ msgstr "``case_sensitive``（布尔值）（可选）如果为 true，则精确�
 msgid ""
 "``exact_match`` (boolean) (required) Field value must equal query exactly"
 " if true; otherwise substring match."
-msgstr "``exact_match``（布尔值）（可选）如果为 true，字段值必须与查询完全匹配；否则为子字符串匹配。"
+msgstr "``exact_match``\\ （布尔值）（可选）如果为 true，字段值必须与查询完全匹配；否则为子字符串匹配。"
 
 #: ../../tools/dataset_tools.rst:40 ../../tools/dataset_tools.rst:87
 #: ../../tools/dataset_tools.rst:134 ../../tools/dataset_tools.rst:228
@@ -140,7 +140,7 @@ msgstr "``exact_match``（布尔值）（可选）如果为 true，字段值必�
 #: fb0431d6c2744731a71c28d3a719af7e fe34466b94244ced9b90fb966a5747f9
 #, fuzzy
 msgid "``limit`` (integer) (required) Maximum number of rows to return."
-msgstr "``limit``（整数）（可选）返回的最大行数。"
+msgstr "``limit``\\ （整数）（可选）返回的最大行数。"
 
 #: ../../tools/dataset_tools.rst:43 ../../tools/dataset_tools.rst:90
 #: ../../tools/dataset_tools.rst:137 ../../tools/dataset_tools.rst:184
@@ -154,7 +154,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/dataset_tools.rst:61 daddc8f0006f4cdda42b0125cb7e81d5
 msgid "**dili_search** (Type: DatasetTool)"
-msgstr "**dili_search**（类型：DatasetTool）"
+msgstr "**dili_search**\\ （类型：DatasetTool）"
 
 #: ../../tools/dataset_tools.rst:63 54e73c73cc824c42a535484977a02154
 msgid ""
@@ -168,30 +168,30 @@ msgstr "dili_search 工具规格说明"
 
 #: ../../tools/dataset_tools.rst:69 f51cae57ea23412aad1366357bb7569b
 msgid "**Name**: ``dili_search``"
-msgstr "**名称**：``dili_search``"
+msgstr "**名称**\\ ：``dili_search``"
 
 #: ../../tools/dataset_tools.rst:71 5e5537b79dc04080a5c815e5e60fb54f
 msgid ""
 "**Description**: Search the DILIrank dataset for drug-induced liver-"
 "injury (DILI) risk information by compound name. Searching with exact "
 "match is not recommeded."
-msgstr "**描述**：通过化合物名称在DILIrank数据集中搜索药物性肝损伤（DILI）风险信息。不建议使用精确匹配进行搜索。"
+msgstr "**描述**\\ ：通过化合物名称在DILIrank数据集中搜索药物性肝损伤（DILI）风险信息。不建议使用精确匹配进行搜索。"
 
 #: ../../tools/dataset_tools.rst:75 a3dc104f2d8d4718b2a73499eb01c8ed
 #, fuzzy
 msgid "``query`` (string) (required) Free-text query (e.g. 'acetaminophen')."
-msgstr "``query``（字符串）（可选）自由文本查询（例如：“对乙酰氨基酚”）。"
+msgstr "``query``\\ （字符串）（可选）自由文本查询（例如：“对乙酰氨基酚”）。"
 
 #: ../../tools/dataset_tools.rst:78 d840ac737d4240daa7627df0e62ee099
 #, fuzzy
 msgid ""
 "``search_fields`` (array) (required) Columns to search. Choose from: "
 "'Compound Name'."
-msgstr "``search_fields``（数组）（可选）要搜索的列。可选项包括：‘Compound Name’。"
+msgstr "``search_fields``\\ （数组）（可选）要搜索的列。可选项包括：‘Compound Name’。"
 
 #: ../../tools/dataset_tools.rst:108 12f9e36305de4ecf97c4eeda647b5f48
 msgid "**diqt_search** (Type: DatasetTool)"
-msgstr "**diqt_search**（类型：DatasetTool）"
+msgstr "**diqt_search**\\ （类型：DatasetTool）"
 
 #: ../../tools/dataset_tools.rst:110 5399aa1cf90146a2a7b843ba16a63189
 msgid ""
@@ -205,32 +205,32 @@ msgstr "diqt_search 工具规格说明"
 
 #: ../../tools/dataset_tools.rst:116 eb17622aae654eaba5dd52ead985e151
 msgid "**Name**: ``diqt_search``"
-msgstr "**名称**：``diqt_search``"
+msgstr "**名称**\\ ：``diqt_search``"
 
 #: ../../tools/dataset_tools.rst:118 cfc80c3eb6ad4354867c5e88b033c004
 msgid ""
 "**Description**: Search the DIQTA dataset for drug-induced QT-interval "
 "prolongation risk information by generic name or DrugBank ID. Searching "
 "with exact match is not recommeded for generic name."
-msgstr "**描述**：通过通用名或 DrugBank ID 在 DIQTA 数据集中搜索药物诱导 QT 间期延长风险信息。通用名不建议使用精确匹配进行搜索。"
+msgstr "**描述**\\ ：通过通用名或 DrugBank ID 在 DIQTA 数据集中搜索药物诱导 QT 间期延长风险信息。通用名不建议使用精确匹配进行搜索。"
 
 #: ../../tools/dataset_tools.rst:122 ed663b2575304970b25c267ffac4a9be
 #, fuzzy
 msgid ""
 "``query`` (string) (required) Free-text query (e.g. 'Astemizole', "
 "'DB00637')."
-msgstr "``query``（字符串）（可选）自由文本查询（例如：'Astemizole'，'DB00637'）。"
+msgstr "``query``\\ （字符串）（可选）自由文本查询（例如：'Astemizole'，'DB00637'）。"
 
 #: ../../tools/dataset_tools.rst:125 dc9d1e1f595a43ecac68e8001236c960
 #, fuzzy
 msgid ""
 "``search_fields`` (array) (required) Columns to search. Choose from: "
 "'Generic/Proper Name(s)', 'DrugBank ID'."
-msgstr "``search_fields``（数组）（可选）要搜索的列。可选择以下内容：'通用名/专有名'，'DrugBank ID'。"
+msgstr "``search_fields``\\ （数组）（可选）要搜索的列。可选择以下内容：'通用名/专有名'，'DrugBank ID'。"
 
 #: ../../tools/dataset_tools.rst:155 5848b05b2b034188b81a1942be588dd0
 msgid "**drugbank_full_search** (Type: DatasetTool)"
-msgstr "**drugbank_full_search**（类型：DatasetTool）"
+msgstr "**drugbank_full_search**\\ （类型：DatasetTool）"
 
 #: ../../tools/dataset_tools.rst:157 e70bd3da05c94dd8acf1a880c21224fd
 msgid ""
@@ -254,7 +254,7 @@ msgid ""
 "recommended that one uses `drugbank_vocab_search` to obtain DrugBank ID "
 "from other keywords first, and use this tool with DrugBank ID."
 msgstr ""
-"**描述**：通过ID、通用名称或同义词搜索清理后的DrugBank数据框（每种药物占一行）。返回标识符、ATC代码、主要药理学文本字段以及蛋白质合作伙伴。为了获得最佳效果，建议先使用`drugbank_vocab_search`从其他关键词获取DrugBank"
+"**描述**\\ ：通过ID、通用名称或同义词搜索清理后的DrugBank数据框（每种药物占一行）。返回标识符、ATC代码、主要药理学文本字段以及蛋白质合作伙伴。为了获得最佳效果，建议先使用`drugbank_vocab_search`\\ 从其他关键词获取DrugBank"
 " ID，然后使用此工具通过DrugBank ID进行搜索。"
 
 #: ../../tools/dataset_tools.rst:169 5c998d67f19b46b88a4c1b9fa4bec7c2
@@ -262,23 +262,23 @@ msgstr ""
 msgid ""
 "``query`` (string) (required) Free-text query (e.g. 'DB00945', "
 "'acetylsalicylic', 'Acarbosa')."
-msgstr "``query``（字符串）（可选）自由文本查询（例如：'DB00945'、'acetylsalicylic'、'Acarbosa'）。"
+msgstr "``query``\\ （字符串）（可选）自由文本查询（例如：'DB00945'、'acetylsalicylic'、'Acarbosa'）。"
 
 #: ../../tools/dataset_tools.rst:172 a14c32b334c94c378bb81772aa11bce9
 #, fuzzy
 msgid ""
 "``search_fields`` (array) (required) Columns to search in. Choose from: "
 "'drugbank_id', 'name', 'synonyms'."
-msgstr "``search_fields``（数组）（可选）要搜索的列。可选择：'drugbank_id'、'name'、'synonyms'。"
+msgstr "``search_fields``\\ （数组）（可选）要搜索的列。可选择：'drugbank_id'、'name'、'synonyms'。"
 
 #: ../../tools/dataset_tools.rst:181 d84ab53d32d041b88650b9b16a72e1c6
 #, fuzzy
 msgid "``limit`` (integer) (required) Max number of rows to return."
-msgstr "``limit``（整数）（可选）返回的最大行数。"
+msgstr "``limit``\\ （整数）（可选）返回的最大行数。"
 
 #: ../../tools/dataset_tools.rst:202 4cae59eb06c24cb2a34d2b86e8a22f93
 msgid "**drugbank_links_search** (Type: DatasetTool)"
-msgstr "**drugbank_links_search**（类型：DatasetTool）"
+msgstr "**drugbank_links_search**\\ （类型：DatasetTool）"
 
 #: ../../tools/dataset_tools.rst:204 8bb708c69aed4e58bb894acb541f3ffc
 msgid ""
@@ -300,7 +300,7 @@ msgid ""
 " external identifiers (CAS, KEGG, PubChem, ChEBI, PharmGKB, UniProt, "
 "etc.) and web resources."
 msgstr ""
-"**描述**：搜索交叉引用表，将DrugBank "
+"**描述**\\ ：搜索交叉引用表，将DrugBank "
 "ID与外部标识符（CAS、KEGG、PubChem、ChEBI、PharmGKB、UniProt等）及网络资源进行关联。"
 
 #: ../../tools/dataset_tools.rst:216 476431382ae74620a1fb68e7db51c30f
@@ -308,7 +308,7 @@ msgstr ""
 msgid ""
 "``query`` (string) (required) Free-text query (e.g. 'DB00002', "
 "'Cetuximab')."
-msgstr "``query``（字符串）（可选）自由文本查询（例如：'DB00002'，'Cetuximab'）。"
+msgstr "``query``\\ （字符串）（可选）自由文本查询（例如：'DB00002'，'Cetuximab'）。"
 
 #: ../../tools/dataset_tools.rst:219 69cc925ae9244681843e6dfaf467b92d
 #, fuzzy
@@ -319,14 +319,14 @@ msgid ""
 "ID', 'PharmGKB ID', 'HET ID', 'UniProt ID', 'Wikipedia ID', 'Drugs.com "
 "Link', 'NDC ID', 'ChemSpider ID', 'BindingDB ID', 'TTD ID'."
 msgstr ""
-"``search_fields``（数组）（可选）搜索的列。可选择以下字段：'DrugBank "
+"``search_fields``\\ （数组）（可选）搜索的列。可选择以下字段：'DrugBank "
 "ID'、'名称'、'CAS编号'、'药物类型'、'KEGG化合物ID'、'KEGG药物ID'、'PubChem化合物ID'、'PubChem物质ID'、'ChEBI"
 " ID'、'PharmGKB ID'、'HET ID'、'UniProt ID'、'维基百科ID'、'Drugs.com链接'、'NDC "
 "ID'、'ChemSpider ID'、'BindingDB ID'、'TTD ID'。"
 
 #: ../../tools/dataset_tools.rst:249 e8ec1168e7ad444c83f50c582e068f42
 msgid "**drugbank_vocab_filter** (Type: DatasetTool)"
-msgstr "**drugbank_vocab_filter**（类型：数据集工具）"
+msgstr "**drugbank_vocab_filter**\\ （类型：数据集工具）"
 
 #: ../../tools/dataset_tools.rst:251 d68de5f14dbc476f9679540abafcc52a
 msgid ""
@@ -340,43 +340,43 @@ msgstr "drugbank_vocab_filter 工具规范"
 
 #: ../../tools/dataset_tools.rst:257 b62e40e2f18d453b9f893a65560375ea
 msgid "**Name**: ``drugbank_vocab_filter``"
-msgstr "**名称**：``drugbank_vocab_filter``"
+msgstr "**名称**\\ ：``drugbank_vocab_filter``"
 
 #: ../../tools/dataset_tools.rst:259 8b5ca84e84b743ec868e5ecc73de6f86
 msgid ""
 "**Description**: Filter the DrugBank vocabulary dataset based on specific"
 " field criteria. Use simple field-value pairs to filter drugs by "
 "properties like names, IDs, and chemical identifiers."
-msgstr "**描述**：根据特定字段条件筛选 DrugBank 词汇数据集。使用简单的字段-值对，根据名称、ID 及化学标识符等属性筛选药物。"
+msgstr "**描述**\\ ：根据特定字段条件筛选 DrugBank 词汇数据集。使用简单的字段-值对，根据名称、ID 及化学标识符等属性筛选药物。"
 
 #: ../../tools/dataset_tools.rst:263 312394eb7a54439ba82f21b4eb64d597
 #, fuzzy
 msgid "``field`` (string) (required) The field to filter on"
-msgstr "``field``（字符串）（可选）用于筛选的字段"
+msgstr "``field``\\ （字符串）（可选）用于筛选的字段"
 
 #: ../../tools/dataset_tools.rst:266 5498df4467ec4431aeb3844ca0575913
 #, fuzzy
 msgid ""
 "``condition`` (string) (required) The type of filtering condition to "
 "apply. Filter is case-insensitive."
-msgstr "``condition``（字符串）（可选）应用的过滤条件类型。过滤不区分大小写。"
+msgstr "``condition``\\ （字符串）（可选）应用的过滤条件类型。过滤不区分大小写。"
 
 #: ../../tools/dataset_tools.rst:269 3aa253de55384fc38aabc20855ce9a26
 msgid ""
 "``value`` (string) (optional) The value to filter by. Not required when "
 "condition is 'not_empty'. Examples: 'insulin' (for contains), 'DB00' (for"
 " starts_with), 'acid' (for ends_with), 'Aspirin' (for exact)"
-msgstr "``value``（字符串）（可选）用于过滤的值。当条件为“not_empty”时，此项非必填。示例：'insulin'（用于包含匹配）、'DB00'（用于开头匹配）、'acid'（用于结尾匹配）、'Aspirin'（用于精确匹配）"
+msgstr "``value``\\ （字符串）（可选）用于过滤的值。当条件为“not_empty”时，此项非必填。示例：'insulin'（用于包含匹配）、'DB00'（用于开头匹配）、'acid'（用于结尾匹配）、'Aspirin'（用于精确匹配）"
 
 #: ../../tools/dataset_tools.rst:272 ../../tools/dataset_tools.rst:317
 #: 3dee872bffb84a158def78c68b43089d 8656679980de4c2989160f7e1b90a343
 #, fuzzy
 msgid "``limit`` (integer) (required) Maximum number of results to return."
-msgstr "``limit``（整数）（可选）返回结果的最大数量。"
+msgstr "``limit``\\ （整数）（可选）返回结果的最大数量。"
 
 #: ../../tools/dataset_tools.rst:291 89f017a200e949caa384aa50944bad58
 msgid "**drugbank_vocab_search** (Type: DatasetTool)"
-msgstr "**drugbank_vocab_search**（类型：数据集工具）"
+msgstr "**drugbank_vocab_search**\\ （类型：数据集工具）"
 
 #: ../../tools/dataset_tools.rst:293 cd5bef8231bb458fb7814f88b0b9356a
 msgid ""
@@ -390,7 +390,7 @@ msgstr "drugbank_vocab_search 工具规范"
 
 #: ../../tools/dataset_tools.rst:299 2b05bed68270473397b032484b6ed5ff
 msgid "**Name**: ``drugbank_vocab_search``"
-msgstr "**名称**：``drugbank_vocab_search``"
+msgstr "**名称**\\ ：``drugbank_vocab_search``"
 
 #: ../../tools/dataset_tools.rst:301 ccf860ef033a48db98277e5bc8526971
 msgid ""
@@ -399,7 +399,7 @@ msgid ""
 "detailed drug information including DrugBank ID, common name, CAS number,"
 " UNII, and synonyms."
 msgstr ""
-"**描述**：通过基于文本的查询，在DrugBank词汇数据集中按名称、ID、同义词或其他字段搜索药物。返回包括DrugBank "
+"**描述**\\ ：通过基于文本的查询，在DrugBank词汇数据集中按名称、ID、同义词或其他字段搜索药物。返回包括DrugBank "
 "ID、通用名称、CAS号、UNII及同义词在内的详细药物信息。"
 
 #: ../../tools/dataset_tools.rst:305 b5050506b7f543ceaca343f07015e6aa
@@ -407,7 +407,7 @@ msgstr ""
 msgid ""
 "``query`` (string) (required) Search query string. Can be drug name, "
 "synonym, DrugBank ID, or any text to search for."
-msgstr "``query``（字符串）（可选）搜索查询字符串。可以是药物名称、同义词、DrugBank ID，或任何用于搜索的文本。"
+msgstr "``query``\\ （字符串）（可选）搜索查询字符串。可以是药物名称、同义词、DrugBank ID，或任何用于搜索的文本。"
 
 #: ../../tools/dataset_tools.rst:308 5f2edb96096748808d8c816f6d2d6d87
 #, fuzzy
@@ -416,7 +416,7 @@ msgid ""
 "fields: 'DrugBank ID', 'Accession Numbers', 'Common name', 'CAS', 'UNII',"
 " 'Synonyms', 'Standard InChI Key'."
 msgstr ""
-"``search_fields``（数组）（可选）搜索的字段。可用字段包括：‘DrugBank ID’、‘Accession "
+"``search_fields``\\ （数组）（可选）搜索的字段。可用字段包括：‘DrugBank ID’、‘Accession "
 "Numbers’、‘Common name’、‘CAS’、‘UNII’、‘Synonyms’、‘Standard InChI Key’。"
 
 #: ../../tools/dataset_tools.rst:311 f8be25081aa143f4895d205489b7a7e4
@@ -424,14 +424,14 @@ msgstr ""
 msgid ""
 "``case_sensitive`` (boolean) (required) Whether the search should be case"
 " sensitive."
-msgstr "``case_sensitive``（布尔值）（可选） 指定搜索是否区分大小写。"
+msgstr "``case_sensitive``\\ （布尔值）（可选） 指定搜索是否区分大小写。"
 
 #: ../../tools/dataset_tools.rst:314 74d514c0daeb4856a93af8c127c8f614
 #, fuzzy
 msgid ""
 "``exact_match`` (boolean) (required) Whether to perform exact matching "
 "instead of substring matching."
-msgstr "``exact_match``（布尔值）（可选）是否执行精确匹配，而非子字符串匹配。"
+msgstr "``exact_match``\\ （布尔值）（可选）是否执行精确匹配，而非子字符串匹配。"
 
 #: ../../tools/dataset_tools.rst:338 d3bf3509348b4b3bbfe02d8be8b6ff14
 msgid "Navigation"

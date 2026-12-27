@@ -11,12 +11,12 @@ from ._shared_client import get_shared_client
 def SunriseSunset_get_times(
     lat: float,
     lng: float,
-    date: Optional[str | Any] = None,
+    date: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get sunrise, sunset, solar noon, and twilight times for any location on Earth using the Sunrise-S...
 
@@ -26,7 +26,7 @@ def SunriseSunset_get_times(
         Latitude in decimal degrees (-90 to 90). Examples: 40.7128 (New York), 51.507...
     lng : float
         Longitude in decimal degrees (-180 to 180). Examples: -74.0060 (New York), -0...
-    date : str | Any
+    date : str
         Date in YYYY-MM-DD format, or 'today'. Default: today. Examples: '2024-06-21'...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def SunriseSunset_get_times(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -11,6 +11,7 @@ No authentication required. Free public access.
 
 import requests
 from typing import Dict, Any, Optional
+from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
 
 
@@ -33,6 +34,41 @@ def _json_or_none(response):
     if not body or not body.strip():
         return None
     return response.json()
+
+
+def _match_locations(protein_rows: list) -> list:
+    """Where on a protein an InterPro entry matches.
+
+    `entry_protein_locations` is what "this protein contains this domain"
+    actually means: the residue ranges, each possibly in several fragments,
+    with the signature model and score behind the call. The twin endpoint in
+    the sibling module builds the same shape and the two must agree -- a
+    caller joining a domain's proteins to a protein's domains reads both.
+    """
+    locations = []
+    for row in protein_rows or []:
+        if not isinstance(row, dict):
+            continue
+        for location in row.get("entry_protein_locations") or []:
+            if not isinstance(location, dict):
+                continue
+            locations.append(
+                {
+                    "fragments": [
+                        {
+                            "start": fragment.get("start"),
+                            "end": fragment.get("end"),
+                            "status": fragment.get("dc-status"),
+                        }
+                        for fragment in (location.get("fragments") or [])
+                        if isinstance(fragment, dict)
+                    ],
+                    "model": location.get("model"),
+                    "score": location.get("score"),
+                    "representative": location.get("representative"),
+                }
+            )
+    return locations
 
 
 class InterProExtTool(BaseTool):
@@ -93,13 +129,16 @@ class InterProExtTool(BaseTool):
                 "error": "domain_id parameter is required (InterPro accession, e.g., IPR011615)",
             }
 
-        page_size = min(int(arguments.get("page_size", 20)), 50)
+        page_size = max(1, min(int(arguments.get("page_size") or 20), 50))
         reviewed_only = arguments.get("reviewed_only", False)
 
         # Build URL for protein search by domain
         db = "reviewed" if reviewed_only else "uniprot"
         url = f"{INTERPRO_API_BASE_URL}/protein/{db}/entry/interpro/{domain_id}"
         params = {"page_size": page_size}
+        cursor = arguments.get("cursor")
+        if cursor:
+            params["cursor"] = cursor
 
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -108,20 +147,49 @@ class InterProExtTool(BaseTool):
 
         total_count = data.get("count", 0)
         results = data.get("results", [])
+        next_url = data.get("next")
+        next_cursor = None
+        if next_url:
+            cursor_values = parse_qs(urlparse(next_url).query).get("cursor", [])
+            next_cursor = cursor_values[0] if cursor_values else None
 
         proteins = []
         for r in results:
             meta = r.get("metadata", {})
+            # The `entries` block of each hit says where on this protein the
+            # requested domain sits and what kind of entry it is. For a tool
+            # whose question is which proteins CONTAIN a domain, that is the
+            # answer's substance, and the row carried none of it: IPR011615
+            # on A0A016WYN1 runs 106-281 of 439 residues.
+            entry_rows = [e for e in (r.get("entries") or []) if isinstance(e, dict)]
+            matched = next(
+                (
+                    e
+                    for e in entry_rows
+                    if str(e.get("accession") or "").upper() == domain_id.upper()
+                ),
+                entry_rows[0] if entry_rows else {},
+            )
+            locations = _match_locations(entry_rows)
+            organism = meta.get("source_organism") or {}
             proteins.append(
                 {
                     "accession": meta.get("accession"),
                     "name": meta.get("name"),
                     "source_database": meta.get("source_database"),
                     "length": meta.get("length"),
-                    "source_organism": meta.get("source_organism", {}).get(
-                        "scientificName"
+                    "source_organism": organism.get("scientificName"),
+                    "tax_id": organism.get("taxId"),
+                    "gene": meta.get("gene"),
+                    "in_alphafold": meta.get("in_alphafold"),
+                    "match_locations": locations,
+                    "match_count": len(locations),
+                    "entry_type": matched.get("entry_type"),
+                    "entry_source_database": matched.get("source_database"),
+                    "entry_integrated_interpro": matched.get("entry_integrated"),
+                    "entries_matched": sorted(
+                        {e.get("accession") for e in entry_rows if e.get("accession")}
                     ),
-                    "tax_id": meta.get("source_organism", {}).get("taxId"),
                 }
             )
 
@@ -130,6 +198,9 @@ class InterProExtTool(BaseTool):
             "data": {
                 "domain_id": domain_id,
                 "total_proteins": total_count,
+                "returned": len(proteins),
+                "has_more": next_cursor is not None,
+                "next_cursor": next_cursor,
                 "proteins": proteins,
                 "page_size": page_size,
                 "reviewed_only": reviewed_only,

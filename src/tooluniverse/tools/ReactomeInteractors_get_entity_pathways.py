@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def ReactomeInteractors_get_entity_pathways(
     entity_id: str,
-    species: Optional[int | Any] = None,
+    species: Optional[int | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Find Reactome biological pathways that contain a specific molecular entity. Returns pathway stabl...
 
@@ -23,7 +23,7 @@ def ReactomeInteractors_get_entity_pathways(
     ----------
     entity_id : str
         Reactome stable identifier for the entity. Use ReactomeInteractors_search_ent...
-    species : int | Any
+    species : int | str
         NCBI taxonomy ID for species filter (default: 9606 for human). Examples: 9606...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def ReactomeInteractors_get_entity_pathways(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

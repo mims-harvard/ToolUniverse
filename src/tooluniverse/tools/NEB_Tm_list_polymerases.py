@@ -9,18 +9,18 @@ from ._shared_client import get_shared_client
 
 
 def NEB_Tm_list_polymerases(
-    filter: Optional[str | Any] = None,
+    filter: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List all NEB DNA polymerase products available for Tm calculation. Returns product codes (prodcod...
 
     Parameters
     ----------
-    filter : str | Any
+    filter : str
         Optional keyword to filter products by name, product code, or catalog number....
     stream_callback : Callable, optional
         Callback for streaming output
@@ -31,7 +31,7 @@ def NEB_Tm_list_polymerases(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

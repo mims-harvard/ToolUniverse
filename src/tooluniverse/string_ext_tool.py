@@ -12,6 +12,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 
 
 STRING_API_BASE_URL = "https://string-db.org/api/json"
@@ -34,6 +35,7 @@ class STRINGExtTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "functional_annotation")
 
+    @species_params(species=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the STRING API call."""
         try:
@@ -74,6 +76,12 @@ class STRINGExtTool(BaseTool):
 
         species = arguments.get("species", 9606)
         category = arguments.get("category", None)
+        limit = arguments.get("limit", 15)
+        offset = arguments.get("offset", 0)
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
 
         url = f"{STRING_API_BASE_URL}/functional_annotation"
         params = {
@@ -98,11 +106,32 @@ class STRINGExtTool(BaseTool):
                     "description": ann.get("description"),
                     "number_of_genes": ann.get("number_of_genes"),
                     "input_genes": ann.get("inputGenes", []),
+                    # ratio_in_set is the fraction of the query set carrying
+                    # this term (its coverage); preferredNames are the STRING
+                    # preferred symbols the input identifiers resolved to.
+                    # Both are answered per annotation and were dropped.
+                    "ratio_in_set": ann.get("ratio_in_set"),
+                    "preferred_names": ann.get("preferredNames", []),
                 }
             )
 
         category_summary = {cat: len(items) for cat, items in by_category.items()}
-        top_annotations = {cat: items[:15] for cat, items in by_category.items()}
+        annotations = {
+            cat: items[offset : offset + limit] for cat, items in by_category.items()
+        }
+        category_pagination = {}
+        for cat, items in by_category.items():
+            returned = len(annotations[cat])
+            has_more = offset + returned < len(items)
+            category_pagination[cat] = {
+                "total": len(items),
+                "returned": returned,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + returned if has_more else None,
+            }
+        has_more = any(page["has_more"] for page in category_pagination.values())
 
         return {
             "status": "success",
@@ -111,12 +140,17 @@ class STRINGExtTool(BaseTool):
                 "species": species,
                 "total_annotations": len(data),
                 "category_summary": category_summary,
-                "annotations": top_annotations,
+                "annotations": annotations,
             },
             "metadata": {
                 "source": "STRING API - Functional Annotation",
                 "identifiers": identifiers,
                 "species": species,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + limit if has_more else None,
+                "category_pagination": category_pagination,
             },
         }
 

@@ -9,18 +9,18 @@ from ._shared_client import get_shared_client
 
 
 def UniProtTaxonomy_get_taxon(
-    taxon_id: int,
+    taxon_id: int | str,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get detailed taxonomy information for a species by NCBI taxonomy ID from UniProt. Returns scienti...
 
     Parameters
     ----------
-    taxon_id : int
+    taxon_id : int | str
         NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 62...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -31,7 +31,7 @@ def UniProtTaxonomy_get_taxon(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/machine_learning_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 21"
 msgstr ""
-"**配置文件**：``packages/machine_learning_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：21"
+"**配置文件**\\ ：``packages/machine_learning_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：21"
 
 #: ../../tools/machine_learning_tools.rst:8 8369168233c149398a2b5266ac3de1a4
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/machine_learning_tools.rst:14 be060dac1bf042489ede81797246a084
 msgid "**get_catboost_info** (Type: PackageTool)"
-msgstr "**get_catboost_info**（类型：PackageTool）"
+msgstr "**get_catboost_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:16 b8571fad53614755b51ed588e385ba61
 msgid ""
@@ -93,7 +93,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/machine_learning_tools.rst:22 9d2dab3fab1e4bcb8fa54ff9c8675374
 msgid "**Name**: ``get_catboost_info``"
-msgstr "**名称**：``get_catboost_info``"
+msgstr "**名称**\\ ：``get_catboost_info``"
 
 #: ../../tools/machine_learning_tools.rst:23
 #: ../../tools/machine_learning_tools.rst:52
@@ -127,13 +127,13 @@ msgstr "**名称**：``get_catboost_info``"
 #: d71fd2883ae24a25a4493005cfb57fd5 db5ea65487ca484ea8190a76fb883247
 #: e8ae2c52187646aaa3fd6c9cbdb26514 ea707a92b5df493ca36b183d531fde39
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/machine_learning_tools.rst:24 636a746a7d5247fba23cb9ac82017c15
 msgid ""
 "**Description**: Get information about the catboost package. High-"
 "performance gradient boosting library"
-msgstr "**描述**：获取有关catboost库的信息。高性能梯度提升库"
+msgstr "**描述**\\ ：获取有关catboost库的信息。高性能梯度提升库"
 
 #: ../../tools/machine_learning_tools.rst:26
 #: ../../tools/machine_learning_tools.rst:55
@@ -217,7 +217,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/machine_learning_tools.rst:43 266cd7ebb6994a13b4f6e71cdcce3c32
 msgid "**get_cobrapy_info** (Type: PackageTool)"
-msgstr "**get_cobrapy_info**（类型：PackageTool）"
+msgstr "**get_cobrapy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:45 b76d725e736e4d7abbbad6820a537cbc
 msgid ""
@@ -237,17 +237,17 @@ msgstr "**名称**: ``get_cobrapy_info``"
 msgid ""
 "**Description**: Get comprehensive information about COBRApy – "
 "constraint-based metabolic modeling"
-msgstr "**描述**：获取关于COBRApy的全面信息——基于约束的代谢建模"
+msgstr "**描述**\\ ：获取关于COBRApy的全面信息——基于约束的代谢建模"
 
 #: ../../tools/machine_learning_tools.rst:57 270f69af21084a4383c1f169060e4801
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "COBRApy"
-msgstr "``info_type``（字符串）（必填）检索有关 COBRApy 信息的类型"
+msgstr "``info_type``\\ （字符串）（必填）检索有关 COBRApy 信息的类型"
 
 #: ../../tools/machine_learning_tools.rst:74 1889ab8fa55f43ee842ef1b947d4521b
 msgid "**get_deeppurpose_info** (Type: PackageTool)"
-msgstr "**get_deeppurpose_info**（类型：PackageTool）"
+msgstr "**get_deeppurpose_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:76 a7a0090c36d14428a1022ee7795e3477
 msgid ""
@@ -267,17 +267,17 @@ msgstr "**名称**: ``get_deeppurpose_info``"
 msgid ""
 "**Description**: Get comprehensive information about DeepPurpose – deep "
 "learning toolkit for drug discovery"
-msgstr "**描述**：获取有关 DeepPurpose 的全面信息——用于药物发现的深度学习工具包"
+msgstr "**描述**\\ ：获取有关 DeepPurpose 的全面信息——用于药物发现的深度学习工具包"
 
 #: ../../tools/machine_learning_tools.rst:88 e09424cfce6b42e2b49b9abb9d976142
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "DeepPurpose"
-msgstr "``info_type``（字符串）（必填）要检索的有关 DeepPurpose 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 DeepPurpose 的信息类型"
 
 #: ../../tools/machine_learning_tools.rst:105 4a19d5b4917e4ddb820c838c43113651
 msgid "**get_deepxde_info** (Type: PackageTool)"
-msgstr "**get_deepxde_info**（类型：PackageTool）"
+msgstr "**get_deepxde_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:107 bfd1c5756d5445e2b1fb759e498f5dde
 msgid ""
@@ -298,7 +298,7 @@ msgid ""
 "**Description**: Get comprehensive information about DeepXDE – a library "
 "for physics-informed neural networks (PINNs) solving PDEs and inverse "
 "problems."
-msgstr "**描述**：获取关于 DeepXDE 的全面信息——一个用于求解偏微分方程（PDEs）和逆问题的物理信息神经网络（PINNs）库。"
+msgstr "**描述**\\ ：获取关于 DeepXDE 的全面信息——一个用于求解偏微分方程（PDEs）和逆问题的物理信息神经网络（PINNs）库。"
 
 #: ../../tools/machine_learning_tools.rst:119
 #: ../../tools/machine_learning_tools.rst:454 a93504691124459e93aedc8f98608df4
@@ -307,11 +307,11 @@ msgstr "**描述**：获取关于 DeepXDE 的全面信息——一个用于求�
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and a quick-start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/machine_learning_tools.rst:136 1b4c8e1398c44a179cf01e1872bd7b4e
 msgid "**get_faiss_info** (Type: PackageTool)"
-msgstr "**get_faiss_info**（类型：PackageTool）"
+msgstr "**get_faiss_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:138 928c82d7f1dd4179ae515de893e5e3a5
 msgid ""
@@ -325,13 +325,13 @@ msgstr "get_faiss_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:144 4df57576a95b4103a82ad7d48b6e16b0
 msgid "**Name**: ``get_faiss_info``"
-msgstr "**名称**：``get_faiss_info``"
+msgstr "**名称**\\ ：``get_faiss_info``"
 
 #: ../../tools/machine_learning_tools.rst:146 bab77c1b84e74a5dbb3134e9da2f7f00
 msgid ""
 "**Description**: Get comprehensive information about Faiss – efficient "
 "similarity search and clustering"
-msgstr "**描述**：获取关于 Faiss —— 高效相似度搜索与聚类的全面信息"
+msgstr "**描述**\\ ：获取关于 Faiss —— 高效相似度搜索与聚类的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:150
 #: ../../tools/machine_learning_tools.rst:243
@@ -347,11 +347,11 @@ msgstr "**描述**：获取关于 Faiss —— 高效相似度搜索与聚类的
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/machine_learning_tools.rst:167 71acfae11e6c4f7b82bea8bdfd22d0ca
 msgid "**get_harmony_pytorch_info** (Type: PackageTool)"
-msgstr "**get_harmony_pytorch_info**（类型：PackageTool）"
+msgstr "**get_harmony_pytorch_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:169 7f34d9b9b5d040869e1a4787631d4ece
 msgid ""
@@ -365,23 +365,23 @@ msgstr "get_harmony_pytorch_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:175 31c8390bc19d43c086cdb4356744acd6
 msgid "**Name**: ``get_harmony_pytorch_info``"
-msgstr "**名称**：``get_harmony_pytorch_info``"
+msgstr "**名称**\\ ：``get_harmony_pytorch_info``"
 
 #: ../../tools/machine_learning_tools.rst:177 d488e06e9f8d4226a7a93eacd5699964
 msgid ""
 "**Description**: Get comprehensive information about harmony-pytorch – "
 "single-cell data integration"
-msgstr "**描述**：获取关于 harmony-pytorch —— 单细胞数据整合的全面信息"
+msgstr "**描述**\\ ：获取关于 harmony-pytorch —— 单细胞数据整合的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:181 ea46b941a0444f7181d2b2aab0cc9865
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "harmony-pytorch"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 harmony-pytorch 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 harmony-pytorch 的信息类型"
 
 #: ../../tools/machine_learning_tools.rst:198 21821fb61bec4e45a7e65021ae5253b6
 msgid "**get_hmmlearn_info** (Type: PackageTool)"
-msgstr "**get_hmmlearn_info**（类型：PackageTool）"
+msgstr "**get_hmmlearn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:200 e5c7662ad3cd418787fcb29389412367
 msgid ""
@@ -395,19 +395,19 @@ msgstr "get_hmmlearn_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:206 f38b84d1d61f47249616478e4fe8234a
 msgid "**Name**: ``get_hmmlearn_info``"
-msgstr "**名称**：``get_hmmlearn_info``"
+msgstr "**名称**\\ ：``get_hmmlearn_info``"
 
 #: ../../tools/machine_learning_tools.rst:208 bf7b54c3f8ba4402904cc3b4b7ede81e
 msgid ""
 "**Description**: Get comprehensive information about hmmlearn – Hidden "
 "Markov Models in Python"
-msgstr "**描述**：获取有关 hmmlearn —— Python 中的隐马尔可夫模型的全面信息"
+msgstr "**描述**\\ ：获取有关 hmmlearn —— Python 中的隐马尔可夫模型的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:212 2d9c8c0b3c84411f9f52a9b0a0aa0c6a
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "hmmlearn"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 hmmlearn 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 hmmlearn 的信息类型"
 
 #: ../../tools/machine_learning_tools.rst:229 24fda37268994b4ba9962027ddd2e66a
 
@@ -421,7 +421,7 @@ msgstr "``info_type``（字符串）（必填） 要检索的关于 hmmlearn 的
 
 #: ../../tools/machine_learning_tools.rst:260 f618d66041ba4a519f2096e15f1f2249
 msgid "**get_imbalanced_learn_info** (Type: PackageTool)"
-msgstr "**get_imbalanced_learn_info**（类型：PackageTool）"
+msgstr "**get_imbalanced_learn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:262 4236ea9321c44c92ab1c2712aa6dfbea
 msgid ""
@@ -435,17 +435,17 @@ msgstr "get_imbalanced_learn_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:268 d32456377afc4a88a0ef4949b5fc1b87
 msgid "**Name**: ``get_imbalanced_learn_info``"
-msgstr "**名称**：``get_imbalanced_learn_info``"
+msgstr "**名称**\\ ：``get_imbalanced_learn_info``"
 
 #: ../../tools/machine_learning_tools.rst:270 d06ca90eaeee47358840cf2f1dd64e36
 msgid ""
 "**Description**: Get information about the imbalanced-learn package. "
 "Python toolbox for imbalanced dataset learning"
-msgstr "**描述**：获取有关 imbalanced-learn 包的信息。用于不平衡数据集学习的 Python 工具箱"
+msgstr "**描述**\\ ：获取有关 imbalanced-learn 包的信息。用于不平衡数据集学习的 Python 工具箱"
 
 #: ../../tools/machine_learning_tools.rst:289 123e4c581b244530a0bd6f65604fd1e1
 msgid "**get_lightgbm_info** (Type: PackageTool)"
-msgstr "**get_lightgbm_info**（类型：PackageTool）"
+msgstr "**get_lightgbm_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:291 f4e7303348b4454eba8176316569b41c
 msgid ""
@@ -459,17 +459,17 @@ msgstr "get_lightgbm_info 工具规范"
 
 #: ../../tools/machine_learning_tools.rst:297 e6c4011c15a14bed9d9de86c256fc246
 msgid "**Name**: ``get_lightgbm_info``"
-msgstr "**名称**：``get_lightgbm_info``"
+msgstr "**名称**\\ ：``get_lightgbm_info``"
 
 #: ../../tools/machine_learning_tools.rst:299 dba7f27691bd4d83aab5bd77650766d1
 msgid ""
 "**Description**: Get information about the lightgbm package. Fast "
 "gradient boosting framework"
-msgstr "**描述**：获取有关 lightgbm 包的信息。快速梯度提升框架"
+msgstr "**描述**\\ ：获取有关 lightgbm 包的信息。快速梯度提升框架"
 
 #: ../../tools/machine_learning_tools.rst:318 79016e10d7d84c6587c59c6cec09c88b
 msgid "**get_optuna_info** (Type: PackageTool)"
-msgstr "**get_optuna_info**（类型：PackageTool）"
+msgstr "**get_optuna_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:320 400ed4c6103046fdac487aa48f8dc2ca
 msgid ""
@@ -483,17 +483,17 @@ msgstr "get_optuna_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:326 41d5fc3d093c4cc0ae41c13b5c7a01cd
 msgid "**Name**: ``get_optuna_info``"
-msgstr "**名称**：``get_optuna_info``"
+msgstr "**名称**\\ ：``get_optuna_info``"
 
 #: ../../tools/machine_learning_tools.rst:328 46185963ceb14ec9bf4d8b2791a04420
 msgid ""
 "**Description**: Get information about the optuna package. Hyperparameter"
 " optimization framework"
-msgstr "**描述**：获取有关 optuna 包的信息。超参数优化框架"
+msgstr "**描述**\\ ：获取有关 optuna 包的信息。超参数优化框架"
 
 #: ../../tools/machine_learning_tools.rst:347 233697f6cba84946a86095e56e3df1c2
 msgid "**get_pymzml_info** (Type: PackageTool)"
-msgstr "**get_pymzml_info**（类型：PackageTool）"
+msgstr "**get_pymzml_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:349 7df73433c8b24545943a2b1e19279697
 msgid ""
@@ -507,23 +507,23 @@ msgstr "get_pymzml_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:355 9088b5b47ca5458b84f6635b841787a6
 msgid "**Name**: ``get_pymzml_info``"
-msgstr "**名称**：``get_pymzml_info``"
+msgstr "**名称**\\ ：``get_pymzml_info``"
 
 #: ../../tools/machine_learning_tools.rst:357 085c7ca1be804bab9cd2f2bb97790d94
 msgid ""
 "**Description**: Get comprehensive information about pymzML – mzML file "
 "parser for mass spectrometry"
-msgstr "**描述**：获取有关 pymzML —— 质谱数据 mzML 文件解析器的全面信息"
+msgstr "**描述**\\ ：获取有关 pymzML —— 质谱数据 mzML 文件解析器的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:361 5b8f2a5eeea245298dbadd517285b971
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "pymzML"
-msgstr "``info_type``（字符串）（必填）要检索的关于 pymzML 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 pymzML 的信息类型"
 
 #: ../../tools/machine_learning_tools.rst:378 83f18a2825a34f65aaf7f099f8f7988d
 msgid "**get_python_libsbml_info** (Type: PackageTool)"
-msgstr "**get_python_libsbml_info**（类型：PackageTool）"
+msgstr "**get_python_libsbml_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:380 bb147ce0e8fc4132b413ca9a7ba7ebc9
 msgid ""
@@ -537,23 +537,23 @@ msgstr "get_python_libsbml_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:386 92b86329407e40feb5702da0b779f89b
 msgid "**Name**: ``get_python_libsbml_info``"
-msgstr "**名称**：``get_python_libsbml_info``"
+msgstr "**名称**\\ ：``get_python_libsbml_info``"
 
 #: ../../tools/machine_learning_tools.rst:388 904edead2a6b439ba65c15e56b87b65e
 msgid ""
 "**Description**: Get comprehensive information about python-libsbml – "
 "SBML (Systems Biology Markup Language) support"
-msgstr "**描述**：获取有关 python-libsbml —— SBML（系统生物学标记语言）支持的全面信息"
+msgstr "**描述**\\ ：获取有关 python-libsbml —— SBML（系统生物学标记语言）支持的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:392 82f38cfb35634cb9b6df005995a9c7cf
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "python-libsbml"
-msgstr "``info_type``（字符串）（必填）要检索的关于 python-libsbml 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 python-libsbml 的信息类型"
 
 #: ../../tools/machine_learning_tools.rst:409 0a677abfa8b045d0a2350d766f66dc16
 msgid "**get_pytorch_info** (Type: PackageTool)"
-msgstr "**get_pytorch_info**（类型：PackageTool）"
+msgstr "**get_pytorch_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:411 83dd45f25d994f689dd3189136cf2866
 msgid ""
@@ -567,17 +567,17 @@ msgstr "get_pytorch_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:417 d69407ea33ec44f49c593c359f2520e7
 msgid "**Name**: ``get_pytorch_info``"
-msgstr "**名称**：``get_pytorch_info``"
+msgstr "**名称**\\ ：``get_pytorch_info``"
 
 #: ../../tools/machine_learning_tools.rst:419 f37c598c0f9a43539413d78015fd4cf7
 msgid ""
 "**Description**: Get comprehensive information about PyTorch – an open "
 "source machine learning framework"
-msgstr "**描述**：获取关于 PyTorch —— 一个开源机器学习框架的全面信息"
+msgstr "**描述**\\ ：获取关于 PyTorch —— 一个开源机器学习框架的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:440 b0a22bdc3a974fa690b8883d1b92f9cc
 msgid "**get_schnetpack_info** (Type: PackageTool)"
-msgstr "**get_schnetpack_info**（类型：PackageTool）"
+msgstr "**get_schnetpack_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:442 7ee5bccc3180453a815b0842dceb311a
 msgid ""
@@ -591,17 +591,17 @@ msgstr "get_schnetpack_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:448 fdf6e3a51b9f4819aeba3ec4ec8767e3
 msgid "**Name**: ``get_schnetpack_info``"
-msgstr "**名称**：``get_schnetpack_info``"
+msgstr "**名称**\\ ：``get_schnetpack_info``"
 
 #: ../../tools/machine_learning_tools.rst:450 a8c133ecd0734bc280728013e313d9a7
 msgid ""
 "**Description**: Get comprehensive information about SchNetPack – a deep-"
 "learning toolbox for molecules and materials built on PyTorch."
-msgstr "**描述**：获取关于 SchNetPack 的全面信息——一个基于 PyTorch 构建的用于分子和材料的深度学习工具箱。"
+msgstr "**描述**\\ ：获取关于 SchNetPack 的全面信息——一个基于 PyTorch 构建的用于分子和材料的深度学习工具箱。"
 
 #: ../../tools/machine_learning_tools.rst:471 33ba13591ecb48f7ace984b2c35f2347
 msgid "**get_scikit_learn_info** (Type: PackageTool)"
-msgstr "**get_scikit_learn_info**（类型：PackageTool）"
+msgstr "**get_scikit_learn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:473 5ec546af170445e1ab4a986c61a4b0a6
 msgid ""
@@ -615,17 +615,17 @@ msgstr "get_scikit_learn_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:479 ff00850f74434a4eb33545df56a2fc47
 msgid "**Name**: ``get_scikit_learn_info``"
-msgstr "**名称**：``get_scikit_learn_info``"
+msgstr "**名称**\\ ：``get_scikit_learn_info``"
 
 #: ../../tools/machine_learning_tools.rst:481 ce8137b75ffc4f97ab123e824d20638f
 msgid ""
 "**Description**: Get comprehensive information about scikit-learn – "
 "simple and efficient tools for predictive data analysis"
-msgstr "**描述**：获取关于 scikit-learn 的全面信息——用于预测性数据分析的简单高效工具"
+msgstr "**描述**\\ ：获取关于 scikit-learn 的全面信息——用于预测性数据分析的简单高效工具"
 
 #: ../../tools/machine_learning_tools.rst:502 590f7630e865417c968fb3a9161a99db
 msgid "**get_skopt_info** (Type: PackageTool)"
-msgstr "**get_skopt_info**（类型：PackageTool）"
+msgstr "**get_skopt_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:504 707739e17f894df48e2ec77ec6a06b6e
 msgid ""
@@ -639,17 +639,17 @@ msgstr "get_skopt_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:510 5001aee6be5445b6b2d7fd0d2d1197b3
 msgid "**Name**: ``get_skopt_info``"
-msgstr "**名称**：``get_skopt_info``"
+msgstr "**名称**\\ ：``get_skopt_info``"
 
 #: ../../tools/machine_learning_tools.rst:512 9627469bd3174d2196c0437f93ae1625
 msgid ""
 "**Description**: Get information about the skopt package. Scikit-"
 "Optimize: sequential model-based optimization"
-msgstr "**描述**：获取有关 skopt 包的信息。Scikit-Optimize：基于序列模型的优化方法"
+msgstr "**描述**\\ ：获取有关 skopt 包的信息。Scikit-Optimize：基于序列模型的优化方法"
 
 #: ../../tools/machine_learning_tools.rst:531 825ab8f454124f038d18bd5fffd1cce6
 msgid "**get_statsmodels_info** (Type: PackageTool)"
-msgstr "**get_statsmodels_info**（类型：PackageTool）"
+msgstr "**get_statsmodels_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:533 84b2bd69f2a44f88be1d8364cf10a12a
 msgid ""
@@ -663,17 +663,17 @@ msgstr "get_statsmodels_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:539 b3dd29869ce149b78260fbaf5b8ad0cb
 msgid "**Name**: ``get_statsmodels_info``"
-msgstr "**名称**：``get_statsmodels_info``"
+msgstr "**名称**\\ ：``get_statsmodels_info``"
 
 #: ../../tools/machine_learning_tools.rst:541 f3689245fbd047749c8fff55266fd0a0
 msgid ""
 "**Description**: Get comprehensive information about statsmodels – "
 "statistical modeling and econometrics"
-msgstr "**描述**：获取关于statsmodels——统计建模与计量经济学的全面信息"
+msgstr "**描述**\\ ：获取关于statsmodels——统计建模与计量经济学的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:562 5bfab9dad1fb4b6f9967e9a3f6cebb16
 msgid "**get_torch_geometric_info** (Type: PackageTool)"
-msgstr "**get_torch_geometric_info**（类型：PackageTool）"
+msgstr "**get_torch_geometric_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:564 a0c9fcac20354ecaba2bd35251e109c1
 msgid ""
@@ -687,18 +687,18 @@ msgstr "get_torch_geometric_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:570 08b3e0a6afa34ac88c9a702753994f8b
 msgid "**Name**: ``get_torch_geometric_info``"
-msgstr "**名称**：``get_torch_geometric_info``"
+msgstr "**名称**\\ ：``get_torch_geometric_info``"
 
 #: ../../tools/machine_learning_tools.rst:572 588e110c0b99456597fcb426c49ee147
 msgid ""
 "**Description**: Get comprehensive information about PyTorch Geometric – "
 "a high-performance library for graph neural networks widely used in "
 "molecular and materials science."
-msgstr "**描述**：获取关于 PyTorch Geometric 的全面信息——这是一款高性能的图神经网络库，广泛应用于分子科学和材料科学领域。"
+msgstr "**描述**\\ ：获取关于 PyTorch Geometric 的全面信息——这是一款高性能的图神经网络库，广泛应用于分子科学和材料科学领域。"
 
 #: ../../tools/machine_learning_tools.rst:593 e667c8b56c514efc90b6d4bdf4cbb654
 msgid "**get_umap_learn_info** (Type: PackageTool)"
-msgstr "**get_umap_learn_info**（类型：PackageTool）"
+msgstr "**get_umap_learn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:595 c6bb22b206264563b76a94c2e20d74bb
 msgid ""
@@ -712,17 +712,17 @@ msgstr "get_umap_learn_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:601 646478e9297848fb92caec072b3bc6d9
 msgid "**Name**: ``get_umap_learn_info``"
-msgstr "**名称**：``get_umap_learn_info``"
+msgstr "**名称**\\ ：``get_umap_learn_info``"
 
 #: ../../tools/machine_learning_tools.rst:603 d4a8c1777bcc4dd5b19e8aa816b28009
 msgid ""
 "**Description**: Get comprehensive information about UMAP-learn – "
 "dimensionality reduction technique"
-msgstr "**描述**：获取关于 UMAP-learn —— 一种降维技术的全面信息"
+msgstr "**描述**\\ ：获取关于 UMAP-learn —— 一种降维技术的全面信息"
 
 #: ../../tools/machine_learning_tools.rst:624 4973faff2e36411b82974483ad50cb65
 msgid "**get_xgboost_info** (Type: PackageTool)"
-msgstr "**get_xgboost_info**（类型：PackageTool）"
+msgstr "**get_xgboost_info**\\ （类型：PackageTool）"
 
 #: ../../tools/machine_learning_tools.rst:626 11784f6466b44654b4b90745b128cf1c
 msgid ""
@@ -736,13 +736,13 @@ msgstr "get_xgboost_info 工具规格说明"
 
 #: ../../tools/machine_learning_tools.rst:632 eed7b57026914150875aacf28d64d1b4
 msgid "**Name**: ``get_xgboost_info``"
-msgstr "**名称**：``get_xgboost_info``"
+msgstr "**名称**\\ ：``get_xgboost_info``"
 
 #: ../../tools/machine_learning_tools.rst:634 1e15e8c447ed466799990418e7562753
 msgid ""
 "**Description**: Get information about the xgboost package. Optimized "
 "gradient boosting framework"
-msgstr "**描述**：获取有关 xgboost 包的信息。优化的梯度提升框架"
+msgstr "**描述**\\ ：获取有关 xgboost 包的信息。优化的梯度提升框架"
 
 #: ../../tools/machine_learning_tools.rst:653 c62c33782bcb4711b5d21e84c0b43d48
 msgid "Navigation"

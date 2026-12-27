@@ -1,7 +1,7 @@
 """
 iPTMnet_search
 
-Search the iPTMnet database for proteins with post-translational modification (PTM) data. Find pr...
+NOTE (checked 2026-10-08): iPTMnet's REST API (research.bioinformatics.udel.edu/iptmnet/api) has ...
 """
 
 from typing import Any, Optional, Callable
@@ -9,20 +9,21 @@ from ._shared_client import get_shared_client
 
 
 def iPTMnet_search(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "search",
     search_term: Optional[str] = None,
     role: Optional[str] = "Substrate",
-    ptm_type: Optional[str | Any] = None,
+    ptm_type: Optional[str] = None,
     term_type: Optional[str] = "All",
     max_results: Optional[int] = 25,
+    offset: Optional[int] = 0,
     query: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the iPTMnet database for proteins with post-translational modification (PTM) data. Find pr...
+    NOTE (checked 2026-10-08): iPTMnet's REST API (research.bioinformatics.udel.edu/iptmnet/api) has ...
 
     Parameters
     ----------
@@ -32,12 +33,14 @@ def iPTMnet_search(
         Search query: gene name (TP53, EGFR, AKT1), protein name (p53, insulin recept...
     role : str
         Filter by protein role. Substrate = proteins that are modified; Enzyme = prot...
-    ptm_type : str | Any
+    ptm_type : str
         Filter by PTM type: Phosphorylation, Acetylation, Ubiquitination, Methylation...
     term_type : str
         Type of search term. Default: All (searches across all fields)
     max_results : int
         Maximum results to return (default: 25)
+    offset : int
+        Zero-based offset in the complete filtered search response.
     query : str
         Gene name, protein name, or keyword to search (alias for search_term)
     stream_callback : Callable, optional
@@ -49,7 +52,7 @@ def iPTMnet_search(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -63,6 +66,7 @@ def iPTMnet_search(
             "ptm_type": ptm_type,
             "term_type": term_type,
             "max_results": max_results,
+            "offset": offset,
             "query": query,
         }.items()
         if v is not None

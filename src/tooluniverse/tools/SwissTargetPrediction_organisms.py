@@ -9,12 +9,12 @@ from ._shared_client import get_shared_client
 
 
 def SwissTargetPrediction_organisms(
-    operation: str,
+    operation: Optional[str] = "get_organisms",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     List the organisms (proteomes) supported by SwissTargetPrediction. Returns organism names with th...
 
@@ -31,7 +31,7 @@ def SwissTargetPrediction_organisms(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

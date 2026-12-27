@@ -1,7 +1,7 @@
 """
 OncoTree_get_type
 
-Get detailed information about a specific OncoTree cancer type by its exact code (e.g. 'BRCA', 'L...
+Get complete information about one OncoTree cancer type by exact code (e.g. 'BRCA', 'LUAD', 'GBM'...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def OncoTree_get_type(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed information about a specific OncoTree cancer type by its exact code (e.g. 'BRCA', 'L...
+    Get complete information about one OncoTree cancer type by exact code (e.g. 'BRCA', 'LUAD', 'GBM'...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def OncoTree_get_type(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

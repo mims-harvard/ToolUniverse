@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def NCBI_fetch_accessions(
     uids: list[str] | str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "fetch_accession",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Convert GenBank UIDs to accession numbers (U00096, NC_045512, etc.). Takes UIDs from NCBI_search_...
 
@@ -34,7 +34,7 @@ def NCBI_fetch_accessions(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

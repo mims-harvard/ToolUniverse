@@ -16,7 +16,7 @@ def OpenNIH_mechanism_mix(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Analyze the mix of NIH award mechanisms for one resolved institution, or the system-wide RPG rese...
 
@@ -25,9 +25,9 @@ def OpenNIH_mechanism_mix(
     entity_id : str
         Canonical institution identifier from rank_institutions.
     fiscal_year_start : int
-
+        First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
-
+        Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def OpenNIH_mechanism_mix(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

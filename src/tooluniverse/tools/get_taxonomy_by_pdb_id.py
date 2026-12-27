@@ -1,7 +1,7 @@
 """
 get_taxonomy_by_pdb_id
 
-Get the scientific name and taxonomy of the organism(s) associated with a PDB entry.
+Get the scientific name and taxonomy of the organism(s) associated with a PDB entry. Each row nam...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def get_taxonomy_by_pdb_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get the scientific name and taxonomy of the organism(s) associated with a PDB entry.
+    Get the scientific name and taxonomy of the organism(s) associated with a PDB entry. Each row nam...
 
     Parameters
     ----------

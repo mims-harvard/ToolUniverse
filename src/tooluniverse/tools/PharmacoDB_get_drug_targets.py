@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def PharmacoDB_get_drug_targets(
-    operation: str,
+    operation: Optional[str] = "get_drug_targets",
     gene_name: Optional[str] = None,
     gene_id: Optional[int] = None,
     compound_name: Optional[str] = None,
@@ -20,7 +20,7 @@ def PharmacoDB_get_drug_targets(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Query PharmacoDB drug-target relationships in three directions. (1) Gene -> targets: pass gene_na...
 
@@ -49,7 +49,7 @@ def PharmacoDB_get_drug_targets(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -126,6 +126,54 @@ def _union_nodes_by_id(preferred: list, extra: list) -> list:
     return merged
 
 
+# Abbreviations CIViC does not register as disease aliases. Its disease filter is
+# a substring of the full name, so these match nothing ("NSCLC") or unrelated
+# names ("ALL" matches every "small", "MM" every "inflammatory").
+CIVIC_DISEASE_ABBREVIATIONS = {
+    "ALL": "Lymphoblastic Leukemia",
+    "AML": "Acute Myeloid Leukemia",
+    "CLL": "Chronic Lymphocytic Leukemia",
+    "CML": "Chronic Myeloid Leukemia",
+    "CRC": "Colorectal Cancer",
+    "DLBCL": "Diffuse Large B-cell Lymphoma",
+    "GBM": "Glioblastoma",
+    "GIST": "Gastrointestinal Stromal Tumor",
+    "HCC": "Hepatocellular Carcinoma",
+    "HNSCC": "Head And Neck Squamous Cell Carcinoma",
+    "MDS": "Myelodysplastic Syndrome",
+    "MM": "Multiple Myeloma",
+    "MPN": "Myeloproliferative Neoplasm",
+    "NSCLC": "Lung Non-small Cell Carcinoma",
+    "PDAC": "Pancreatic Ductal Adenocarcinoma",
+    "RCC": "Renal Cell Carcinoma",
+    "SCLC": "Lung Small Cell Carcinoma",
+    "TNBC": "Triple-negative Breast Cancer",
+}
+
+# Single-record tools: the field that is null when the id does not exist.
+_RECORD_FIELDS = {
+    "civic_get_variant": ("variant", "variant_id"),
+    "civic_get_evidence_item": ("evidenceItem", "evidence_id"),
+    "civic_get_assertion": ("assertion", "assertion_id"),
+    "civic_get_molecular_profile": ("molecularProfile", "molecular_profile_id"),
+}
+
+
+def _gene_lookup_error(gene_name: str, failures: list) -> Dict[str, Any]:
+    if failures:
+        return {
+            "status": "error",
+            "error": (
+                f"Could not look up gene '{gene_name}': CIViC did not answer "
+                f"({failures[0]}). This is not a 'not found'; retry later."
+            ),
+        }
+    return {
+        "status": "error",
+        "error": f"Gene '{gene_name}' not found in CIViC database",
+    }
+
+
 @register_tool("CIViCTool")
 class CIViCTool(BaseTool):
     """
@@ -202,8 +250,15 @@ class CIViCTool(BaseTool):
 
         return payload
 
-    def _lookup_gene_id(self, gene_name: str) -> Optional[int]:
-        """Look up CIViC gene ID by gene symbol via GraphQL."""
+    def _lookup_gene_id(
+        self, gene_name: str, failures: Optional[list] = None
+    ) -> Optional[int]:
+        """Look up CIViC gene ID by gene symbol via GraphQL.
+
+        None means "not found" only when `failures` is still empty: a request
+        that failed appends its reason there. The two used to be the same None,
+        so a timeout was reported as "Gene 'X' not found in CIViC database".
+        """
         payload = {
             "query": "query GetGenes($entrezSymbols: [String!]) { genes(entrezSymbols: $entrezSymbols) { nodes { id name } } }",
             "variables": {"entrezSymbols": [gene_name.upper()]},
@@ -218,16 +273,166 @@ class CIViCTool(BaseTool):
                     "Accept": "application/json",
                 },
             )
+            if resp.status_code != 200:
+                raise RuntimeError(f"HTTP {resp.status_code}")
             data = resp.json().get("data", {})
             nodes = data.get("genes", {}).get("nodes", [])
             if nodes:
                 return nodes[0]["id"]
-        except Exception:
-            pass
+            # CIViC matches genes by approved symbol only; HER2, for one, is
+            # reachable through the feature typeahead, which knows aliases.
+            by_alias = self._gene_with_alias(gene_name)
+            if by_alias:
+                return (by_alias.get("featureInstance") or {}).get("id")
+        except Exception as e:
+            if failures is not None:
+                failures.append(str(e) or type(e).__name__)
         return None
 
+    def _post_graphql(self, query: str, variables: Dict[str, Any]) -> Dict[str, Any]:
+        """Send one GraphQL query and return its data; raises on any failure."""
+        response = requests.post(
+            CIVIC_GRAPHQL_URL,
+            json={"query": query, "variables": variables},
+            timeout=self.timeout,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("errors"):
+            raise RuntimeError(str(payload["errors"])[:300])
+        return payload.get("data") or {}
+
+    def _gene_with_alias(self, alias: str) -> Optional[Dict[str, Any]]:
+        """The one CIViC gene that lists ``alias`` as an alias, or None."""
+        data = self._post_graphql(
+            "query FindGeneByAlias($term: String!) { "
+            "featureTypeahead(queryTerm: $term, featureType: GENE) "
+            "{ id name featureAliases featureInstance { ... on Gene { id } } } }",
+            {"term": alias},
+        )
+        matches = [
+            row
+            for row in data.get("featureTypeahead") or []
+            if alias.strip().upper()
+            in {str(a).strip().upper() for a in row.get("featureAliases") or []}
+        ]
+        return matches[0] if len(matches) == 1 else None
+
+    def _rows_with_alias(self, kind: str, alias: str) -> list:
+        """CIViC's diseases or therapies with an alias that contains ``alias``.
+
+        The search filters read the name only, so "Keytruda" or "gastric cancer"
+        finds nothing although CIViC records both as aliases.
+        """
+        root, argument, field = {
+            "disease": (
+                "browseDiseases",
+                "diseaseAlias",
+                "diseaseAliases evidenceItemCount",
+            ),
+            "therapy": ("browseTherapies", "therapyAlias", "therapyAliases"),
+        }[kind]
+        try:
+            data = self._post_graphql(
+                f"query FindByAlias($alias: String!) {{ {root}(first: 50, "
+                f"{argument}: $alias) {{ nodes {{ name {field} }} }} }}",
+                {"alias": alias},
+            )
+            nodes = (data.get(root) or {}).get("nodes") or []
+        except Exception:
+            return []
+        return [node for node in nodes if node.get("name")]
+
+    def _names_with_alias(self, kind: str, alias: str) -> list:
+        """CIViC names of the diseases or therapies with exactly this alias."""
+        field = {"disease": "diseaseAliases", "therapy": "therapyAliases"}[kind]
+        wanted = alias.strip().lower()
+        return [
+            node["name"]
+            for node in self._rows_with_alias(kind, alias)
+            if wanted in {str(a).strip().lower() for a in node.get(field) or []}
+        ]
+
+    def _search_by_registered_name(
+        self, tool_name: str, root_field: str, arguments: Dict[str, Any]
+    ) -> tuple:
+        """Search; when nothing matches, retry with the names behind the aliases.
+
+        Returns (payload, arguments used, notes).
+        """
+        arguments = dict(arguments)
+        notes = []
+        disease = arguments.get("disease") or arguments.get("disease_name")
+        full_name = CIVIC_DISEASE_ABBREVIATIONS.get(str(disease or "").strip().upper())
+        if full_name:
+            arguments.pop("disease_name", None)
+            arguments["disease"] = full_name
+            notes.append(
+                f"disease '{disease}' → '{full_name}' (CIViC matches full names)"
+            )
+        payload = self._execute_paginated_search(arguments, root_field)
+        connection = (payload.get("data") or {}).get(root_field) or {}
+        if payload.get("errors"):
+            return payload, arguments, notes
+        # A page past the end of a real match has no rows but a count.
+        if connection.get("nodes") or connection.get("totalCount"):
+            first_page = not arguments.get("after")
+            if (
+                first_page
+                and isinstance(disease, str)
+                and disease.strip()
+                and not full_name
+            ):
+                wanted = disease.strip().lower()
+                elsewhere = [
+                    f"'{node['name']}'"
+                    for node in sorted(
+                        self._rows_with_alias("disease", disease),
+                        key=lambda node: -(node.get("evidenceItemCount") or 0),
+                    )
+                    if wanted not in node["name"].lower()
+                ]
+                if elsewhere:
+                    payload["alias_note"] = (
+                        f"Only disease names containing '{disease}' were searched. "
+                        "CIViC also has it in an alias of "
+                        f"{', '.join(elsewhere[:5])}; search that name for the rest."
+                    )
+            return payload, arguments, notes
+        retry = dict(arguments)
+        found = []
+        for kind, value in (
+            ("therapy", arguments.get("therapy") or arguments.get("therapy_name")),
+            ("disease", None if full_name else disease),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                continue
+            names = self._names_with_alias(kind, value)
+            if not names or any(value.strip().lower() in n.lower() for n in names):
+                continue
+            retry.pop(f"{kind}_name", None)
+            retry[kind] = names[0]
+            others = (
+                f"; also an alias of {', '.join(names[1:6])}, not searched"
+                if names[1:]
+                else ""
+            )
+            found.append(
+                f"{kind} '{value}' → '{names[0]}' (registered in CIViC as an "
+                f"alias of it{others})"
+            )
+        if not found:
+            return payload, arguments, notes
+        payload = self._execute_paginated_search(retry, root_field)
+        return payload, retry, notes + found
+
     def _get_variants_for_gene_id(
-        self, gene_id: int, limit: int = 500
+        self,
+        gene_id: int,
+        limit: int = 500,
+        after: Optional[str] = None,
+        name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Fetch variants for a given CIViC gene_id via GraphQL.
 
@@ -237,15 +442,17 @@ class CIViCTool(BaseTool):
         # Feature-41A-02: include feature { id name } so callers can distinguish
         # e.g. KRAS G12C (ID 78) from NRAS G12C (ID 897).
         PAGINATED_QUERY = (
-            "query GetVariantsByGene($gene_id: Int!, $page_size: Int, $after: String) { "
-            "gene(id: $gene_id) { id name variants(first: $page_size, after: $after) { "
+            "query GetVariantsByGene($gene_id: Int!, $page_size: Int, "
+            "$after: String, $name: String) { "
+            "gene(id: $gene_id) { id name "
+            "variants(first: $page_size, after: $after, name: $name) { "
             "totalCount "
             "nodes { id name ... on GeneVariant { feature { id name } } } "
             "pageInfo { hasNextPage endCursor } } } }"
         )
         PAGE_SIZE = 100  # CIViC server max per page
         all_nodes: list = []
-        cursor = None
+        cursor = after
         gene_meta: Dict[str, Any] = {}
         total_count: Optional[int] = None
         # Page budget. The loop's only exits were "hasNextPage is false" and "no
@@ -259,6 +466,7 @@ class CIViCTool(BaseTool):
         # short page from server-side filtering. Reaching it means the pages
         # stopped advancing.
         max_pages = -(-limit // PAGE_SIZE) + 1
+        page_info: Dict[str, Any] = {"hasNextPage": False, "endCursor": None}
         try:
             for _ in range(max_pages):
                 if len(all_nodes) >= limit:
@@ -270,6 +478,8 @@ class CIViCTool(BaseTool):
                 }
                 if cursor:
                     variables["after"] = cursor
+                if name:
+                    variables["name"] = name
                 resp = requests.post(
                     CIVIC_GRAPHQL_URL,
                     json={
@@ -283,8 +493,23 @@ class CIViCTool(BaseTool):
                         "Accept": "application/json",
                     },
                 )
-                resp_data = resp.json().get("data", {})
-                gene_data = resp_data.get("gene", {})
+                resp.raise_for_status()
+                body = resp.json()
+                if body.get("errors"):
+                    return {
+                        "status": "error",
+                        "error": "GraphQL query errors",
+                        "errors": body["errors"],
+                    }
+                gene_data = (body.get("data") or {}).get("gene")
+                if not gene_data:
+                    return {
+                        "status": "error",
+                        "error": (
+                            f"CIViC has no gene with id {gene_id}. CIViC gene ids are "
+                            "its own, not Entrez ids; pass gene_name to look one up."
+                        ),
+                    }
                 if not gene_meta:
                     gene_meta = {
                         "id": gene_data.get("id"),
@@ -324,19 +549,45 @@ class CIViCTool(BaseTool):
             # is only how many `limit` allowed through. Dropping it left callers
             # reporting the page size as if it were the gene's variant count.
             returned = all_nodes[:limit]
-            variants_out: Dict[str, Any] = {"nodes": returned}
-            if total_count is not None:
-                variants_out.update(
-                    totalCount=total_count,
-                    pageInfo={"hasNextPage": len(returned) < total_count},
+            # More rows exist when CIViC says so, when `limit` cut the fetched
+            # nodes, or (on a first page) when fewer than totalCount came back.
+            has_more = (
+                bool(page_info.get("hasNextPage"))
+                or len(all_nodes) > limit
+                or (
+                    after is None
+                    and total_count is not None
+                    and len(returned) < total_count
                 )
+            )
+            variants_out: Dict[str, Any] = {
+                "nodes": returned,
+                "pageInfo": {
+                    "hasNextPage": has_more,
+                    "endCursor": page_info.get("endCursor"),
+                },
+            }
+            if total_count is not None:
+                variants_out["totalCount"] = total_count
             data = {
                 "gene": {
                     **gene_meta,
                     "variants": variants_out,
                 }
             }
-            metadata: Dict[str, Any] = {"source": "CIViC", "format": "GraphQL"}
+            returned = len(returned)
+            metadata: Dict[str, Any] = {
+                "source": "CIViC",
+                "format": "GraphQL",
+                "returned": returned,
+                "total_results": total_count,
+                "limit": limit,
+                "has_more": has_more,
+                "next_cursor": page_info.get("endCursor") if has_more else None,
+                "result_set_complete": after is None
+                and total_count is not None
+                and returned == total_count,
+            }
             if duplicate_names:
                 metadata["note"] = (
                     f"Multiple distinct CIViC variant records share the same name(s): "
@@ -351,6 +602,66 @@ class CIViCTool(BaseTool):
             }
         except Exception as e:
             return {"status": "error", "error": f"CIViC API request failed: {str(e)}"}
+
+    def _execute_paginated_search(
+        self, arguments: Dict[str, Any], root_field: str
+    ) -> Dict[str, Any]:
+        """Fetch a CIViC GraphQL connection without treating its page cap as a total."""
+        requested_limit = arguments.get("limit", 20)
+        if (
+            not isinstance(requested_limit, int)
+            or isinstance(requested_limit, bool)
+            or requested_limit < 1
+        ):
+            raise ValueError("limit must be a positive integer")
+        requested_limit = min(requested_limit, 1000)
+
+        all_nodes = []
+        cursor = arguments.get("after")
+        total_count = None
+        page_info: Dict[str, Any] = {"hasNextPage": False, "endCursor": None}
+        while len(all_nodes) < requested_limit:
+            page_args = dict(arguments)
+            page_args["limit"] = min(100, requested_limit - len(all_nodes))
+            if cursor:
+                page_args["after"] = cursor
+            else:
+                page_args.pop("after", None)
+
+            response = requests.post(
+                CIVIC_GRAPHQL_URL,
+                json=self._build_graphql_query(page_args),
+                timeout=self.timeout,
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "ToolUniverse/CIViC",
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if payload.get("errors"):
+                return payload
+
+            connection = payload.get("data", {}).get(root_field, {})
+            if total_count is None:
+                total_count = connection.get("totalCount")
+            nodes = connection.get("nodes", [])
+            all_nodes.extend(nodes)
+            page_info = connection.get("pageInfo", {})
+            if not page_info.get("hasNextPage") or not nodes:
+                break
+            cursor = page_info.get("endCursor")
+            if not cursor:
+                break
+
+        connection_out: Dict[str, Any] = {
+            "nodes": all_nodes[:requested_limit],
+            "pageInfo": page_info,
+        }
+        if total_count is not None:
+            connection_out["totalCount"] = total_count
+        return {"data": {root_field: connection_out}}
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the CIViC GraphQL API call."""
@@ -370,16 +681,16 @@ class CIViCTool(BaseTool):
                         "status": "error",
                         "error": "gene_id or gene_name is required for civic_get_variants_by_gene",
                     }
-                gene_id = self._lookup_gene_id(gene_name)
+                failures: list = []
+                gene_id = self._lookup_gene_id(gene_name, failures)
                 if gene_id is None:
-                    return {
-                        "status": "error",
-                        "error": f"Gene '{gene_name}' not found in CIViC database",
-                    }
+                    return _gene_lookup_error(gene_name, failures)
                 arguments = dict(arguments)
                 arguments["gene_id"] = gene_id
             return self._get_variants_for_gene_id(
-                arguments["gene_id"], arguments.get("limit", 500)
+                arguments["gene_id"],
+                arguments.get("limit", 500),
+                arguments.get("after"),
             )
 
         # Feature-40B-01: civic_search_evidence_items — warn on unsupported gene/variant params.
@@ -530,19 +841,24 @@ class CIViCTool(BaseTool):
                 arguments = dict(arguments)
                 arguments["query"] = query_term
             if gene_name:
-                gene_id = self._lookup_gene_id(gene_name)
+                failures: list = []
+                gene_id = self._lookup_gene_id(gene_name, failures)
                 if gene_id is None:
-                    return {
-                        "status": "error",
-                        "error": f"Gene '{gene_name}' not found in CIViC database",
-                    }
+                    return _gene_lookup_error(gene_name, failures)
                 # Feature-43B-01: when gene+query combined, always fetch up to 200 variants
                 # before client-side filtering; the user's limit applies to the OUTPUT,
                 # not the pre-filter fetch — otherwise alphabetically early variants may
                 # block clinically important ones (e.g. FLT3 ITD at position >10).
                 user_limit = arguments.get("limit")
-                fetch_limit = 500 if query_term else (user_limit or 500)
-                result = self._get_variants_for_gene_id(gene_id, fetch_limit)
+                if query_term:
+                    # The name filter runs at CIViC: VHL has 912 variants, so
+                    # filtering a first page of 500 here lost nearly half.
+                    split = _split_gene_prefixed_name(query_term, gene_name)
+                    result = self._get_variants_for_gene_id(
+                        gene_id, 1000, name=split[1] if split else query_term
+                    )
+                else:
+                    result = self._get_variants_for_gene_id(gene_id, user_limit or 500)
                 # If query also provided, filter returned variants by name client-side
                 if query_term and isinstance(result.get("data"), dict):
                     gene_data = result["data"].get("gene", {})
@@ -581,9 +897,31 @@ class CIViCTool(BaseTool):
                             f"were provided; applied AND logic (variants matching both terms)."
                         )
                     # Truncate to user-requested limit AFTER filtering
+                    n_matching = len(filtered)
                     if user_limit:
                         filtered = filtered[:user_limit]
-                    gene_data.get("variants", {})["nodes"] = filtered
+                    has_more = n_matching > len(filtered)
+                    gene_data.get("variants", {}).update(
+                        {
+                            "nodes": filtered,
+                            "totalCount": n_matching,
+                            "pageInfo": {"hasNextPage": has_more, "endCursor": None},
+                        }
+                    )
+                    result.get("metadata", {}).update(
+                        {
+                            "returned": len(filtered),
+                            "total_results": n_matching,
+                            "limit": user_limit,
+                            "has_more": has_more,
+                            "next_cursor": None,
+                            "result_set_complete": not has_more,
+                        }
+                    )
+                    if has_more:
+                        result["metadata"]["truncation_note"] = (
+                            f"{n_matching} variants match; raise limit to see all."
+                        )
                     # Feature-26A-03: disclose the gene-prefix expansion — a caller
                     # must never be unable to tell that two spellings were unioned.
                     _prefix_notes = []
@@ -672,7 +1010,13 @@ class CIViCTool(BaseTool):
                                 alt_hint = f" {suggestion}"
                                 break
                         # Show available variant names to guide the user
-                        available_names = [v.get("name", "") for v in nodes[:10]]
+                        sample = self._get_variants_for_gene_id(gene_id, 10)
+                        available_names = [
+                            v.get("name", "")
+                            for v in ((sample.get("data") or {}).get("gene") or {})
+                            .get("variants", {})
+                            .get("nodes", [])
+                        ]
                         available_str = (
                             f" Available {gene_name} variant names include: {', '.join(available_names[:8])}."
                             if available_names
@@ -687,22 +1031,17 @@ class CIViCTool(BaseTool):
                 return result
 
         # Track input normalizations to disclose them in the result (Feature-55A-008).
-        _therapy_normalized_from = None
         _mp_normalized_from = None
+        _alias_notes: list = []
+        _alias_hint = None
+        submitted_disease = arguments.get("disease") or arguments.get("disease_name")
+        _mp_joined = None
+        _mp_joined_nodes: list = []
 
-        # Feature-53B-002: CIViC therapy names are case-sensitive (stored as Title Case, e.g.,
-        # "Erdafitinib" not "erdafitinib"). Auto-normalize to Title Case when the input is
-        # entirely lowercase or uppercase, to avoid silent empty results from case mismatches.
         # Feature-63B-002: CIViC status uses a strict GraphQL enum (ACCEPTED, SUBMITTED, etc.)
         # that requires uppercase. Normalize status to uppercase to prevent enum validation
         # errors when users pass lowercase/mixed-case values like "accepted".
         if tool_name == "civic_search_evidence_items":
-            therapy = arguments.get("therapy")
-            if therapy and isinstance(therapy, str):
-                if therapy == therapy.lower() or therapy == therapy.upper():
-                    _therapy_normalized_from = therapy
-                    arguments = dict(arguments)
-                    arguments["therapy"] = therapy.title()
             status_val = arguments.get("status")
             if (
                 status_val
@@ -744,23 +1083,102 @@ class CIViCTool(BaseTool):
                     arguments["molecular_profile"] = normalized_mp
 
         try:
-            # Build GraphQL query
-            payload = self._build_graphql_query(arguments)
+            if tool_name == "civic_search_variants":
+                data = self._execute_paginated_search(arguments, "variants")
+            elif tool_name == "civic_search_evidence_items":
+                # "BRAFV600E" is not a substring of "BRAF V600E", the way CIViC
+                # writes it. Page and count the separated spelling; the joined
+                # one is asked too, once, and merged further down.
+                _mp_split = _split_gene_prefixed_name(
+                    arguments.get("molecular_profile")
+                )
+                if _mp_split:
+                    _mp_joined = arguments["molecular_profile"]
+                    if not arguments.get("after"):
+                        _payload = self._execute_paginated_search(
+                            arguments, "evidenceItems"
+                        )
+                        _mp_joined_nodes = (
+                            (_payload.get("data") or {}).get("evidenceItems") or {}
+                        ).get("nodes") or []
+                    arguments = dict(arguments)
+                    arguments["molecular_profile"] = " ".join(_mp_split)
+                data, arguments, _alias_notes = self._search_by_registered_name(
+                    tool_name, "evidenceItems", arguments
+                )
+            elif tool_name == "civic_search_assertions":
+                data, arguments, _alias_notes = self._search_by_registered_name(
+                    tool_name, "assertions", arguments
+                )
+            else:
+                payload = self._build_graphql_query(arguments)
+                response = requests.post(
+                    CIVIC_GRAPHQL_URL,
+                    json=payload,
+                    timeout=self.timeout,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "User-Agent": "ToolUniverse/CIViC",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
 
-            # Make GraphQL request
-            response = requests.post(
-                CIVIC_GRAPHQL_URL,
-                json=payload,
-                timeout=self.timeout,
-                headers={
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                    "User-Agent": "ToolUniverse/CIViC",
-                },
-            )
+                if tool_name == "civic_search_genes" and not data.get("errors"):
+                    symbol = next(
+                        (
+                            arguments[k]
+                            for k in ("name", "query", "gene_name")
+                            if isinstance(arguments.get(k), str)
+                        ),
+                        None,
+                    )
+                    found = ((data.get("data") or {}).get("genes") or {}).get("nodes")
+                    if symbol and not found:
+                        by_alias = self._gene_with_alias(symbol)
+                        if by_alias:
+                            data["data"]["genes"] = self._post_graphql(
+                                self.query_template,
+                                {"entrezSymbols": [by_alias["name"]]},
+                            )["genes"]
+                            _alias_notes = [
+                                f"gene '{symbol}' → '{by_alias['name']}' "
+                                "(registered in CIViC as an alias of it)"
+                            ]
 
-            response.raise_for_status()
-            data = response.json()
+                browse = {
+                    "civic_search_diseases": ("disease", "browseDiseases"),
+                    "civic_search_therapies": ("therapy", "browseTherapies"),
+                }.get(tool_name)
+                text = arguments.get("name") or arguments.get("query")
+                if browse and isinstance(text, str) and not data.get("errors"):
+                    kind, root = browse
+                    found = ((data.get("data") or {}).get(root) or {}).get("nodes")
+                    names = []
+                    abbreviated = CIVIC_DISEASE_ABBREVIATIONS.get(text.strip().upper())
+                    if kind == "disease" and abbreviated:
+                        # "ALL" and "MM" also match unrelated names.
+                        names = [abbreviated]
+                    elif not found:
+                        names = self._names_with_alias(kind, text)
+                    if names:
+                        retry = {**arguments, "name": names[0]}
+                        data = {
+                            "data": self._post_graphql(
+                                self.query_template,
+                                self._build_graphql_query(retry)["variables"],
+                            )
+                        }
+                        _alias_notes = [
+                            f"{kind} '{text}' → '{names[0]}' "
+                            + (
+                                "(CIViC matches full names)"
+                                if names == [abbreviated]
+                                else "(registered in CIViC as an alias of "
+                                f"{', '.join(names[:6])})"
+                            )
+                        ]
 
             # Check for GraphQL errors
             if "errors" in data:
@@ -770,6 +1188,20 @@ class CIViCTool(BaseTool):
                     "errors": data["errors"],
                     "query": arguments,
                 }
+
+            if data.get("alias_note"):
+                _alias_hint = data["alias_note"]
+            if tool_name in _RECORD_FIELDS:
+                record_field, id_argument = _RECORD_FIELDS[tool_name]
+                if (data.get("data") or {}).get(record_field) is None:
+                    return {
+                        "status": "error",
+                        "error": (
+                            f"CIViC has no record with {id_argument} "
+                            f"{arguments.get(id_argument)}."
+                        ),
+                        "query": arguments,
+                    }
 
             result = {
                 "status": "success",
@@ -781,12 +1213,153 @@ class CIViCTool(BaseTool):
                 },
             }
 
-            # Feature-55A-008 / Feature-55B-005: disclose any input normalizations applied.
-            _norm_parts = []
-            if _therapy_normalized_from:
-                _norm_parts.append(
-                    f"therapy '{_therapy_normalized_from}' → '{arguments.get('therapy')}' (CIViC uses Title Case)"
+            if tool_name in (
+                "civic_search_genes",
+                "civic_search_variants",
+                "civic_search_evidence_items",
+                "civic_search_assertions",
+                "civic_search_molecular_profiles",
+                "civic_search_diseases",
+                "civic_search_therapies",
+            ):
+                root_field = {
+                    "civic_search_genes": "genes",
+                    "civic_search_variants": "variants",
+                    "civic_search_evidence_items": "evidenceItems",
+                    "civic_search_assertions": "assertions",
+                    "civic_search_molecular_profiles": "molecularProfiles",
+                    "civic_search_diseases": "browseDiseases",
+                    "civic_search_therapies": "browseTherapies",
+                }[tool_name]
+                connection = result["data"].get(root_field, {})
+                page_info = connection.get("pageInfo", {})
+                # browseDiseases and browseTherapies carry BOTH counts, and
+                # only one of them answers the question asked: measured
+                # 2026-11-13, `totalCount` is 466 diseases and 674 therapies
+                # for every query including one matching nothing, while
+                # `filteredCount` reads 9 for "Melanoma", 126 for "carcinoma",
+                # 0 for "zzzzznotadisease". An earlier round dropped
+                # totalCount from these two queries because it is not a
+                # denominator; the denominator was the field beside it.
+                total = connection.get("filteredCount")
+                if total is None:
+                    total = connection.get("totalCount")
+                result["metadata"].update(
+                    {
+                        "returned": len(connection.get("nodes", [])),
+                        "total_results": total,
+                        "total_results_is_exact": total is not None,
+                        "has_more": bool(page_info.get("hasNextPage")),
+                        "next_cursor": page_info.get("endCursor")
+                        if page_info.get("hasNextPage")
+                        else None,
+                    }
                 )
+                if connection.get("filteredCount") is not None:
+                    result["metadata"]["total_records_unfiltered"] = connection.get(
+                        "totalCount"
+                    )
+                    result["metadata"]["total_results_scope"] = (
+                        "filteredCount: records matching this query. "
+                        "total_records_unfiltered is the whole table and is the "
+                        "same for every query."
+                    )
+
+            # A name filter that matches several diseases unions them, and the
+            # union is invisible in the count: `disease="Melanoma"` returns 235
+            # evidence items drawn from SEVEN diseases -- Melanoma (151), Skin
+            # Melanoma (55), Uveal (17), Acral Lentiginous (5), Mucosal (4),
+            # Spitzoid (2), Malignant Anus Melanoma (1). 235 is neither the
+            # parent disease's own 304 nor any one ontology term's count, and
+            # nothing in the response said which diseases had been pooled. The
+            # rows carry their disease, so this is a tally of what came back,
+            # not a second request.
+            if tool_name == "civic_search_evidence_items" and (
+                arguments.get("disease") or arguments.get("disease_name")
+            ):
+                tally = {}
+                for node in result["data"].get("evidenceItems", {}).get("nodes") or []:
+                    disease = node.get("disease") or {}
+                    key = disease.get("id")
+                    if key is None:
+                        continue
+                    row = tally.setdefault(
+                        key,
+                        {
+                            "id": key,
+                            "name": disease.get("name"),
+                            "doid": disease.get("doid"),
+                            "evidence_items_on_this_page": 0,
+                        },
+                    )
+                    row["evidence_items_on_this_page"] += 1
+                matched = sorted(
+                    tally.values(),
+                    key=lambda r: -r["evidence_items_on_this_page"],
+                )
+                result["metadata"]["disease_filter"] = {
+                    "submitted": submitted_disease,
+                    "matching": "case-insensitive substring of the disease name",
+                    "diseases_on_this_page": matched,
+                    "note": (
+                        "This filter is a name substring, not an ontology term "
+                        "or a subtype expansion. It unions every CIViC disease "
+                        "whose name contains the string, so the result is not "
+                        "any one disease's evidence and is not the ontology "
+                        "subtree of one either -- a disease whose name does not "
+                        "contain the string is absent however closely related "
+                        "it is. `diseases_on_this_page` is what came back here; "
+                        "call civic_search_diseases with the same string for "
+                        "every disease it matches and each one's "
+                        "evidenceItemCount."
+                    ),
+                }
+
+            if tool_name == "civic_get_molecular_profile":
+                profile = result["data"].get("molecularProfile") or {}
+                connection = profile.get("evidenceItems") or {}
+                page_info = connection.get("pageInfo") or {}
+                has_more = bool(page_info.get("hasNextPage"))
+                result["metadata"].update(
+                    {
+                        "evidence_returned": len(connection.get("nodes", [])),
+                        "evidence_total_results": connection.get("totalCount"),
+                        "evidence_total_results_is_exact": connection.get("totalCount")
+                        is not None,
+                        "evidence_has_more": has_more,
+                        "next_evidence_cursor": page_info.get("endCursor")
+                        if has_more
+                        else None,
+                    }
+                )
+
+            if tool_name == "civic_get_variant":
+                variant = result["data"].get("variant") or {}
+                connection = variant.get("molecularProfiles") or {}
+                page_info = connection.get("pageInfo") or {}
+                has_more = bool(page_info.get("hasNextPage"))
+                result["metadata"].update(
+                    {
+                        "molecular_profiles_returned": len(connection.get("nodes", [])),
+                        "molecular_profiles_total_results": connection.get(
+                            "totalCount"
+                        ),
+                        "molecular_profiles_total_results_is_exact": connection.get(
+                            "totalCount"
+                        )
+                        is not None,
+                        "molecular_profiles_has_more": has_more,
+                        "next_molecular_profile_cursor": page_info.get("endCursor")
+                        if has_more
+                        else None,
+                    }
+                )
+
+            if _alias_hint:
+                result["alias_note"] = _alias_hint
+
+            # Feature-55A-008 / Feature-55B-005: disclose any input normalizations applied.
+            _norm_parts = list(_alias_notes)
             if _mp_normalized_from:
                 _norm_parts.append(
                     f"molecular_profile '{_mp_normalized_from}' → '{arguments.get('molecular_profile')}'"
@@ -811,55 +1384,29 @@ class CIViCTool(BaseTool):
                 # plausible subset (or nothing) while most of the evidence is dropped.
                 # Query the separated form as well and merge, but only when the input
                 # actually carries a gene prefix — no extra round-trip otherwise.
-                _mp_prefix_split = _split_gene_prefixed_name(mol_profile)
-                if _mp_prefix_split:
-                    _mp_alt = f"{_mp_prefix_split[0]} {_mp_prefix_split[1]}"
-                    _mp_alt_nodes: list = []
-                    try:
-                        _alt_args = dict(arguments)
-                        _alt_args["molecular_profile"] = _mp_alt
-                        _alt_resp = requests.post(
-                            CIVIC_GRAPHQL_URL,
-                            json=self._build_graphql_query(_alt_args),
-                            timeout=self.timeout,
-                            headers={
-                                "Content-Type": "application/json",
-                                "Accept": "application/json",
-                            },
-                        )
-                        _mp_alt_nodes = (
-                            _alt_resp.json()
-                            .get("data", {})
-                            .get("evidenceItems", {})
-                            .get("nodes", [])
-                        )
-                    except Exception:
-                        _mp_alt_nodes = []
-                    _mp_orig_nodes = (
-                        result.get("data", {}).get("evidenceItems", {}).get("nodes", [])
-                    )
+                if _mp_joined:
+                    _connection = result["data"]["evidenceItems"]
+                    _nodes = _connection.get("nodes") or []
                     # The separated form is the exact CIViC profile, so it leads the
                     # merged list; nothing found under the original spelling is dropped.
-                    _mp_merged = _union_nodes_by_id(_mp_alt_nodes, _mp_orig_nodes)
-                    if len(_mp_merged) > len(_mp_orig_nodes):
-                        result.setdefault("data", {}).setdefault("evidenceItems", {})[
-                            "nodes"
-                        ] = _mp_merged
-                        _mp_union_note = (
-                            f"Gene-prefixed input expanded: molecular_profile "
-                            f"'{mol_profile}' carries the gene symbol as a prefix, but CIViC "
-                            f"names this profile '<gene> <designation>'. Both '{mol_profile}' "
-                            f"({len(_mp_orig_nodes)} item(s)) and '{_mp_alt}' "
-                            f"({len(_mp_alt_nodes)} item(s)) were queried and the results merged "
-                            f"({len(_mp_merged)} item(s), de-duplicated by evidence id, "
-                            f"'{_mp_alt}' matches first). The merged list may exceed `limit`, "
-                            f"which applies per queried spelling."
-                        )
-                        result["normalization_note"] = (
-                            result["normalization_note"] + " " + _mp_union_note
-                            if result.get("normalization_note")
-                            else _mp_union_note
-                        )
+                    _merged = _union_nodes_by_id(_nodes, _mp_joined_nodes)
+                    _total = (_connection.get("totalCount") or len(_nodes)) + (
+                        len(_merged) - len(_nodes)
+                    )
+                    _connection.update({"nodes": _merged, "totalCount": _total})
+                    result["metadata"].update(
+                        {"returned": len(_merged), "total_results": _total}
+                    )
+                    _note = (
+                        f"Gene-prefixed input expanded: CIViC names this profile "
+                        f"'<gene> <designation>', so '{mol_profile}' was searched "
+                        f"({len(_nodes)} item(s) on this page) and merged with the "
+                        f"{len(_mp_joined_nodes)} item(s) found under '{_mp_joined}', "
+                        f"which are added to the first page."
+                    )
+                    result["normalization_note"] = " ".join(
+                        filter(None, [result.get("normalization_note"), _note])
+                    )
 
                 # Feature-63B-002: CIViC GraphQL uses substring/contains matching for
                 # molecularProfileName — compound profiles like "BRAF V600E OR KIAA1549::BRAF
@@ -898,7 +1445,7 @@ class CIViCTool(BaseTool):
                     if len(evidence_nodes) == 0:
                         # Auto-probe: re-run without disease filter to find actual disease names
                         actual_diseases: list = []
-                        probe_nodes: list = []
+                        probe_total = 0
                         try:
                             probe_args = {
                                 k: v
@@ -916,12 +1463,11 @@ class CIViCTool(BaseTool):
                                     "Accept": "application/json",
                                 },
                             )
-                            probe_nodes = (
-                                probe_resp.json()
-                                .get("data", {})
-                                .get("evidenceItems", {})
-                                .get("nodes", [])
-                            )
+                            probe = (probe_resp.json().get("data") or {}).get(
+                                "evidenceItems"
+                            ) or {}
+                            probe_nodes = probe.get("nodes") or []
+                            probe_total = probe.get("totalCount") or len(probe_nodes)
                             actual_diseases = sorted(
                                 {
                                     node.get("disease", {}).get("name", "")
@@ -943,10 +1489,10 @@ class CIViCTool(BaseTool):
 
                         if actual_diseases:
                             disease_hint = (
-                                f" CIViC has {len(probe_nodes)} evidence items for "
+                                f" CIViC has {probe_total} evidence items for "
                                 f"{_ctx} across these diseases: "
                                 + ", ".join(f"'{d}'" for d in actual_diseases[:10])
-                                + ". Use one of these exact disease names."
+                                + ". Use one of these disease names."
                             )
                         else:
                             disease_hint = (
@@ -966,11 +1512,9 @@ class CIViCTool(BaseTool):
                         result["warning"] = (
                             f"No evidence items found for {_ctx} "
                             f"AND disease='{disease}'. CIViC applies AND logic across all "
-                            "filters, and disease names must match CIViC's exact taxonomy "
-                            "(e.g., 'Lung Non-small Cell Carcinoma' not 'NSCLC' or "
-                            "'Non-small Cell Lung Carcinoma', "
-                            "'Chronic Myelogenous Leukemia, BCR-ABL1+' not 'CML', "
-                            "'Pancreatic Ductal Carcinoma' not 'Pancreatic Adenocarcinoma')."
+                            "filters, and the disease text must be part of CIViC's own name "
+                            "(e.g., 'Lung Non-small Cell Carcinoma', not "
+                            "'Non-small Cell Lung Carcinoma')."
                             + disease_hint
                             + _status_note
                         )
@@ -1067,7 +1611,7 @@ class CIViCTool(BaseTool):
                                 f" CIViC has evidence for '{mol_profile}' with these "
                                 f"therapies: "
                                 + ", ".join(f"'{t}'" for t in available_therapies[:10])
-                                + ". Use one of these exact therapy names."
+                                + ". Use one of these therapy names."
                             )
                         else:
                             therapy_hint = (
@@ -1076,11 +1620,9 @@ class CIViCTool(BaseTool):
                             )
                         result["therapy_warning"] = (
                             f"No evidence items found for molecular_profile='{mol_profile}' "
-                            f"AND therapy='{therapy}'. CIViC therapy names are exact-match "
-                            "and case-sensitive (stored as Title Case, e.g., 'Erdafitinib', "
-                            "'Trastuzumab', 'Lapatinib'). The therapy name was auto-normalized "
-                            "to Title Case, but may still not match CIViC's exact entry."
-                            + therapy_hint
+                            f"AND therapy='{therapy}'. The therapy filter matches any part of "
+                            "CIViC's therapy name, ignoring case; no name or registered "
+                            "alias gave a match for this profile." + therapy_hint
                         )
 
             # Feature-67B-002: detect "GENE VARIANT" combined input in variant_name returning
@@ -1100,6 +1642,7 @@ class CIViCTool(BaseTool):
                     try:
                         _vn_alt_args = dict(arguments)
                         _vn_alt_args["query"] = _vn_designation
+                        _vn_alt_args["limit"] = 100
                         _vn_alt_resp = requests.post(
                             CIVIC_GRAPHQL_URL,
                             json=self._build_graphql_query(_vn_alt_args),
@@ -1125,6 +1668,12 @@ class CIViCTool(BaseTool):
                         result.setdefault("data", {}).setdefault("variants", {})[
                             "nodes"
                         ] = _vn_merged
+                        _added = len(_vn_merged) - len(_variant_nodes)
+                        _total = (result["metadata"].get("total_results") or 0) + _added
+                        result["data"]["variants"]["totalCount"] = _total
+                        result["metadata"].update(
+                            {"returned": len(_vn_merged), "total_results": _total}
+                        )
                         _variant_nodes = _vn_merged
                         result["normalization_note"] = (
                             f"Gene-prefixed input expanded: '{arguments.get('query')}' carries "

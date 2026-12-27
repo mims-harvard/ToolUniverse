@@ -24,12 +24,12 @@ Detailed guide for every API key used by ToolUniverse. Use this when walking use
 
 - **Service**: NVIDIA NIM (NVIDIA Inference Microservices)
 - **Required**: Yes (for NIM tools)
-- **Tools that use it**: 16 `NvidiaNIM_*` tools including AlphaFold2 structure prediction, molecular docking (DiffDock), ESM protein embeddings, and genomics tools
+- **Tools that use it**: 16 `NvidiaNIM_*` tools including OpenFold2 structure prediction, molecular docking (DiffDock), ESM protein embeddings, and genomics tools
 - **What it does**: Provides access to GPU-accelerated bioinformatics models hosted by NVIDIA. Covers protein structure prediction, molecular docking, and sequence analysis.
 - **How to get it**:
   1. Go to https://build.nvidia.com
   2. Sign in or create a free NVIDIA account
-  3. Navigate to any NIM API (e.g., AlphaFold2)
+  3. Navigate to any NIM API (e.g., OpenFold2)
   4. Click "Get API Key" in the top right
   5. Copy the key (starts with `nvapi-`)
 - **Env variable**: `NVIDIA_API_KEY`
@@ -128,7 +128,7 @@ Detailed guide for every API key used by ToolUniverse. Use this when walking use
 - **Service**: Semantic Scholar (Allen Institute for AI)
 - **Required**: No (optional, but recommended for heavy literature use)
 - **Tools that use it**: `SemanticScholar_search_papers`
-- **What it does**: Increases rate limit from 1 request/second to 100 requests/second. Essential if doing bulk literature searches or citation analysis.
+- **What it does**: Provides an isolated authenticated quota (new keys currently start at 1 request/second) instead of relying on the dynamically throttled anonymous pool. It also enables authentication-required endpoints.
 - **How to get it**:
   1. Go to https://www.semanticscholar.org/product/api
   2. Click "Request API Key"

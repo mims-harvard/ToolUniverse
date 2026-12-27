@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def NASASBDB_get_body(
     sstr: str,
-    phys_par: Optional[str | Any] = None,
+    phys_par: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get physical and orbital data for an asteroid, comet, or small solar system body from NASA's Smal...
 
@@ -23,7 +23,7 @@ def NASASBDB_get_body(
     ----------
     sstr : str
         Small body identifier: name, number, or designation. Examples: 'Ceres' (1 Cer...
-    phys_par : str | Any
+    phys_par : str
         Whether to include physical parameters: 'true' (default) or 'false'
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def NASASBDB_get_body(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -31,9 +31,9 @@ msgid ""
 "**Configuration File**: ``disease_target_score_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 10"
 msgstr ""
-"**配置文件**：``disease_target_score_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：10"
+"**配置文件**\\ ：``disease_target_score_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：10"
 
 #: ../../tools/disease_target_score_tools.rst:8
 #: 97ca05ab83fb44acb0ea15cacd26277d
@@ -50,7 +50,7 @@ msgstr "可用工具"
 #: ../../tools/disease_target_score_tools.rst:14
 #: 0493f398b52a4ff7b207c55e614f9c9d
 msgid "**cancer_biomarkers_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**癌症生物标志物疾病靶点评分**（类型：DiseaseTargetScoreTool）"
+msgstr "**癌症生物标志物疾病靶点评分**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:16
 #: 7a37c0f6ab28419e91bb7287aaab4a82
@@ -84,7 +84,7 @@ msgstr "**工具信息：**"
 #: ../../tools/disease_target_score_tools.rst:22
 #: 97594c8192be4484bb9ba1b9ad4c87ac
 msgid "**Name**: ``cancer_biomarkers_disease_target_score``"
-msgstr "**名称**：``cancer_biomarkers_disease_target_score``"
+msgstr "**名称**\\ ：``cancer_biomarkers_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:23
 #: ../../tools/disease_target_score_tools.rst:58
@@ -102,14 +102,14 @@ msgstr "**名称**：``cancer_biomarkers_disease_target_score``"
 #: bc0d0d75847547e3a75173752efdd25f bc26a0cd89b34bb5a6a83a33a554b0c1
 #: c18b5bd56858403a87c3911e8d736c60 fc25aa5674ed45d08196b4e5fe43929e
 msgid "**Type**: ``DiseaseTargetScoreTool``"
-msgstr "**类型**：``DiseaseTargetScoreTool``"
+msgstr "**类型**\\ ：``DiseaseTargetScoreTool``"
 
 #: ../../tools/disease_target_score_tools.rst:24
 #: e50f22fb7e07470a80c5b8f17b59ae72
 msgid ""
 "**Description**: Extract disease-target association scores from cancer "
 "biomarkers data. This includes known cancer biomarkers."
-msgstr "**描述**：从癌症生物标志物数据中提取疾病-靶点关联评分。这包括已知的癌症生物标志物。"
+msgstr "**描述**\\ ：从癌症生物标志物数据中提取疾病-靶点关联评分。这包括已知的癌症生物标志物。"
 
 #: ../../tools/disease_target_score_tools.rst:26
 #: ../../tools/disease_target_score_tools.rst:61
@@ -147,7 +147,7 @@ msgstr "**参数：**"
 msgid ""
 "``efoId`` (string) (required) The EFO (Experimental Factor Ontology) ID "
 "of the disease, e.g., 'EFO_0000339' for chronic myelogenous leukemia"
-msgstr "``efoId``（字符串）（必填）疾病的EFO（实验因子本体）ID，例如，慢性粒细胞白血病的ID为'EFO_0000339'"
+msgstr "``efoId``\\ （字符串）（必填）疾病的EFO（实验因子本体）ID，例如，慢性粒细胞白血病的ID为'EFO_0000339'"
 
 #: ../../tools/disease_target_score_tools.rst:31
 #: ../../tools/disease_target_score_tools.rst:66
@@ -168,7 +168,7 @@ msgstr "``efoId``（字符串）（必填）疾病的EFO（实验因子本体）
 msgid ""
 "``pageSize`` (integer) (required) Number of results per page (default: "
 "100, max: 100)"
-msgstr "``pageSize``（整数）（可选）每页返回结果数量（默认值：100，最大值：100）"
+msgstr "``pageSize``\\ （整数）（可选）每页返回结果数量（默认值：100，最大值：100）"
 
 #: ../../tools/disease_target_score_tools.rst:34
 #: ../../tools/disease_target_score_tools.rst:69
@@ -191,7 +191,7 @@ msgstr "**示例用法：**"
 #: ../../tools/disease_target_score_tools.rst:49
 #: ddf7f3e373884a6ea8034fe1382d44ef
 msgid "**cancer_gene_census_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**cancer_gene_census_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**cancer_gene_census_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:51
 #: f0ab1f537f874faf9b26955e0bdc48de
@@ -214,12 +214,12 @@ msgstr "**名称**: ``cancer_gene_census_disease_target_score``"
 msgid ""
 "**Description**: Extract disease-target association scores from Cancer "
 "Gene Census. This provides curated cancer gene data."
-msgstr "**描述**：从癌症基因目录中提取疾病-靶点关联评分。本功能提供经过整理的癌症基因数据。"
+msgstr "**描述**\\ ：从癌症基因目录中提取疾病-靶点关联评分。本功能提供经过整理的癌症基因数据。"
 
 #: ../../tools/disease_target_score_tools.rst:84
 #: 12e1f5dbaee945d8b49bd3df4a98a514
 msgid "**chembl_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**chembl_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**chembl_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:86
 #: ed2d004887564733924457f91f08dd7e
@@ -243,12 +243,12 @@ msgid ""
 "**Description**: Extract disease-target association scores specifically "
 "from ChEMBL database. ChEMBL provides bioactivity data for drug-target "
 "interactions."
-msgstr "**描述**：从ChEMBL数据库中提取疾病-靶点关联评分。ChEMBL提供药物-靶点相互作用的生物活性数据。"
+msgstr "**描述**\\ ：从ChEMBL数据库中提取疾病-靶点关联评分。ChEMBL提供药物-靶点相互作用的生物活性数据。"
 
 #: ../../tools/disease_target_score_tools.rst:119
 #: bdecd939105640289a6757ac41ec0353
 msgid "**disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:121
 #: bbaeed558fb7489aae19aabf0b42b35f
@@ -274,7 +274,7 @@ msgid ""
 "associated with a disease and their scores from a specified datasource "
 "(e.g., chembl, eva, cancer_gene_census, etc.)."
 msgstr ""
-"**描述**：使用GraphQL "
+"**描述**\\ ：使用GraphQL "
 "API从特定数据源中提取疾病-靶点关联评分。此工具从指定的数据源（例如：chembl、eva、cancer_gene_census等）中检索与某种疾病相关的所有靶点及其评分。"
 
 #: ../../tools/disease_target_score_tools.rst:136
@@ -285,12 +285,12 @@ msgid ""
 "'cancer_gene_census', 'cancer_biomarkers', 'europepmc', "
 "'expression_atlas', 'genomics_england', 'impc', 'reactome', "
 "'uniprot_literature', 'uniprot_variants'"
-msgstr "``datasourceId``（字符串）（必填）用于提取评分的数据源ID。可选项包括：'chembl'、'eva'、'eva_somatic'、'cancer_gene_census'、'cancer_biomarkers'、'europepmc'、'expression_atlas'、'genomics_england'、'impc'、'reactome'、'uniprot_literature'、'uniprot_variants'。"
+msgstr "``datasourceId``\\ （字符串）（必填）用于提取评分的数据源ID。可选项包括：'chembl'、'eva'、'eva_somatic'、'cancer_gene_census'、'cancer_biomarkers'、'europepmc'、'expression_atlas'、'genomics_england'、'impc'、'reactome'、'uniprot_literature'、'uniprot_variants'。"
 
 #: ../../tools/disease_target_score_tools.rst:158
 #: 2d3fdcf238724866adbd2ef7564ae7fd
 msgid "**europepmc_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**europepmc_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**europepmc_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:160
 #: 054c291f85f64682b9f20ee8df0ae000
@@ -306,19 +306,19 @@ msgstr "europepmc_disease_target_score 工具规格说明"
 #: ../../tools/disease_target_score_tools.rst:166
 #: f03c5735514448ecaed175d0e586280b
 msgid "**Name**: ``europepmc_disease_target_score``"
-msgstr "**名称**：``europepmc_disease_target_score``"
+msgstr "**名称**\\ ：``europepmc_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:168
 #: 4512d4183dc346b5a4822b6f6e66ee7b
 msgid ""
 "**Description**: Extract disease-target association scores from Europe "
 "PMC literature. This includes literature-based evidence."
-msgstr "**描述**：从 Europe PMC 文献中提取疾病-靶点关联评分。包括基于文献的证据。"
+msgstr "**描述**\\ ：从 Europe PMC 文献中提取疾病-靶点关联评分。包括基于文献的证据。"
 
 #: ../../tools/disease_target_score_tools.rst:193
 #: 654f06321fc84b98a004c37d8a6847d5
 msgid "**eva_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**eva_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**eva_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:195
 #: e6ae1571a7a0484bb7449e0ea99f54a0
@@ -334,19 +334,19 @@ msgstr "eva_disease_target_score 工具规格说明"
 #: ../../tools/disease_target_score_tools.rst:201
 #: e76ab026a51f4e41a10b2900bfea1bb5
 msgid "**Name**: ``eva_disease_target_score``"
-msgstr "**名称**：``eva_disease_target_score``"
+msgstr "**名称**\\ ：``eva_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:203
 #: 19c87e796d8649418012b515be1f2cdd
 msgid ""
 "**Description**: Extract disease-target association scores from EVA "
 "(European Variation Archive). EVA provides genetic variant data."
-msgstr "**描述**：从EVA（欧洲变异档案）提取疾病-靶点关联评分。EVA提供遗传变异数据。"
+msgstr "**描述**\\ ：从EVA（欧洲变异档案）提取疾病-靶点关联评分。EVA提供遗传变异数据。"
 
 #: ../../tools/disease_target_score_tools.rst:228
 #: 1a458c25adcf48529dc1dcf8fe72e547
 msgid "**eva_somatic_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**eva_somatic_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**eva_somatic_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:230
 #: 544494409aab4ecd90cac6f72631712f
@@ -362,19 +362,19 @@ msgstr "eva_somatic_disease_target_score 工具规格说明"
 #: ../../tools/disease_target_score_tools.rst:236
 #: e2bfd3d28d114538b07dc8db39bb08da
 msgid "**Name**: ``eva_somatic_disease_target_score``"
-msgstr "**名称**：``eva_somatic_disease_target_score``"
+msgstr "**名称**\\ ：``eva_somatic_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:238
 #: cd81e02ddf3c4dbda7c13018fc5814c5
 msgid ""
 "**Description**: Extract disease-target association scores from EVA "
 "somatic mutations. This includes somatic variant data."
-msgstr "**描述**：从EVA体细胞突变中提取疾病-靶点关联评分。包括体细胞变异数据。"
+msgstr "**描述**\\ ：从EVA体细胞突变中提取疾病-靶点关联评分。包括体细胞变异数据。"
 
 #: ../../tools/disease_target_score_tools.rst:263
 #: 3a556d7a4f9042d1a6db50e1da084239
 msgid "**expression_atlas_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**expression_atlas_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**expression_atlas_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:265
 #: 2aacebaa19304036a5a29c8af9d6e55e
@@ -390,19 +390,19 @@ msgstr "expression_atlas_disease_target_score 工具规范"
 #: ../../tools/disease_target_score_tools.rst:271
 #: f4d9a6a112654c9dac62dba241b4c51d
 msgid "**Name**: ``expression_atlas_disease_target_score``"
-msgstr "**名称**：``expression_atlas_disease_target_score``"
+msgstr "**名称**\\ ：``expression_atlas_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:273
 #: fbf1c7cde16d4b76b34d5cda3de03e06
 msgid ""
 "**Description**: Extract disease-target association scores from "
 "Expression Atlas. This provides gene expression data."
-msgstr "**描述**：从 Expression Atlas 提取疾病-靶点关联评分。该数据提供基因表达信息。"
+msgstr "**描述**\\ ：从 Expression Atlas 提取疾病-靶点关联评分。该数据提供基因表达信息。"
 
 #: ../../tools/disease_target_score_tools.rst:298
 #: 33e3a1720bd94a8bb476de0a86b1e4a0
 msgid "**genomics_england_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**genomics_england_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**genomics_england_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:300
 #: a6e3d37b1475464a8784a74a21fc2d5c
@@ -418,19 +418,19 @@ msgstr "genomics_england_disease_target_score 工具规格说明"
 #: ../../tools/disease_target_score_tools.rst:306
 #: ea316a60c2714a0e80d8f6f0f31b9848
 msgid "**Name**: ``genomics_england_disease_target_score``"
-msgstr "**名称**：``genomics_england_disease_target_score``"
+msgstr "**名称**\\ ：``genomics_england_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:308
 #: fcf88d0573fc41bb92706e61a40b6aad
 msgid ""
 "**Description**: Extract disease-target association scores from Genomics "
 "England data. This includes clinical genomics evidence."
-msgstr "**描述**：从Genomics England数据中提取疾病-靶点关联评分。包括临床基因组学证据。"
+msgstr "**描述**\\ ：从Genomics England数据中提取疾病-靶点关联评分。包括临床基因组学证据。"
 
 #: ../../tools/disease_target_score_tools.rst:333
 #: 5ef346729d3a41a5890cf870a8e06690
 msgid "**reactome_disease_target_score** (Type: DiseaseTargetScoreTool)"
-msgstr "**reactome_disease_target_score**（类型：DiseaseTargetScoreTool）"
+msgstr "**reactome_disease_target_score**\\ （类型：DiseaseTargetScoreTool）"
 
 #: ../../tools/disease_target_score_tools.rst:335
 #: 34034fd57585432ebc8442f3b9472aff
@@ -446,14 +446,14 @@ msgstr "reactome_disease_target_score 工具规格说明"
 #: ../../tools/disease_target_score_tools.rst:341
 #: 38633a359252428ba0ad85ac8a0f3d8e
 msgid "**Name**: ``reactome_disease_target_score``"
-msgstr "**名称**：``reactome_disease_target_score``"
+msgstr "**名称**\\ ：``reactome_disease_target_score``"
 
 #: ../../tools/disease_target_score_tools.rst:343
 #: 795a3d27792d4c35b320410b1a9fe9e9
 msgid ""
 "**Description**: Extract disease-target association scores from Reactome "
 "pathway data. This includes pathway-based evidence."
-msgstr "**描述**：从Reactome通路数据中提取疾病-靶点关联评分。包括基于通路的证据。"
+msgstr "**描述**\\ ：从Reactome通路数据中提取疾病-靶点关联评分。包括基于通路的证据。"
 
 #: ../../tools/disease_target_score_tools.rst:368
 #: 4d4563d603cb49b893f0df0ce0d104f5

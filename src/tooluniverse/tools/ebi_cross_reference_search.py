@@ -17,7 +17,7 @@ def ebi_cross_reference_search(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Search for cross-references between EBI domains. Find entries in one domain that reference entrie...
 
@@ -28,9 +28,9 @@ def ebi_cross_reference_search(
     query : str
         Search query. Can include cross-reference filters like 'xref_uniprot:P04637'
     size : int
-        Number of results to return
+        Entries per page (default 10, max 1000).
     format : str
-
+        Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +40,7 @@ def ebi_cross_reference_search(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

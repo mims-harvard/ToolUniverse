@@ -79,6 +79,30 @@ class TheraSAbDabTool(BaseTool):
             return None
         return cleaned
 
+    @staticmethod
+    def _get_pagination(arguments: Dict[str, Any]) -> tuple[int, int]:
+        """Return a bounded page size and non-negative zero-based offset."""
+        try:
+            limit = max(1, min(int(arguments.get("limit", 100)), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("limit and offset must be integers") from exc
+        return limit, offset
+
+    @staticmethod
+    def _page_metadata(
+        total: int, returned: int, limit: int, offset: int
+    ) -> Dict[str, Any]:
+        next_offset = offset + returned
+        has_more = next_offset < total
+        return {
+            "returned": returned,
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": next_offset if has_more else None,
+        }
+
     def _load_all_sequences(self) -> List[Dict[str, Any]]:
         """Load every therapeutic record (incl. VH/VL sequences) from Thera-SAbDab.
 
@@ -101,8 +125,16 @@ class TheraSAbDabTool(BaseTool):
         records = []
         seen = set()
         for href in href_pattern.findall(response.text):
-            # The HTML escapes '&' as '&amp;'; restore before parsing.
-            query = urlparse(href.replace("&amp;", "&")).query
+            # The HTML escapes param separators as '&amp;' AND literal
+            # characters inside values as numeric entities, e.g. an
+            # apostrophe in "Bispecific (VH-VK-VH'-VL Homodimer)" is
+            # '&#39;'. A plain .replace("&amp;", "&") left '&#39;' in place,
+            # so parse_qs split the query at its '&' and silently dropped
+            # every field after it (target, status, VH/VL sequences) for the
+            # 18 records whose values carry such entities. html.unescape
+            # resolves '&amp;' to the real separator and '&#39;' to a literal
+            # apostrophe in one pass, before the query is split.
+            query = urlparse(html_lib.unescape(href)).query
             params = parse_qs(query, keep_blank_values=True)
 
             def get(key):
@@ -251,21 +283,21 @@ class TheraSAbDabTool(BaseTool):
         return therapeutics
 
     def _load_all_therapeutics(self) -> List[Dict[str, Any]]:
-        """Load all therapeutics from Thera-SAbDab (with caching)."""
-        if TheraSAbDabTool._therapeutics_cache is not None:
-            return TheraSAbDabTool._therapeutics_cache
+        """Load all therapeutics from Thera-SAbDab.
 
-        # Query the "all therapeutics" endpoint
-        url = f"{THERASABDAB_BASE_URL}/search/"
-        params = {"all": "true"}
-
-        response = requests.get(url, params=params, timeout=self.timeout)
-        response.raise_for_status()
-
-        therapeutics = self._parse_search_results(response.text)
-        TheraSAbDabTool._therapeutics_cache = therapeutics
-
-        return therapeutics
+        The ``?all=true`` page embeds the full curated record (isotype, VH/VL
+        sequences, PDB structural coverage, companies, approved/active/
+        discontinued conditions, development technology, notes) in each
+        therapeutic's detail href. The visible table parsed by
+        ``_parse_search_results`` exposes only six columns, so the search,
+        target and summary operations used to drop ~15 fields that the same
+        single fetch already carried. Read the rich records instead so every
+        operation surfaces what Thera-SAbDab -- a sequence/structure database --
+        actually holds. The six columns the thin parser used keep the same keys
+        and values, so filtering and the by_format/by_phase summaries are
+        unchanged.
+        """
+        return self._load_all_sequences()
 
     def _search_therapeutics(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -277,6 +309,11 @@ class TheraSAbDabTool(BaseTool):
 
         if not query:
             return {"status": "error", "error": "query parameter is required"}
+
+        try:
+            limit, offset = self._get_pagination(arguments)
+        except ValueError as exc:
+            return {"status": "error", "error": str(exc)}
 
         try:
             # Load all therapeutics and filter locally
@@ -294,12 +331,15 @@ class TheraSAbDabTool(BaseTool):
                 or query_lower in (t.get("target") or "").lower()
             ]
 
+            page = filtered[offset : offset + limit]
             return {
                 "status": "success",
                 "data": {
                     "query": query,
-                    "therapeutics": filtered[:20],  # Limit results
-                    "count": len(filtered),
+                    "therapeutics": page,
+                    "count": len(page),
+                    "total_therapeutics": len(filtered),
+                    **self._page_metadata(len(filtered), len(page), limit, offset),
                     "source": "Thera-SAbDab (Oxford OPIG)",
                 },
             }
@@ -323,6 +363,11 @@ class TheraSAbDabTool(BaseTool):
         Returns count and sample of therapeutics by format and phase.
         """
         try:
+            limit, offset = self._get_pagination(arguments)
+        except ValueError as exc:
+            return {"status": "error", "error": str(exc)}
+
+        try:
             therapeutics = self._load_all_therapeutics()
 
             # Summarize by format
@@ -331,20 +376,28 @@ class TheraSAbDabTool(BaseTool):
 
             for t in therapeutics:
                 fmt = t.get("format") or "Unknown"
-                phase = t.get("phase") or "Unknown"
+                # The parsed table calls this column clinical_trial. Reading
+                # the nonexistent "phase" key silently classified every one
+                # of the 1,133 live records as Unknown.
+                phase = t.get("clinical_trial") or "Unknown"
 
                 formats[fmt] = formats.get(fmt, 0) + 1
                 phases[phase] = phases.get(phase, 0) + 1
 
+            page = therapeutics[offset : offset + limit]
             return {
                 "status": "success",
                 "data": {
                     "total_count": len(therapeutics),
                     "by_format": formats,
                     "by_phase": phases,
-                    "sample": therapeutics[:10],  # Sample of first 10
+                    # Keep the original preview for compatibility and make
+                    # every record reachable through the explicit page.
+                    "sample": therapeutics[:10],
+                    "therapeutics": page,
+                    **self._page_metadata(len(therapeutics), len(page), limit, offset),
                     "source": "Thera-SAbDab (Oxford OPIG)",
-                    "note": "Full data can be downloaded from the Thera-SAbDab website",
+                    "note": "Follow next_offset while has_more is true to retrieve every therapeutic.",
                 },
             }
         except requests.exceptions.Timeout:
@@ -370,6 +423,11 @@ class TheraSAbDabTool(BaseTool):
 
         if not target:
             return {"status": "error", "error": "target parameter is required"}
+
+        try:
+            limit, offset = self._get_pagination(arguments)
+        except ValueError as exc:
+            return {"status": "error", "error": str(exc)}
 
         try:
             # Load all therapeutics and filter by target
@@ -405,12 +463,15 @@ class TheraSAbDabTool(BaseTool):
                 if query_aliases & _target_aliases(t.get("target"))
             ]
 
+            page = filtered[offset : offset + limit]
             return {
                 "status": "success",
                 "data": {
                     "target": target,
-                    "therapeutics": filtered[:20],
-                    "count": len(filtered),
+                    "therapeutics": page,
+                    "count": len(page),
+                    "total_therapeutics": len(filtered),
+                    **self._page_metadata(len(filtered), len(page), limit, offset),
                     "source": "Thera-SAbDab (Oxford OPIG)",
                 },
             }

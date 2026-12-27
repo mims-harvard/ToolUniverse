@@ -1,0 +1,52 @@
+{
+ "code": "CAHB_SURVEY_30",
+ "full_name": "Legal obligation to perform perinatal death audits in hospital exists",
+ "dimensions": [
+  {
+   "code": "COUNTRY",
+   "values": [
+    {
+     "code": "ALB",
+     "label": null
+    },
+    {
+     "code": "KAZ",
+     "label": null
+    }
+   ]
+  },
+  {
+   "code": "COUNTRY_GRP",
+   "values": [
+    {
+     "code": "WHO_EURO",
+     "label": null
+    }
+   ]
+  },
+  {
+   "code": "YEAR"
+  },
+  {
+   "code": "YES_NO",
+   "values": [
+    {
+     "code": "YES",
+     "label": "Yes"
+    },
+    {
+     "code": "NO",
+     "label": "No"
+    },
+    {
+     "code": "NORESP",
+     "label": "No response"
+    },
+    {
+     "code": "DNP",
+     "label": "Did not participate in survey"
+    }
+   ]
+  }
+ ]
+}

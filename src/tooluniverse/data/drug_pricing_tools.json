@@ -1,0 +1,106 @@
+[
+    {
+        "name": "MedicaidNADAC_get_acquisition_cost",
+        "type": "MedicaidNADACTool",
+        "description": "Get the pharmacy acquisition cost of a US drug product from Medicaid NADAC (National Average Drug Acquisition Cost, data.medicaid.gov), the CMS per-unit cost benchmark surveyed from retail pharmacies and published weekly by National Drug Code (NDC). Search by drug name substring (matched against the NDC description, e.g. 'atorvastatin') or by exact 11-digit NDC. Returns the most recent per-unit cost (nadac_per_unit, USD) for each matching NDC with its pricing_unit (EA/ML/GM), effective_date, OTC flag, generic/brand classification, and the corresponding generic price. Keyless, US only. Example: drug='atorvastatin' -> ~$0.03 per 40 mg tablet. Use Medicare_get_partd_drug_spending for aggregate program spending rather than unit acquisition cost.",
+        "parameter": {
+            "type": "object",
+            "required": [],
+            "properties": {
+                "drug": {"type": ["string", "null"], "description": "Drug-name substring matched case-insensitively against the NDC description (brand/generic + strength + form), e.g. 'atorvastatin' or 'atorvastatin 40 mg'. Provide drug or ndc."},
+                "ndc": {"type": ["string", "null"], "description": "Exact 11-digit National Drug Code with no dashes, e.g. '60290004104'. Alternative to drug."},
+                "year": {"type": ["integer", "null"], "description": "NADAC publication year (2013-present). Default: latest available year."},
+                "limit": {"type": ["integer", "null"], "description": "Maximum distinct NDCs to return (1-200). Default 50."}
+            }
+        },
+        "return_schema": {
+            "oneOf": [
+                {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array", "items": {"type": "object"}}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+                {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}, "retryable": {"type": "boolean"}}, "required": ["status", "error"]}
+            ]
+        },
+        "test_examples": [
+            {"drug": "atorvastatin"},
+            {"drug": "metformin 500 mg", "limit": 10},
+            {"ndc": "60290004104"}
+        ]
+    },
+    {
+        "name": "Medicare_get_partd_drug_spending",
+        "type": "CMSDrugSpendingTool",
+        "program": "part_d",
+        "description": "Get annual Medicare Part D (outpatient prescription) spending by drug from the CMS 'Spending by Drug' dashboard (data.cms.gov). Search by brand or generic drug name (keyword, e.g. 'Eliquis' or 'apixaban'). Each matching record gives total program spending, dosage units, claims and beneficiaries for 2020-2024, average spending per dosage unit / per claim / per beneficiary, the 1-year change (Chg_...23_24) and the 5-year compound annual growth rate (CAGR_...20_24), broken out overall and by manufacturer. Keyless, US. Example: drug='apixaban' returns Eliquis Part D totals in the tens of billions of dollars. Use MedicaidNADAC_get_acquisition_cost for per-unit pharmacy acquisition cost.",
+        "parameter": {
+            "type": "object",
+            "required": ["drug"],
+            "properties": {
+                "drug": {"type": "string", "description": "Brand or generic drug name to search (keyword across name fields), e.g. 'Eliquis', 'apixaban', 'insulin'."},
+                "program": {"type": ["string", "null"], "description": "Spending program: 'part_d' (default), 'part_b', or 'medicaid'. Normally leave unset for this tool."},
+                "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+            }
+        },
+        "return_schema": {
+            "oneOf": [
+                {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array", "items": {"type": "object"}}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+                {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}, "retryable": {"type": "boolean"}}, "required": ["status", "error"]}
+            ]
+        },
+        "test_examples": [
+            {"drug": "apixaban"},
+            {"drug": "Eliquis", "limit": 5}
+        ]
+    },
+    {
+        "name": "Medicare_get_partb_drug_spending",
+        "type": "CMSDrugSpendingTool",
+        "program": "part_b",
+        "description": "Get annual Medicare Part B (physician-administered / infused) spending by drug from the CMS 'Spending by Drug' dashboard (data.cms.gov). Search by brand name, generic name, or HCPCS description term (keyword, e.g. 'infliximab', 'Keytruda', 'pembrolizumab'). Each record is keyed by HCPCS code and gives total spending, dosage units, claims and beneficiaries for 2020-2024, average spending per dosage unit / per claim / per beneficiary, the latest average ASP price, the 1-year change and the 5-year CAGR. Keyless, US. Example: drug='pembrolizumab' returns Keytruda Part B totals. Use Medicare_get_partd_drug_spending for outpatient pharmacy (Part D) drugs.",
+        "parameter": {
+            "type": "object",
+            "required": ["drug"],
+            "properties": {
+                "drug": {"type": "string", "description": "Brand/generic/HCPCS-description term to search (keyword), e.g. 'pembrolizumab', 'Keytruda', 'infliximab'."},
+                "program": {"type": ["string", "null"], "description": "Spending program; defaults to 'part_b' for this tool. 'part_d' or 'medicaid' also accepted."},
+                "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+            }
+        },
+        "return_schema": {
+            "oneOf": [
+                {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array", "items": {"type": "object"}}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+                {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}, "retryable": {"type": "boolean"}}, "required": ["status", "error"]}
+            ]
+        },
+        "test_examples": [
+            {"drug": "pembrolizumab"},
+            {"drug": "infliximab", "limit": 5}
+        ]
+    },
+    {
+        "name": "Medicaid_get_drug_spending",
+        "type": "CMSDrugSpendingTool",
+        "program": "medicaid",
+        "description": "Get annual Medicaid spending by drug from the CMS 'Spending by Drug' dashboard (data.cms.gov). Search by brand or generic drug name (keyword, e.g. 'Biktarvy', 'adalimumab'). Each record gives total Medicaid spending, dosage units and claims for 2020-2024, average spending per dosage unit / per claim, the 1-year change and the 5-year CAGR, overall and by manufacturer. Reflects pre-rebate amounts reimbursed by state Medicaid programs. Keyless, US. Example: drug='adalimumab' returns Humira Medicaid totals. Use Medicare_get_partd_drug_spending or Medicare_get_partb_drug_spending for Medicare programs.",
+        "parameter": {
+            "type": "object",
+            "required": ["drug"],
+            "properties": {
+                "drug": {"type": "string", "description": "Brand or generic drug name to search (keyword), e.g. 'Biktarvy', 'adalimumab', 'albuterol'."},
+                "program": {"type": ["string", "null"], "description": "Spending program; defaults to 'medicaid' for this tool. 'part_d' or 'part_b' also accepted."},
+                "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+            }
+        },
+        "return_schema": {
+            "oneOf": [
+                {"type": "object", "properties": {"status": {"const": "success"}, "data": {"type": "array", "items": {"type": "object"}}, "metadata": {"type": "object"}}, "required": ["status", "data"]},
+                {"type": "object", "properties": {"status": {"const": "error"}, "error": {"type": "string"}, "retryable": {"type": "boolean"}}, "required": ["status", "error"]}
+            ]
+        },
+        "test_examples": [
+            {"drug": "adalimumab"},
+            {"drug": "albuterol", "limit": 5}
+        ]
+    }
+]

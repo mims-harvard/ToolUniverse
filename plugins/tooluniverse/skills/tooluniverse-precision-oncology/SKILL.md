@@ -112,7 +112,7 @@ Phase 6: Report Synthesis -> Executive summary + prioritized recommendations
 - `CELLxGENE_get_expression_data` / `CELLxGENE_get_cell_metadata` - Cell-type expression
 
 ### Phase 3: Treatment Options
-- `OpenTargets_get_associated_drugs_by_target_ensemblID` - Approved drugs (param: `ensemblId`, camelCase)
+- `OpenTargets_get_associated_drugs_by_target_ensemblID` - Approved drugs and trial candidates (param: `ensemblId`, camelCase). `drug.maximumClinicalStage` `APPROVAL` means approved for some disease, not necessarily this cancer
 - `DGIdb_get_drug_gene_interactions` - Drug-gene interactions (param: `genes` as array, e.g., `["EGFR"]`). Comprehensive; covers inhibitors, antibodies, and investigational agents.
 - `DailyMed_search_spls` - FDA label details
 - `ChEMBL_get_drug_mechanisms` - Drug mechanism

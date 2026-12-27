@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``osf_preprints_tools.json`` **Tool Type**: Local"
 " **Tools Count**: 1"
 msgstr ""
-"**配置文件**：``osf_preprints_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``osf_preprints_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/osf_preprints_tools.rst:8 dfff990748da4b34b2f1652f1fc32acb
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/osf_preprints_tools.rst:14 ab1940a9c26c4100b3cae77cc2bc841d
 msgid "**OSF_search_preprints** (Type: OSFPreprintsTool)"
-msgstr "**OSF_search_preprints**（类型：OSFPreprintsTool）"
+msgstr "**OSF_search_preprints**\\ （类型：OSFPreprintsTool）"
 
 #: ../../tools/osf_preprints_tools.rst:16 eba0f6503d3942f89fba7342857a9c7b
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/osf_preprints_tools.rst:22 daf945bd41d24cf28f3240d54e59d9c8
 msgid "**Name**: ``OSF_search_preprints``"
-msgstr "**名称**：``OSF_search_preprints``"
+msgstr "**名称**\\ ：``OSF_search_preprints``"
 
 #: ../../tools/osf_preprints_tools.rst:23 7c0a0b1ae8504970a56080dd884116df
 msgid "**Type**: ``OSFPreprintsTool``"
-msgstr "**类型**：``OSFPreprintsTool``"
+msgstr "**类型**\\ ：``OSFPreprintsTool``"
 
 #: ../../tools/osf_preprints_tools.rst:24 b62a92ac9ca54940b4e3e31333a5692c
 msgid ""
@@ -75,7 +75,7 @@ msgid ""
 "research preprints and working papers. OSF Preprints aggregates preprints"
 " from multiple providers including OSF, PsyArXiv, and others."
 msgstr ""
-"**描述**：搜索 OSF（开放科学框架）预印本中的研究预印本和工作论文。OSF 预印本汇集了包括 OSF、PsyArXiv "
+"**描述**\\ ：搜索 OSF（开放科学框架）预印本中的研究预印本和工作论文。OSF 预印本汇集了包括 OSF、PsyArXiv "
 "及其他多个提供者的预印本。"
 
 #: ../../tools/osf_preprints_tools.rst:26 5a6717a75170470bb664fc6422914a1e
@@ -86,14 +86,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for OSF preprints. Use "
 "keywords to search across titles and abstracts."
-msgstr "``query``（字符串）（必填）用于搜索 OSF 预印本的查询词。使用关键词在标题和摘要中进行搜索。"
+msgstr "``query``\\ （字符串）（必填）用于搜索 OSF 预印本的查询词。使用关键词在标题和摘要中进行搜索。"
 
 #: ../../tools/osf_preprints_tools.rst:31 4812788604864600b49aac1cc446c1a7
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of results to return."
 " Default is 10, maximum is 100."
-msgstr "``max_results``（整数）（可选）返回结果的最大数量。默认值为10，最大值为100。"
+msgstr "``max_results``\\ （整数）（可选）返回结果的最大数量。默认值为10，最大值为100。"
 
 #: ../../tools/osf_preprints_tools.rst:34 1590b9012e264e2b9cae09714484c06a
 #, fuzzy
@@ -102,7 +102,7 @@ msgid ""
 " 'osf', 'psyarxiv', 'socarxiv'). If not specified, searches all "
 "providers."
 msgstr ""
-"``provider``（字符串）（可选） "
+"``provider``\\ （字符串）（可选） "
 "可选的预印本提供商筛选器（例如，'osf'、'psyarxiv'、'socarxiv'）。若未指定，则搜索所有提供商。"
 
 #: ../../tools/osf_preprints_tools.rst:37 0b2720aedac14db781239a821cf5f075

@@ -64,7 +64,7 @@ msgstr "模式2：根目录模式（推荐）"
 
 #: ../../ENGLISH_AS_DEFAULT.md:22 f8736d88218e4403acb7aef32178c62f
 msgid "**行为**: `/` 和 `/en/` 都可访问英文文档"
-msgstr "**行为**：`/` 和 `/en/` 均可访问英文文档"
+msgstr "**行为**\\ ：`/` 和 `/en/` 均可访问英文文档"
 
 #: ../../ENGLISH_AS_DEFAULT.md:25 a043eb2166464c2eb3e2c9317493b459
 msgid "✅ 无需 `/en/` 前缀也能访问"
@@ -124,7 +124,7 @@ msgstr ""
 
 #: ../../ENGLISH_AS_DEFAULT.md:86 708c8aff7557448fb799371d394af788
 msgid "对于生产环境部署,建议使用 **Web服务器的URL重写**:"
-msgstr "对于生产环境部署，建议使用 **Web服务器的URL重写**："
+msgstr "对于生产环境部署，建议使用 **Web服务器的URL重写**\\ ："
 
 #: ../../ENGLISH_AS_DEFAULT.md:88 9d9d2cde00214da38f369c1f25b8ff4e
 msgid "Nginx 配置:"

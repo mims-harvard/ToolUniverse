@@ -83,7 +83,7 @@ Get your first scientific query running in 5 minutes:
 
    .. code-block:: python
 
-      # Load all 1000+ tools
+      # Load all 2,700+ tools
       tu.load_tools()
 
       print(f"✅ Loaded {len(tu.all_tools)} scientific tools!")
@@ -116,7 +116,7 @@ Get your first scientific query running in 5 minutes:
 
 .. important:: **Success!**
  
- You now have access to 1000+ scientific tools for drug discovery, protein analysis, literature search, and more!
+ You now have access to 2,700+ scientific tools for drug discovery, protein analysis, literature search, and more!
 
 Tool Execution
 ~~~~~~~~~~~~~~
@@ -169,7 +169,7 @@ All tools follow a **consistent structure**:
 Tool Finders
 ~~~~~~~~~~~~~~
 
-ToolUniverse has **three ways** to find tools. Don't browse 1000+ tools manually—use Tool Finder!
+ToolUniverse has **three ways** to find tools. Don't browse 2,700+ tools manually—use Tool Finder!
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -531,6 +531,6 @@ Need Help?
 
 - **Documentation**: :doc:`../index`
 - **Issues**: `GitHub Issues <https://github.com/mims-harvard/ToolUniverse/issues>`_
-- **Community**: `Slack Channel <https://join.slack.com/t/tooluniversehq/shared_invite/zt-3dic3eoio-5xxoJch7TLNibNQn5_AREQ>`_
+- **Community**: `Slack Channel <https://join.slack.com/t/tooluniversehq/shared_invite/zt-4hbw8ff4y-AaMwpTbkvbjWsnmMqHmQYA>`_
 - **FAQ**: :doc:`../help/faq`
 

@@ -61,10 +61,9 @@ class TestSearchRecalls:
         assert len(rows) <= 3
 
     def test_unmatched_query(self, tu):
-        result = tu.tools.OpenFDADevice_search_recalls(
-            query="zzzznotarealdevice12345"
-        )
-        assert result["status"] == "error"
+        result = tu.tools.OpenFDADevice_search_recalls(query="zzzznotarealdevice12345")
+        assert result["status"] == "success"
+        assert result["data"] == []
 
     def test_missing_query(self, tu):
         assert tu.tools.OpenFDADevice_search_recalls(query="")["status"] == "error"
@@ -107,9 +106,7 @@ class TestSearchUdi:
 class TestGetClassification:
     def test_pacemaker_spans_multiple_device_classes(self, tu):
         rows = data_of(
-            tu.tools.OpenFDADevice_get_classification(
-                device_name="pacemaker", limit=20
-            )
+            tu.tools.OpenFDADevice_get_classification(device_name="pacemaker", limit=20)
         )
         assert rows
         classes = {r["device_class"] for r in rows}
@@ -128,7 +125,11 @@ class TestSearch510k:
             tu.tools.OpenFDADevice_search_510k(device_name="pacemaker", limit=10)
         )
         assert rows
-        assert any(r["k_number"] == "K913805" for r in rows)
+        # openFDA's relevance order for this term is not stable (K913805 left
+        # the top 10 by 2026-10), so check the rows are real pacemaker
+        # clearances rather than pinning one K-number.
+        assert all(r["k_number"].startswith("K") for r in rows)
+        assert any("PACEMAKER" in (r.get("device_name") or "").upper() for r in rows)
 
     def test_missing_device_name(self, tu):
         result = tu.tools.OpenFDADevice_search_510k(device_name="")
@@ -137,8 +138,12 @@ class TestSearch510k:
 
 class TestSearchPma:
     def test_finds_known_approval(self, tu):
+        # P030005 is still served; openFDA's relevance order for "pacemaker"
+        # moved it out of the first ten. Measured 2026-11-28: absent from the
+        # first 50, present in the first 100. The content assertion is the
+        # point of this test, so the page is widened rather than dropped.
         rows = data_of(
-            tu.tools.OpenFDADevice_search_pma(device_name="pacemaker", limit=10)
+            tu.tools.OpenFDADevice_search_pma(device_name="pacemaker", limit=100)
         )
         assert rows
         assert any(r["pma_number"] == "P030005" for r in rows)
@@ -153,7 +158,6 @@ class TestErrorHandling:
         "tool_name,kwargs",
         [
             ("OpenFDADevice_search_recalls", {"query": ""}),
-            ("OpenFDADevice_search_recalls", {"query": "zzzznotarealdevice12345"}),
             ("OpenFDADevice_search_adverse_events", {"device_name": ""}),
             ("OpenFDADevice_search_udi", {"query": ""}),
             ("OpenFDADevice_get_classification", {"device_name": ""}),

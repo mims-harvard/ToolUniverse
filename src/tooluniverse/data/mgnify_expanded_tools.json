@@ -63,7 +63,208 @@
             },
             "geographic_origin": {
               "type": "string"
+            },
+            "accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MGnify accession for the genome, e.g. 'MGYG000000001'."
+            },
+            "ena_sample_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA sample the genome was assembled from, e.g. 'ERS370061'. The link back to the raw data."
+            },
+            "num_contigs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Contigs in the assembly, e.g. 129. With n50 this is how fragmented the genome is."
+            },
+            "rna_16s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 16S rRNA gene, e.g. 99.74. A MAG missing its 16S cannot be placed by amplicon data."
+            },
+            "rna_23s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 23S rRNA gene."
+            },
+            "trnas": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Number of tRNAs found, e.g. 20.0. Part of the standard MAG completeness assessment alongside completeness and contamination."
+            },
+            "ipr_coverage": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent of proteins with an InterPro annotation, e.g. 86.42."
+            },
+            "eggnog_coverage": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent of proteins with an eggNOG annotation, e.g. 93.78. These two say how much of the genome has any functional annotation at all."
+            },
+            "pangenome_size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total gene families in the species pangenome, e.g. 3154."
+            },
+            "pangenome_core_size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Gene families present in nearly all members, e.g. 1350."
+            },
+            "pangenome_accessory_size": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Gene families present in only some members, e.g. 1804. The core/accessory split is the pangenome's whole point and none of the three was declared."
+            },
+            "geographic_range": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Regions the species has been found in, e.g. ['North America', 'Europe']. Broader than geographic_origin, which is this genome's own provenance."
+            },
+            "busco_completeness": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "BUSCO completeness percentage, a second completeness estimate beside CheckM's `completeness`."
+            },
+            "rna_5s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 5S rRNA gene. With 16S/23S this completes the MIMAG rRNA criteria for a high-quality MAG."
+            },
+            "rna_5_8s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 5.8S rRNA gene (eukaryotic)."
+            },
+            "rna_18s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 18S rRNA gene (eukaryotic)."
+            },
+            "rna_28s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Percent coverage of the 28S rRNA gene (eukaryotic)."
+            },
+            "nc_rnas": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of non-coding RNAs detected, e.g. 63."
+            },
+            "ena_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA accession for the assembled genome, if deposited there."
+            },
+            "ena_study_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA study the genome belongs to, e.g. 'ERP105624'."
+            },
+            "ncbi_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI assembly accession for the genome, if cross-referenced."
+            },
+            "ncbi_sample_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioSample accession, if cross-referenced."
+            },
+            "ncbi_study_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "NCBI BioProject/study accession, if cross-referenced."
+            },
+            "img_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "JGI IMG genome accession, if cross-referenced."
+            },
+            "patric_genome_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PATRIC/BV-BRC genome accession, if cross-referenced."
+            },
+            "num_genomes_total": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of genomes in this species cluster, e.g. 4."
+            },
+            "first_created": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When MGnify first created the genome record, ISO 8601."
+            },
+            "last_update": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When MGnify last updated the genome record, ISO 8601."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -82,7 +283,7 @@
   },
   {
     "name": "MGnify_search_genomes",
-    "description": "Search the MGnify genome catalog for metagenome-assembled genomes (MAGs) and isolate genomes. Filter by taxonomy lineage. Returns quality metrics, taxonomy, and protein counts. Useful for finding reference genomes from specific microbial lineages. Taxonomy names follow GTDB, not NCBI: use 'Bacteroidota' (not 'Bacteroidetes'), 'Bacillota' (not 'Firmicutes'), 'Pseudomonadota' (not 'Proteobacteria') -- an NCBI-style name usually returns 0 hits rather than an error.",
+    "description": "Search the MGnify genome catalog by GTDB taxonomy lineage with explicit page pagination. Returns genome quality metrics, taxonomy, and protein counts. Response metadata exposes total_results, total_pages, has_more, and next_page. Taxonomy names follow GTDB: use 'Bacteroidota', 'Bacillota', or 'Pseudomonadota' rather than older NCBI-style phylum names.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -92,11 +293,16 @@
         },
         "page": {
           "type": "integer",
-          "description": "Page number (default 1)."
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
         },
         "page_size": {
           "type": "integer",
-          "description": "Results per page (default 25, max 100)."
+          "description": "Results per page (default 25, range 1-100).",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       }
     },
@@ -111,7 +317,7 @@
         "page_size": 5
       },
       {
-        "genome_type": "Isolate",
+        "taxonomy": "Bacteria",
         "page_size": 5
       }
     ],
@@ -142,6 +348,129 @@
               },
               "num_proteins": {
                 "type": "integer"
+              },
+              "gc_content": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ena_genome_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ena_sample_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ena_study_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ncbi_genome_accession": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "geographic_origin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "geographic_range": {
+                "type": "array"
+              },
+              "num_contigs": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "n_50": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "busco_completeness": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rna_5s": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rna_16s": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rna_23s": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "trnas": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "eggnog_coverage": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ipr_coverage": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "first_created": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "num_genomes_total": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pangenome_size": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "last_update": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -162,21 +491,30 @@
   },
   {
     "name": "MGnify_list_biomes",
-    "description": "Browse the MGnify biome hierarchy. Returns biome identifiers, names, and sample counts. Biomes range from engineered environments (bioreactors) to natural habitats (ocean, soil, host-associated). Useful for discovering what metagenomic data is available for specific environments.",
+    "description": "Browse the MGnify biome hierarchy with explicit page pagination. Returns biome identifiers, names, and sample counts. Response metadata exposes total_results, total_pages, has_more, and next_page so the complete hierarchy can be traversed.",
     "parameter": {
       "type": "object",
       "properties": {
         "depth": {
           "type": "integer",
-          "description": "Hierarchy depth to filter by (1=root, 2=second level, etc.)."
+          "description": "Depth of the biome lineage to keep, counting 'root' as 1 (so 'root:Engineered' is 2 and 'root:Host-associated:Human' is 3). Filtered client-side because the MGnify API has no depth filter."
+        },
+        "lineage": {
+          "type": "string",
+          "description": "List this biome and all biomes below it, e.g. 'root:Host-associated:Human' (uses /biomes/{lineage}/children, which returns the biome itself plus every descendant, not only direct children). Combine with depth to keep one level. Omit to list all biomes."
         },
         "page": {
           "type": "integer",
-          "description": "Page number (default 1)."
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
         },
         "page_size": {
           "type": "integer",
-          "description": "Results per page (default 25, max 100)."
+          "description": "Results per page (default 25, range 1-100).",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       }
     },
@@ -192,6 +530,14 @@
       {
         "page": 2,
         "page_size": 10
+      },
+      {
+        "depth": 3,
+        "page_size": 5
+      },
+      {
+        "lineage": "root:Host-associated:Human",
+        "page_size": 5
       }
     ],
     "return_schema": {
@@ -292,7 +638,40 @@
                 "integer",
                 "null"
               ]
+            },
+            "last_update": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When MGnify last changed the study, ISO 8601."
+            },
+            "secondary_accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ENA/SRA secondary study accession, e.g. 'ERP104174'. The join key back to the raw sequencing study."
+            },
+            "data_origination": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "How MGnify obtained the study: 'SUBMITTED' or 'HARVESTED'."
+            },
+            "public_release_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the study was publicly released, ISO 8601 (null if not set)."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -311,7 +690,7 @@
   },
   {
     "name": "MGnify_get_taxonomy",
-    "description": "Get taxonomic composition from a MGnify metagenomics analysis. Returns organisms detected with their abundance counts, taxonomic lineage (domain/phylum/class/order/family/genus/species), and rank. Supports SSU (16S/18S) and LSU (23S/28S) rRNA marker genes. Use MGnify_list_analyses to find analysis IDs for a study. Example: MGYA00585482 returns Bacteria, Proteobacteria, Firmicutes lineages with counts.",
+    "description": "Get a page of taxonomic composition from a MGnify analysis, including abundance, lineage, and rank. Supports SSU and LSU marker genes with strict validation. The response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve all taxa rather than silently stopping at the first page.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -322,12 +701,24 @@
         "rna_type": {
           "type": "string",
           "description": "rRNA marker type: 'ssu' for 16S/18S (default) or 'lsu' for 23S/28S.",
+          "enum": [
+            "ssu",
+            "lsu"
+          ],
           "default": "ssu"
+        },
+        "page": {
+          "type": "integer",
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
         },
         "page_size": {
           "type": "integer",
           "description": "Number of taxa to return per page (default 25, max 100).",
-          "default": 25
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [
@@ -346,6 +737,7 @@
       },
       {
         "analysis_id": "MGYA00585482",
+        "page": 2,
         "rna_type": "lsu",
         "page_size": 5
       }
@@ -375,6 +767,15 @@
           },
           "lineage": {
             "type": "string"
+          },
+          "pipeline_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hierarchy": {
+            "type": "object"
           }
         }
       }
@@ -398,7 +799,7 @@
   },
   {
     "name": "MGnify_get_go_terms",
-    "description": "Get Gene Ontology (GO) functional annotations from a MGnify metagenomics analysis. Returns GO terms with their accession, description, gene count, and category (biological_process, molecular_function, or cellular_component). Use to understand the functional capacity of a microbial community. Example: MGYA00585482 returns GO:0055114 oxidation-reduction process (count=1507).",
+    "description": "Get a page of Gene Ontology annotations from a MGnify analysis, including accession, description, count, and category. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -406,10 +807,18 @@
           "type": "string",
           "description": "MGnify analysis accession (e.g., 'MGYA00585482'). Find IDs via MGnify_list_analyses."
         },
+        "page": {
+          "type": "integer",
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
+        },
         "page_size": {
           "type": "integer",
           "description": "Number of GO terms to return per page (default 25, max 100).",
-          "default": 25
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [
@@ -428,6 +837,7 @@
       },
       {
         "analysis_id": "MGYA00585482",
+        "page": 2,
         "page_size": 5
       }
     ],
@@ -469,7 +879,7 @@
   },
   {
     "name": "MGnify_get_interpro",
-    "description": "Get InterPro protein domain annotations from a MGnify metagenomics analysis. Returns InterPro identifiers with description and gene counts, ranked by abundance. Useful for understanding the protein family composition of a microbial community. Example: MGYA00585482 returns IPR036388 Winged helix-like DNA-binding domain (count=360).",
+    "description": "Get a page of InterPro protein-domain annotations from a MGnify analysis, including accession, description, and count. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -477,10 +887,18 @@
           "type": "string",
           "description": "MGnify analysis accession (e.g., 'MGYA00585482'). Find IDs via MGnify_list_analyses."
         },
+        "page": {
+          "type": "integer",
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
+        },
         "page_size": {
           "type": "integer",
           "description": "Number of InterPro entries to return per page (default 25, max 100).",
-          "default": 25
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [
@@ -499,6 +917,7 @@
       },
       {
         "analysis_id": "MGYA00585482",
+        "page": 2,
         "page_size": 5
       }
     ],
@@ -538,7 +957,7 @@
   },
   {
     "name": "MGnify_get_samples",
-    "description": "List biological SAMPLES in MGnify (EBI Metagenomics) with full geographic/host/environment provenance. Returns each sample's accession, BioSample id, latitude, longitude, geo-loc-name, collection-date, host-tax-id, species, and ENVO environment biome/feature/material - the sample-level metadata table that the study, analysis, genome, and biome tools never expose. Pass a single 'sample_accession' (e.g. 'SRS10016989') to fetch one sample, or omit it to page through samples optionally filtered by 'study_accession' or 'biome'. No API key required.",
+    "description": "List MGnify biological samples with geographic, host, and environment provenance. Pass sample_accession for one record, or omit it to page through samples filtered by study_accession or biome. List responses expose total_results, total_pages, has_more, and next_page; follow next_page to avoid first-page truncation.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -564,18 +983,17 @@
           "description": "Filter by biome name lineage (e.g., 'root:Host-associated:Human:Digestive system')."
         },
         "page": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Page number (default 1)."
+          "type": "integer",
+          "description": "One-based result page for list mode. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
         },
         "page_size": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Samples per page (default 25, max 100)."
+          "type": "integer",
+          "description": "Samples per page in list mode (default 25, range 1-100).",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": []
@@ -659,6 +1077,39 @@
                   "string",
                   "null"
                 ]
+              },
+              "sample_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sample_alias": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sample_desc": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "species": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "last_update": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sample_metadata": {
+                "type": "object"
               }
             }
           }
@@ -697,7 +1148,7 @@
   },
   {
     "name": "MGnify_list_analysis_downloads",
-    "description": "List the downloadable result files produced by a MGnify analysis. Returns each output file's id, label/description, file format, compression, group type, and a direct download URL - covering taxonomy and functional outputs such as predicted CDS (.faa), predicted ORF (.ffn), processed contigs (.fasta), combined eggNOG/InterPro/antiSMASH annotation GFF, eggNOG (emapper) TSV, and Diamond TSV. The parsed-annotation tools (taxonomy, GO, InterPro) summarize content but cannot enumerate or point to the actual files; this tool does. No API key required.",
+    "description": "List a page of downloadable result files produced by a MGnify analysis, including file id, label/description, format, compression, group type, and direct URL. Response metadata exposes the exact file count, total_pages, has_more, and next_page; follow next_page to retrieve all files.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -705,12 +1156,18 @@
           "type": "string",
           "description": "MGnify analysis accession (e.g., 'MGYA00585482'). Find IDs via MGnify_list_analyses."
         },
+        "page": {
+          "type": "integer",
+          "description": "One-based result page. Continue with metadata.next_page.",
+          "default": 1,
+          "minimum": 1
+        },
         "page_size": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Number of download entries to return (default 100, max 100)."
+          "type": "integer",
+          "description": "Number of download entries per page (default 100, range 1-100).",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [
@@ -728,6 +1185,7 @@
       },
       {
         "analysis_id": "MGYA00585482",
+        "page": 2,
         "page_size": 10
       }
     ],
@@ -777,6 +1235,32 @@
                   "string",
                   "null"
                 ]
+              },
+              "alias": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "extension": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "file_checksum": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Checksum of the download file, to verify its integrity after fetching download_url."
+              },
+              "checksum_algorithm": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Algorithm used for file_checksum, e.g. 'md5'."
               }
             }
           }

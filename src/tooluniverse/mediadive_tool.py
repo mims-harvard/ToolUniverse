@@ -68,9 +68,7 @@ class MediaDiveTool(BaseTool):
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 45)
-        self.operation = tool_config.get("fields", {}).get(
-            "operation", "search_media"
-        )
+        self.operation = tool_config.get("fields", {}).get("operation", "search_media")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the MediaDive lookup."""
@@ -128,6 +126,11 @@ class MediaDiveTool(BaseTool):
                 "max_pH": row.get("max_pH"),
                 "description": row.get("description"),
                 "reference": row.get("reference"),
+                # The medium's own page at DSMZ. `description` and `reference`
+                # are null for most of the catalogue, so without the link a
+                # match that has neither is a name and a number with nothing
+                # behind it until a second call is made.
+                "link": row.get("link"),
             }
             for row in self._media.rows(self.timeout)
             if wanted in (row.get("name") or "").lower()
@@ -302,15 +305,31 @@ class MediaDiveTool(BaseTool):
                 "chebi_id": data.get("ChEBI"),
                 "kegg_compound": data.get("KEGG-Compound"),
                 "pubchem_id": data.get("PubChem"),
+                # BRENDA and MetaCyc are two more chemical-identifier
+                # cross-references the API carries alongside the KEGG/ChEBI/
+                # PubChem/CAS this tool already surfaces (ingredient 4,
+                # distilled water, has MetaCyc "WATER"); dropping them while
+                # keeping the others is the same omission under a tool whose
+                # stated job is an ingredient's chemical identifiers.
+                "brenda_ligand": data.get("BRENDA-Ligand"),
+                "metacyc": data.get("MetaCyc"),
                 "formula": data.get("formula"),
                 "molecular_mass": data.get("mass"),
-                "used_in_media_count": len(media_ids),
+                # Physical property in the same class as the surfaced mass and
+                # formula (water = 1.00293), and the flag marking a chemically
+                # undefined/complex substance -- the ingredient-level parallel
+                # of the complex_medium that get_medium already returns.
+                "density": data.get("density"),
+                "complex_compound": data.get("complex_compound"),
+                "used_in_media_count": len(media_ids[:20]),
+                "total_used_in_media_sample": len(media_ids),
                 "used_in_media_sample": media_ids[:20],
             },
             "metadata": {
                 "ingredient_id": ingredient_id,
                 "note": "used_in_media_sample lists up to 20 medium_ids using "
-                "this ingredient; used_in_media_count is the true total.",
+                "this ingredient and used_in_media_count counts that sample; "
+                "total_used_in_media_sample is the number of media that use it.",
                 "source": "MediaDive (DSMZ)",
             },
         }

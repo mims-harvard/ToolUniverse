@@ -21,6 +21,115 @@ from tooluniverse.remote_runtime import (
 )
 
 
+def provider_module_source(module: str) -> tuple[Path, str]:
+    """A reviewed provider's entry module, as text, without importing it.
+
+    Importing one would pull in a model stack this environment does not have, and the
+    questions below are about what the file says, not about what it does.
+    """
+    path = (
+        Path(__file__).resolve().parents[2] / "src" / (module.replace(".", "/") + ".py")
+    )
+    return path, path.read_text(encoding="utf-8")
+
+
+def test_a_provider_entry_point_serves_the_port_the_catalog_waits_on():
+    """The failure this catches is silent on both sides.
+
+    `register_mcp_tool` reads the server's address from `mcp_config`; the tool config
+    beside it is handed to the tool and never read as server configuration. Three
+    providers -- proteinmpnn, borzoi_calico and enformer_deepmind -- declared
+    `server_name`, `host`, `port` and `transport` in the tool config, so they bound the
+    default port 8000 while `tu remote run` and the provider pool polled the reviewed
+    port and timed out with nothing to name. Verified by starting proteinmpnn's module,
+    which bound 8000 for 8049, and again after the fix, which bound 8049 and matched the
+    reviewed contract.
+
+    A literal port must be the reviewed one; a computed one (evo2 reads an environment
+    variable) is left to the provider, since the point here is that the key is where the
+    registry looks at all.
+    """
+    import ast
+
+    wrong_dict, wrong_port, positional = [], [], []
+    for deployment in REMOTE_DEPLOYMENTS:
+        path, source = provider_module_source(deployment.module)
+        tree = ast.parse(source, filename=str(path))
+        # Five providers keep their server configuration in a module-level `_MCP`, so a
+        # name has to be followed to the dict it was assigned before anything can be
+        # said about it.
+        module_dicts = {
+            node.targets[0].id: node.value
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Dict)
+        }
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            called = node.func.id if isinstance(node.func, ast.Name) else None
+            if called == "start_mcp_server" and node.args:
+                # `start_mcp_server(__file__)` passes a path as the port, which the
+                # registry reports as "no tools registered for port <path>" and then
+                # serves nothing at all.
+                positional.append(deployment.slug)
+            if called != "register_mcp_tool":
+                continue
+            keywords = {kw.arg: kw.value for kw in node.keywords}
+            server = keywords.get("mcp_config")
+            if isinstance(server, ast.Name):
+                server = module_dicts.get(server.id)
+            if not isinstance(server, ast.Dict):
+                wrong_dict.append(deployment.slug)
+                continue
+            ports = [
+                value
+                for key, value in zip(server.keys, server.values)
+                if isinstance(key, ast.Constant) and key.value == "port"
+            ]
+            if not ports:
+                wrong_dict.append(deployment.slug)
+            elif (
+                isinstance(ports[0], ast.Constant) and ports[0].value != deployment.port
+            ):
+                wrong_port.append(
+                    f"{deployment.slug}: {ports[0].value} != {deployment.port}"
+                )
+
+    assert positional == [], (
+        f"start_mcp_server was given a port it cannot use: {positional}"
+    )
+    assert wrong_dict == [], (
+        f"no mcp_config port, so these serve port 8000: {wrong_dict}"
+    )
+    assert wrong_port == [], f"serving a port the catalog does not call: {wrong_port}"
+
+
+def test_ports_are_unique():
+    """No two deployments may claim the same port.
+
+    Every provider in the table binds its port on this one host, so two
+    claiming the same number means whichever starts second cannot bind and the
+    failure arrives as a start timeout naming no cause. Nothing checked this
+    until two sessions, bringing up two providers in parallel against the same
+    table, both took the next number they saw free and both wrote 8058 -- one
+    in a commit, one in an uncommitted working tree, so no diff and no review
+    put the two side by side. A count assertion cannot catch it (the counts
+    stay right) and neither can `runtime == skills` (both halves agree on the
+    wrong thing). This is the cheapest possible check and it is overdue.
+    """
+    ports = [item.port for item in REMOTE_DEPLOYMENTS]
+    clashes = {p: [i.slug for i in REMOTE_DEPLOYMENTS if i.port == p] for p in ports if ports.count(p) > 1}
+    assert not clashes, f"two deployments claim one port: {clashes}"
+    # the same table reached through the setup-skill side, which is the copy a
+    # second session is as likely to edit
+    skill_ports = [item.port for item in DEPLOYMENTS]
+    skill_clashes = {p: [i.slug for i in DEPLOYMENTS if i.port == p] for p in skill_ports if skill_ports.count(p) > 1}
+    assert not skill_clashes, f"two setup skills claim one port: {skill_clashes}"
+
+
 def test_catalog_matches_setup_skills_and_covers_all_operations():
     runtime = {
         item.slug: (
@@ -43,8 +152,8 @@ def test_catalog_matches_setup_skills_and_covers_all_operations():
         for item in DEPLOYMENTS
     }
     assert runtime == skills
-    assert len(runtime) == 30
-    assert sum(len(item.operations) for item in REMOTE_DEPLOYMENTS) == 41
+    assert len(runtime) == 62
+    assert sum(len(item.operations) for item in REMOTE_DEPLOYMENTS) == 80
     assert {
         item.slug: item.relay_workers
         for item in REMOTE_DEPLOYMENTS
@@ -119,7 +228,23 @@ def test_child_environment_prepends_provider_bin_without_losing_existing_path(
     assert environment["TOOLUNIVERSE_MCP_HOST"] == "127.0.0.1"
     assert environment["TOOLUNIVERSE_MCP_PORT"] == "8080"
     assert "TOOLUNIVERSE_SERVICE_KEY" not in environment
-    assert environment["USPTO_API_KEY"] == "provider-secret"
+    # USPTO_API_KEY belongs to uspto-downloader, not to boltz. This assertion used to read
+    # the other way round, because a provider inherited the whole environment and so could
+    # see any credential that happened to be in the owner's shell. A provider now sees a
+    # credential only when its own deployment declares it.
+    assert "USPTO_API_KEY" not in environment
+
+
+def test_a_provider_sees_a_credential_only_when_it_declares_it(monkeypatch):
+    monkeypatch.setenv("USPTO_API_KEY", "provider-secret")
+
+    declaring = child_environment(
+        "/provider/bin/python", REMOTE_BY_SLUG["uspto-downloader"]
+    )
+    unrelated = child_environment("/provider/bin/python", REMOTE_BY_SLUG["boltz"])
+
+    assert declaring["USPTO_API_KEY"] == "provider-secret"
+    assert "USPTO_API_KEY" not in unrelated
 
 
 def test_environment_check_parses_final_json_line_and_never_discloses_secret(

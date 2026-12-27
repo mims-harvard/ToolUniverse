@@ -65,6 +65,138 @@ _USEFUL_FIELDS = (
 # top level -- pulled in separately in run().
 _GENE_LEVEL_FIELDS = ("hgvs_c", "hgvs_p", "effects")
 
+# A ClinVar classification without its review status and submission counts
+# cannot be weighed. BRAF V600E comes back "Conflicting classifications of
+# pathogenicity" with review status "criteria provided, conflicting
+# classifications" and a summary of "P:3 LP:1 US:5 O:1" -- five of the ten
+# submissions call it uncertain -- and the row reported the conflict alone.
+# The other predictors, the combined calls and the gnomAD counts were dropped
+# with them. The batch handler in this same module returns the raw variant
+# record whole, so none of this costs a request: the projection was a choice.
+_CLINICAL_FIELDS = (
+    "clinvar_disease",
+    "clinvar_review_status",
+    "clinvar_submissions_summary",
+    "pathogenicity_classification_combined",
+    "phenotype_combined",
+    "effect",
+    "gene_hgnc_id",
+    "warning",
+)
+_PREDICTION_FIELDS = (
+    "revel_score",
+    "revel_prediction",
+    "spliceai_max_score",
+    "spliceai_max_prediction",
+    # dbscSNV's ADA splice-consensus score: the specific predictor for a variant
+    # in a splice-site consensus region, which SpliceAI's genome-wide score does
+    # not replace. Null off such regions (dropped by the filter in run()), but
+    # the substance of the call for a canonical splice variant -- confirmed live:
+    # DPYD*2A c.1905+1G>A (hg38 1-97450058-G-A) -> dbscsnv_ada_score 0.99995,
+    # prediction "Pathogenic". Was silently dropped from every response.
+    "dbscsnv_ada_score",
+    "dbscsnv_ada_prediction",
+    "phylop100way_score",
+    "phylop100way_prediction",
+    "bayesdelnoaf_score",
+    "bayesdelnoaf_prediction",
+    "computational_prediction_selected",
+    "computational_score_selected",
+    "computational_source_selected",
+    "splice_prediction_selected",
+    "splice_score_selected",
+    "splice_source_selected",
+)
+_FREQUENCY_FIELDS = (
+    "gnomad_exomes_ac",
+    "gnomad_exomes_filter",
+    "gnomad_exomes_homalt",
+    "gnomad_genomes_af",
+    "gnomad_genomes_ac",
+    "gnomad_genomes_filter",
+    "gnomad_genomes_homalt",
+    "allele_count_reference_population",
+    "hom_count_reference_population",
+)
+
+# Mitochondrial-variant annotations. GeneBe classifies chrM / chrMT variants and
+# this tool's own docstring names APOGEE2 as a headline feature, but every
+# mito-specific field was being dropped from the selection below -- so a
+# mitochondrial variant came back with a germline ACMG verdict and NONE of the
+# predictors that actually bear on it. All null for a nuclear variant (and so
+# dropped by the filter in run()), populated for a mito one. Confirmed live:
+#   m.11778G>A  MT-ND4 LHON  -> apogee2_score 0.926 / "Pathogenic",
+#                               gnomad_mito_heteroplasmic 13, homoplasmic 11
+#   m.3243A>G   MT-TL1 MELAS -> mitotip_score 13.35 / "Uncertain_significance",
+#                               gnomad_mito_heteroplasmic 6
+# APOGEE2 scores mitochondrial MISSENSE variants; MitoTIP scores mitochondrial
+# tRNA variants; the two gnomAD mito counts are the only population frequencies
+# a mito variant has (gnomad_exomes/genomes_af are null for chrM).
+_MITO_FIELDS = (
+    "apogee2_score",
+    "apogee2_prediction",
+    "mitotip_score",
+    "mitotip_prediction",
+    "gnomad_mito_heteroplasmic",
+    "gnomad_mito_homoplasmic",
+)
+
+# Per-transcript consequence rows. BRAF V600E has 43 of them; the MANE and
+# canonical ones are what a report cites, so they are ordered first and the
+# rest are cut with the count disclosed.
+CONSEQUENCES_PER_VARIANT = 12
+_CONSEQUENCE_FIELDS = (
+    "transcript",
+    "feature",
+    "gene_symbol",
+    "gene_hgnc_id",
+    "biotype",
+    "protein_coding",
+    "consequences",
+    "hgvs_c",
+    "hgvs_p",
+    "exon_rank",
+    "exon_count",
+    "intron_rank",
+    "aa_start",
+    "aa_ref",
+    "aa_alt",
+    "aa_length",
+    "cds_length",
+    "cdna_length",
+    "strand",
+    "canonical",
+    "mane_select",
+    "mane_plus",
+    "transcript_support_level",
+    "protein_id",
+)
+
+
+def _consequences(variant: dict) -> list:
+    """The per-transcript consequences, MANE and canonical rows first.
+
+    A variant's effect depends on the transcript, and the row reported one
+    `transcript` with no way to see that 43 were annotated or which of them
+    is MANE Select. For BRAF V600E that is NM_004333.6 / ENST00000646891.2.
+    """
+    rows = [
+        {
+            key: row.get(key)
+            for key in _CONSEQUENCE_FIELDS
+            if row.get(key) not in (None, "", [])
+        }
+        for row in (variant.get("consequences") or [])
+        if isinstance(row, dict)
+    ]
+    rows.sort(
+        key=lambda r: (
+            0 if r.get("mane_select") else 1,
+            0 if r.get("canonical") else 1,
+        )
+    )
+    return rows[:CONSEQUENCES_PER_VARIANT]
+
 
 @register_tool("GeneBeTool")
 class GeneBeTool(BaseTool):
@@ -148,8 +280,25 @@ class GeneBeTool(BaseTool):
             }
 
         v = variants[0]
-        data = {k: v[k] for k in _USEFUL_FIELDS if v.get(k) not in (None, "")}
-        by_gene = (v.get("acmg_by_gene") or [{}])[0]
+        selected = (
+            _USEFUL_FIELDS
+            + _CLINICAL_FIELDS
+            + _PREDICTION_FIELDS
+            + _FREQUENCY_FIELDS
+            + _MITO_FIELDS
+        )
+        data = {k: v[k] for k in selected if v.get(k) not in (None, "")}
+        consequences = _consequences(v)
+        data["consequences"] = consequences
+        data["consequence_count"] = len(v.get("consequences") or [])
+        data["consequences_truncated"] = data["consequence_count"] > len(consequences)
+        # A variant in an overlapping-gene region gets one ACMG block per
+        # gene. Both variants measured return exactly one, so taking the
+        # first is right today and the count says when it stops being.
+        by_gene_rows = [g for g in (v.get("acmg_by_gene") or []) if isinstance(g, dict)]
+        by_gene = by_gene_rows[0] if by_gene_rows else {}
+        data["acmg_gene_count"] = len(by_gene_rows)
+        data["acmg_gene_symbol"] = by_gene.get("gene_symbol")
         for key in _GENE_LEVEL_FIELDS:
             val = by_gene.get(key)
             if val not in (None, "", []):
@@ -158,7 +307,20 @@ class GeneBeTool(BaseTool):
         return {
             "status": "success",
             "data": data,
-            "metadata": {"source": "GeneBe (genebe.net)", "genome": genome},
+            "metadata": {
+                "source": "GeneBe (genebe.net)",
+                "genome": genome,
+                "consequences_per_variant": CONSEQUENCES_PER_VARIANT,
+                "note": "consequences are ordered MANE Select first, then "
+                "canonical; consequence_count is how many GeneBe annotated. "
+                "clinvar_submissions_summary counts the submissions behind "
+                "clinvar_classification (P/LP/US/LB/B/O). For a mitochondrial "
+                "(chrM) variant, apogee2_* (missense) / mitotip_* (tRNA) and "
+                "gnomad_mito_heteroplasmic/homoplasmic carry the mito-specific "
+                "pathogenicity and frequency; for a splice-consensus variant, "
+                "dbscsnv_ada_* carries the dbscSNV score. These are absent (not "
+                "reported) when GeneBe did not compute them for the variant.",
+            },
         }
 
     def _run_batch(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

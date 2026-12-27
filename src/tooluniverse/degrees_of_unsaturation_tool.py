@@ -7,9 +7,9 @@ DoU = (2C + 2 + N - H - X) / 2  where X = total halogens.
 No external API calls. Pure Python with stdlib re only.
 """
 
-import re
 from typing import Any, Dict
 from .base_tool import BaseTool
+from .formula_parser import FormulaError, as_int_counts, parse_formula
 from .tool_registry import register_tool
 
 
@@ -23,24 +23,30 @@ _INTERPRETATION = [
 
 
 def _parse_formula(formula: str) -> Dict[str, int]:
-    """Parse molecular formula string into element counts."""
-    tokens = re.findall(r"([A-Z][a-z]?)(\d*)", formula)
-    counts: Dict[str, int] = {}
-    for element, count_str in tokens:
-        if not element:
-            continue
-        count = int(count_str) if count_str else 1
-        counts[element] = counts.get(element, 0) + count
-    return counts
+    """Parse a molecular formula into element counts.
+
+    Via formula_parser, so that parentheses count (Ca(OH)2 is one Ca, two O and
+    two H, not one O and two H) and an unknown element symbol is refused.
+    """
+    return as_int_counts(parse_formula(formula))
 
 
 def _interpret(dou: float) -> str:
+    # A half-integer DoU means the atom counts cannot describe a neutral
+    # closed-shell molecule (an odd count of odd-valence atoms, or a charged
+    # ion). It used to fall through to "Negative DoU", which is wrong for 0.5.
+    if dou != int(dou):
+        return (
+            f"{dou:g} is not a whole number, so the formula cannot be a neutral "
+            "closed-shell molecule: check the hydrogen count, or add the charge "
+            "of an ion / the radical electron."
+        )
+    if dou < 0:
+        return "Negative DoU — check your formula."
     for lo, hi, msg in _INTERPRETATION:
         if lo <= dou <= hi:
             return msg
-    if dou > 4:
-        return f"{dou:.0f} degrees — likely contains multiple rings and/or aromatic systems."
-    return "Negative DoU — check your formula."
+    return f"{dou:.0f} degrees — likely contains multiple rings and/or aromatic systems."
 
 
 @register_tool("DegreesOfUnsaturationTool")
@@ -69,7 +75,13 @@ class DegreesOfUnsaturationTool(BaseTool):
         formula = arguments.get("formula")
 
         if formula:
-            counts = _parse_formula(formula)
+            try:
+                counts = _parse_formula(formula)
+            except FormulaError as exc:
+                return {
+                    "status": "error",
+                    "error": f"Could not read formula '{formula}': {exc}",
+                }
             C = counts.get("C", 0)
             H = counts.get("H", 0)
             N = counts.get("N", 0)

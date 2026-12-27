@@ -137,6 +137,17 @@ def read_json_list(file_path):
     return data
 
 
+def function_call_problem(function_call):
+    """Why ``function_call`` cannot be a call at all, or None. A missing name is not judged."""
+    if not isinstance(function_call, dict):
+        kind = type(function_call).__name__
+        return f"A function call must be a dictionary, got {kind}."
+    name = function_call.get("name")
+    if name is not None and not isinstance(name, str):
+        return f"Function name must be a string, got {type(name).__name__}."
+    return None
+
+
 def evaluate_function_call(tool_definition, function_call):
     # Map for type conversion
     from pydantic._internal._model_construction import ModelMetaclass
@@ -151,6 +162,9 @@ def evaluate_function_call(tool_definition, function_call):
         "pydantic": ModelMetaclass,
     }
 
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+
     # Normalise arguments: missing key, None, or non-dict types all become {}
     raw_args = function_call.get("arguments")
     if not isinstance(raw_args, dict):
@@ -158,7 +172,7 @@ def evaluate_function_call(tool_definition, function_call):
         function_call["arguments"] = {}
 
     # Check if the function name matches
-    if tool_definition["name"] != function_call["name"]:
+    if tool_definition["name"] != function_call.get("name"):
         return False, "Function name does not match."
 
     # Handle the case where properties is None (no arguments expected)
@@ -169,10 +183,12 @@ def evaluate_function_call(tool_definition, function_call):
         return True, "Function call is valid."
 
     # Check if all required parameters are present
-    required_params = [
+    schema_required = tool_definition["parameter"].get("required")
+    required_params = list(schema_required) if isinstance(schema_required, list) else []
+    required_params += [
         key
         for key, value in tool_definition["parameter"]["properties"].items()
-        if value.get("required", False)
+        if value.get("required", False) and key not in required_params
     ]
     missing_params = [
         param for param in required_params if param not in function_call["arguments"]
@@ -290,7 +306,11 @@ def evaluate_function_call(tool_definition, function_call):
 
 
 def evaluate_function_call_from_toolbox(toolbox, function_call):
-    tool_name = function_call["name"]
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+    tool_name = function_call.get("name")
+    if not isinstance(tool_name, str):
+        return False, "Missing or invalid function name."
     this_tool_dec = toolbox.tool_specification(tool_name, return_prompt=True)
     if this_tool_dec is None:
         return False, "Tool not found."
@@ -342,8 +362,9 @@ def extract_function_call_json(lst, return_message=False, verbose=True, format="
             return lst, ""
         return lst
     elif isinstance(lst, list):
-        # Check if it's a list of function call dictionaries
-        if all(isinstance(item, dict) and "name" in item for item in lst):
+        # Pieces of text are joined below; anything else is a list of calls, and a
+        # call in it that is malformed gets its own error when it is run.
+        if not lst or not all(isinstance(item, str) for item in lst):
             if return_message:
                 return lst, ""
             return lst
@@ -442,6 +463,81 @@ def format_error_response(
         "details": context or {},
         "tool_name": tool_name,
         "timestamp": time.time(),
+    }
+
+
+def error_payload(message: str, /, **context: Any) -> Dict[str, Any]:
+    """The documented failure shape: ``status`` and ``error`` at the top level.
+
+    ``docs/guide/coding_api.rst`` states that "a failure carries ``status`` and
+    ``error``", and its worked example reads ``result["error"]`` directly. Nine
+    tool modules built their failures as ``{"status": "error", "data":
+    {"error": ...}}`` instead -- 114 sites, measured on 2026-11-28 -- putting
+    the message exactly where the contract says it is not, so
+    ``result["error"]`` raised ``KeyError`` for every one of them and a caller
+    checking ``result.get("error")`` saw a failure with no reason.
+
+    BiGG's whole catalogue was in that state: ``bigg.ucsd.edu``'s TLS
+    certificate has expired, every one of its tools fails, and the reason sat
+    inside ``data`` where nothing documented looks.
+
+    The nested copy stays. It is the shape some thirty tests already pin, and
+    it is what ``cli.py`` learned to read as a workaround, so removing it would
+    be a second break made to fix the first. What changes is that the
+    documented key is there as well.
+
+    Args:
+        message: The reason, as the caller should read it.
+        **context: Extra fields the tool already reported beside the error
+            (``detail``, ``query``, ``url``, ``operation`` ...); they stay
+            inside ``data`` where they were.
+
+    Returns:
+        Dict[str, Any]: ``{"status": "error", "error": message, "data": {...}}``
+    """
+    return {
+        "status": "error",
+        "error": message,
+        "data": {"error": message, **context},
+    }
+
+
+def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
+    """The same contract for a failure whose payload was already built.
+
+    26 further sites wrapped an error object they had just assembled --
+    ``_format_error_response``, ``create_error_response``, a dbfetch message
+    string -- as ``{"status": "error", "data": <that>}``, so the reason was one
+    level down from where ``docs/guide/coding_api.rst`` says to read it. See
+    :func:`error_payload`; this one does not rebuild the payload, it only
+    copies the reason up to the documented key.
+
+    Args:
+        data: The payload as the tool built it; it is returned unchanged under
+            ``data``. A dict's ``error``, ``message`` or ``detail`` is taken as
+            the reason, as is a plain string.
+        **top: Fields the tool already reported beside ``data`` (``url`` ...).
+
+    Returns:
+        Dict[str, Any]: ``{"status": "error", "error": ..., "data": data, ...}``
+    """
+    message = ""
+    if isinstance(data, dict):
+        for key in ("error", "message", "detail"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                message = value
+                break
+    elif isinstance(data, str):
+        message = data
+    # Better an explicit admission than a silent empty string: a caller that
+    # reads `error` must never be told a failure has no reason when the real
+    # answer is that the tool never gave one.
+    return {
+        "status": "error",
+        "error": message.strip() or "the tool reported a failure with no message",
+        "data": data,
+        **top,
     }
 
 
@@ -675,3 +771,36 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
 
     except Exception:
         return False
+
+
+def leaf_exception(exc: BaseException) -> BaseException:
+    """The innermost exception: through exception groups, causes and contexts.
+
+    anyio and asyncio wrap a single network failure in an exception group whose str() is
+    "unhandled errors in a TaskGroup (1 sub-exception)", which says nothing about what failed.
+    """
+    seen = set()
+    current = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        children = getattr(current, "exceptions", None)
+        if children:
+            current = children[0]
+            continue
+        # A context raised `from None` was deliberately replaced by this exception's message;
+        # Python's own traceback hides it too.
+        nested = current.__cause__ or (
+            None if current.__suppress_context__ else current.__context__
+        )
+        if nested is not None:
+            current = nested
+            continue
+        return current
+    return exc
+
+
+def concise_exception_message(exc: BaseException) -> str:
+    """Return the most useful leaf message without dumping an exception group."""
+    leaf = leaf_exception(exc)
+    message = str(leaf).strip() or str(exc).strip()
+    return message or type(leaf).__name__

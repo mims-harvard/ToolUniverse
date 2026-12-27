@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_ancestors
 
-Get ancestor terms for a GO (Gene Ontology) term. Returns parent terms up the ontology hierarchy ...
+Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HP...
 """
 
 from typing import Any, Optional, Callable
@@ -14,14 +14,14 @@ def ensembl_get_ontology_ancestors(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Get ancestor terms for a GO (Gene Ontology) term. Returns parent terms up the ontology hierarchy ...
+    Get ancestors (broader terms, through is_a) of an ontology term from Ensembl's copy of GO, SO, HP...
 
     Parameters
     ----------
     id : str
-        GO term ID (e.g., 'GO:0005737' for cytoplasm)
+        Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def ensembl_get_ontology_ancestors(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

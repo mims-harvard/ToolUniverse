@@ -2,7 +2,7 @@
   {
     "name": "WikiPathways_search",
     "type": "WikiPathwaysSearchTool",
-    "description": "Text search across community-curated pathways (disease, metabolic, signaling). Use to discover relevant pathways for a topic/gene set and obtain WPIDs for retrieval/visualization.",
+    "description": "Search pathway titles in the current WikiPathways SPARQL dataset. Results are recoverably paginated: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. The endpoint does not expose a cheap exact count, so metadata.total_hits is null and metadata.total_hits_is_known is false.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,8 +11,24 @@
           "description": "Free-text query (keywords, gene symbols, processes), e.g., 'p53', 'glycolysis'."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism filter (scientific name), e.g., 'Homo sapiens'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter (scientific name), e.g., 'Homo sapiens'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 20,
+          "description": "Number of pathways per page."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based result offset; continue with metadata.next_offset."
         }
       },
       "required": [
@@ -20,8 +36,8 @@
       ]
     },
     "fields": {
-      "endpoint": "https://webservice.wikipathways.org/findPathwaysByText",
-      "format": "json"
+      "endpoint": "https://sparql.wikipathways.org/sparql",
+      "format": "SPARQL JSON"
     },
     "return_schema": {
       "oneOf": [
@@ -87,7 +103,7 @@
   {
     "name": "WikiPathways_get_pathway",
     "type": "WikiPathwaysGetTool",
-    "description": "Fetch pathway content by WPID (JSON/GPML). Use to programmatically access pathway nodes/edges/metadata for enrichment reporting or network visualization.",
+    "description": "Fetch pathway content by WPID. format='json' (default) returns structured metadata (uri, title, organism) plus a recoverably paginated gene-participant table (id, label, datasource) via WikiPathways' SPARQL endpoint, for enrichment reporting or network visualization; data.gene_count and metadata.total_gene_rows are exact row totals, data.gene_product_count is the exact distinct node count, and later pages continue with gene_offset=metadata.next_gene_offset. format='gpml' returns the pathway's complete raw GPML XML (nodes, edges, coordinates, exact upstream layout) from the official static asset URL instead -- use this when you need the full pathway diagram/model, not just its gene list. Errors clearly if the WPID has no GPML file or isn't in the SPARQL endpoint.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -103,6 +119,19 @@
           ],
           "default": "json",
           "description": "Response format: 'json' for structured, 'gpml' for GPML XML."
+        },
+        "gene_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 200,
+          "description": "Gene-participant rows per page when format=json."
+        },
+        "gene_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based gene-participant row offset; continue with metadata.next_gene_offset."
         }
       },
       "required": [
@@ -110,52 +139,108 @@
       ]
     },
     "fields": {
-      "endpoint": "https://webservice.wikipathways.org/getPathway",
-      "format": "json"
+      "endpoint": "https://sparql.wikipathways.org/sparql",
+      "asset_base": "https://www.wikipathways.org/wikipathways-assets/pathways"
     },
     "return_schema": {
-      "type": "object",
-      "description": "WikiPathways API response with pathway content",
-      "properties": {
-        "pathway": {
+      "oneOf": [
+        {
           "type": "object",
-          "description": "Pathway content and metadata",
+          "description": "format='json' response",
           "properties": {
-            "id": {
-              "type": "string",
-              "description": "WikiPathways ID"
+            "wpid": {
+              "type": "string"
             },
-            "name": {
-              "type": "string",
-              "description": "Pathway name"
+            "uri": {
+              "type": "string"
             },
-            "species": {
-              "type": "string",
-              "description": "Organism name"
+            "title": {
+              "type": "string"
             },
-            "revision": {
-              "type": "string",
-              "description": "Revision number"
+            "organism": {
+              "type": "string"
             },
-            "url": {
+            "genes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "datasource": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "gene_count": {
+              "type": "integer",
+              "description": "Exact total distinct participant-row count across all pages."
+            },
+            "gene_product_count": {
+              "type": "integer",
+              "description": "Exact distinct GeneProduct node count."
+            }
+          },
+          "required": [
+            "wpid",
+            "title",
+            "genes"
+          ]
+        },
+        {
+          "type": "object",
+          "description": "format='gpml' response",
+          "properties": {
+            "wpid": {
+              "type": "string"
+            },
+            "format": {
               "type": "string",
-              "description": "Pathway URL"
+              "enum": [
+                "gpml"
+              ]
             },
             "gpml": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "GPML XML content if format=gpml"
+              "type": "string",
+              "description": "Raw GPML XML"
+            },
+            "source_url": {
+              "type": "string",
+              "description": "Static asset URL the GPML was fetched from."
             }
-          }
+          },
+          "required": [
+            "wpid",
+            "format",
+            "gpml"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
         "wpid": "WP254",
         "format": "json"
+      },
+      {
+        "wpid": "WP254",
+        "format": "gpml"
       }
     ],
     "label": [

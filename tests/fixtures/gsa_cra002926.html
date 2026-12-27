@@ -1,0 +1,1505 @@
+
+
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<title>Browse - GSA - CNCB-NGDC</title>
+	
+<base href="https://ngdc.cncb.ac.cn/gsa/"/>
+<!-- <link rel="stylesheet" type="text/css" href="https://ngdc.cncb.ac.cn/cdn/css/page.min.css"/> -->
+<link rel="stylesheet" type="text/css" href="css/cra/bootstrap.min.css" />
+<link rel="stylesheet" type="text/css" href="css/cra/main.css?v=1.1" />
+<link rel="stylesheet" type="text/css" href="css/cra/dropdown_langauge.css?v=1.1"/>
+<script type="text/javascript" src="js/cra/jquery.min.js"></script>
+<script type="text/javascript" src="js/jquery-ui.min.js"></script>
+<script type="text/javascript" src="js/cra/bootstrap.min.js"></script>
+<script type="text/javascript" src="js/lang.js"> </script>
+<script type="text/javascript" src="js/cra/search.js?v=1.2"></script>
+
+
+<script src="https://ngdc.cncb.ac.cn/cdn/js/headerfooter.js" data-email="gsa(at)cncb.ac.cn" data-phone="86-10-84097340">
+
+<script type="text/javascript" src="https://ngdc.cncb.ac.cn/cdn/js/bigsearch.js"></script>
+
+<script type="text/javascript" src="js/statistics.js"> </script>
+ 
+
+	<script type="application/javascript" src="gtransfer/gtransfer-download.js"></script>
+	<script type="text/javascript" src="aspera/jquery.easyui.min.js"></script>
+	<script src="aspera/connectinstaller-4.js"></script>
+	<script src="aspera/asperaweb-4.js"></script>
+	<script src="aspera/application_1.js"></script>
+	<link rel="stylesheet" href="aspera/application.css" type="text/css" charset="utf-8">
+	<link rel="stylesheet" href="aspera/easyui.css" type="text/css">
+	<link rel="stylesheet" href="aspera/icon.css" type="text/css">
+	<link rel="stylesheet" type="text/css" href="fontawesome/css/all.css" />
+	<link rel="stylesheet" type="text/css" href="fontawesome/css/all.min.css" />
+</head>
+<body>
+
+
+    <div class="container" style="background-image:url(img/cra/bj.jpg);">
+		<div class="row">
+			<div class="col-md-3 col-sm-12 col-xs-12 pull-left">
+				&nbsp;&nbsp;&nbsp;&nbsp;<a  href="/gsa"><img src="img/cra/in_logo.png" /></a>
+			</div>
+			<div class="col-md-7 col-sm-12 col-xs-12 pull-left" id="search" data-db="GSA" data-example="CRA000112,CRX006656,SRX10535559,human" style="margin-top:20px;" data-tip="" data-lan="高级检索"></div>
+
+			<div class="col-md-2 col-sm-12 col-xs-12 pull-right" style="margin-top:10px;">
+				<a href="https://globalbiodata.org/" target="_blank"><img style="width: 55%;margin-left: 55px;max-width: 120px;max-height: 120px;" src="img/cra/gcbrlogo.png" alt="logo"></a>
+			</div>
+		</div>
+		
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" type="text/css" href="css/cra/menu.css"/>
+<nav class="navbar navbar-default">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggle" data-toggle = "collapse"  data-target = "#target-menu">
+            <span class="sr-only">GSA</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+        </button>
+    </div>
+    <div class="collapse navbar-collapse" id = "target-menu" style="background-color:#3296c8;">
+          <ul class="nav navbar-nav">
+            <li><div class="logo" onclick="window.open('https://ngdc.cncb.ac.cn', '_blank');"></div></li>
+            <li><a class="menu-a" style="margin-top: 1px;" href="">主页</a></li>
+            <li><a class="menu-a" style="margin-top: 1px;" href="https://ngdc.cncb.ac.cn/gsub/submit/gsa/list">数据提交</a> </li>
+            <li><a class="menu-a" style="margin-top: 1px;" href="browse/">数据浏览</a></li>
+            <li><a class="menu-a" style="margin-top: 1px;" href="search/advanced">信息检索</a></li>
+            <li><a class="menu-a" style="margin-top: 1px;" href="statistics">数据统计</a></li>
+            
+            
+            <li class="dropdown">
+                <a class="menu-a" style="margin-top: 1px;" data-toggle="dropdown">
+                    帮助和支持<span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu" role="menu" style="width: 136px">
+                    <li class="dropdown-submenu">
+                        <a tabindex="-1" href="javascript:;">标准</a>
+                        <ul class="dropdown-menu-support1" style="padding: 0;margin: 0;">
+                            <li><a href="support/standardsM">数据模型</a></li>
+                            <li><a href="support/standardsGsa">数据标准</a></li>
+                            <li><a href="support/standardsCuration">数据质控</a></li>
+                        </ul>
+                    </li>
+                    <li><a href="support/tutorial">使用说明</a></li>
+                    <li><a href="support/faq">常见问题</a></li>
+                    	
+                    <li class="dropdown-submenu">
+                        <a tabindex="-1" href="javascript:;">工具</a>
+                        <ul class="dropdown-menu-support1" style="padding: 0;margin: 0;">
+                            <li><a href="https://qtp.cncb.ac.cn/qtrans/v2/home">Qtrans</a></li>
+                            <li><a href="https://qzip.cncb.ac.cn">Qzip</a></li>
+                        </ul>
+                    </li>	
+                    	
+                    <li><a href="support/documents">文档</a></li>
+                    <li><a href="support/contact">联系我们</a></li>
+
+                </ul>
+            </li>
+            
+                
+            
+            
+            <input type="hidden" value="null" id="uid"/>
+        </ul>
+        
+<ul class="nav navbar-nav pull-right">
+    <div class="dropdownLangauge" >
+        <a class="menu-a" style="margin-top: 1px;" id="myBtn2">语言/language <span class="caret"></span>
+
+        </a>
+        <div class="dropdown-content1"  id="dropdownStyle">
+            <ul class="dropdown-menu1" aria-labelledby="dropdownMenu1">
+                <a class="language" name="en_US" ><li style="list-style-type:none"> <img src="img/cra/countriesFlag/england.svg" style="height: auto;width: 20px;mix-blend-mode:multiply;"> English</li></a>
+                <a class="language" name="zh_CN" ><li style="list-style-type:none"> <img src="img/cra/countriesFlag/china.svg" style="height: auto;width: 20px;background: none;mix-blend-mode:multiply"> 中文</li></a>
+                <a class="language" name="fr_FR" ><li style="list-style-type:none"> <img src="img/cra/countriesFlag/french.svg" style="height: auto;width: 20px;background: none;mix-blend-mode:multiply"> Français</li></a>
+                
+                
+            </ul>
+        </div>
+    </div>
+</ul>
+
+
+        <ul class="nav navbar-nav pull-right" style="margin-top: 1px;">
+            
+            
+                <li class="pull-right" style="margin-top: 1px;">
+                    <a class="login-a-new pull-right" href="https://sso.cncb.ac.cn/account/register/personal?service=https://ngdc.cncb.ac.cn/gsa/account/casregister"
+                       style="background:url(img/cra/reg003.png) left center no-repeat;">注 册</a>
+                </li>
+                <li class="pull-right">
+                    <a class="login-a-new pull-right" href="https://sso.cncb.ac.cn/login?service=https://ngdc.cncb.ac.cn/gsa/login"
+                       style="background:url(img/cra/reg002.png) left center no-repeat;">登 陆</a>
+                </li>
+            
+        </ul>
+    </div>
+</nav>
+<script type="text/javascript">
+</script>
+
+    </div>
+<div class="container">
+	<ol class="breadcrumb">
+		<li><a href="">Home</a></li>
+		<li><a href="browse">GSA</a></li>
+		<li class="active">CRA002926</li>
+	</ol>
+	<div class="panel panel-info">
+		<div class="panel-heading">CRA002926 基本信息</div>
+		<div class="panel-body ">
+			<div class="row">
+				<div class="col-md-4">
+					<span style="padding-left:10px;font-size:14px;"><b>标题:</b> Telomere maintenance associated variations in gynecological mucosal melanoma</span>
+				</div>
+				<div class="col-md-4">
+					<span style="padding-left:10px;font-size:14px;"><b>项目编号:</b><a href="https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA003017"> PRJCA003017 </a>/ </span>
+				</div>
+				<div class="col-md-4">
+					<span style="padding-left:10px;font-size:14px;"><b>发布日期:</b> 2020-07-23</span>
+				</div>
+			</div>
+			<div class="row" style="margin-top: 10px;">
+				<div class="col-md-4">
+					<span style="padding-left:10px;font-size:14px;"><b>文件个数:</b> 47</span>
+				</div>
+				<div class="col-md-4">
+					
+					
+						<span style="padding-left:10px;font-size:14px;"><b>文件大小:</b> 651.22 GB</span>
+					
+				</div>
+			</div>
+			
+		</div>
+	</div>
+	
+	
+		<div class="panel panel-info">
+			<div class="panel-heading">出版信息</div>
+			<div class="panel-body ">
+				
+					<div class="row">
+						<div class="col-md-2 col-md-offset-1"><strong>文章标题</strong></div>
+						<div class="col-md-9">
+							
+								<a href="https://www.ncbi.nlm.nih.gov/pubmed/32984050" target="_blank">Telomere Maintenance Associated Mutations in the Genetic Landscape of Gynecological Mucosal Melanoma</a>
+							
+							
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-2 col-md-offset-1"><strong>杂志名称</strong></div>
+						<div class="col-md-9">Frontiers in Oncology</div>
+					</div>
+					<div class="row">
+						<div class="col-md-2 col-md-offset-1"><strong>发表年份</strong></div>
+						<div class="col-md-9">2020</div>
+					</div>
+					<div class="row">
+						<div class="col-md-2 col-md-offset-1"><strong>Doi</strong></div>
+						<div class="col-md-9">10.3389/fonc.2020.01707</div>
+					</div>
+					<div class="row">
+						<div class="col-md-2 col-md-offset-1"><strong>PubMed ID</strong></div>
+						<div class="col-md-9">32984050</div>
+					</div>
+					<br/>
+				
+			</div>
+		</div>
+	
+
+
+	<div class="panel panel-info">
+		<div class="panel-heading">数据下载</div>
+		<div class="panel-body ">
+			<div class="row">
+				<div class="col-md-2">
+					<span style="padding-left:10px;font-size:14px;"><b>元数据信息:</b></span>
+				</div>
+				<div class="col-md-3">
+					<a id="csvGsaFile" style="text-decoration: none;margin-left:-60px;font-size: 14px;" href="javascript:void(0);" onclick="downGsaExcel('CRA002926');" target="_blank"><img style="padding-right:5px;" src="img/download3.png"/>CRA002926.xlsx</a>
+				</div>
+			</div>
+			
+			
+				
+			
+			
+			
+			
+			<div class="row" style="margin-top: 5px;">
+				<div class="col-md-2">
+					<span style="padding-left:10px;font-size:14px;"><b>文件:</b></span>
+				</div>
+				<div class="col-md-4">
+					
+					
+					<span style="font-size: 14px;margin-left:-60px;">HTTPS：<a href="https://download.cncb.ac.cn/gsa3/CRA002926" target="_blank">https://download.cncb.ac.cn/gsa3/CRA002926</a></span>
+				
+				</div>
+				<div class="col-md-3">
+						<span style="font-size: 14px;margin-left:-20px;"><span class="btn-sm btn-danger">推荐</span> Qtrans（测试）：
+					
+					
+						<a id="turboD" style="text-decoration: none;font-size: 14px;" href="https://qtp.cncb.ac.cn/qtrans/v2/file?path=/gsa3/CRA002926" target="_blank">文件下载</a>&nbsp;
+					
+				</div>
+				<div class="col-md-3">
+						<span style="font-size: 14px;">Aspera命令行:
+							<a href="javascript:void(0)" onclick="openInstruction()" ><i class="fas fa-circle-question" style="color: #0088cc;"></i>&nbsp;帮助</a>&nbsp;&nbsp;
+					</span>
+				</div>
+			</div>
+			<div class="row" style="margin-top: 5px;">
+				<div class="col-md-2" style="visibility: hidden">
+					<span style="padding-left:10px;font-size:14px;"><b>文件:</b></span>
+				</div>
+				<div class="col-md-7">
+
+					
+					
+						<span style="font-size: 14px;margin-left:-60px;">FTP：<a href="ftp://download.big.ac.cn/gsa3/CRA002926" target="_blank" style="margin-left: 3px;">ftp://download.big.ac.cn/gsa3/CRA002926</a></span>
+					
+				</div>
+			</div>
+			<div class="row" >
+				<div class="col-md-2" style="visibility: hidden">
+				</div>
+				<div class="col-md-7" style="padding-left:0px;background-color:#e6eff2;padding-top:15px;padding-bottom: 5px; margin-top: 10px;margin-left:-60px;">
+					<p style="text-indent:-46px;margin-left:60px;"><img src="img/cra/circle-exclamation-solid.svg" height="20" width="13" alt="" style="margin-bottom: 2px;"/>&nbsp;<strong>提示： </strong>HTTP下载速度有限，推荐使用FTP客户端（比如 <a class="other" target="_blank" href="https://filezilla-project.org/download.php?type=client">FileZilla Client</a>）下载数据。
+					</p>
+
+
+
+				</div>
+			</div>
+		</div>
+	</div>
+
+    <!-- Related Data (GEN) -->
+    <div class="panel panel-info" id="genRelatedDataPanel" style="display:none;">
+        <div class="panel-heading">相关数据</div>
+        <div class="panel-body">
+            <table class="table table-bordered table-hover" id="genRelatedDataTable">
+                <thead>
+                    <tr>
+                        <th style="background-color: #AEEFF2; text-align: center;">数据库</th>
+                        <th style="background-color: #AEEFF2; text-align: center;">数据类型</th>
+                        <th style="background-color: #AEEFF2; text-align: center;">数据编号</th>
+                        <th style="background-color: #AEEFF2; text-align: center;">数据文件</th>
+                    </tr>
+                </thead>
+                <tbody id="genRelatedDataBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!-- Related Data (GEN) End -->
+
+
+	<div class="panel panel-info">
+		<div class="panel-heading">Experiments和Runs信息
+		</div>
+		<div class="panel-body table-responsive">
+			<table class="table table-bordered">
+				<tbody>
+				<thead>
+				<tr class="exp_tb_header">
+					<th width="130px" style="background-color: #70E3E8;text-align:left;">实验编号</th>
+					<th style="background-color: #70E3E8;">实验名称</th>
+					<th style="background-color: #70E3E8;">物种名称</th>
+					<th style="background-color: #70E3E8;">测序平台</th>
+					
+					<th style="background-color: #70E3E8;">样本编号</th>
+					
+				</tr>
+				</thead>
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124649">CRX124649</a>
+						</td>
+						<td>HSS15P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199500">SAMC199500</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150756">CRR150756</a>
+							</td>
+							<td colspan="2">HSS15P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150756.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124648">CRX124648</a>
+						</td>
+						<td>HSS14P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199499">SAMC199499</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150755">CRR150755</a>
+							</td>
+							<td colspan="2">HSS14P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150755.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124647">CRX124647</a>
+						</td>
+						<td>HSS13P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199498">SAMC199498</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150754">CRR150754</a>
+							</td>
+							<td colspan="2">HSS13P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150754.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124646">CRX124646</a>
+						</td>
+						<td>HSS12P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199497">SAMC199497</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150753">CRR150753</a>
+							</td>
+							<td colspan="2">HSS12P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150753.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124645">CRX124645</a>
+						</td>
+						<td>HSS11P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199496">SAMC199496</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150752">CRR150752</a>
+							</td>
+							<td colspan="2">HSS11P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150752.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124644">CRX124644</a>
+						</td>
+						<td>HSS7P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199495">SAMC199495</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150751">CRR150751</a>
+							</td>
+							<td colspan="2">HSS7P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150751.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124643">CRX124643</a>
+						</td>
+						<td>HSS6P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199494">SAMC199494</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150750">CRR150750</a>
+							</td>
+							<td colspan="2">HSS6P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150750.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124642">CRX124642</a>
+						</td>
+						<td>HSS5P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199493">SAMC199493</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150749">CRR150749</a>
+							</td>
+							<td colspan="2">HSS5P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150749.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124641">CRX124641</a>
+						</td>
+						<td>HSS4P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199492">SAMC199492</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150748">CRR150748</a>
+							</td>
+							<td colspan="2">HSS4P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150748.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124640">CRX124640</a>
+						</td>
+						<td>HSS3P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199491">SAMC199491</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150747">CRR150747</a>
+							</td>
+							<td colspan="2">HSS3P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150747.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124639">CRX124639</a>
+						</td>
+						<td>HSS2P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199490">SAMC199490</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150746">CRR150746</a>
+							</td>
+							<td colspan="2">HSS2P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150746.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124638">CRX124638</a>
+						</td>
+						<td>HSS1P-NF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199489">SAMC199489</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150745">CRR150745</a>
+							</td>
+							<td colspan="2">HSS1P-NF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150745.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124637">CRX124637</a>
+						</td>
+						<td>HSS15P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199488">SAMC199488</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150744">CRR150744</a>
+							</td>
+							<td colspan="2">HSS15P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150744.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124636">CRX124636</a>
+						</td>
+						<td>HSS14P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199487">SAMC199487</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150743">CRR150743</a>
+							</td>
+							<td colspan="2">HSS14P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150743.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124635">CRX124635</a>
+						</td>
+						<td>HSS13P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199486">SAMC199486</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150742">CRR150742</a>
+							</td>
+							<td colspan="2">HSS13P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150742.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124634">CRX124634</a>
+						</td>
+						<td>HSS12P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199485">SAMC199485</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150741">CRR150741</a>
+							</td>
+							<td colspan="2">HSS12P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150741.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124633">CRX124633</a>
+						</td>
+						<td>HSS11P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199484">SAMC199484</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150740">CRR150740</a>
+							</td>
+							<td colspan="2">HSS11P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150740.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124632">CRX124632</a>
+						</td>
+						<td>HSS10P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199483">SAMC199483</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150739">CRR150739</a>
+							</td>
+							<td colspan="2">HSS10P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150739.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124631">CRX124631</a>
+						</td>
+						<td>HSS9P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199482">SAMC199482</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150738">CRR150738</a>
+							</td>
+							<td colspan="2">HSS9P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150738.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+					<tr class="experiment">
+						<td class="experiments">
+							<a href="browse/CRA002926/CRX124630">CRX124630</a>
+						</td>
+						<td>HSS8P-TF</td>
+						<td><a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=9606" target="_blank">Homo sapiens</a></td>
+						<td>Illumina HiSeq X Ten</td>
+							
+						<td><a href="https://ngdc.cncb.ac.cn/biosample/browse/SAMC199481">SAMC199481</a> <br> </td>
+							
+					</tr>
+					
+						
+							<thead>
+							<tr class="run_tb_header">
+								<th class="accession"  style="background-color: #FAF2CC;text-align:right;">Run编号</th>
+								<th class="alias" colspan="2"  style="background-color: #FAF2CC;">Run别名</th>
+								<th class="runDataFile" colspan="2"  style="background-color: #FAF2CC;">Run序列文件信息</th>
+									
+							</tr>
+							</thead>
+						
+						<tr class="runTr">
+							<td class="runs">
+								<a href="browse/CRA002926/CRR150737">CRR150737</a>
+							</td>
+							<td colspan="2">HSS8P-TF</td>
+							<td colspan="2" style="text-align: left;">
+								
+									
+									
+										<strong>File: </strong>CRR150737.bam
+									
+									
+									
+									
+									
+								
+							</td>
+								
+								
+								
+						</tr>
+					
+				
+				</tbody>
+			</table>
+			<div style="display: block;">
+				<ul class="pager paging">
+					<li class="total">Total Items:&nbsp;47
+					</li>
+					<li class="total">Items of 1 - 20</li>
+					<li class="total">Page size&nbsp; <select name="pageSize"
+															  id="listpage" onchange="setPageSize(this,'browse/CRA002926')">
+						<option value="20"
+								 selected="selected">
+							20</option>
+						<option value="30"
+								>
+							30</option>
+						<option value="40"
+								>
+							40</option>
+						<option value="50"
+								>
+							50</option>
+					</select>&nbsp;</li>
+					<li class="total">Page&nbsp;1/3&nbsp;</li>
+					<li class="total"><a
+							style="color: #0066FF; text-decoration: none;"
+							href="javascript:void(0)" onclick="goFrist('browse/CRA002926', '1')"> << First </a>&nbsp;&nbsp;  
+						<a style="color: #0066FF; text-decoration: none;"
+						   href="javascript:void(0)" onclick="goNext('browse/CRA002926', '1')"> Next > </a>&nbsp;&nbsp;
+					 <a style="color: #0066FF; text-decoration: none;"
+							   href="javascript:void(0)" onclick="goLast('browse/CRA002926', '1')"> Last >> </a></li>
+					<li style="border:0px; margin-left:10px;">Jump To&nbsp; <input
+							size="5" type="text" id="gono" name="gono"
+							value="1" />&nbsp; <input
+							type="button" value="GO"
+							onclick="goPage('browse/CRA002926', '1')" />
+					</li>
+				</ul>
+			</div>
+		</div>
+	</div>
+	<div style="padding-left:20px;margin-bottom:40px;border:1px solid #ccc;border-radius:3px;">
+		
+		
+			<h5>提交者:<span style="padding-left:10px;font-size:14px;font-weight:normal">jinge  song&nbsp;(songjinge654321@163.com)</span></h5>
+			<h5>所属单位:<span style="padding-left:10px;font-size:14px;font-weight:normal">Cancer Hospital, Chinese Academy of Medical Sciences</span></h5>
+		
+		<h5>提交日期:<span style="padding-left:10px;font-size:14px;font-weight:normal">2020-07-10</span></h5>
+		<br>
+		
+	</div>
+	<form id="sumForm" name="sumForm" action="/gsa/browse/run/;jsessionid=B2D416AFB7A786CC4D7AF3507104CC0C" method="post">
+		<input type="hidden" id = "pageNo" name="pageNo" />
+		<input type="hidden" id = "pageSize" name="pageSize" />
+	</form>
+
+
+
+	<form id="download" name="download" action="download;jsessionid=B2D416AFB7A786CC4D7AF3507104CC0C" method="post">
+		<a:hidden name="fileName"  value="" />
+		<input type="hidden" id = "type" name="type" value="3"/>
+		<input type="hidden" id = "accession" name="dlAcession" value="CRA002926"/>
+	</form>
+
+
+
+</div>
+
+
+<style type="text/css">
+	p{
+		font-size: 12px;
+	}
+</style>
+				<div class="modal fade" id="asperaModel" style="z-index:9999;">
+					<div class="modal-dialog" id="aspera">
+						
+						<div class="modal-content message_align">
+							<input type="hidden" id="share_studyId" name="id"  />
+							<div class="modal-header panel-heading">
+								<h5 class="modal-title">Aspera命令行</h5>
+							</div>
+							<div class="modal-body">
+								
+									<div class="row">
+										<div class="col-md-12">
+											<p>
+												使用Aspera命令行前，需要先安装Aspera Connect插件。如果您没有安装Aspera Connect插件，请先<a target="_blank" href="http://downloads.asperasoft.com/download_connect/">点击此链接下载安装</a>。
+											</p>
+											<p>
+												命令行如下：
+											</p>
+											<p style="color:#54a3ff;">
+												<i>[path/to/ascp] -P33001 -i [path/to/key/file] -QT -l100m -k1 -d aspera01@download.cncb.ac.cn:<span id="gsa"></span>/<span id="acc"></span> /your/local/path</i>
+											</p>
+											<p>
+												<strong>Where:</strong>
+											</p>
+											<p>
+												<strong>[path/to/ascp]:</strong><br/>
+												<strong>Microsoft Windows: </strong>C:\Program Files\Aspera\Aspera Connect\bin\ascp.exe or<br/>
+												c:\users\[username]\AppData\Local\Programs\Aspera\Aspera Connect\bin\ascp.exe<br/><br/>
+												<strong>Mac OS X: </strong>/Applications/Aspera/Connect.app/Contents/Resources/ascp (for admin's installation) or<br/>
+												/Users/[username]/Applications/Aspera/Connect.app/Contents/Resources/ascp (for non-admin's installation)<br/><br/>
+												<strong>Linux: </strong>/opt/aspera/bin/ascp or<br/>
+												/home/[username]/aspera/connect/bin/ascp
+											</p>
+											<p>
+												<strong>[path/to/key/file]</strong>必须是文件的绝对路径，如： /home/keys/aspera.openssh
+											</p>
+											<p>
+												<strong>[path/to/folder/containing/files]</strong>应该是包含您要上传的所有文件的本地路径。
+											</p>
+											
+											<p><a style="text-decoration: none" href="javascript:void(0);" onclick="downLoadFile('aspera01.openssh')" target="_blank">Get the key file</a></p>
+										</div>
+									</div>
+								
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn-sm btn-default" data-dismiss="modal" id="asperaCancel">Close</button>
+							</div>
+						</div><!-- /.modal-content -->
+						
+					</div><!-- /.modal-dialog -->
+					<form id="downFile" name="downFile" action="/gsa/file/downFile;jsessionid=B2D416AFB7A786CC4D7AF3507104CC0C" method="post">
+						<input type="hidden" name="fileName" value="" id="downFile_fileName"/>
+					</form>
+
+
+
+				</div><!-- /.modal -->
+<script type="text/javascript">
+$('#asperaCancel').click(function() {
+$('#asperaModel').modal('hide');
+});
+function downLoadFile(name){
+var f = document.forms['downFile'];
+var fileName = "download/"+name;
+f.action="/gsa/file/downFile?fileName="+fileName;
+f.submit();
+}
+</script>
+<script type="text/javascript">
+	$(function (){
+		$("[data-toggle='popover']").popover();
+	});
+	$(document).ready(function () {
+		// initAsperaConnect();
+		$("#asp_download").click(function(e) {
+			var craAccession = "CRA002926";
+			var pubRoot = "3";
+			// if(pubRoot==3) {
+			// 	download_cra("/gsa3/" + craAccession + "/", e)
+			// }else if(pubRoot==2){
+			// 	download_cra("/gsa2/"+craAccession+"/",e);
+			// } else {
+			// 	download_cra("/gsa/"+craAccession+"/",e);
+			// }
+			if(publicRoot==1){
+				download_cra("/gsa/"+craAccession+"/",e);
+			} else {
+				download_cra("/gsa"+publicRoot+"/"+craAccession+"/",e);
+			}
+
+		});
+
+		// Load GEN related data
+		loadGenRelatedData();
+	});
+
+	function loadGenRelatedData() {
+		var craAccession = "CRA002926";
+		$.getJSON("browse/detail/gen_dataset_cra.json", function(data) {
+			var matchedData = data.filter(function(item) {
+				return item.gsa_id === craAccession;
+			});
+
+			if (matchedData.length > 0) {
+				var tbody = $("#genRelatedDataBody");
+				matchedData.forEach(function(item) {
+					var fileName = item.downloadlink.substring(item.downloadlink.lastIndexOf("/") + 1);
+					var row = "<tr>" +
+						"<td style='text-align: center;'>GEN</td>" +
+						"<td style='text-align: center;'>Transcriptomic data</td>" +
+						"<td style='text-align: center;'><a href='" + item.link + "' target='_blank'>" + item.gen_id + "</a></td>" +
+						"<td style='text-align: center;'><a href='" + item.downloadlink + "' target='_blank'>" + fileName + "</a></td>" +
+						"</tr>";
+					tbody.append(row);
+				});
+				$("#genRelatedDataPanel").show();
+			}
+		}).fail(function() {
+			console.log("Failed to load GEN dataset JSON file");
+		});
+	}
+	function goPage(url, pno) {
+		var no = $("#gono").val();
+		var size = $("#listpage").val();
+		$("#pageNo").val(no);
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function goFrist(url, pno) {
+		var frist = '1';
+		var size = $("#listpage").val();
+		$("#pageNo").val(frist);
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function goLast(url, pno) {
+		var frist = '3';
+		var size = $("#listpage").val();
+		$("#pageNo").val(frist);
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function goPrevious(url, pno) {
+		var previous = Number('1')-1;
+		var size = $("#listpage").val();
+		$("#pageNo").val(previous);
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function goNext(url, pno) {
+		var next = Number('1')+1;
+		var size = $("#listpage").val();
+		$("#pageNo").val(next);
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function setPageSize(sel, url) {
+		var size = $("#listpage").val();
+		$("#pageSize").val(size);
+		var fl = document.forms['sumForm'];
+		fl.action=getContextPath()+"/"+url;
+		$("#sumForm").submit();
+	}
+	function downGsaExcel(acc){
+		var f = document.forms['download'];
+		f.action="/gsa/file/exportExcelFile";
+		f.submit();
+	}
+	function getContextPath() {
+		var pathName = document.location.pathname;
+		var index = pathName.substr(1).indexOf("/");
+		var result = pathName.substr(0,index+1);
+		return result;
+	}
+	function openInstruction(){
+		//jQuery.noConflict();
+		var acc = 'CRA002926';
+		var publicRoot = '3';
+		var gsa ='gsa';
+		$('#asperaModel').modal({backdrop: 'static'});
+		$("#acc").html(acc);
+		if(publicRoot==1){
+			gsa = 'gsa';
+		} else {
+			gsa = 'gsa' + publicRoot;
+		}
+		$("#gsa").html(gsa);
+	}
+</script>
+</body>
+</html>

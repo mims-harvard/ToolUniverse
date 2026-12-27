@@ -16,7 +16,7 @@ def re3data_search_repositories(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search re3data.org for research data repositories worldwide. re3data is a global registry of 3,00...
 
@@ -25,9 +25,9 @@ def re3data_search_repositories(
     query : str
         Search keyword(s) to find repositories (e.g., 'nutrition longitudinal', 'geno...
     subjects : str
-        Optional subject filter to narrow results (e.g., 'medicine', 'biology', 'chem...
+        Keep repositories of this subject (optional): a DFG subject name as re3data u...
     countries : str
-        Optional country filter using ISO 3166 country code (e.g., 'USA', 'GBR', 'DEU...
+        Keep repositories with an institution in this country (optional): three-lette...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def re3data_search_repositories(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

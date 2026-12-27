@@ -2,18 +2,26 @@
   {
     "type": "DBLPTool",
     "name": "DBLP_search_publications",
-    "description": "Search DBLP Computer Science Bibliography for publications. Returns publications with title, authors, year, venue, URL, and electronic edition link.",
+    "description": "Search DBLP, the computer science bibliography (8.9 million publications), through DBLP's public SPARQL service. Every word must occur, as the start of a word, in the title, an author name, the venue or the year. Papers whose title holds the whole query come first, then the newest. Every paper carries search_pagination with total_matches, has_more and next_offset. No match returns an empty list. Fields DBLP does not provide (abstract, citations, open-access status, keywords) are null/empty and listed in unavailable_fields.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Search query for DBLP publications. Use keywords separated by spaces to refine your search."
+          "description": "Words separated by spaces, e.g. 'attention is all you need' or 'vaswani attention 2017'. 'graph|network' takes either word, 'net$' the whole word only. 'author:Jure_Leskovec', 'venue:NeurIPS' and 'year:2017' search one field."
         },
         "limit": {
           "type": "integer",
-          "description": "Number of publications to return. This sets the maximum number of publications retrieved from DBLP.",
-          "default": 10
+          "description": "Page size (1-1000).",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based first hit. Continue with each paper's search_pagination.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -26,10 +34,17 @@
         "type": "object",
         "properties": {
           "title": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "abstract": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Always null because DBLP search does not provide abstracts."
           },
           "authors": {
             "type": "array",
@@ -46,37 +61,138 @@
             }
           },
           "year": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ]
           },
           "venue": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "ee": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "doi": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "citations": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null because DBLP search does not provide citation counts."
           },
           "open_access": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Null because DBLP search does not provide an open-access classification."
           },
           "keywords": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "article_type": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Normalized from DBLP's actual publication type; never hard-coded."
+          },
+          "publication_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact DBLP publication type label."
           },
           "publisher": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "source": {
             "type": "string"
+          },
+          "unavailable_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "search_pagination": {
+            "type": "object",
+            "properties": {
+              "total_matches": {
+                "type": "integer"
+              },
+              "accessible_results": {
+                "type": "integer"
+              },
+              "upstream_truncated": {
+                "type": "boolean"
+              },
+              "returned": {
+                "type": "integer"
+              },
+              "offset": {
+                "type": "integer"
+              },
+              "requested_offset": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "has_more": {
+                "type": "boolean"
+              },
+              "next_offset": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "warning": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           },
           "data_quality": {
             "type": "object",
@@ -99,13 +215,35 @@
               "has_citations": {
                 "type": "boolean"
               },
+              "has_open_access_status": {
+                "type": "boolean"
+              },
               "has_keywords": {
                 "type": "boolean"
               },
               "has_url": {
                 "type": "boolean"
+              },
+              "has_publication_type": {
+                "type": "boolean"
               }
             }
+          },
+          "volume": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pages": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "description": "True when DBLP marks the publication as withdrawn."
           }
         }
       }
@@ -117,24 +255,36 @@
       },
       {
         "query": "machine learning",
-        "limit": 1
+        "limit": 1,
+        "offset": 1
       }
-    ]
+    ],
+    "fields": {
+      "operation": "publications"
+    }
   },
   {
     "name": "DBLP_search_authors",
-    "description": "Search and disambiguate authors in the DBLP Computer Science Bibliography by name. Resolves an author name to canonical DBLP author records, each with a stable PID URL (e.g., https://dblp.org/pid/l/JureLeskovec) plus, when available, affiliation notes, name aliases, and awards (e.g., 'Turing Award'). The PID is the gateway to that author's deduplicated publication list. Use this to identify the correct author before fetching their bibliography; DBLP_search_publications only searches papers, not authors.",
+    "description": "Search and tell apart DBLP authors by name, through DBLP's public SPARQL service. Every word must begin a word of the same name (aliases count). Authors with most publications come first. Each hit has the canonical name, PID URL, number of publications and, when known, aliases, affiliations, awards, ORCID and homepage. Page with metadata.has_more and metadata.next_offset; metadata.total_matches is exact.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Author name to search for (e.g., 'jure leskovec', 'yann lecun', 'Geoffrey Hinton'). Spaces are treated as prefix-matched terms by DBLP."
+          "description": "Author name to search for (e.g., 'jure leskovec', 'yann lecun', 'Geoffrey Hinton')."
         },
         "limit": {
           "type": "integer",
           "description": "Maximum number of author hits to return (default 10, max 1000).",
-          "default": 10
+          "default": 10,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based first hit. Continue with metadata.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -142,16 +292,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://dblp.org/search/author/api",
-      "param_mapping": {
-        "query": "q",
-        "limit": "h"
-      },
-      "params": {
-        "format": "json"
-      }
+      "operation": "authors"
     },
-    "type": "BaseRESTTool",
+    "type": "DBLPTool",
     "test_examples": [
       {
         "query": "jure leskovec",
@@ -159,7 +302,8 @@
       },
       {
         "query": "yann lecun",
-        "limit": 3
+        "limit": 3,
+        "offset": 3
       }
     ],
     "return_schema": {
@@ -184,27 +328,35 @@
                     "@total": {
                       "type": "string"
                     },
+                    "@computed": {
+                      "type": "string"
+                    },
+                    "@sent": {
+                      "type": "string"
+                    },
+                    "@first": {
+                      "type": "string"
+                    },
                     "hit": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "@id": {
-                            "type": "string"
-                          },
-                          "@score": {
-                            "type": "string"
-                          },
-                          "info": {
-                            "type": "object",
-                            "description": "Author info including 'author' name, 'url' (PID URL), optional 'aliases', 'notes' (affiliations/awards)"
+                      "oneOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
                           }
+                        },
+                        {
+                          "type": "object"
                         }
-                      }
+                      ],
+                      "description": "Author hits: @id (PID) and info with author, url, publications, and when known aliases, notes (affiliations, awards), orcid, homepage."
                     }
                   }
                 }
-              }
+              },
+              "required": [
+                "hits"
+              ]
             }
           },
           "required": [
@@ -227,7 +379,7 @@
   },
   {
     "name": "DBLP_search_venues",
-    "description": "Search DBLP for a publication VENUE (conference or journal) by acronym or full name, resolving it to its canonical DBLP venue record. For example 'ICML' resolves to 'International Conference on Machine Learning (ICML)' and 'neurips' resolves to 'Conference on Neural Information Processing Systems (NeurIPS)'. Each hit includes the venue name, acronym, type (Conference/Journal), and a DBLP venue URL for browsing its proceedings. DBLP_search_publications only searches papers, not venues.",
+    "description": "Search DBLP venues (conferences, journals, series) by acronym or name, former names included, through DBLP's public SPARQL service. Venues with most publications come first. Each hit has the full name, acronym, type, DBLP page and number of publications. Page with metadata.has_more and metadata.next_offset; metadata.total_matches is exact.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -238,7 +390,15 @@
         "limit": {
           "type": "integer",
           "description": "Maximum number of venue hits to return (default 10, max 1000).",
-          "default": 10
+          "default": 10,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based first hit. Continue with metadata.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -246,16 +406,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://dblp.org/search/venue/api",
-      "param_mapping": {
-        "query": "q",
-        "limit": "h"
-      },
-      "params": {
-        "format": "json"
-      }
+      "operation": "venues"
     },
-    "type": "BaseRESTTool",
+    "type": "DBLPTool",
     "test_examples": [
       {
         "query": "ICML",
@@ -263,7 +416,8 @@
       },
       {
         "query": "neurips",
-        "limit": 1
+        "limit": 1,
+        "offset": 1
       }
     ],
     "return_schema": {
@@ -288,27 +442,35 @@
                     "@total": {
                       "type": "string"
                     },
+                    "@computed": {
+                      "type": "string"
+                    },
+                    "@sent": {
+                      "type": "string"
+                    },
+                    "@first": {
+                      "type": "string"
+                    },
                     "hit": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "@id": {
-                            "type": "string"
-                          },
-                          "@score": {
-                            "type": "string"
-                          },
-                          "info": {
-                            "type": "object",
-                            "description": "Venue info including 'venue' name, optional 'acronym', 'type' (Conference/Journal), and 'url'"
+                      "oneOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
                           }
+                        },
+                        {
+                          "type": "object"
                         }
-                      }
+                      ],
+                      "description": "Venue hits: @id and info with venue, acronym, type, url, publications, issn."
                     }
                   }
                 }
-              }
+              },
+              "required": [
+                "hits"
+              ]
             }
           },
           "required": [

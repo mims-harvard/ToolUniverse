@@ -10,9 +10,12 @@
           "description": "Protein identifier(s). For multiple proteins, separate with '\\r' (carriage return character). Examples: 'TP53', 'BRCA1\\rBRCA2\\rTP53', '9606.ENSP00000269305'"
         },
         "species": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "string"
+          ],
           "default": 9606,
-          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (Drosophila), 6239 (C. elegans)"
+          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (Drosophila), 6239 (C. elegans). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -32,9 +35,10 @@
       ]
     },
     "fields": {
+      "species_params": {"species": "taxid_int"},
       "endpoint": "https://string-db.org/api/json/network"
     },
-    "type": "BaseRESTTool",
+    "type": "SpeciesRESTTool",
     "test_examples": [
       {
         "identifiers": "TP53",
@@ -135,7 +139,7 @@
   },
   {
     "name": "STRING_get_interaction_partners",
-    "description": "Get interaction partners for a single protein from STRING database. Returns a ranked list of proteins that interact with the query protein, along with detailed confidence scores by evidence type (experimental, database, text-mining, etc.). Different from STRING_get_network which returns all edges in a network - this returns a simple partner list focused on one protein. Useful for finding what proteins a given protein interacts with.",
+    "description": "Get ranked interaction partners for one protein from STRING. STRING's limit=0 returns the complete partner list for this endpoint, so ToolUniverse requests all partners then applies exact client-side pagination: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. metadata.total_results is exact. Returns detailed confidence scores by evidence type.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -144,14 +148,24 @@
           "description": "Protein identifier (gene name or STRING ID). Examples: 'TP53', 'BRCA1', 'EGFR', '9606.ENSP00000269305'"
         },
         "species": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "string"
+          ],
           "default": 9606,
-          "description": "NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm)"
+          "description": "NCBI taxonomy ID (9606=human, 10090=mouse, 7227=fly, 6239=worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
+          "minimum": 1,
           "default": 10,
-          "description": "Maximum number of interaction partners to return"
+          "description": "Number of ranked partners in this client-side page (default 10)"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based ranked-partner offset. Continue with metadata.next_offset while metadata.has_more is true."
         },
         "required_score": {
           "type": [
@@ -166,9 +180,15 @@
       ]
     },
     "fields": {
-      "endpoint": "https://string-db.org/api/json/interaction_partners"
+      "species_params": {"species": "taxid_int"},
+      "endpoint": "https://string-db.org/api/json/interaction_partners",
+      "params": {
+        "limit": 0
+      },
+      "client_side_limit": true,
+      "pagination": "client_side_offset"
     },
-    "type": "BaseRESTTool",
+    "type": "SpeciesRESTTool",
     "test_examples": [
       {
         "identifiers": "TP53",

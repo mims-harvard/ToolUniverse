@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/visualization_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 13"
 msgstr ""
-"**配置文件**：``packages/visualization_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：13"
+"**配置文件**\\ ：``packages/visualization_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：13"
 
 #: ../../tools/visualization_tools.rst:8 224635ec7dd345d0b4757dd9a2dad9c3
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/visualization_tools.rst:14 d4f788b79de748229c637514208b9aa9
 msgid "**get_altair_info** (Type: PackageTool)"
-msgstr "**get_altair_info**（类型：PackageTool）"
+msgstr "**get_altair_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:16 64a2fa48aba34826a97120efbdbd5286
 msgid ""
@@ -81,7 +81,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/visualization_tools.rst:22 f402bd520f7f409fb58d66a5fb8eedde
 msgid "**Name**: ``get_altair_info``"
-msgstr "**名称**：``get_altair_info``"
+msgstr "**名称**\\ ：``get_altair_info``"
 
 #: ../../tools/visualization_tools.rst:23
 #: ../../tools/visualization_tools.rst:52
@@ -103,13 +103,13 @@ msgstr "**名称**：``get_altair_info``"
 #: d5810031ca8947008cda2b419db417d4 e2258ca259e5405185255baf1d4717df
 #: f9d1e825d028482c99a6b38728b0614d fe4f287ed3d3428c96bc20101e2a8593
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/visualization_tools.rst:24 9aa783bcfcab4b1aae9c696153d64d67
 msgid ""
 "**Description**: Get information about the altair package. Declarative "
 "statistical visualization library"
-msgstr "**描述**：获取有关 altair 包的信息。声明式统计可视化库"
+msgstr "**描述**\\ ：获取有关 altair 包的信息。声明式统计可视化库"
 
 #: ../../tools/visualization_tools.rst:26
 #: ../../tools/visualization_tools.rst:55
@@ -169,7 +169,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/visualization_tools.rst:43 b343b56a7e814b9e8a476458e4ed705c
 msgid "**get_bokeh_info** (Type: PackageTool)"
-msgstr "**get_bokeh_info**（类型：PackageTool）"
+msgstr "**get_bokeh_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:45 0a74569f43ac48ffa19dbc2856738b59
 msgid ""
@@ -189,11 +189,11 @@ msgstr "**名称**: ``get_bokeh_info``"
 msgid ""
 "**Description**: Get information about the bokeh package. Interactive "
 "visualization library for modern web browsers"
-msgstr "**描述**：获取有关 bokeh 软件包的信息。用于现代网页浏览器的交互式可视化库"
+msgstr "**描述**\\ ：获取有关 bokeh 软件包的信息。用于现代网页浏览器的交互式可视化库"
 
 #: ../../tools/visualization_tools.rst:72 3e31536fc0b54589ab9d8e549197f089
 msgid "**get_cellpose_info** (Type: PackageTool)"
-msgstr "**get_cellpose_info**（类型：PackageTool）"
+msgstr "**get_cellpose_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:74 b8ae5a5b877d49a8834487bc55cd44e7
 msgid "Get comprehensive information about Cellpose – cell segmentation algorithm"
@@ -211,7 +211,7 @@ msgstr "**名称**: ``get_cellpose_info``"
 msgid ""
 "**Description**: Get comprehensive information about Cellpose – cell "
 "segmentation algorithm"
-msgstr "**描述**：获取有关 Cellpose——细胞分割算法的全面信息"
+msgstr "**描述**\\ ：获取有关 Cellpose——细胞分割算法的全面信息"
 
 #: ../../tools/visualization_tools.rst:86
 #: ../../tools/visualization_tools.rst:175
@@ -224,11 +224,11 @@ msgstr "**描述**：获取有关 Cellpose——细胞分割算法的全面信�
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/visualization_tools.rst:103 17f0b7cd31c6476eb8ffd0b4eea0f20a
 msgid "**get_datashader_info** (Type: PackageTool)"
-msgstr "**get_datashader_info**（类型：PackageTool）"
+msgstr "**get_datashader_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:105 a9040307c9a24c83a24c04a1230daa01
 msgid ""
@@ -250,11 +250,11 @@ msgstr "**名称**: ``get_datashader_info``"
 msgid ""
 "**Description**: Get information about the datashader package. Graphics "
 "pipeline system for creating meaningful visualizations of large datasets"
-msgstr "**描述**：获取有关 datashader 软件包的信息。用于创建大型数据集有意义可视化的图形管道系统"
+msgstr "**描述**\\ ：获取有关 datashader 软件包的信息。用于创建大型数据集有意义可视化的图形管道系统"
 
 #: ../../tools/visualization_tools.rst:132 245f1156dcee4c9fb9c52ba43dc9d548
 msgid "**get_holoviews_info** (Type: PackageTool)"
-msgstr "**get_holoviews_info**（类型：PackageTool）"
+msgstr "**get_holoviews_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:134 633d94712ca145d19b9c6b9e1c6a5230
 msgid ""
@@ -274,11 +274,11 @@ msgstr "**名称**: ``get_holoviews_info``"
 msgid ""
 "**Description**: Get information about the holoviews package. Declarative"
 " data visualization in Python"
-msgstr "**描述**：获取有关 holoviews 软件包的信息。使用 Python 进行声明式数据可视化"
+msgstr "**描述**\\ ：获取有关 holoviews 软件包的信息。使用 Python 进行声明式数据可视化"
 
 #: ../../tools/visualization_tools.rst:161 f3ba3f0253de4fc0825e968231762a49
 msgid "**get_igraph_info** (Type: PackageTool)"
-msgstr "**get_igraph_info**（类型：PackageTool）"
+msgstr "**get_igraph_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:163 7ef138cc67444ffcb85f7fb3c997e983
 msgid ""
@@ -298,11 +298,11 @@ msgstr "**名称**: ``get_igraph_info``"
 msgid ""
 "**Description**: Get comprehensive information about igraph – network "
 "analysis and visualization"
-msgstr "**描述**：获取关于igraph的全面信息——网络分析与可视化"
+msgstr "**描述**\\ ：获取关于igraph的全面信息——网络分析与可视化"
 
 #: ../../tools/visualization_tools.rst:192 4b98fa15158044998ae380fb905bac5a
 msgid "**get_matplotlib_info** (Type: PackageTool)"
-msgstr "**get_matplotlib_info**（类型：PackageTool）"
+msgstr "**get_matplotlib_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:194 43aae0108f2a482cb39171ffe331063b
 msgid ""
@@ -322,11 +322,11 @@ msgstr "**名称**: ``get_matplotlib_info``"
 msgid ""
 "**Description**: Get comprehensive information about Matplotlib – "
 "comprehensive library for creating visualizations in Python"
-msgstr "**描述**：获取有关 Matplotlib 的全面信息——一个用于在 Python 中创建可视化的综合库"
+msgstr "**描述**\\ ：获取有关 Matplotlib 的全面信息——一个用于在 Python 中创建可视化的综合库"
 
 #: ../../tools/visualization_tools.rst:223 bcbd42efe0b44d9080c739af904c3812
 msgid "**get_opencv_info** (Type: PackageTool)"
-msgstr "**get_opencv_info**（类型：PackageTool）"
+msgstr "**get_opencv_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:225 eea80bff4b5e46d48ee73b6dd3fa6a53
 msgid ""
@@ -346,11 +346,11 @@ msgstr "**名称**: ``get_opencv_info``"
 msgid ""
 "**Description**: Get comprehensive information about OpenCV-Python – "
 "computer vision library"
-msgstr "**描述**：获取有关 OpenCV-Python（计算机视觉库）的全面信息"
+msgstr "**描述**\\ ：获取有关 OpenCV-Python（计算机视觉库）的全面信息"
 
 #: ../../tools/visualization_tools.rst:254 d7a3042dfef240c8b6eaba896e420971
 msgid "**get_plantcv_info** (Type: PackageTool)"
-msgstr "**get_plantcv_info**（类型：PackageTool）"
+msgstr "**get_plantcv_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:256 e73fdafa49ca46aaa3eb84c73512d8ae
 msgid ""
@@ -364,23 +364,23 @@ msgstr "get_plantcv_info 工具规格说明"
 
 #: ../../tools/visualization_tools.rst:262 a57d0cb51d41418ab9b76d7eca0cc033
 msgid "**Name**: ``get_plantcv_info``"
-msgstr "**名称**：``get_plantcv_info``"
+msgstr "**名称**\\ ：``get_plantcv_info``"
 
 #: ../../tools/visualization_tools.rst:264 e1b639e3863b430eb761229d3e59f9a7
 msgid ""
 "**Description**: Get comprehensive information about PlantCV – plant "
 "phenotyping with image analysis"
-msgstr "**描述**：获取关于PlantCV——基于图像分析的植物表型测定的全面信息"
+msgstr "**描述**\\ ：获取关于PlantCV——基于图像分析的植物表型测定的全面信息"
 
 #: ../../tools/visualization_tools.rst:268 12c27ff9be714e56af8301aa5daf90eb
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PlantCV"
-msgstr "``info_type``（字符串）（必填）要检索的 PlantCV 信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的 PlantCV 信息类型"
 
 #: ../../tools/visualization_tools.rst:285 f4d8551a31904024978a0e81daf6bf84
 msgid "**get_plotly_info** (Type: PackageTool)"
-msgstr "**get_plotly_info**（类型：PackageTool）"
+msgstr "**get_plotly_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:287 dcd10a3e87e34f5bbcfe5e58c795dcf8
 msgid ""
@@ -394,17 +394,17 @@ msgstr "get_plotly_info 工具规格说明"
 
 #: ../../tools/visualization_tools.rst:293 d8a8bdf6043242f48c87c9671b38d114
 msgid "**Name**: ``get_plotly_info``"
-msgstr "**名称**：``get_plotly_info``"
+msgstr "**名称**\\ ：``get_plotly_info``"
 
 #: ../../tools/visualization_tools.rst:295 448fea45768245cdb036979763b2ef60
 msgid ""
 "**Description**: Get information about the plotly package. Interactive "
 "plotting library for Python"
-msgstr "**描述**：获取有关 plotly 包的信息。Python 的交互式绘图库。"
+msgstr "**描述**\\ ：获取有关 plotly 包的信息。Python 的交互式绘图库。"
 
 #: ../../tools/visualization_tools.rst:314 b3b7cbda33c945d6839523943072ee5f
 msgid "**get_pyvis_info** (Type: PackageTool)"
-msgstr "**get_pyvis_info**（类型：PackageTool）"
+msgstr "**get_pyvis_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:316 cc070cf738ac44158891f24c473fefed
 msgid ""
@@ -418,17 +418,17 @@ msgstr "get_pyvis_info 工具规格说明"
 
 #: ../../tools/visualization_tools.rst:322 cf530cd559834016b9493048ff715b6f
 msgid "**Name**: ``get_pyvis_info``"
-msgstr "**名称**：``get_pyvis_info``"
+msgstr "**名称**\\ ：``get_pyvis_info``"
 
 #: ../../tools/visualization_tools.rst:324 c7934932c50443ef8abdc3857e1af688
 msgid ""
 "**Description**: Get information about the pyvis package. Python library "
 "for visualizing networks"
-msgstr "**描述**：获取有关 pyvis 包的信息。用于可视化网络的 Python 库"
+msgstr "**描述**\\ ：获取有关 pyvis 包的信息。用于可视化网络的 Python 库"
 
 #: ../../tools/visualization_tools.rst:343 68bfdaceb64f478e9cc2bdc28a02223c
 msgid "**get_scikit_image_info** (Type: PackageTool)"
-msgstr "**get_scikit_image_info**（类型：PackageTool）"
+msgstr "**get_scikit_image_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:345 b2d1ddfe82324747b3cd9c11fd554499
 msgid ""
@@ -442,23 +442,23 @@ msgstr "get_scikit_image_info 工具规格说明"
 
 #: ../../tools/visualization_tools.rst:351 a451724998f643078e1d2e1bbe7929ac
 msgid "**Name**: ``get_scikit_image_info``"
-msgstr "**名称**：``get_scikit_image_info``"
+msgstr "**名称**\\ ：``get_scikit_image_info``"
 
 #: ../../tools/visualization_tools.rst:353 5d73660e5ec44d24a3313fc3df9470bb
 msgid ""
 "**Description**: Get comprehensive information about scikit-image – image"
 " processing in Python"
-msgstr "**描述**：获取有关 scikit-image —— Python 图像处理的全面信息"
+msgstr "**描述**\\ ：获取有关 scikit-image —— Python 图像处理的全面信息"
 
 #: ../../tools/visualization_tools.rst:357 51435f081abc4bb49571a4f2cb6c3aee
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "scikit-image"
-msgstr "``info_type``（字符串）（必填）要检索的关于 scikit-image 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 scikit-image 的信息类型"
 
 #: ../../tools/visualization_tools.rst:374 a0a3f67793e54a59b74806f8117b0a7f
 msgid "**get_seaborn_info** (Type: PackageTool)"
-msgstr "**get_seaborn_info**（类型：PackageTool）"
+msgstr "**get_seaborn_info**\\ （类型：PackageTool）"
 
 #: ../../tools/visualization_tools.rst:376 284d4aa4cb2248bf85fb83efac7ee91f
 msgid ""
@@ -472,13 +472,13 @@ msgstr "get_seaborn_info 工具规格说明"
 
 #: ../../tools/visualization_tools.rst:382 481e4f899415472cb7702573619d4c59
 msgid "**Name**: ``get_seaborn_info``"
-msgstr "**名称**：``get_seaborn_info``"
+msgstr "**名称**\\ ：``get_seaborn_info``"
 
 #: ../../tools/visualization_tools.rst:384 639f437fa5cc4b82a8d71894b1d9cfdd
 msgid ""
 "**Description**: Get comprehensive information about Seaborn – "
 "statistical data visualization"
-msgstr "**描述**：获取关于 Seaborn —— 统计数据可视化的全面信息"
+msgstr "**描述**\\ ：获取关于 Seaborn —— 统计数据可视化的全面信息"
 
 #: ../../tools/visualization_tools.rst:405 c4719b1535d0451890544f27d0fec7c2
 msgid "Navigation"

@@ -52,6 +52,10 @@
             "null"
           ],
           "description": "Gap extension penalty."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -97,6 +101,11 @@
               ],
               "description": "Alignment score"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -125,6 +134,9 @@
         "sequence_b": ">sp_P68871\nMVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH",
         "algorithm": "matcher"
       }
+    ],
+    "optional_api_keys": [
+      "EBI_EMAIL"
     ]
   },
   {
@@ -168,6 +180,10 @@
             "null"
           ],
           "description": "Minimum ORF size in nucleotides for six_frame mode."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -189,6 +205,11 @@
               "type": "integer",
               "description": "Number of FASTA records returned"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -220,6 +241,9 @@
         "sequence": ">sp_P69905\nMVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR",
         "mode": "protein_to_dna"
       }
+    ],
+    "optional_api_keys": [
+      "EBI_EMAIL"
     ]
   },
   {
@@ -249,6 +273,10 @@
             "null"
           ],
           "description": "E-value cutoff, e.g. 0.001."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -368,6 +396,9 @@
         "sequence": ">sp_P02699\nMNGTEGPNFYVPFSNKTGVVRSPFEAPQYYLAEPWQFSMLAAYMFLLIMLGFPINFLTLYVTVQHKKLRTPLNYILLNLAVADLFMVFGGFTTTLYTSLHGYFVFGPTGCNLEGFFATLGGEIALWSLVVLAIERYVVVCKPMSNFRFGENHAIMGVAFTWVMALACAAPPLVGWSRYIPEGMQCSCGIDYYTPHEETNNESFVIYMFVVHFIIPLIVIFFCYGQLVFTVKEAAAQQQESATTQKAEKEVTRMVIIMVIAFLICWLPYAGVAFYIFTHQGSDFGPIFMTIPAFFAKTSAVYNPVIYIMMNKQFRNCMVTTLCCGKNPLGDDEASTTVSKTETSQVAPA",
         "evalue": 0.001
       }
+    ],
+    "optional_api_keys": [
+      "EBI_EMAIL"
     ]
   },
   {
@@ -383,6 +414,10 @@
         "sequence": {
           "type": "string",
           "description": "Protein sequence, FASTA or raw."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -442,6 +477,11 @@
               ],
               "description": "Raw Phobius output when no features could be parsed"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -466,6 +506,9 @@
       {
         "sequence": ">sp_P69905\nMVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
       }
+    ],
+    "optional_api_keys": [
+      "EBI_EMAIL"
     ]
   },
   {
@@ -502,6 +545,10 @@
             "null"
           ],
           "description": "E-value threshold, e.g. 0.001."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the person running the job, which EMBL-EBI requires. Defaults to the EBI_EMAIL environment variable; when that is not set, ask the user for theirs and never make one up."
         }
       }
     },
@@ -523,6 +570,11 @@
               "type": "string",
               "description": "Search report in the service's native format"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -552,6 +604,9 @@
         "database": "swissprot",
         "evalue": 0.001
       }
+    ],
+    "optional_api_keys": [
+      "EBI_EMAIL"
     ]
   }
 ]

@@ -5,6 +5,9 @@ This tool provides access to the MetaboLights database, the largest repository
 of metabolomics experiments and raw data.
 """
 
+import csv
+import io
+import re
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
@@ -13,6 +16,10 @@ from .tool_registry import register_tool
 # MetaboLights' own /ws/studies endpoint ignores keyword queries; EBI Search
 # indexes the same studies and honours them.
 EBI_SEARCH_URL = "https://www.ebi.ac.uk/ebisearch/ws/rest/metabolights"
+
+# Public archive copy of each study's ISA-Tab files (sample sheet s_<id>.txt).
+SAMPLE_TABLE_BASE = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public"
+MAX_SAMPLE_ROWS = 1000
 
 
 @register_tool("MetaboLightsRESTTool")
@@ -98,51 +105,92 @@ class MetaboLightsRESTTool(BaseTool):
 
         return params
 
-    def _extract_samples_from_study(self, study_id: str) -> Dict[str, Any]:
-        """Extract sample information from study endpoint as fallback"""
+    def _sample_filename(self, study_id: str) -> str:
+        """The study's ISA-Tab sample sheet name, from its own file listing.
+
+        Defaults to s_<id>.txt, which is the convention, but the listing is
+        authoritative.
+        """
+        default = f"s_{study_id}.txt"
         try:
-            study_url = f"{self.base_url}/studies/{study_id}"
-            response = self.session.get(study_url, timeout=self.timeout)
+            response = self.session.get(
+                f"{self.base_url}/studies/{study_id}/files", timeout=self.timeout
+            )
             response.raise_for_status()
-            study_data = response.json()
+            entries = response.json().get("study") or []
+        except Exception:
+            return default
+        for entry in entries:
+            name = (entry or {}).get("file", "") if isinstance(entry, dict) else ""
+            if name.startswith("s_") and name.endswith(".txt"):
+                return name
+        return default
 
-            samples_info = {
-                "samples": [],
-                "note": "Samples extracted from study endpoint (samples API endpoint unavailable)",
-            }
+    def _parse_sample_table(self, text: str) -> list:
+        return list(csv.DictReader(io.StringIO(text), delimiter="\t"))
 
-            # Extract samples from ISA investigation structure
-            if "isaInvestigation" in study_data:
-                isa = study_data["isaInvestigation"]
+    def _samples_from_sample_table(self, study_id: str) -> Dict[str, Any]:
+        """Read the study's ISA-Tab sample table (s_<id>.txt).
 
-                # Check studies array for materials/samples
-                if "studies" in isa and isinstance(isa["studies"], list):
-                    for study_item in isa["studies"]:
-                        if isinstance(study_item, dict):
-                            # Check for materials (samples)
-                            if "materials" in study_item:
-                                materials = study_item["materials"]
-                                if isinstance(materials, list):
-                                    for material in materials:
-                                        if isinstance(material, dict):
-                                            samples_info["samples"].append(material)
+        /studies/{id}/samples answers HTTP 400 ("The file samples is not a
+        valid TSV or CSV file") for every study: the web service spells this
+        endpoint /studies/{id}/sample and wants the sheet's own filename as
+        `sample_filename` (verified live 2026-12-24, MTBLS1 -> 28 KB of TSV).
+        The public archive copy over ftp.ebi.ac.uk is kept as a second route
+        because that host is not reachable from every network -- it was the
+        only route, which is why this tool answered "Could not read the sample
+        table ... Max retries exceeded" instead of the samples.
+        """
+        if not re.fullmatch(r"MTBLS\d+", study_id):
+            return {"error": f"'{study_id}' is not a MetaboLights study ID like MTBLS1"}
 
-                            # Check for samples directly
-                            if "samples" in study_item:
-                                samples = study_item["samples"]
-                                if isinstance(samples, list):
-                                    for sample in samples:
-                                        if isinstance(sample, dict):
-                                            samples_info["samples"].append(sample)
+        filename = self._sample_filename(study_id)
+        attempts = []
 
-            samples_info["count"] = len(samples_info["samples"])
-            return samples_info
-
+        api_url = f"{self.base_url}/studies/{study_id}/sample"
+        try:
+            response = self.session.get(
+                api_url, params={"sample_filename": filename}, timeout=self.timeout
+            )
+            response.raise_for_status()
+            rows = self._parse_sample_table(response.text)
+            if not rows:
+                raise ValueError("sample table carried no rows")
         except Exception as e:
-            return {
-                "status": "error",
-                "error": f"Failed to extract samples from study endpoint: {str(e)}",
-            }
+            attempts.append(f"{api_url}?sample_filename={filename}: {e}")
+            rows = None
+            archive_url = f"{SAMPLE_TABLE_BASE}/{study_id}/{filename}"
+            try:
+                response = self.session.get(archive_url, timeout=self.timeout)
+                response.raise_for_status()
+                rows = self._parse_sample_table(response.text)
+                if not rows:
+                    raise ValueError("sample table carried no rows")
+                source_url = archive_url
+                source_note = (
+                    "Samples read from the study's public ISA-Tab sample sheet "
+                    "in the EBI archive"
+                )
+            except Exception as archive_error:
+                attempts.append(f"{archive_url}: {archive_error}")
+                return {
+                    "error": "Could not read the sample table. Tried "
+                    + "; ".join(attempts)
+                }
+        else:
+            source_url = f"{api_url}?sample_filename={filename}"
+            source_note = (
+                "Samples read from the MetaboLights web service sample-sheet "
+                "endpoint (/studies/{id}/sample); the /samples endpoint "
+                "answers HTTP 400 for every study"
+            )
+
+        return {
+            "samples": rows[:MAX_SAMPLE_ROWS],
+            "total_count": len(rows),
+            "url": source_url,
+            "note": source_note,
+        }
 
     def _extract_files_from_study(self, study_id: str) -> Dict[str, Any]:
         """Extract file information from study endpoint as fallback"""
@@ -297,23 +345,24 @@ class MetaboLightsRESTTool(BaseTool):
             ):
                 study_id = arguments.get("study_id", "")
                 if study_id:
-                    # Try to extract samples from study endpoint
-                    fallback_data = self._extract_samples_from_study(study_id)
+                    fallback_data = self._samples_from_sample_table(study_id)
 
                     if "error" not in fallback_data:
+                        samples = fallback_data["samples"]
                         return {
                             "status": "success",
-                            "data": fallback_data.get("samples", []),
-                            "url": url,
-                            "count": fallback_data.get("count", 0),
-                            "note": fallback_data.get("note", ""),
+                            "data": samples,
+                            "url": fallback_data["url"],
+                            "count": len(samples),
+                            "total_count": fallback_data["total_count"],
+                            "truncated": fallback_data["total_count"] > len(samples),
+                            "note": fallback_data["note"],
                             "fallback_used": True,
-                            "original_error": "Samples endpoint returned 400 error, used study endpoint fallback",
                         }
                     else:
                         return {
                             "status": "error",
-                            "error": f"Samples endpoint returned 400 error for study {study_id}. Fallback to study endpoint also failed.",
+                            "error": f"Samples endpoint returned 400 error for study {study_id}. {fallback_data['error']}",
                             "url": url,
                             "suggestion": f"Access samples via MetaboLights website: https://www.ebi.ac.uk/metabolights/studies/{study_id}",
                         }
@@ -408,7 +457,13 @@ class MetaboLightsRESTTool(BaseTool):
                 extracted_data = data
                 count = len(data)
 
-            # Apply client-side pagination for the study list (API ignores size/page)
+            # Apply client-side pagination for the study list (API ignores
+            # size/page). The /studies endpoint answers the full list of study
+            # accessions in one response -- 3,805 as of 2026-12 -- so without
+            # reporting the total a default call looked like "20 studies
+            # exist", not "20 of 3,805 shown". Expose the full count and the
+            # continuation so the truncation is visible.
+            pagination = None
             if tool_name == "metabolights_list_studies":
                 size = arguments.get("size", 20)
                 page = arguments.get("page", 0)
@@ -417,6 +472,15 @@ class MetaboLightsRESTTool(BaseTool):
                     start = page * size
                     extracted_data = extracted_data[start : start + size]
                     count = len(extracted_data)
+                    has_more = start + count < total
+                    pagination = {
+                        "total_count": total,
+                        "returned": count,
+                        "page": page,
+                        "size": size,
+                        "has_more": has_more,
+                        "next_page": page + 1 if has_more else None,
+                    }
 
             response_data = {
                 "status": "success",
@@ -426,6 +490,9 @@ class MetaboLightsRESTTool(BaseTool):
 
             if count is not None:
                 response_data["count"] = count
+
+            if pagination is not None:
+                response_data.update(pagination)
 
             return response_data
 

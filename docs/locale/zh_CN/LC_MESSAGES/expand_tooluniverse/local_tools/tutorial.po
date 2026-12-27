@@ -38,7 +38,7 @@ msgstr ""
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:7
 #: 1b2a5dcaff4a49e4b1b5e1a7fac40206
 msgid "💡 **Self-Use**: This tutorial covers using tools in your own projects."
-msgstr "💡 **自用**：本教程涵盖在您自己的项目中使用工具。"
+msgstr "💡 **自用**\\ ：本教程涵盖在您自己的项目中使用工具。"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:9
 #: 7049a4feb1d84edd91a565e873cc1165
@@ -46,7 +46,7 @@ msgid ""
 "🚀 **Contributing**: If you want to contribute tools to the ToolUniverse "
 "repository, see :doc:`../contributing/local_tools` for additional steps."
 msgstr ""
-"🚀 **贡献**：如果您希望向 ToolUniverse 仓库贡献工具，请参阅 :doc:`../contributing/local_tools` "
+"🚀 **贡献**\\ ：如果您希望向 ToolUniverse 仓库贡献工具，请参阅 :doc:`../contributing/local_tools` "
 "了解更多步骤。"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:12
@@ -64,22 +64,22 @@ msgstr "本地工具是扩展 ToolUniverse 功能的 Python 类。它们在与 T
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:16
 #: ddeff7c123c94087a65578d65b1f11ba
 msgid "**High Performance**: No network overhead"
-msgstr "**高性能**：无网络开销"
+msgstr "**高性能**\\ ：无网络开销"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:17
 #: c6d37116d3124e81af5aba9e40069637
 msgid "**Easy Development**: Simple Python classes"
-msgstr "**轻松开发**：简单的 Python 类"
+msgstr "**轻松开发**\\ ：简单的 Python 类"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:18
 #: d69a5320f0724badb7af3c51ea71320f
 msgid "**Automatic Discovery**: Tools auto-register with decorators"
-msgstr "**自动发现**：工具通过装饰器自动注册"
+msgstr "**自动发现**\\ ：工具通过装饰器自动注册"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:19
 #: cff75ed2f5e347a784309a198dc749ef
 msgid "**Full Integration**: Access to all ToolUniverse features"
-msgstr "**全面集成**：访问所有 ToolUniverse 功能"
+msgstr "**全面集成**\\ ：访问所有 ToolUniverse 功能"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:21
 #: c858a40a0aaf440c8d470617bbdb1e7f
@@ -281,7 +281,7 @@ msgstr "工具未找到"
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:315
 #: c90488f57c494797bcc02e2d7111b104
 msgid "Is the tool file imported? (need to ``import`` or run directly)"
-msgstr "工具文件是否已导入？（需要``import``还是直接运行）"
+msgstr "工具文件是否已导入？（需要``import``\\ 还是直接运行）"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:316
 #: 131c3df35fc24c9fbc876bff8dc1b5f1
@@ -303,7 +303,7 @@ msgstr "参数错误"
 msgid ""
 "Do ``\"parameter\"`` definitions in config match ``run()`` method "
 "parameters?"
-msgstr "配置中的``\"parameter\"``定义是否与``run()``方法的参数匹配？"
+msgstr "配置中的``\"parameter\"``\\ 定义是否与``run()``\\ 方法的参数匹配？"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:323
 #: 2ebba7d43deb45ebbb0f46a1061767e6
@@ -313,7 +313,7 @@ msgstr "必需参数是否列在 ``\"required\"`` 数组中？"
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:324
 #: 9b0408c06d2742c2b462a1baa83d1697
 msgid "Are parameter types (``string``/``number``/``object``) correct?"
-msgstr "参数类型（``string``/``number``/``object``）是否正确？"
+msgstr "参数类型（``string``/``number``/``object``\\ ）是否正确？"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:327
 #: 8c6fa166b29246f0a32ec730c11d54a5
@@ -323,12 +323,12 @@ msgstr "执行失败"
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:329
 #: 692dd8bab1844496a194fe0aac0c0c26
 msgid "Does the class inherit from ``BaseTool``?"
-msgstr "该类是否继承自``BaseTool``？"
+msgstr "该类是否继承自``BaseTool``\\ ？"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:330
 #: c9e14d51319c461497533a3ced46dae2
 msgid "Does ``__init__`` call ``super().__init__(tool_config)``?"
-msgstr "``__init__`` 是否调用了 ``super().__init__(tool_config)``？"
+msgstr "``__init__`` 是否调用了 ``super().__init__(tool_config)``\\ ？"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:331
 #: 1ab3b24e30f744fd8d22d58c56be3954
@@ -355,14 +355,14 @@ msgstr "现在您已经可以创建本地工具："
 msgid ""
 "🔗 **Remote Tools**: :doc:`../remote_tools/tutorial` - Learn about remote "
 "tool integration"
-msgstr "🔗 **远程工具**：:doc:`../remote_tools/tutorial` - 了解远程工具集成"
+msgstr "🔗 **远程工具**\\ ：:doc:`../remote_tools/tutorial` - 了解远程工具集成"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:340
 #: fbd503e233704c4db0772dd2e5a3d1f2
 msgid ""
 "🚀 **Contributing**: :doc:`../contributing/local_tools` - Submit your tools "
 "to ToolUniverse"
-msgstr "🚀 **贡献**：:doc:`../contributing/local_tools` - 将您的工具提交至 ToolUniverse"
+msgstr "🚀 **贡献**\\ ：:doc:`../contributing/local_tools` - 将您的工具提交至 ToolUniverse"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:341
 #: c634f03684864fe78549251e4555595e
@@ -378,14 +378,14 @@ msgstr ""
 msgid ""
 "🔬 **Scientific Workflows**: :doc:`../guide/scientific_workflows` - Build "
 "research pipelines"
-msgstr "🔬 **科学工作流程**：:doc:`../guide/scientific_workflows` - 构建研究管道"
+msgstr "🔬 **科学工作流程**\\ ：:doc:`../guide/scientific_workflows` - 构建研究管道"
 
 #: ../../expand_tooluniverse/local_tools/tutorial.rst:345
 #: 68307895794642c59647f0ec03c19d99
 msgid ""
 "**Development tip**: Start simple, test thoroughly, and gradually add "
 "complexity. The ToolUniverse community is here to help if you get stuck!"
-msgstr "**开发提示**：从简单开始，进行全面测试，然后逐步增加复杂性。如果遇到问题，ToolUniverse社区随时为您提供帮助！"
+msgstr "**开发提示**\\ ：从简单开始，进行全面测试，然后逐步增加复杂性。如果遇到问题，ToolUniverse社区随时为您提供帮助！"
 
 #~ msgid ""
 #~ "□ Is the tool file imported? (need to ``import`` or run directly) □ Is the "

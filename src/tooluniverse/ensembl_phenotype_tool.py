@@ -151,6 +151,17 @@ class EnsemblPhenotypeTool(BaseTool):
                 }
             )
 
+        try:
+            limit = max(1, min(int(arguments.get("limit") or 500), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
+        total = len(associations)
+        associations = associations[offset : offset + limit]
+        has_more = offset + len(associations) < total
         return {
             "status": "success",
             "data": {
@@ -158,12 +169,19 @@ class EnsemblPhenotypeTool(BaseTool):
                 "query_kind": query_kind,
                 "species": species,
                 "association_count": len(associations),
-                "associations": associations[:500],
+                "total_associations": total,
+                "returned": len(associations),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(associations) if has_more else None,
+                "associations": associations,
             },
             "metadata": {
                 "source": "Ensembl REST API",
                 "endpoint": endpoint,
-                "total_returned": min(len(associations), 500),
+                "total_returned": len(associations),
             },
         }
 
@@ -200,7 +218,12 @@ class EnsemblPhenotypeTool(BaseTool):
 
         phenotypes = []
         for entry in raw:
-            attrs = entry.get("attributes", {})
+            attrs = entry.get("attributes", {}) or {}
+            # The gene endpoint names this attribute `external_id` (the OMIM,
+            # Orphanet, GenCC/HGNC accession for the disease), not
+            # `external_reference` as the term endpoint does. Reading only
+            # `external_reference` returned null on every row although a third
+            # of them carry a source-specific disease id. Accept either spelling.
             phenotypes.append(
                 {
                     "description": entry.get("description", ""),
@@ -208,7 +231,8 @@ class EnsemblPhenotypeTool(BaseTool):
                     "location": entry.get("location"),
                     "gene_ensembl_id": entry.get("Gene"),
                     "ontology_accessions": entry.get("ontology_accessions", []),
-                    "external_references": attrs.get("external_reference"),
+                    "external_references": attrs.get("external_reference")
+                    or attrs.get("external_id"),
                 }
             )
 
@@ -221,13 +245,32 @@ class EnsemblPhenotypeTool(BaseTool):
                 seen.add(key)
                 unique_phenos.append(p)
 
+        try:
+            limit = max(1, min(int(arguments.get("limit") or 200), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
+        total = len(unique_phenos)
+        page = unique_phenos[offset : offset + limit]
+        has_more = offset + len(page) < total
+
         return {
             "status": "success",
             "data": {
                 "gene": gene,
                 "species": species,
-                "phenotype_count": len(unique_phenos),
-                "phenotypes": unique_phenos[:200],
+                "phenotype_count": len(page),
+                "total_phenotypes": total,
+                "returned": len(page),
+                "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                "phenotypes": page,
             },
             "metadata": {
                 "source": "Ensembl REST API",
@@ -283,13 +326,32 @@ class EnsemblPhenotypeTool(BaseTool):
                         }
                     )
 
+        try:
+            limit = max(1, min(int(arguments.get("limit") or 200), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
+        total = len(phenotypes)
+        page = phenotypes[offset : offset + limit]
+        has_more = offset + len(page) < total
+
         return {
             "status": "success",
             "data": {
                 "region": region,
                 "species": species,
-                "phenotype_count": len(phenotypes),
-                "phenotypes": phenotypes[:200],
+                "phenotype_count": len(page),
+                "total_phenotypes": total,
+                "returned": len(page),
+                "limit": limit,
+                "offset": offset,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(page) if has_more else None,
+                "phenotypes": page,
             },
             "metadata": {
                 "source": "Ensembl REST API",
@@ -337,14 +399,31 @@ class EnsemblPhenotypeTool(BaseTool):
                 }
             )
 
-        # Limit to top 200 (can be very large for well-studied variants)
+        try:
+            limit = max(1, min(int(arguments.get("limit") or 200), 500))
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameters 'limit' and 'offset' must be integers.",
+            }
+        total = len(phenotypes)
+        phenotypes = phenotypes[offset : offset + limit]
+        has_more = offset + len(phenotypes) < total
         return {
             "status": "success",
             "data": {
                 "variant_id": variant_id,
                 "species": species,
                 "phenotype_count": len(phenotypes),
-                "phenotypes": phenotypes[:200],
+                "total_phenotypes": total,
+                "returned": len(phenotypes),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(phenotypes) if has_more else None,
+                "phenotypes": phenotypes,
             },
             "metadata": {
                 "source": "Ensembl REST API",

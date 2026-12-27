@@ -1,0 +1,134 @@
+[
+  {
+    "name": "ModelArchive_get_model",
+    "type": "ModelArchiveTool",
+    "description": "Get public metadata for a computed structure model in ModelArchive (theoretical models not in the PDB) by accession (e.g. 'ma-bak-cepc-0001'). Returns title, model_type, modelled molecules, citation, authors, modelling materials/procedures, and model_validation. Deposition-private fields (access passwords, depositor emails, internal timestamps) are removed.",
+    "fields": {
+      "operation": "get_model"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["accession"],
+      "properties": {
+        "accession": {
+          "type": "string",
+          "description": "ModelArchive accession, e.g. 'ma-bak-cepc-0001'."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"accession": "ma-bak-cepc-0001"},
+      {"accession": "ma-bak-cepc-0002"}
+    ]
+  },
+  {
+    "name": "ModelArchive_get_model_file",
+    "type": "ModelArchiveTool",
+    "description": "Download the full mmCIF coordinate file for a ModelArchive computed structure model by accession (e.g. 'ma-bak-cepc-0001'). Returns an object with accession, format ('mmCIF'), size_bytes, and the complete file content as text (ModelArchive-format mmCIF, including model and quality categories). Files can be large (hundreds of KB to MB).",
+    "fields": {
+      "operation": "get_model_file"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["accession"],
+      "properties": {
+        "accession": {
+          "type": "string",
+          "description": "ModelArchive accession, e.g. 'ma-bak-cepc-0001'."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"accession": "ma-bak-cepc-0002"}
+    ]
+  },
+  {
+    "name": "ModelArchive_list_models",
+    "type": "ModelArchiveTool",
+    "description": "List released models in the ModelArchive catalogue, newest first, with pagination. Returns total_count, limit, offset, has_more, next_offset, and results (each with id, parent_id, title, release_date). Use limit/offset to page (max 250 per page); fetch full detail with ModelArchive_get_model. Deposition-private fields are removed.",
+    "fields": {
+      "operation": "list_models"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Max models per page (1-250). Default 25.",
+          "minimum": 1,
+          "maximum": 250
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "description": "Zero-based offset into the catalogue. Default 0. Continue with next_offset while has_more is true.",
+          "minimum": 0
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"limit": 5},
+      {"limit": 3, "offset": 10}
+    ]
+  }
+]

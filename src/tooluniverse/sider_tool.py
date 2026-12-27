@@ -19,11 +19,13 @@ import re
 import requests
 from html import unescape
 from typing import Dict, Any, Optional, List
+from requests.adapters import HTTPAdapter
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 
 
-SIDER_BASE_URL = "http://sideeffects.embl.de"
+SIDER_BASE_URL = "https://sideeffects.embl.de"
 
 # Column layout of the side-effect table on a SIDER drug page
 # (http://sideeffects.embl.de/drugs/<id>/). Verified against the live page:
@@ -76,6 +78,39 @@ class SiderUpstreamError(Exception):
         super().__init__(message)
 
 
+def _is_sider_page(html: str) -> bool:
+    """False for a maintenance or bot-check page served with HTTP 200."""
+    text = html.lower()
+    return "side effect" in text or 'href="/drugs/' in text or 'href="/se/' in text
+
+
+def _best_name_match(
+    rows: List[Dict[str, Any]], key: str, query: str
+) -> tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+    """The row named exactly `query`, else SIDER's first row and a note.
+
+    SIDER lists matches alphabetically, so "pain" starts with "Abdominal pain"
+    and "rash" with "Dermatitis flare-up".
+    """
+    wanted = query.strip().casefold()
+    for row in rows:
+        if row[key].casefold() == wanted:
+            return row, None
+    names = [row[key] for row in rows]
+    return rows[0], {
+        "query": query,
+        "used": names[0],
+        "exact": False,
+        "other_matches": names[1:20],
+        "total_matches": len(names),
+        "note": (
+            "SIDER has no entry with exactly this name; the first match was "
+            "used. Repeat with another name or its identifier if a different "
+            "one was meant."
+        ),
+    }
+
+
 @register_tool("SiderTool")
 class SiderTool(BaseTool):
     """
@@ -101,11 +136,24 @@ class SiderTool(BaseTool):
         self.session.headers.update(
             {"User-Agent": "Mozilla/5.0 (compatible; ToolUniverse/1.0)"}
         )
+        # SIDER occasionally drops a connection; retry transient failures so a
+        # blip is not surfaced as "Failed to connect".
+        _retry = BoundedRetry(
+            total=3,
+            status_forcelist=[429, 500, 502, 503, 504],
+            backoff_factor=0.5,
+            raise_on_status=False,
+        )
+        _adapter = HTTPAdapter(max_retries=_retry)
+        self.session.mount("https://", _adapter)
+        self.session.mount("http://", _adapter)
         self.timeout = 30
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the SIDER tool with given arguments."""
-        operation = arguments.get("operation")
+        operation = arguments.get("operation") or (
+            self.tool_config.get("fields") or {}
+        ).get("operation")
         if not operation:
             return {"status": "error", "error": "Missing required parameter: operation"}
 
@@ -156,6 +204,14 @@ class SiderTool(BaseTool):
         response = self.session.get(url, timeout=self.timeout)
         status = response.status_code
         if status == 200:
+            if not _is_sider_page(response.text):
+                raise SiderUpstreamError(
+                    url,
+                    503,
+                    "{} answered with a page that is not SIDER's (maintenance or "
+                    "bot check). Nothing can be concluded about the record; "
+                    "retry later.".format(url),
+                )
             return response.text
         if status == 404:
             return None
@@ -174,6 +230,58 @@ class SiderTool(BaseTool):
             status,
             "SIDER returned unexpected HTTP {} from {}".format(status, url),
         )
+
+    @staticmethod
+    def _parse_paging(
+        arguments: Dict[str, Any], maximum: int
+    ) -> tuple[Optional[int], Optional[int], Optional[Dict[str, Any]]]:
+        limit = arguments.get("limit", 50)
+        offset = arguments.get("offset", 0)
+        if limit is None:
+            limit = 50
+        if offset is None:
+            offset = 0
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= maximum
+        ):
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "limit must be an integer from 1 to {}".format(maximum),
+                },
+            )
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                },
+            )
+        return limit, offset, None
+
+    @staticmethod
+    def _pagination(
+        total: int, offset: int, limit: int, returned: int
+    ) -> Dict[str, Any]:
+        next_offset = offset + returned
+        has_more = next_offset < total
+        return {
+            "total_matches": total,
+            "total_matches_is_exact": True,
+            "returned": returned,
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "next_offset": next_offset if has_more else None,
+            "truncated": offset > 0 or has_more,
+            "result_set_complete": offset == 0 and returned == total,
+        }
 
     def _search_drug(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search for a drug by name using SIDER's search endpoint."""
@@ -233,14 +341,22 @@ class SiderTool(BaseTool):
         """Get side effects for a drug by SIDER drug ID or drug name."""
         drug_id = arguments.get("sider_drug_id")
         drug_name = arguments.get("drug_name")
-        limit = arguments.get("limit", 50)
+        limit, offset, paging_error = self._parse_paging(arguments, 500)
+        if paging_error:
+            return paging_error
 
         if not drug_id and not drug_name:
             return {
                 "status": "error",
                 "error": "Either sider_drug_id or drug_name is required",
             }
+        if drug_id and drug_name:
+            return {
+                "status": "error",
+                "error": "Provide either sider_drug_id or drug_name, not both",
+            }
 
+        name_match_note = None
         # If drug_name given, search first
         if not drug_id and drug_name:
             search_result = self._search_drug({"drug_name": drug_name})
@@ -252,7 +368,8 @@ class SiderTool(BaseTool):
                     "status": "error",
                     "error": "Drug '{}' not found in SIDER".format(drug_name),
                 }
-            drug_id = drugs[0]["sider_drug_id"]
+            match, name_match_note = _best_name_match(drugs, "drug_name", drug_name)
+            drug_id = match["sider_drug_id"]
 
         html = self._fetch_page("/drugs/{}/".format(drug_id))
         if not html:
@@ -272,7 +389,7 @@ class SiderTool(BaseTool):
         # Extract side effect rows
         se_rows = re.findall(r'<tr\s+class="bg\d">(.*?)</tr>', se_section, re.DOTALL)
 
-        side_effects = []
+        all_side_effects = []
         for row in se_rows:
             # Parse the row into its cells. Every value below is read from the
             # cell that actually holds it: a row-wide regex would also match the
@@ -324,19 +441,34 @@ class SiderTool(BaseTool):
             if description:
                 entry["description"] = description
 
-            side_effects.append(entry)
+            all_side_effects.append(entry)
 
-            if len(side_effects) >= limit:
-                break
+        side_effects = all_side_effects[offset : offset + limit]
+        pagination = self._pagination(
+            len(all_side_effects), offset, limit, len(side_effects)
+        )
+        parse_failures = len(se_rows) - len(all_side_effects)
+        pagination.update(
+            {
+                "source_rows": len(se_rows),
+                "parse_failures": parse_failures,
+                "source_parse_complete": parse_failures == 0,
+                "requested_scope_complete": parse_failures == 0,
+            }
+        )
+        if parse_failures:
+            pagination["total_matches_is_exact"] = False
 
         return {
             "status": "success",
             "data": {
                 "drug_name": resolved_name,
                 "sider_drug_id": str(drug_id),
-                "total_side_effects": len(se_rows),
+                "total_side_effects": len(all_side_effects),
                 "side_effects": side_effects,
+                **({"name_match": name_match_note} if name_match_note else {}),
             },
+            "metadata": pagination,
         }
 
     def _get_indications(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -349,7 +481,13 @@ class SiderTool(BaseTool):
                 "status": "error",
                 "error": "Either sider_drug_id or drug_name is required",
             }
+        if drug_id and drug_name:
+            return {
+                "status": "error",
+                "error": "Provide either sider_drug_id or drug_name, not both",
+            }
 
+        name_match_note = None
         # If drug_name given, search first
         if not drug_id and drug_name:
             search_result = self._search_drug({"drug_name": drug_name})
@@ -361,7 +499,8 @@ class SiderTool(BaseTool):
                     "status": "error",
                     "error": "Drug '{}' not found in SIDER".format(drug_name),
                 }
-            drug_id = drugs[0]["sider_drug_id"]
+            match, name_match_note = _best_name_match(drugs, "drug_name", drug_name)
+            drug_id = match["sider_drug_id"]
 
         html = self._fetch_page("/drugs/{}/".format(drug_id))
         if not html:
@@ -384,6 +523,7 @@ class SiderTool(BaseTool):
                     "sider_drug_id": str(drug_id),
                     "indications": [],
                     "message": "No indications section found",
+                    **({"name_match": name_match_note} if name_match_note else {}),
                 },
             }
 
@@ -416,6 +556,7 @@ class SiderTool(BaseTool):
                 "sider_drug_id": str(drug_id),
                 "total_indications": len(indications),
                 "indications": indications,
+                **({"name_match": name_match_note} if name_match_note else {}),
             },
         }
 
@@ -456,6 +597,8 @@ class SiderTool(BaseTool):
                         "meddra_code": code,
                         "side_effect_name": name.strip(),
                         "drug_count": int(drug_count),
+                        "drug_count_is_upstream_reported": True,
+                        "drug_count_is_exact": False,
                     }
                 )
 
@@ -481,14 +624,22 @@ class SiderTool(BaseTool):
         """Find drugs associated with a specific side effect by MedDRA code."""
         meddra_code = arguments.get("meddra_code")
         side_effect_name = arguments.get("side_effect_name")
-        limit = arguments.get("limit", 50)
+        limit, offset, paging_error = self._parse_paging(arguments, 2000)
+        if paging_error:
+            return paging_error
 
         if not meddra_code and not side_effect_name:
             return {
                 "status": "error",
                 "error": "Either meddra_code or side_effect_name is required",
             }
+        if meddra_code and side_effect_name:
+            return {
+                "status": "error",
+                "error": "Provide either meddra_code or side_effect_name, not both",
+            }
 
+        name_match_note = None
         # If side_effect_name given, search first
         if not meddra_code and side_effect_name:
             search_result = self._search_side_effect(
@@ -502,7 +653,10 @@ class SiderTool(BaseTool):
                     "status": "error",
                     "error": "Side effect '{}' not found".format(side_effect_name),
                 }
-            meddra_code = se_list[0]["meddra_code"]
+            match, name_match_note = _best_name_match(
+                se_list, "side_effect_name", side_effect_name
+            )
+            meddra_code = match["meddra_code"]
 
         html = self._fetch_page("/se/{}/".format(meddra_code))
         if not html:
@@ -523,25 +677,45 @@ class SiderTool(BaseTool):
             re.DOTALL,
         )
 
-        drugs = []
+        drugs_by_id: Dict[str, Dict[str, Any]] = {}
         for drug_id, drug_name, freq_info in drug_entries:
             freq_info = freq_info.strip() if freq_info else None
-            entry = {
-                "sider_drug_id": drug_id,
-                "drug_name": drug_name.strip(),
-                "frequency_info": freq_info if freq_info else None,
-            }
-            drugs.append(entry)
+            existing = drugs_by_id.get(drug_id)
+            if existing is None:
+                drugs_by_id[drug_id] = {
+                    "sider_drug_id": drug_id,
+                    "drug_name": drug_name.strip(),
+                    "frequency_info": freq_info,
+                    "frequency_values": [freq_info] if freq_info else [],
+                    "source_row_count": 1,
+                }
+                continue
+            existing["source_row_count"] += 1
+            if freq_info and freq_info not in existing["frequency_values"]:
+                existing["frequency_values"].append(freq_info)
+            if existing["frequency_info"] is None and freq_info:
+                existing["frequency_info"] = freq_info
 
-            if len(drugs) >= limit:
-                break
+        all_drugs = list(drugs_by_id.values())
+
+        drugs = all_drugs[offset : offset + limit]
+        pagination = self._pagination(len(all_drugs), offset, limit, len(drugs))
+        pagination.update(
+            {
+                "source_association_rows": len(drug_entries),
+                "unique_drugs": len(all_drugs),
+                "duplicate_source_rows": len(drug_entries) - len(all_drugs),
+            }
+        )
 
         return {
             "status": "success",
             "data": {
                 "meddra_code": meddra_code,
                 "side_effect_name": se_name,
-                "total_drugs": len(drug_entries),
+                "total_drugs": len(all_drugs),
                 "drugs": drugs,
+                **({"name_match": name_match_note} if name_match_note else {}),
             },
+            "metadata": pagination,
         }

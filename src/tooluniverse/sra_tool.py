@@ -15,7 +15,8 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from .base_tool import BaseTool
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -43,6 +44,7 @@ class SRATool(BaseTool):
     def _get_with_retry(self, url, params, max_retries=3):
         """GET request with retry on 429 rate limit."""
         for attempt in range(max_retries):
+            wait_for_ncbi((params or {}).get("api_key"))
             resp = requests.get(url, params=params, timeout=self.timeout)
             if resp.status_code == 429:
                 wait = 1.0 * (attempt + 1)
@@ -53,6 +55,7 @@ class SRATool(BaseTool):
         resp.raise_for_status()
         return resp
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search":
@@ -83,7 +86,8 @@ class SRATool(BaseTool):
         organism = arguments.get("organism")
         library_strategy = arguments.get("library_strategy")
         platform = arguments.get("platform")
-        limit = min(int(arguments.get("limit", 10)), 50)
+        limit = max(1, min(int(arguments.get("limit", 10)), 50))
+        start = max(0, int(arguments.get("start", 0)))
 
         terms = []
         if query:
@@ -109,6 +113,7 @@ class SRATool(BaseTool):
             "db": "sra",
             "term": search_term,
             "retmax": limit,
+            "retstart": start,
             "retmode": "json",
             "sort": "relevance",
         }
@@ -131,15 +136,15 @@ class SRATool(BaseTool):
             payload = {
                 "total": total_count,
                 "returned": 0,
+                "start": start,
+                "has_more": False,
+                "next_start": None,
                 "experiments": [],
                 "query_used": search_term,
             }
             if disclosure:
                 payload["query_disclosure"] = disclosure
             return {"status": "success", "data": payload}
-
-        # Brief pause to avoid NCBI rate limits (3 req/sec without key)
-        time.sleep(0.4)
 
         # Step 2: Get summaries for found IDs
         summary_url = f"{EUTILS_BASE}/esummary.fcgi"
@@ -160,9 +165,13 @@ class SRATool(BaseTool):
             parsed = self._parse_sra_summary(entry, uid)
             experiments.append(parsed)
 
+        has_more = start + len(experiments) < total_count
         payload = {
             "total": total_count,
             "returned": len(experiments),
+            "start": start,
+            "has_more": has_more,
+            "next_start": start + len(experiments) if has_more else None,
             "experiments": experiments,
             "query_used": search_term,
         }
@@ -193,8 +202,6 @@ class SRATool(BaseTool):
                 "status": "error",
                 "error": f"SRA accession not found: {accession}",
             }
-
-        time.sleep(0.4)
 
         # Get summary
         summary_url = f"{EUTILS_BASE}/esummary.fcgi"
@@ -290,6 +297,20 @@ class SRATool(BaseTool):
                 if bioproject is not None:
                     result["bioproject"] = bioproject.text
 
+                # The SRA sample (SRS...) and its BioSample (SAMN...) are both
+                # carried in the eSummary expxml but were parsed past: a caller
+                # got the experiment's study and bioproject while the sample it
+                # measured, and the BioSample that holds the host/tissue/disease
+                # metadata, were dropped on the floor.
+                sample = root.find("Sample")
+                if sample is not None:
+                    result["sample_accession"] = sample.attrib.get("acc")
+                    result["sample_name"] = sample.attrib.get("name") or None
+
+                biosample = root.find("Biosample")
+                if biosample is not None:
+                    result["biosample"] = (biosample.text or "").strip() or None
+
                 experiment = root.find("Experiment")
                 if experiment is not None:
                     result["experiment_accession"] = experiment.attrib.get("acc")
@@ -316,7 +337,13 @@ class SRATool(BaseTool):
                             "is_public": run.attrib.get("is_public"),
                         }
                     )
-                result["runs"] = runs[:10]
+                result["runs"] = runs
+                result["runs_returned"] = len(runs)
+                try:
+                    expected_runs = int(result.get("total_runs", len(runs)))
+                except (TypeError, ValueError):
+                    expected_runs = len(runs)
+                result["runs_complete"] = len(runs) >= expected_runs
             except ET.ParseError:
                 pass
 

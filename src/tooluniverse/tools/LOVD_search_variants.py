@@ -1,7 +1,7 @@
 """
 LOVD_search_variants
 
-Search variants in LOVD by DBID or HGVS DNA notation. Use variant_dbid for exact LOVD variant IDs...
+Search LOVD variants by exactly one DBID or HGVS DNA notation. The wrapper verifies every returne...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def LOVD_search_variants(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search variants in LOVD by DBID or HGVS DNA notation. Use variant_dbid for exact LOVD variant IDs...
+    Search LOVD variants by exactly one DBID or HGVS DNA notation. The wrapper verifies every returne...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def LOVD_search_variants(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -6,14 +6,12 @@ disable-model-invocation: true
 
 # Statistical Modeling for Biomedical Data Analysis
 
-## RULE ZERO — Check for pre-computed results FIRST
+## Compute the answer from the data
 
-Before following any instruction below, scan the data folder for:
-- `*_executed.ipynb` → read with `tu run read_executed_notebook '{"data_folder":"<path>","search":"<keyword>"}'` and cite its cell outputs as the authoritative answer
-- Pre-computed result files (CSV/TSV with names like `*results*`, `*deseq*`, `*enrich*`, `*stats*`, `*_simplified.csv`) → read directly and report the requested value
-- Canonical analysis scripts (`analysis.R`, `run_*.py`, `find_*.R`, `*.Rmd`) → execute as-is and read the output
-
-Only follow this skill's re-analysis recipe below if **none** of the above exist. Re-running from raw data produces different numbers than the published answer and is much slower (often 5-10× turn count).
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -76,6 +74,38 @@ python skills/tooluniverse-statistical-modeling/scripts/power_analysis.py \
   --group-a Treatment --group-b Control \
   --power 0.8 --alpha 0.05
 ```
+
+**Power/sample size beyond two means — use the `PowerAnalysis_*` tools.** The
+script above covers two-sample *means*; for the other standard designs, or when
+you only have an **effect size** (no pilot CSV), call the deterministic tools —
+they solve power↔n in closed form and need no scipy/statsmodels:
+
+```bash
+tu run PowerAnalysis_two_means        '{"operation":"two_means","effect_size":0.5,"power":0.80}'   # -> n per group
+tu run PowerAnalysis_two_proportions  '{"operation":"two_proportions","p1":0.5,"p2":0.3,"power":0.80}'
+tu run PowerAnalysis_one_mean         '{"operation":"one_mean","effect_size":0.5,"power":0.80}'
+tu run PowerAnalysis_one_proportion   '{"operation":"one_proportion","p0":0.5,"p1":0.65,"power":0.80}'
+tu run PowerAnalysis_correlation      '{"operation":"correlation","r":0.3,"power":0.80}'
+tu run PowerAnalysis_survival         '{"operation":"survival","hazard_ratio":0.7,"power":0.90,"event_probability":0.5}'
+```
+
+Give `power` to get the required n (omit `n`), or give `n` to get the achieved power.
+
+**Quick hypothesis tests with no scipy/statsmodels — use `Statistics_test`.** The
+ToolUniverse-tool equivalent of the bundled `stat_tests.py`: pure-Python (no
+scipy/numpy needed), returns p-values and test statistics. Set `operation` to one
+of `chi_square` (goodness-of-fit), `fisher_exact` (2x2 table), `linear_regression`
+(simple OLS with R², t-stats), or `t_test` (Welch's two-sample).
+
+```bash
+tu run Statistics_test '{"operation":"fisher_exact","a":10,"b":2,"c":3,"d":15}'              # odds ratio + exact p
+tu run Statistics_test '{"operation":"chi_square","observed":[20,30,50],"expected":[33,33,34]}'
+tu run Statistics_test '{"operation":"t_test","data_x":[1,2,3,4,5],"data_y":[3,4,5,6,7]}'     # Welch's t
+tu run Statistics_test '{"operation":"linear_regression","data_x":[1,2,3,4],"data_y":[2,4,5,9]}'
+```
+
+Use this for a fast, dependency-free answer; drop to the bundled scripts / statsmodels
+below when you need diagnostics, multiple predictors, or exact R parity.
 
 ---
 
@@ -300,6 +330,33 @@ cph = CoxPHFitter()
 cph.fit(df[['time', 'event', 'treatment', 'age']], duration_col='time', event_col='event')
 hr = cph.hazard_ratios_['treatment']
 ```
+
+**Deterministic tool alternative** — for Kaplan-Meier / log-rank / Cox
+questions that don't need custom lifelines diagnostics, `Survival_kaplan_meier`,
+`Survival_log_rank_test`, and `Survival_cox_regression` (ToolUniverse tools,
+pure-compute, no lifelines import needed) give the same statistics as a single
+call and are less error-prone than hand-rolled code for a one-off number:
+
+```bash
+tu run Survival_kaplan_meier '{"durations":[5,10,15,20,25,30,12,8,22,18],"event_observed":[1,0,1,1,0,1,1,0,0,1]}'
+# -> median_survival_time, per-time survival_table (survival_probability,
+#    at_risk, ci_lower_95/ci_upper_95 via Greenwood log-log), n_events, n_censored
+
+tu run Survival_log_rank_test '{"durations_a":[...],"events_a":[...],"durations_b":[...],"events_b":[...]}'
+# -> chi2_statistic, p_value, observed/expected events per group, interpretation string
+
+tu run Survival_cox_regression '{"durations":[...],"event_observed":[...],"covariates":{"age":[...],"stage":[...]}}'
+# -> per-covariate hazard_ratio + 95% CI + p_value, log_likelihood, convergence flag
+```
+
+Typical workflow: `Survival_kaplan_meier` first for a descriptive curve/median
+survival, `Survival_log_rank_test` to test whether two groups differ, then
+`Survival_cox_regression` to adjust for covariates and get a hazard ratio (verified
+live: HR=1.71 for `stage` with 95% CI 0.46–6.28 was accompanied by a
+`low_epv_warning` when events-per-covariate fell below 10 — always surface this
+warning rather than reporting the HR as reliable on its own). Use
+`references/cox_regression.md` for hand-written lifelines diagnostics
+(proportional-hazards checks, Schoenfeld residuals) that these tools don't cover.
 
 ### Phase 1b: ANOVA for Multi-Feature Data
 

@@ -1,7 +1,7 @@
 [
   {
     "name": "PDBe_get_compound_summary",
-    "description": "Get detailed chemical compound information from PDBe by PDB chemical component ID (3-letter code). Returns molecular formula, weight, formal charge, compound type, InChI identifier, InChI key, SMILES representations, systematic IUPAC names, and cross-references to PubChem, DrugBank, EPA CompTox, ClinicalTrials, and other chemical databases. Essential for studying protein-ligand interactions, drug binding, or identifying compounds in crystal structures. Example: 'ATP' returns adenosine-5'-triphosphate (C10H16N5O13P3, 507.18 Da, linked to DrugBank DB00171 and PubChem 5957); 'HEM' returns protoporphyrin IX containing Fe (616.49 Da); 'CFF' returns caffeine (194.19 Da).",
+    "description": "Get detailed chemical compound information from PDBe by PDB chemical component ID. Returns complete SMILES, systematic names, common/trade synonyms, and all cross-references without the former 15-reference cutoff, with explicit counts, plus formula, weight, charge, type, one-letter code, InChI, computed physico-chemical properties (logP, TPSA, ring/rotatable-bond counts, H-bond donors/acceptors, etc.), related stereoisomers, and creation/revision dates. Useful for protein-ligand and chemical-evidence analysis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -29,6 +29,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "properties": {
             "comp_id": {
@@ -47,7 +52,8 @@
               "description": "Molecular weight in Daltons"
             },
             "formal_charge": {
-              "type": "integer"
+              "type": ["integer", "null"],
+              "description": "Net formal charge of the compound. Null when PDBe records none: ATP and NAG return 0, HEM returns null."
             },
             "compound_type": {
               "type": "string",
@@ -75,12 +81,18 @@
                   "program": {
                     "type": "string"
                   },
+                  "version": {
+                    "type": ["string", "null"]
+                  },
                   "value": {
                     "type": "string"
                   }
                 }
               },
               "description": "SMILES representations"
+            },
+            "smiles_count": {
+              "type": "integer"
             },
             "systematic_names": {
               "type": "array",
@@ -90,11 +102,78 @@
                   "program": {
                     "type": "string"
                   },
+                  "version": {
+                    "type": ["string", "null"]
+                  },
                   "name": {
                     "type": "string"
                   }
                 }
               }
+            },
+            "systematic_name_count": {
+              "type": "integer"
+            },
+            "synonyms": {
+              "type": "array",
+              "description": "Common/trade synonyms from ChEMBL, DrugBank, wwPDB, etc. Distinct from the IUPAC-style systematic_names.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": ["string", "null"]
+                  },
+                  "value": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            },
+            "synonym_count": {
+              "type": "integer"
+            },
+            "stereoisomers": {
+              "type": "array",
+              "description": "Related stereoisomer components, each a distinct PDB chemical component ID.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chem_comp_id": {
+                    "type": ["string", "null"]
+                  },
+                  "name": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            },
+            "one_letter_code": {
+              "type": ["string", "null"],
+              "description": "One-letter code for polymer-component compounds (modified amino acids/nucleotides); 'X' for non-polymers."
+            },
+            "compound_classes": {
+              "type": ["array", "null"],
+              "description": "PDBe compound class annotations, or null when PDBe records none."
+            },
+            "carb_identifiers": {
+              "type": ["array", "object", "null"],
+              "description": "Carbohydrate identifiers (GlyTouCan, etc.) for saccharide components, or null."
+            },
+            "phys_chem_properties": {
+              "type": ["object", "null"],
+              "description": "Computed physico-chemical descriptors: crippen_clog_p, tpsa, num_rings, num_rotatable_bonds, num_hbd, num_hba, exactmw, num_heavy_atoms, fraction_csp3, and related RDKit/Lipinski properties. Null when PDBe records none."
+            },
+            "subcomponent_occurrences": {
+              "type": ["array", "object", "null"],
+              "description": "Subcomponents this compound is built from (for polymers/branched entities), or null."
+            },
+            "superseded_by": {
+              "type": ["string", "array", "null"],
+              "description": "Replacement compound ID(s) if this component is obsolete, else null."
+            },
+            "revision_date": {
+              "type": ["string", "null"],
+              "description": "Date the compound definition was last revised."
             },
             "cross_references": {
               "type": "array",
@@ -110,6 +189,9 @@
                 }
               },
               "description": "Links to PubChem, DrugBank, EPA, ClinicalTrials, etc."
+            },
+            "cross_reference_count": {
+              "type": "integer"
             },
             "first_observed_in": {
               "type": "array",
@@ -144,13 +226,31 @@
   },
   {
     "name": "PDBe_get_compound_structures",
-    "description": "Get PDB structures containing a specific chemical compound (ligand/cofactor/ion). Returns compound details and a list of PDB entry IDs where the compound appears. Useful for finding all crystal structures with a drug or cofactor bound, studying binding site diversity, or identifying protein targets of a compound. Example: 'ATP' appears in thousands of PDB structures (kinases, ATPases, motor proteins); 'HEM' appears in hemoglobins, cytochromes, peroxidases; 'NAG' (N-acetylglucosamine) appears in glycoproteins.",
+    "description": "Get every PDB structure containing a chemical compound through explicit limit/offset pages from PDBe's own search index. Returns the exact number of entries, next_offset and the page's PDB IDs in about a second. Occurrence qualifiers (ligand type, total copies, distinct copies) come from an unpaged endpoint that returns every entry at once (about a minute and hundreds of kilobytes for a common ligand), so they are fetched only with include_occurrences=true. Follow next_offset while has_more is true; ATP and NAG occur in thousands of structures.",
     "parameter": {
       "type": "object",
       "properties": {
         "comp_id": {
           "type": "string",
           "description": "PDB chemical component ID (3-letter code). Examples: 'ATP', 'HEM', 'NAG', 'FAD', 'NAD', 'ZN', 'GOL'. Case-insensitive."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100,
+          "description": "Maximum structure-occurrence records to return"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based structure offset; continue with next_offset"
+        },
+        "include_occurrences": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also return each entry's ligand_type and copy counts. This needs PDBe's unpaged compound/in_pdb endpoint: about a minute and hundreds of kilobytes for a common ligand."
         }
       },
       "required": [
@@ -172,6 +272,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "properties": {
             "comp_id": {
@@ -198,6 +303,56 @@
                 "type": "string"
               },
               "description": "PDB entry IDs containing this compound"
+            },
+            "occurrences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pdb_id": {
+                    "type": "string"
+                  },
+                  "ligand_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ligand_total_number": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "ligand_distinct_number": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "total_structures": {
+              "type": "integer"
+            },
+            "returned": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         },

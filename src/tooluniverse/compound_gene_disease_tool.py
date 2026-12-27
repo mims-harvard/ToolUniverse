@@ -7,6 +7,7 @@ cross-references results, and returns a unified comparison table with concordanc
 from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .compound_catalog import loaded_catalog
 from .tool_registry import register_tool
 
 
@@ -37,6 +38,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self._tooluniverse = kwargs.get("tooluniverse")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         gene = arguments.get("gene") or arguments.get("gene_symbol")
@@ -47,13 +49,11 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
                 "error": "At least one of 'gene' or 'disease' is required.",
             }
 
-        from .execute_function import ToolUniverse
-
-        tu = ToolUniverse()
-        tu.load_tools()
+        tu = loaded_catalog(self._tooluniverse)
 
         results_by_source: Dict[str, Any] = {}
         sources_failed: List[str] = []
+        notes: List[str] = []
 
         def _try_tool(source_name, tool_name, args):
             """Call a tool and handle errors gracefully."""
@@ -98,7 +98,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # itself has 6084 for LMNA). Resolve the gene symbol to its Ensembl
         # ID first and query its associated-diseases list instead.
         if disease:
-            r = self._opentargets_disease_genes(tu, disease, sources_failed)
+            r = self._opentargets_disease_genes(tu, disease, sources_failed, notes)
         else:
             r = self._opentargets_gene_diseases(tu, gene, sources_failed)
         results_by_source["OpenTargets"] = self._extract_genes_or_diseases(
@@ -139,7 +139,6 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             r, "ClinVar", query_by_disease=bool(disease)
         )
 
-        notes: List[str] = []
         clinvar_failed = any(f.startswith("ClinVar:") for f in sources_failed)
         # Only the gene->disease direction has the ClinVar data-shape limitation
         # (its rows carry no disease name). In the disease->gene direction ClinVar
@@ -156,20 +155,47 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
 
         associations = self._build_concordance(results_by_source)
 
-        shown = associations[: self.ASSOCIATION_CAP]
+        limit = max(1, min(int(arguments.get("limit", self.ASSOCIATION_CAP)), 500))
+        offset = max(0, int(arguments.get("offset", 0)))
+        shown = associations[offset : offset + limit]
+        association_has_more = offset + len(shown) < len(associations)
+
+        source_limit = max(
+            1, min(int(arguments.get("source_limit", self.PER_SOURCE_CAP)), 500)
+        )
+        source_offset = max(0, int(arguments.get("source_offset", 0)))
+        per_source_results = {}
+        per_source_pagination = {}
+        for source, source_rows in results_by_source.items():
+            page = source_rows[source_offset : source_offset + source_limit]
+            has_more = source_offset + len(page) < len(source_rows)
+            per_source_results[source] = page
+            per_source_pagination[source] = {
+                "offset": source_offset,
+                "limit": source_limit,
+                "returned": len(page),
+                "has_more": has_more,
+                "next_offset": source_offset + len(page) if has_more else None,
+            }
+
         result: Dict[str, Any] = {
             "query": {"gene": gene, "disease": disease},
             "sources_queried": list(results_by_source.keys()),
             "sources_failed": sources_failed,
             "num_associations": len(associations),
+            "association_offset": offset,
+            "association_limit": limit,
+            "associations_has_more": association_has_more,
+            "next_association_offset": (
+                offset + len(shown) if association_has_more else None
+            ),
             "associations": shown,
             "truncated": len(associations) > len(shown),
-            "per_source_results": {
-                k: v[: self.PER_SOURCE_CAP] for k, v in results_by_source.items()
-            },
+            "per_source_results": per_source_results,
             "per_source_result_counts": {
                 k: len(v) for k, v in results_by_source.items()
             },
+            "per_source_pagination": per_source_pagination,
         }
         notes.extend(self._disclosure_notes(result, results_by_source))
         if notes:
@@ -191,23 +217,38 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         """
         notes: List[str] = []
         if result["truncated"]:
+            limit = result.get("association_limit", self.ASSOCIATION_CAP)
+            offset = result.get("association_offset", 0)
+            next_offset = result.get("next_association_offset")
             notes.append(
                 f"'associations' is truncated: {result['num_associations']} "
-                "associations were built ('num_associations') but only the top "
-                f"{self.ASSOCIATION_CAP} are returned, ranked by cross-source "
-                "concordance then best score. An entity absent from this list is "
-                "not evidence that no source reported it."
+                "associations were built ('num_associations') but only "
+                f"{limit} per page are returned (offset {offset}), ranked by "
+                "cross-source concordance then best score. An entity absent "
+                "from this list is not evidence that no source reported it."
+                + (
+                    f" Re-run with offset={next_offset} for the next page."
+                    if next_offset is not None
+                    else ""
+                )
             )
-        cut = [
-            f"{k} {self.PER_SOURCE_CAP} of {n}"
-            for k, n in result["per_source_result_counts"].items()
-            if n > self.PER_SOURCE_CAP
-        ]
+        pagination = result.get("per_source_pagination", {})
+        cut = []
+        for k, n in result["per_source_result_counts"].items():
+            page = pagination.get(k, {})
+            shown = page.get("returned", min(n, self.PER_SOURCE_CAP))
+            if n > shown:
+                cut.append(f"{k} {shown} of {n}")
         if cut:
+            source_limit = next(
+                (p["limit"] for p in pagination.values() if "limit" in p),
+                self.PER_SOURCE_CAP,
+            )
             notes.append(
-                f"'per_source_results' is truncated to {self.PER_SOURCE_CAP} rows "
+                f"'per_source_results' is truncated to {source_limit} rows "
                 f"per source ({', '.join(cut)}); 'per_source_result_counts' gives "
-                "the untruncated count each source returned. Do not read a "
+                "the untruncated count each source returned and "
+                "'per_source_pagination' the next 'source_offset'. Do not read a "
                 "source's row count there as how much data it has."
             )
         # Only worth saying when the denominator actually misleads. With every
@@ -301,7 +342,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             return {"status": "error", "error": str(e)}
 
     def _opentargets_disease_genes(
-        self, tu, disease: str, sources_failed: List[str]
+        self, tu, disease: str, sources_failed: List[str], notes: List[str]
     ) -> Dict[str, Any]:
         """Resolve a disease name to its OpenTargets EFO id, then fetch its real
         associated-targets (gene) list -- the disease-direction parallel of
@@ -311,7 +352,22 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         disease, so without this chaining a disease-query's OpenTargets
         contribution was just the queried disease echoed back instead of its
         associated genes (the disease-direction twin of the gene-direction bug
-        already fixed by Fix-R30D-6)."""
+        already fixed by Fix-R30D-6).
+
+        `get_disease_id_description_by_name` is a fuzzy free-text search, so any
+        string comes back with a relevance-ranked hit list whose top entry is
+        often a differently-named record (diseaseName="CF" -> "cystic
+        fibrosis"; "alzheimer" -> "Alzheimer disease"; "type 2 diabetes" ->
+        "type 2 diabetes mellitus"). Taking hits[0]'s id blindly made the
+        associated-genes list that followed belong to whichever disease the
+        search ranked first, labelled under the caller's query with nothing
+        signalling the substitution -- the identity-fabrication twin of
+        Fix-R28D-2 on the gene direction. Disease names are free text, so an
+        exact-name-or-error rule (used there for gene symbols) would reject
+        ordinary queries; instead, prefer an exact (case-insensitive) name
+        match when present, and whenever the chosen record is NOT one, disclose
+        which disease was actually used -- its name and id -- plus the other
+        candidates, so the caller can verify it or re-query."""
         try:
             search = tu.run_one_function(
                 {
@@ -323,7 +379,33 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             if not hits:
                 sources_failed.append(f"OpenTargets: no disease match for '{disease}'")
                 return {"status": "error", "error": f"No disease match for '{disease}'"}
-            efo_id = hits[0].get("id")
+            requested = disease.strip().lower()
+            exact = next(
+                (h for h in hits if (h.get("name") or "").strip().lower() == requested),
+                None,
+            )
+            chosen = exact if exact is not None else hits[0]
+            efo_id = chosen.get("id")
+            if exact is None:
+                chosen_name = chosen.get("name") or efo_id
+                others = [
+                    h.get("name")
+                    for h in hits[1:6]
+                    if h.get("name") and h is not chosen
+                ]
+                notes.append(
+                    f"OpenTargets has no disease whose name exactly matches the "
+                    f"query '{disease}'; the associated-genes it contributed here "
+                    f"are for the closest text match it returned, '{chosen_name}' "
+                    f"({efo_id})."
+                    + (
+                        f" Other candidates OpenTargets returned: {', '.join(others)}."
+                        if others
+                        else ""
+                    )
+                    + " If that is not the disease you meant, re-query with its "
+                    "exact OpenTargets disease name."
+                )
             result = tu.run_one_function(
                 {
                     "name": "OpenTargets_get_associated_targets_by_disease_efoId",
@@ -360,7 +442,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # GenCC "submissions" carry BOTH disease_title and gene_symbol; pick the
         # one the caller is asking for.
         if isinstance(data, dict) and "submissions" in data:
-            for sub in data["submissions"][:30]:
+            for sub in data["submissions"]:
                 if isinstance(sub, dict):
                     if query_by_disease:
                         name = sub.get("gene_symbol") or sub.get("disease_title") or ""
@@ -381,7 +463,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             rows = (
                 (data.get("target") or {}).get("associatedDiseases", {}).get("rows", [])
             )
-            for row in rows[:30]:
+            for row in rows:
                 disease = (row or {}).get("disease") or {}
                 name = disease.get("name", "")
                 if name:
@@ -395,7 +477,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
             rows = (
                 (data.get("disease") or {}).get("associatedTargets", {}).get("rows", [])
             )
-            for row in rows[:30]:
+            for row in rows:
                 target = (row or {}).get("target") or {}
                 name = target.get("approvedSymbol", "")
                 if name:
@@ -407,7 +489,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # OpenTargets bare disease-name search fallback: "search.hits" (names).
         if isinstance(data, dict) and "search" in data:
             hits = data["search"].get("hits", [])
-            for hit in hits[:30]:
+            for hit in hits:
                 if isinstance(hit, dict):
                     name = hit.get("name", "")
                     items.append({"name": str(name), "score": None, "source": source})
@@ -423,7 +505,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # CFTR), so extract it.
         if isinstance(data, dict) and "variants" in data:
             if query_by_disease:
-                for v in (data.get("variants") or [])[:30]:
+                for v in data.get("variants") or []:
                     if isinstance(v, dict):
                         for g in v.get("genes", []) or []:
                             if g:
@@ -443,7 +525,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
         # for both query directions, same as ClinVar's disease->gene branch
         # falls back to what the source actually gives us.
         if isinstance(data, dict) and "entries" in data:
-            for row in (data.get("entries") or [])[:30]:
+            for row in data.get("entries") or []:
                 entry = (row or {}).get("entry") or {}
                 title = (entry.get("titles") or {}).get("preferredTitle", "")
                 if title:
@@ -464,7 +546,7 @@ class CompoundGeneDiseaseAssociationTool(BaseTool):
                 if query_by_disease
                 else disease_fields + gene_fields
             )
-            for item in data[:30]:
+            for item in data:
                 if isinstance(item, dict):
                     name = next((item[f] for f in order if item.get(f)), "")
                     score = item.get(

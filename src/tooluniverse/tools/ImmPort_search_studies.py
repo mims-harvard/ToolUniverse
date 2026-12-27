@@ -1,7 +1,7 @@
 """
 ImmPort_search_studies
 
-Search the ImmPort immunology database for studies by keyword, disease condition, assay method, o...
+Search ImmPort studies by keyword with optional species and client-side substring filters. Result...
 """
 
 from typing import Any, Optional, Callable
@@ -13,15 +13,16 @@ def ImmPort_search_studies(
     condition_or_disease: Optional[str] = None,
     assay_method: Optional[str] = None,
     research_focus: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = 10,
+    from_record: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Search the ImmPort immunology database for studies by keyword, disease condition, assay method, o...
+    Search ImmPort studies by keyword with optional species and client-side substring filters. Result...
 
     Parameters
     ----------
@@ -33,10 +34,12 @@ def ImmPort_search_studies(
         Filter by assay method (e.g., 'Flow Cytometry', 'ELISPOT', 'RNA sequencing', ...
     research_focus : str
         Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Im...
-    species : str
-        Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side.
+    species : str | int
+        Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side...
     limit : int
         Maximum number of studies to return (1-100, default 10)
+    from_record : int
+        Zero-based ImmPort raw search-hit offset (official fromRecord parameter).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -46,7 +49,7 @@ def ImmPort_search_studies(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -60,6 +63,7 @@ def ImmPort_search_studies(
             "research_focus": research_focus,
             "species": species,
             "limit": limit,
+            "from_record": from_record,
         }.items()
         if v is not None
     }

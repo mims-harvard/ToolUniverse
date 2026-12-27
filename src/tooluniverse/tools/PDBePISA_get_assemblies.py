@@ -1,7 +1,7 @@
 """
 PDBePISA_get_assemblies
 
-Get predicted biological assemblies from a crystal structure using PDBePISA. Analyzes crystal pac...
+Get predicted biological assemblies (complexes) from a crystal structure using PDBePISA. Submits ...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PDBePISA_get_assemblies(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get predicted biological assemblies from a crystal structure using PDBePISA. Analyzes crystal pac...
+    Get predicted biological assemblies (complexes) from a crystal structure using PDBePISA. Submits ...
 
     Parameters
     ----------

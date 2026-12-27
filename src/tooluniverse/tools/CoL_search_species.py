@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def CoL_search_species(
     q: str,
-    rank: Optional[str | Any] = None,
-    limit: Optional[int | Any] = None,
-    offset: Optional[int | Any] = None,
+    rank: Optional[str] = None,
+    limit: Optional[int] = 10,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search the Catalogue of Life (CoL) for species and other taxa by scientific name. CoL is the glob...
 
@@ -25,11 +25,11 @@ def CoL_search_species(
     ----------
     q : str
         Scientific name to search for (e.g., 'Homo sapiens', 'Panthera leo', 'Arabido...
-    rank : str | Any
+    rank : str
         Filter by taxonomic rank: 'species', 'genus', 'family', 'order', 'class', 'ph...
-    limit : int | Any
+    limit : int
         Maximum number of results to return (default 10, max 1000)
-    offset : int | Any
+    offset : int
         Offset for pagination
     stream_callback : Callable, optional
         Callback for streaming output
@@ -40,7 +40,7 @@ def CoL_search_species(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

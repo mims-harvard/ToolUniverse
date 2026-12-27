@@ -1,0 +1,417 @@
+# ESM C -- protein language-model embeddings and masked-LM logits, held resident.
+#
+# The sixth provider on the standard and the second that answers with arrays
+# rather than structure files (Enformer is the other). What it serves is one
+# forward pass of ESM Cambrian over one protein sequence: the per-residue
+# hidden states (the embedding) and the 64-way vocabulary logits.
+#
+# Two facts decided the shape of this provider.
+#
+# *The checkpoint is already on this machine.* ESMFold2 loads biohub/ESMC-6B as
+# its language model, and its kit pins the SAME snapshot commit that this kit
+# pins -- 45b0fa5d, with the same six shard digests. So [weights] points at the
+# cache ESMFold2 already filled instead of fetching 25.4 GiB a second time. See
+# [weights] for what a host without ESMFold2 does.
+#
+# *An embedding is a big array.* ESMC-6B's hidden size is 2560, so a
+# per-residue matrix for a 300-residue protein is 768,000 floats. The MCP
+# transport truncated Chai-1's oversized reply at exactly 100,000 characters,
+# which produced invalid JSON rather than an honest refusal, so this provider's
+# default reply is the mean-pooled vector and the full matrix is opt-in with an
+# explicit residue bound (esmc_tool.py).
+#
+# MEASURED on the card named in `verified_on`, and running `off` rather than
+# `exact` -- which is the one thing to understand about this provider before
+# reading its numbers. Under `exact` the kit refuses to load at all here
+# (flash-attn is not importable; see [kit]), and `off` costs 9.6 GiB of peak
+# because the lever that goes with it, `pipe`, IS the device-side weight
+# loader. So the derived reserve below was not wrong about `exact` -- it was
+# measuring a mode this machine cannot run.
+
+[provider]
+slug = "esmc"
+description = "ESM Cambrian protein language model: sequence embeddings and masked-LM logits"
+operations = ["run_esmc_embed", "run_esmc_logits"]
+status = "verified"
+verified_on = """NVIDIA GB10 (aarch64, cc 12.1, 130.6 GB unified, driver
+580.173.02), venv route, kit mode OFF -- stock ESM C, which is a supported mode
+of this kit and not a workaround. The ESMC-6B snapshot is esmfold2's, the same
+pin, so nothing was downloaded for this provider.
+
+VERIFIED ON 4 CONSECUTIVE IDENTICAL REQUESTS IN ONE HELD WORKER, not on one
+forward pass -- the standard's acceptance test since openfold3 passed a
+one-request smoke and then could not answer a repeat. The 75-residue smoke,
+four times, one worker held start to stop:
+
+    build 141.7 s, then 0.69 / 0.076 / 0.074 / 0.074 s
+    peak reserved 24.07 GiB, flat across all four
+
+This is the most extreme residency case of the ten providers and the arithmetic
+is worth stating: a per-request process would spend 141.7 s reading 23.7 GiB of
+weights to do 0.076 s of work. Held, it does the 0.076 s. Nothing here is a
+kernel optimisation; it is the difference between reading the model and not.
+
+RE-VERIFIED ON THE PREPARED CHECKPOINT ([weights] prepare), same card, same
+venv, same kit mode. The residency argument above is unchanged -- it is why the
+worker is held at all -- but the number it is quoted against moved, because a
+start no longer converts 23.66 GiB of fp32 on the way in. Measured through this
+worker's own socket, "ready" meaning it answers, page cache dropped on all
+seven files first:
+
+    prepared   14.5 s to ready, 2.02 GiB peak host RSS
+               (weights 3.4 s, 808 tensors, one device slab)
+    stock      143-162 s to ready, 37.05 GiB peak host RSS
+               (the fallback, same worker, same request, two cold runs)
+
+THE HOST MEMORY IS THE PART THAT BITES ON A SHARED BOX, not the seconds. 37 GiB
+of fp32 staging makes a starting worker the largest process on the machine, and
+a memory guard that kills the largest one when the host runs low will pick it.
+
+THE ANSWER IS THE SAME ANSWER. Three consecutive forwards on the 76-residue
+smoke input, on both paths: mean 0.001341007812499999, sum 3.432979999999998,
+absmax 12.06932, and the whole 2560-value mean_embedding hashes to the same
+4dfb358bd819e1f1. What changed is only how the bytes get to the card; see
+remote_resident/weights.py for the four separate causes that were measured and
+what each was worth."""
+
+[runtime]
+mode = "resident"
+worker = "resident/esmc_resident_worker.py"
+launch = "tooluniverse.remote_resident.kit_launch:build_command"
+# --variant is the kit's own rule, not ours. esmc_opt/stack.py refuses a second
+# variant in the same process by name -- "one lever set per process" -- because
+# the levers are resolved per variant (registry.levers_for). The variant also
+# chooses the checkpoint, so it cannot come from the kit row; it is this
+# worker's own argument. 6b is the size whose weights [weights] declares.
+worker_args = ["--socket", "{socket}", "--slug", "{slug}", "--variant", "6b"]
+# Eleven files, 25.4 GiB, read once per process -- on the STOCK path, which is
+# the fallback and still has to fit under this ceiling: measured 162.3 s to
+# answering, cold. On the prepared path a start reads 11.83 GiB with O_DIRECT
+# and answers in 14.5 s, so the ceiling is generous for the fallback and not
+# for the normal case.
+start_timeout_s = 1800.0
+request_timeout_s = 900.0
+idle_timeout_s = 900.0
+smoke = "smoke/input.txt"
+smoke_timeout_s = 1800.0
+# This provider writes no files, so there is nothing for [runtime] outputs to
+# match. These are the keys a reply must carry for the smoke step to count as
+# a model having run: the pooled embedding and the length it was taken over.
+output_keys = ["mean_embedding", "sequence_length"]
+
+[gpu]
+policy = "required"
+# UNCHANGED AT 28.75, AND THAT IS THE POINT OF THE CHANGE AROUND IT. A draft of
+# [weights] prepare lowered this to 16.96, on a ladder that was correctly
+# measured and the wrong quantity. Re-measuring to the worker's OWN ceiling
+# (MAX_RESIDUES = 4096, not the 1600 the old ladder stopped at) showed what the
+# number really depends on:
+#
+#   prepared checkpoint, one held worker, peak reserved at the longest request
+#     a long request early, then 20 mixed lengths   20.45 GiB, flat from #2 on
+#     strictly ascending 76 -> 4096                 41.7-42.1 GiB, still climbing
+#
+# PEAK RESERVED IS NOT A PROPERTY OF THE MODEL. It is a property of the order
+# requests arrive in: the caching allocator never returns a block, and an
+# ascending run can never reuse the one it just filled, so it keeps both. Both
+# orders are real traffic, so unbounded there is no single honest number --
+# 28.75 under-reserved the ascending case by 13 GiB, and an under-reserve is
+# how this card gets handed a job that does not fit.
+#
+# WHAT THE WORK ACTUALLY NEEDS IS 18.26 GiB, and that figure does not move:
+# it is what a 4096-residue request has LIVE at its worst in every pattern
+# measured. Everything above it is the allocator's pool. So the worker hands
+# cached blocks back when the pool holds more than the work used plus a 4 GiB
+# slack (TOOLUNIVERSE_ESMC_RESERVE_SLACK_GIB), which separates the two patterns
+# completely:
+#
+#     repeated 4096       reserved 20.37       live 18.26       hoard 2.11 flat
+#     ascending 76..4096  reserved 12.3->41.7  live 12.0->18.3  hoard 0.3->23.5
+#
+# THE TRIGGER IS THE HOARD AND NOT THE TOTAL, which was learned the expensive
+# way. A first version released the cache whenever the reserve passed a
+# ceiling. It protected the ascending case and also fired on every request of a
+# workload that was not hoarding at all: eight consecutive 4096-residue
+# requests, whose reserve never grew past 20.37 GiB by itself, went from
+# 2.81-2.85 s each to 3.53-6.53 s -- a mean of 5.011 s against 3.072 s -- and
+# the trimming bought nothing. On the hoard the same workload trims zero times
+# and costs 3.013 s, which is the unbounded number.
+#
+# Re-measured with the hoard trigger, full ascending ladder to 4096 residues:
+#
+#     reserved peaks at 23.53 GiB instead of 41.73
+#     three trims instead of ten
+#     and the 4096 request got FASTER, 3.235 s against 7.089 s, because the
+#     hoarded pool it no longer has to allocate out of was fragmented
+#
+# So 28.75 carries 5.2 GiB of headroom over anything measured, and is kept
+# where it is because a scheduler should not be churned for headroom it already
+# has. The budget is now a guarantee with arithmetic behind it rather than a
+# coincidence: a test fails if the slack or the residue limit moves without a
+# re-measurement.
+#
+# AND IT CORRECTS THIS MANIFEST'S OLD ATTRIBUTION. The 11.79 GiB that the
+# previous comment blamed on `[kit] mode = "off"` giving up the `pipe` lever is
+# the fp32 load staging -- but it is CACHED, not live, and `empty_cache` gives
+# it back. It was the allocator holding it, not the stock path needing it. With
+# the trim in place the fallback's first request gives back 11.56 GiB and from
+# then on tracks the prepared path to within 0.6 GiB, instead of sitting
+# 11.79 GiB above it.
+#
+# What [weights] prepare is worth is therefore TIME and HOST memory, not card:
+# 14.5 s to ready against 143-162 s, and 2.02 GiB of host RSS against 37.05.
+#
+# Still nearly flat in the input: the live term grows from 11.99 GiB at 76
+# residues to 18.26 at 4096, 1.52x for 54x the input, because the constant 6B
+# parameter term dominates everything the input contributes. Contrast openfold3
+# (3.6x) and rosettafold3 (3.7x), where an N^2 pair track dominates instead.
+#
+# If flash-attn is ever built for this card and `exact` becomes reachable, the
+# kit's own `pipe` loader would do the prepare step's work instead -- re-measure,
+# do not assume, and do not stack the two.
+#
+# A host that switches to the 300m or 600m variant is in a completely different
+# budget (0.6 / 1.1 GiB of parameters), must fetch those weights, and must
+# re-measure rather than scale this number.
+vram_budget_gb = 28.75
+driver_min = 580
+driver_min_reason = "its pinned stack is CUDA 13.0 (torch 2.11.0+cu130)"
+shareable = true
+isolation = "process"
+
+[env]
+kind = "venv"
+python = "$TOOLUNIVERSE_ESMC_PYTHON"
+lock = "environment/requirements.lock"
+# esm and the Biohub transformers fork are what the kit's own pin check reads,
+# at the versions stock/PINS.json names.
+verify = "import torch, esm, transformers, esmc_opt; assert esm.__version__ == '3.4.0' and transformers.__version__ == '4.57.6'"
+
+[weights]
+# Hugging Face's own cache in its own layout, which is what upstream's resolver
+# writes and reads: HF_HOME/hub/models--biohub--ESMC-6B/snapshots/<commit>/.
+#
+# THE DEFAULT IS ESMFOLD2'S CACHE, AND THAT IS DELIBERATE. This kit's
+# stock/PINS.json pins biohub/ESMC-6B at snapshot 45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a;
+# so does esmfold2's, with byte-identical digests for all six shards. The
+# 25.4 GiB is therefore already on a host that has ESMFold2 set up, and
+# pointing at it costs nothing and downloads nothing. A host without ESMFold2
+# sets HF_HOME wherever it likes and the fetch below fills it. The two
+# providers share one variable because they want one directory; if that ever
+# stops being true, the pins will differ and the digest check will say so.
+root_env = "HF_HOME"
+root_default = "~/.esmfold2"
+# Upstream's own resolver -- the exact call the kit's downloader makes
+# (opt/esmc_opt/weights.py: upstream_route -> esm.models.hub.resolve_model_dir,
+# which runs huggingface_hub.snapshot_download for the repo's *.json and
+# *.safetensors). No URL is restated in ToolUniverse. The kit's own
+# `python -m esmc_opt.weights DIR VARIANT` is NOT used here because its DIR is
+# the parent of the HF cache (it appends /hf), and HF_HOME is the variable the
+# worker and every route actually read.
+fetch = "HF_HUB_OFFLINE=0 {python} -c \"from esm.models.hub import resolve_model_dir; print(resolve_model_dir('biohub/ESMC-6B'))\""
+
+# ONE-TIME CONVERSION, AT INSTALL, OF THE VERIFIED CHECKPOINT INTO WHAT THIS
+# PROVIDER ACTUALLY RUNS. The eleven files above stay byte-identical and
+# re-verifiable; this writes somewhere else and nothing reads it unless its own
+# manifest still matches those files' size and mtime.
+#
+# The gap it closes is published dtype against run dtype. The checkpoint is
+# fp32, 23.66 GiB; upstream's loader casts to bf16 for every non-CPU device,
+# which means stock stages the whole fp32 checkpoint in host memory at every
+# start and throws it away. That staging is exactly the 9.6 GiB the [gpu]
+# budget above blames on `mode = "off"`, and it is also most of the start time.
+#
+# MEASURED on the card in `verified_on`, through this worker's own socket, page
+# cache dropped on all seven files first, the worker's own 76-residue smoke,
+# output identical on both paths (mean 0.001341007812499999, three consecutive
+# forwards, mean_embedding sha256 4dfb358bd819e1f1):
+#
+#                             to ready   peak VRAM   host RSS
+#   stock, as published       143-162 s    24.07 GiB   37.05 GiB
+#   prepared, this route         14.5 s    12.28 GiB    2.02 GiB
+#
+# The peak VRAM column is the FIRST request only and is not the budget: see
+# [gpu], where re-measuring to the worker's 4096-residue ceiling showed the
+# reserve depends on request order, and what was done about it.
+#
+# Four separate causes, none of them compilation and none of them bandwidth:
+# the dtype on disk; 808 per-tensor allocations instead of one slab; an
+# unpinned mmap as the copy source (1.9 GB/s against 35 GiB/s pinned); and
+# buffered reads, which on this host are 5x slower than O_DIRECT *and* leave
+# the page cache that fragments the zone the admission gate refuses starts on.
+# One cold stock load was measured at 47.3 s instead of 11.6 s purely because
+# the kernel was compacting. remote_resident/weights.py carries the numbers.
+#
+# The conversion is 115 s once (40 s of it the write, the rest hashing the six
+# shards so this manifest records what it read) and 11.83 GiB of disk.
+prepare = "{python} {provider_dir}/prepare_weights.py --variant 6b --out {prepared}"
+# Where the worker looks by default: TOOLUNIVERSE_ESMC_BAKED_DIR overrides it,
+# and the worker falls back to the stock load whenever this is absent, stale,
+# or a kit mode is active -- the `pipe` lever is the kit's OWN device-side
+# loader and two loaders is one too many.
+# NOT under ~/.cache: that path tells other tools, and anyone short of disk,
+# that the contents are disposable. This artifact is regenerable in 90 s only
+# while the 23.66 GiB source is still present -- without it the bill is a 462 s
+# download -- and the conversion needs a 28 GiB host-memory peak that a smaller
+# machine cannot reach at all. A bake left in the old location is still read.
+prepare_dir = "~/model-weights/baked/esmc-6b"
+prepare_timeout_s = 1800.0
+
+# The eleven entries below are GENERATED from the kit's own stock/PINS.json
+# "weights"["biohub/ESMC-6B"] by a script, not transcribed. The six shards
+# carry a sha256 in PINS itself. The five .json files carry only a git
+# blob_oid; for those the generator verified the blob_oid against the file on
+# disk and emitted the sha256 it then read -- the same route ESMFold2's
+# manifest took, and the five digests it produced match ESMFold2's line for
+# line. README.md and images/contact_pal.png are in PINS but are NOT declared:
+# resolve_model_dir fetches only *.json and *.safetensors, so declaring them
+# would refuse a cache that upstream's own downloader had just filled
+# correctly.
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00001-of-00006.safetensors"
+size = 4864457920
+sha256 = "bd90149ff223e6ac1a0cac6147a5ae0df20d3a21df4f65356a1f19cd14f4aa8a"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00002-of-00006.safetensors"
+size = 4971211344
+sha256 = "f75e2144d8269fe2eb4b3e0823fb089b94f176d8024153e85b8fb573a42294fa"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00003-of-00006.safetensors"
+size = 4863752992
+sha256 = "f699f01ecc9691d9c6470492765fe54b8b5d2e9f277c139e89427433ffdfe0b2"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00004-of-00006.safetensors"
+size = 4971211344
+sha256 = "46add1b7be098bbfdc3073884851ba3057f1b33ea23a158b650a37007dabd13d"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00005-of-00006.safetensors"
+size = 4863752992
+sha256 = "1e1cb62f060a34e18f54a31a76683ef888b8cec59e73315f5b31d25d45a1f88c"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model-00006-of-00006.safetensors"
+size = 873762296
+sha256 = "56c73e13ae96e777ce65eee99364056069ef93b646470f352f83c5f1037b1b18"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/config.json"
+size = 341
+sha256 = "c5566fab6a17fd674141331fe75de917b7904d99fb7a410d2b1593c21e576913"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/model.safetensors.index.json"
+size = 97349
+sha256 = "6846456e20e6ee2c37461f7bfc21d316d69bdaf165b925691afcb39e583244da"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/special_tokens_map.json"
+size = 171
+sha256 = "0b7245ec86c8c3aeaf61523ba70dfa79be137e6283f127bd651adc30b4f15c74"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/tokenizer.json"
+size = 2879
+sha256 = "8d3447b278176e65fb3ef0224472927bf5fee3be46ea2bd77fad0111423cee1f"
+
+[[weights.files]]
+name = "hub/models--biohub--ESMC-6B/snapshots/45b0fa5d7fb06faefbd5e3b89bdcef35d564e79a/tokenizer_config.json"
+size = 1392
+sha256 = "e8d8e40c9f92b334f0272e80bb65ed4043cb9836523cbae899e9859e8cbb8833"
+
+[kit]
+# No mode environment row: `modes.resolve(mode, variant, regime)` takes a
+# required variant, so the probe's two shapes cannot call it -- and calling it
+# correctly returns {mode, variant, regime, levers, levers_out} with no `env`
+# key, so nothing is lost. Same shape as esmfold2.
+env_row = "none"
+env_row_reason = "modes.resolve(mode, variant, regime) returns no env key; a correct call would yield nothing either"
+upstream = "https://github.com/anthropics/uplifting-biomolecular-modeling"
+commit = "f4f62fa6592ae4938d49b1757bea0cfeff9f468e"
+subdir = "esmc"
+# esmc/opt declares no dependency on common/ at all (opt/pyproject.toml:
+# dependencies = []), so this kit needs only its own directory. The checkout is
+# shared with every provider pinning this commit and the sparse set is the
+# union of what its providers declare, so "common" is named here as the others
+# name it.
+sparse = ["esmc", "common"]
+package = "esmc_opt"
+# Activation is the common form -- the mode variable ESMC_OPT plus the kit's
+# own esmc_opt_autoload.pth -- not boltz2's worker_launch. The variable's name
+# is read off the kit by kit_launch's probe: _autoload.ENV = "ESMC_OPT". This
+# kit's modes.py defines no ENV at all, so a probe that looked only there would
+# have found nothing; nothing about the form is declared here.
+#
+# The modes are off | exact. THERE IS NO `fast` MODE FOR THIS MODEL and the
+# kit says so in its README -- "no tier-2 composition". `exact` is two levers,
+# pipe (device-side weight loading and an exact single-sequence tokenizer path)
+# and fused (a fused residual+LayerNorm CUDA extension and a q/k-LayerNorm +
+# rotary Triton kernel), and its outputs are byte-identical to stock.
+# "off", not "exact", and the manifest's own paragraph below called this shot
+# before the smoke ran. Under `exact` the kit refuses to load at all on this
+# machine:
+#
+#   NOT ACTIVE: partial activation -- fused: PatchRefused: fused/_patch:
+#   flash_attn is not importable (ModuleNotFoundError); r1 targets the
+#   flash-attn (SDK) route; a mode is all of its levers: the load is refused
+#
+# flash-attn 2.7.4.post1 publishes no aarch64 wheel and predates this card. A
+# single-architecture source build is running and, if it lands, `exact` becomes
+# reachable and this line should go back -- the kit's speed claims are made for
+# it. Until then `off` runs stock ESM C, which is a supported mode of this kit
+# and not a workaround, and residency still holds the 6B model across requests,
+# which is where most of this provider's cost is.
+mode = "off"
+# run.sh install does three things: pip install -e opt, the pin check
+# (stock/check_pins.py), and one nvcc build of the fused residual+LayerNorm
+# extension into ~/.cache/esmc_sdkfused for the visible GPU. No --weights here:
+# the weights step owns that, and the kit's downloader wants a different root.
+install = "bash run.sh install"
+#
+# WHAT HAS BEEN RUN HERE, AND WHAT IT IS AND IS NOT EVIDENCE FOR.
+# `bash run.sh check --variant 6b --mode exact` on this GB10 exits 0 and prints
+#
+#   [esmc-opt] DRY-RUN mode=exact variant=6b regime=b1 levers=pipe,fused
+#     levers_out=none esm=3.4.0 torch=2.11.0 flash_attn=None
+#     transformer_engine=2.15.0 gpu=NVIDIA_GB10(sm121) package=0.4.0
+#     drift=flash_attn:absent(pin_2.7.4.post1)
+#
+# so both levers of `exact` resolve on this card and none is out. The kit step
+# also compiled the `fused` lever's CUDA extension here, natively rather than
+# by PTX forward-compilation:
+#
+#   [residual_ln] extension torch2.11.0+cu130__cuda13.0__sm121__py3.12:
+#     built from kernels.cu in 23.5s (cached at ~/.cache/esmc_sdkfused/...)
+#
+# THAT IS STILL A DRY RUN PLUS A COMPILE. It loads no model and launches no
+# kernel, so it is not the smoke step and it is not evidence that the levers
+# produce correct output on sm121 -- the Boltz-2 bring-up found a Triton
+# kernel that compiled and then reported OutOfResources on this exact compute
+# capability. levers_declined is therefore empty: nothing has declined, and
+# nothing has succeeded either.
+#
+# A WARNING FOR WHOEVER RUNS THE SMOKE. This kit does not degrade: "a mode is
+# all of its levers", and a lever of the mode that cannot be applied when the
+# client is built makes ESMC.from_pretrained print
+# `NOT ACTIVE: partial activation -- ...` and raise stack.PartialActivation
+# (opt/esmc_opt/__init__.py). The `fused` lever needs the CUDA extension that
+# run.sh install compiles for the visible card; the kit documents it as built
+# "for sm80 and sm90" when no GPU is visible and for the visible GPU otherwise,
+# and this card is sm_121, which nothing upstream has tried. If the smoke fails
+# with a partial activation, set mode = "off" here -- the provider then runs
+# stock ESM C, which is a supported mode of the kit and not a workaround -- and
+# record which lever declined under levers_declined.
+#
+# The pin check exits 0 in this environment with one named drift: flash_attn
+# absent (see the lock's DEVIATION 3). transformer_engine.pytorch DOES import
+# here -- it was built from its sdist for sm_120 -- and the kit's own words
+# for the remaining shortfall are "drift (named, not refused) ... a lever that
+# needs it steps aside by name".
+# `fused` is what took the whole mode down: it needs flash-attn, which is not
+# importable here. `pipe` (device-side weight loading) had applied cleanly --
+# the kit's own line read `levers_applied=pipe levers_fallback=fused` -- and is
+# lost only because a mode is all of its levers.
+levers_declined = ["fused"]

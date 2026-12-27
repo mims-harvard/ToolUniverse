@@ -1,7 +1,7 @@
 """
 DNA_find_restriction_sites
 
-Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (24 comm...
+Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (25 cura...
 """
 
 from typing import Any, Optional, Callable
@@ -9,25 +9,28 @@ from ._shared_client import get_shared_client
 
 
 def DNA_find_restriction_sites(
-    operation: str,
     sequence: str,
-    enzymes: Optional[list[str] | Any] = None,
+    operation: Optional[str] = "find_restriction_sites",
+    enzymes: Optional[list[str]] = None,
+    circular: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (24 comm...
+    Find restriction enzyme recognition sites in a DNA sequence using the NEB enzyme library (25 cura...
 
     Parameters
     ----------
     operation : str
-        Operation type
+        Operation (optional; defaults to 'find_restriction_sites' for this tool).
     sequence : str
         DNA sequence (A, T, G, C, N only). Case insensitive. Spaces and newlines are ...
-    enzymes : list[str] | Any
+    enzymes : list[str]
         Optional list of specific enzyme names to check (e.g., ['EcoRI', 'BamHI']). I...
+    circular : bool
+        Treat the sequence as circular DNA (e.g. a plasmid), so sites spanning the or...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def DNA_find_restriction_sites(
             "operation": operation,
             "sequence": sequence,
             "enzymes": enzymes,
+            "circular": circular,
         }.items()
         if v is not None
     }

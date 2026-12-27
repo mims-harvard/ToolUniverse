@@ -29,7 +29,7 @@ msgid ""
 "**Configuration File**: ``packages/earth_sciences_tools.json`` **Tool "
 "Type**: Local **Tools Count**: 6"
 msgstr ""
-"**配置文件**: ``packages/earth_sciences_tools.json`` **工具类型**: 本地 **工具数量**: 6"
+"**配置文件**: ``packages/earth_sciences_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 6"
 
 #: ../../tools/earth_sciences_tools.rst:8 5250889c2e2449da827e1a15ae6ebb78
 msgid ""
@@ -43,7 +43,7 @@ msgstr "可用工具"
 
 #: ../../tools/earth_sciences_tools.rst:14 3830865e5a5b4fa1ba8cbb33d5c3a7f3
 msgid "**get_cartopy_info** (Type: PackageTool)"
-msgstr "**get_cartopy_info**（类型：PackageTool）"
+msgstr "**get_cartopy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:16 dcdb0c991bb54b57b0434d6791d1bcb0
 msgid ""
@@ -87,7 +87,7 @@ msgstr "**类型**: ``PackageTool``"
 msgid ""
 "**Description**: Get information about the cartopy package. Cartographic "
 "projections and geospatial data processing"
-msgstr "**描述**：获取有关 cartopy 包的信息。地图投影和地理空间数据处理"
+msgstr "**描述**\\ ：获取有关 cartopy 包的信息。地图投影和地理空间数据处理"
 
 #: ../../tools/earth_sciences_tools.rst:26
 #: ../../tools/earth_sciences_tools.rst:55
@@ -127,7 +127,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/earth_sciences_tools.rst:43 66621ce4d04548e28a641dffcbae1e91
 msgid "**get_cftime_info** (Type: PackageTool)"
-msgstr "**get_cftime_info**（类型：PackageTool）"
+msgstr "**get_cftime_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:45 0ca670e25be84e09b98efc00d2bd5768
 msgid ""
@@ -147,11 +147,11 @@ msgstr "**名称**: ``get_cftime_info``"
 msgid ""
 "**Description**: Get information about the cftime package. Time-handling "
 "functionality from netcdf4-python"
-msgstr "**描述**：获取有关 cftime 包的信息。提供来自 netcdf4-python 的时间处理功能"
+msgstr "**描述**\\ ：获取有关 cftime 包的信息。提供来自 netcdf4-python 的时间处理功能"
 
 #: ../../tools/earth_sciences_tools.rst:72 64c658b3ce4e49abaf0d2710ef6109d0
 msgid "**get_geopandas_info** (Type: PackageTool)"
-msgstr "**get_geopandas_info**（类型：PackageTool）"
+msgstr "**get_geopandas_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:74 711bb14f83894920b21675e428f206d4
 msgid ""
@@ -165,17 +165,17 @@ msgstr "get_geopandas_info 工具规格说明"
 
 #: ../../tools/earth_sciences_tools.rst:80 8dec90d81df94024bf8581d9ce3877d7
 msgid "**Name**: ``get_geopandas_info``"
-msgstr "**名称**：``get_geopandas_info``"
+msgstr "**名称**\\ ：``get_geopandas_info``"
 
 #: ../../tools/earth_sciences_tools.rst:82 d4258283a2724ca08f26d77fdd7a9ec9
 msgid ""
 "**Description**: Get information about the geopandas package. Geospatial "
 "data manipulation and analysis"
-msgstr "**描述**：获取有关 geopandas 包的信息。地理空间数据的操作与分析"
+msgstr "**描述**\\ ：获取有关 geopandas 包的信息。地理空间数据的操作与分析"
 
 #: ../../tools/earth_sciences_tools.rst:101 a5592bfb37824ab6bc9b23aa08f12707
 msgid "**get_netcdf4_info** (Type: PackageTool)"
-msgstr "**get_netcdf4_info**（类型：PackageTool）"
+msgstr "**get_netcdf4_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:103 4f2a57adb811414f833e5fbfd700c7f7
 msgid ""
@@ -189,17 +189,17 @@ msgstr "get_netcdf4_info 工具规格说明"
 
 #: ../../tools/earth_sciences_tools.rst:109 e3c63cf32dbe4d3f85fc3007937f8b40
 msgid "**Name**: ``get_netcdf4_info``"
-msgstr "**名称**：``get_netcdf4_info``"
+msgstr "**名称**\\ ：``get_netcdf4_info``"
 
 #: ../../tools/earth_sciences_tools.rst:111 a940801b3db74b73a3516b48c2e87bb7
 msgid ""
 "**Description**: Get information about the netcdf4 package. Python interface"
 " to netCDF C library"
-msgstr "**描述**：获取有关 netcdf4 包的信息。Python 接口，用于访问 netCDF C 库。"
+msgstr "**描述**\\ ：获取有关 netcdf4 包的信息。Python 接口，用于访问 netCDF C 库。"
 
 #: ../../tools/earth_sciences_tools.rst:130 b4993dd5b6854a38902ce502730f7338
 msgid "**get_rasterio_info** (Type: PackageTool)"
-msgstr "**get_rasterio_info**（类型：PackageTool）"
+msgstr "**get_rasterio_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:132 626c885d10154f209a15d37278b3216d
 msgid ""
@@ -218,11 +218,11 @@ msgstr "**名称**: ``get_rasterio_info``"
 msgid ""
 "**Description**: Get information about the rasterio package. Access to "
 "geospatial raster data"
-msgstr "**描述**：获取有关 rasterio 软件包的信息。用于访问地理空间栅格数据"
+msgstr "**描述**\\ ：获取有关 rasterio 软件包的信息。用于访问地理空间栅格数据"
 
 #: ../../tools/earth_sciences_tools.rst:159 af1705ab3d884a16831eef31931c23ae
 msgid "**get_xesmf_info** (Type: PackageTool)"
-msgstr "**get_xesmf_info**（类型：PackageTool）"
+msgstr "**get_xesmf_info**\\ （类型：PackageTool）"
 
 #: ../../tools/earth_sciences_tools.rst:161 796b1755f30b418f89bb7aaa4b6a81c5
 msgid ""
@@ -242,7 +242,7 @@ msgstr "**名称**: ``get_xesmf_info``"
 msgid ""
 "**Description**: Get information about the xesmf package. Universal "
 "regridder for geospatial data"
-msgstr "**描述**：获取有关 xesmf 包的信息。用于地理空间数据的通用重网格工具"
+msgstr "**描述**\\ ：获取有关 xesmf 包的信息。用于地理空间数据的通用重网格工具"
 
 #: ../../tools/earth_sciences_tools.rst:188 8850662bca514cb493e66fa247c2e6c8
 msgid "Navigation"

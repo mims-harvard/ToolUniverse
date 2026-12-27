@@ -1,0 +1,117 @@
+[
+  {
+    "type": "ORDReactionsTool",
+    "name": "ORD_list_datasets",
+    "description": "List every dataset in the Open Reaction Database (ORD) open corpus of organic-synthesis reactions (open-reaction-database.org). ORD holds real bench procedures - cross-couplings, aminations, reductions, library syntheses - as curated datasets; this is distinct from biochemical reaction resources (Rhea, KEGG, MetaCyc, MetaNetX, BiGG, Reactome). Takes no arguments. Returns every dataset's id (ord_dataset-...), name, free-text description, and reaction count. Use to browse what synthesis chemistry is available before searching with ORD_find_reactions_by_compound. No API key required.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "description": "Operation selector (fixed to 'list_datasets' for this tool; normally omitted)."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "list_datasets"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer"},
+                "datasets": {"type": "array"}
+              },
+              "required": ["count", "datasets"]
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "list_datasets"}
+    ]
+  },
+  {
+    "type": "ORDReactionsTool",
+    "name": "ORD_find_reactions_by_compound",
+    "description": "Find organic-synthesis reactions in the Open Reaction Database (open-reaction-database.org) that contain a given compound in a given role, and return their ORD reaction IDs. The compound is matched by chemical structure (not string): give EITHER 'name' (e.g. 'palladium acetate', resolved to a structure by ORD) OR 'smiles' (exact structure, e.g. 'CC(=O)Oc1ccccc1C(=O)O'). Optional 'role' restricts to REACTANT, REAGENT, SOLVENT, CATALYST, INTERNAL_STANDARD (searched among reaction inputs) or PRODUCT (searched among outcomes); omit 'role' to match any input component. Returns up to 1000 matching reaction IDs, the count, a 'truncated' flag (true if the 1000-row cap may have cut the answer short), and a viewer_url_template for inspecting each reaction's full conditions/yields at the ORD web client. Exact-structure matching only (substructure/SMARTS search can exceed the time budget and is left to the ORD web client). No API key required.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "description": "Operation selector (fixed to 'find_reactions_by_compound' for this tool; normally omitted)."
+        },
+        "name": {
+          "type": ["string", "null"],
+          "description": "Compound name, resolved to a structure by ORD (e.g. 'palladium acetate', 'triethylamine'). Mutually exclusive with 'smiles'."
+        },
+        "smiles": {
+          "type": ["string", "null"],
+          "description": "Exact compound SMILES (e.g. 'CC(=O)Oc1ccccc1C(=O)O' for aspirin). Alternative to 'name'; matched structurally, not as a string."
+        },
+        "role": {
+          "type": ["string", "null"],
+          "description": "Restrict to a reaction role: 'REACTANT', 'REAGENT', 'SOLVENT', 'CATALYST', 'INTERNAL_STANDARD' (reaction inputs) or 'PRODUCT' (outcomes). Null/omitted matches any input component."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Maximum number of reaction IDs to return (1-1000). Null returns the server default (up to 1000)."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "find_reactions_by_compound"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer"},
+                "reaction_ids": {"type": "array", "items": {"type": "string"}},
+                "truncated": {"type": "boolean"},
+                "viewer_url_template": {"type": "string"}
+              },
+              "required": ["count", "reaction_ids", "truncated"]
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "find_reactions_by_compound", "name": "palladium acetate", "role": "CATALYST", "limit": 5},
+      {"operation": "find_reactions_by_compound", "smiles": "CC(=O)Oc1ccccc1C(=O)O", "role": "PRODUCT", "limit": 3}
+    ]
+  }
+]

@@ -16,7 +16,7 @@ def ensembl_get_xrefs_by_name(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get cross-references for an Ensembl object by its name/symbol. Returns mappings to external datab...
 
@@ -27,7 +27,7 @@ def ensembl_get_xrefs_by_name(
     species : str
         Species name (default 'homo_sapiens')
     external_db : str
-        Filter by external database name (optional)
+        Keep one database (optional), e.g. 'HGNC', 'EntrezGene', 'UniProt'
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def ensembl_get_xrefs_by_name(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

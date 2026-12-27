@@ -24,10 +24,33 @@ DATASET_GENCODE_VERSION = {
     "gtex_v7": "v19",
     "gtex_v8": "v26",
     "gtex_v10": "v39",
+    "gtex_v11": "v47",
     "gtex_snrnaseq_pilot": "v26",
     "kids_first_harmonization": "v26",
 }
 DEFAULT_GENCODE_VERSION = "v26"
+
+# Results that one dataset alone holds: the analyses not repeated since V8, and
+# the snRNA-seq pilot. For any other dataset the API answers 200 with no rows for
+# every gene, which reads as "no independent signal" or "not expressed".
+SINGLE_DATASET_OPERATIONS = {
+    "get_multi_tissue_eqtls": (
+        "gtex_v8",
+        "multi-tissue (Metasoft) eQTL results",
+    ),
+    "get_finemapping_and_independent_eqtl": (
+        "gtex_v8",
+        "fine-mapping and independent eQTLs",
+    ),
+    "get_single_nucleus_expression": (
+        "gtex_snrnaseq_pilot",
+        "single-nucleus expression",
+    ),
+}
+
+
+class GTExGeneResolutionError(ValueError):
+    """Raised when a gene cannot be mapped to the requested GTEx dataset."""
 
 
 def _resolve_gencode_id(
@@ -43,8 +66,9 @@ def _resolve_gencode_id(
     suffix on the input is therefore stripped and re-resolved against the
     target dataset's GENCODE release.
     """
-    if not gene_input:
-        return gene_input
+    if not isinstance(gene_input, str) or not gene_input.strip():
+        raise GTExGeneResolutionError("gene identifier must be a non-empty string")
+    gene_input = gene_input.strip()
     gencode_version = DATASET_GENCODE_VERSION.get(dataset_id, DEFAULT_GENCODE_VERSION)
     base_id = gene_input.split(".")[0] if "." in gene_input else gene_input
     url = f"{GTEX_BASE_URL}/reference/gene"
@@ -54,13 +78,40 @@ def _resolve_gencode_id(
             params={"geneId": base_id, "gencodeVersion": gencode_version},
             timeout=timeout,
         )
-        if resp.status_code == 200:
-            genes = resp.json().get("data", [])
-            if isinstance(genes, list) and genes:
-                return genes[0].get("gencodeId", gene_input)
-    except Exception:
-        pass
-    return gene_input
+    except requests.RequestException as exc:
+        raise GTExGeneResolutionError(
+            f"GTEx gene resolution request failed for '{gene_input}': {exc}"
+        ) from exc
+    if resp.status_code != 200:
+        raise GTExGeneResolutionError(
+            f"GTEx gene resolution failed for '{gene_input}' in {dataset_id} "
+            f"(GENCODE {gencode_version}): HTTP {resp.status_code}"
+        )
+    try:
+        payload = resp.json()
+    except ValueError as exc:
+        raise GTExGeneResolutionError(
+            f"GTEx gene resolution returned invalid JSON for '{gene_input}'"
+        ) from exc
+    genes = payload.get("data", []) if isinstance(payload, dict) else []
+    if not isinstance(genes, list) or not genes:
+        raise GTExGeneResolutionError(
+            f"GTEx could not resolve gene '{gene_input}' in {dataset_id} "
+            f"(GENCODE {gencode_version})"
+        )
+    resolved = genes[0].get("gencodeId") if isinstance(genes[0], dict) else None
+    if not isinstance(resolved, str) or not resolved:
+        raise GTExGeneResolutionError(
+            f"GTEx gene resolution omitted gencodeId for '{gene_input}'"
+        )
+    if base_id.upper().startswith("ENSG") and (
+        resolved.split(".")[0].upper() != base_id.upper()
+    ):
+        raise GTExGeneResolutionError(
+            "GTEx returned a different gene identity during resolution: "
+            f"requested {base_id}, returned {resolved}"
+        )
+    return resolved
 
 
 @register_tool("GTExV2Tool")
@@ -69,6 +120,7 @@ class GTExV2Tool(BaseTool):
     GTEx Portal API V2 tool for gene expression and eQTL analysis.
 
     Provides access to:
+
     - Gene expression data (median, per-sample)
     - eQTL associations (single-tissue, multi-tissue)
     - Tissue and sample metadata
@@ -133,6 +185,18 @@ class GTExV2Tool(BaseTool):
                 "available_operations": list(operation_handlers.keys()),
             }
 
+        dataset_id = arguments.get("dataset_id")
+        if dataset_id and operation in SINGLE_DATASET_OPERATIONS:
+            only, results = SINGLE_DATASET_OPERATIONS[operation]
+            if dataset_id != only:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"GTEx publishes {results} for {only} only; {dataset_id} "
+                        f"has none for any gene. Use dataset_id='{only}'."
+                    ),
+                }
+
         try:
             return handler(arguments)
         except Exception as e:
@@ -188,10 +252,24 @@ class GTExV2Tool(BaseTool):
             data = response.json()
             # clusteredMedianGeneExpression returns data under 'medianGeneExpression' key
             results = data.get("data", data.get("medianGeneExpression", []))
+            paging_info = data.get("paging_info", {})
+            if not tissue_ids:
+                # The clustered endpoint returns every tissue in one unpaged
+                # response and ignores page/itemsPerPage, so page client-side.
+                per_page = max(1, int(params["itemsPerPage"]))
+                page = max(0, int(params["page"]))
+                total = len(results)
+                results = results[page * per_page : (page + 1) * per_page]
+                paging_info = {
+                    "numberOfPages": -(-total // per_page),
+                    "page": page,
+                    "maxItemsPerPage": per_page,
+                    "totalNumberOfItems": total,
+                }
             return {
                 "status": "success",
                 "data": results,
-                "paging_info": data.get("paging_info", {}),
+                "paging_info": paging_info,
                 "num_results": len(results),
             }
         elif response.status_code == 422 and tissue_ids:
@@ -581,6 +659,7 @@ class GTExV2Tool(BaseTool):
         """Get single-tissue splicing QTLs (sQTLs) or sGenes.
 
         Two sub-modes via `result_type`:
+
         - "sqtl" (default): significant single-tissue sQTL associations for a
           gene/tissue. phenotypeId encodes the LeafCutter intron-excision cluster.
         - "sgene": genes with at least one significant sQTL (sGenes) in a tissue.
@@ -693,6 +772,7 @@ class GTExV2Tool(BaseTool):
         """Get GTEx single-nucleus (snRNA-seq) expression resolved by cell type.
 
         Two sub-modes via `result_type`:
+
         - "detail" (default): per-cell-type mean/median (with/without zeros) and
           cell counts for a gene from /singleNucleusGeneExpression.
         - "summary": tissue x cell-type cell-count summary from
@@ -752,6 +832,7 @@ class GTExV2Tool(BaseTool):
         """Get statistical fine-mapping credible sets or conditionally-independent eQTLs.
 
         Two sub-modes via `result_type`:
+
         - "finemapping" (default): DAP-G credible sets with PIP per variant from
           /fineMapping (likely causal variants).
         - "independent": rank-ordered conditionally-independent (secondary) eQTL

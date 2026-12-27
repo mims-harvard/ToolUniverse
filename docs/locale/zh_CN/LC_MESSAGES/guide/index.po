@@ -39,13 +39,13 @@ msgstr "选择符合您当前需求的章节："
 msgid ""
 "💡 **For Python API documentation**, see the dedicated :doc:`../api/index` "
 "section."
-msgstr "💡 **Python API文档**，请参阅专门的 :doc:`../api/index` 章节。"
+msgstr "💡 **Python API文档**\\ ，请参阅专门的 :doc:`../api/index` 章节。"
 
 #: ../../guide/index.rst:11 666492b215354bcb95bf7aa204b66eb0
 msgid ""
 "💡 **For MCP integration and server setup**, see the comprehensive "
 ":doc:`mcp_support` guide."
-msgstr "💡 **有关 MCP 集成和服务器设置**，请参阅完整的 :doc:`mcp_support` 指南。"
+msgstr "💡 **有关 MCP 集成和服务器设置**\\ ，请参阅完整的 :doc:`mcp_support` 指南。"
 
 #: ../../guide/index.rst:14 006969c234ba4ff29608cda752330dc6
 msgid "Core Concepts"

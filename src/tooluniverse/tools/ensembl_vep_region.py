@@ -24,11 +24,12 @@ def ensembl_vep_region(
     Phenotypes: Optional[int] = 0,
     SIFT: Optional[str] = None,
     PolyPhen: Optional[str] = None,
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Variant Effect Predictor (VEP) for genomic variants. Predicts functional consequences of variants...
 
@@ -64,6 +65,8 @@ def ensembl_vep_region(
         SIFT prediction: p=prediction, s=score, b=both
     PolyPhen : str
         PolyPhen prediction: p=prediction, s=score, b=both
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -73,7 +76,7 @@ def ensembl_vep_region(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -96,6 +99,7 @@ def ensembl_vep_region(
             "Phenotypes": Phenotypes,
             "SIFT": SIFT,
             "PolyPhen": PolyPhen,
+            "assembly": assembly,
         }.items()
         if v is not None
     }

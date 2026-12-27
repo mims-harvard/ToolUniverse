@@ -57,7 +57,7 @@ Verified parameter names, response formats, and fallback chains for all tools us
 |------|---------------|-------|
 | `OpenTargets_get_drug_chembId_by_generic_name` | `drugName` | Returns `{data: {search: {hits: [{id, name, description}]}}}` |
 | `OpenTargets_get_drug_adverse_events_by_chemblId` | `chemblId` | Returns `{data: {drug: {adverseEvents: {count, rows: [{name, meddraCode, count, logLR}]}}}}` |
-| `OpenTargets_get_drug_blackbox_status_by_chembl_ID` | `chemblId` | Returns `{data: {drug: {hasBeenWithdrawn, blackBoxWarning}}}` |
+| `OpenTargets_get_drug_blackbox_status_by_chembl_ID` | `chemblId` | Returns `{data: {drug: {id, name, drugWarnings: [{warningType, description, toxicityClass}]}}}`; `warningType` is "Black Box Warning" or "Withdrawn"; `drugWarnings` is left out when Open Targets lists none |
 | `OpenTargets_get_drug_warnings_by_chemblId` | `chemblId` | Returns drug warnings (may be empty) |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | Returns `{data: {drug: {mechanismsOfAction: {rows: [...]}}}}` |
 | `OpenTargets_get_drug_indications_by_chemblId` | `chemblId` | Returns approved and investigational indications |

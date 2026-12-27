@@ -32,11 +32,11 @@ def web_search(
     search_type : str
         Type of search to perform
     backend : str
-        Search engine backend to use
+        Search engine backend to use. Selecting 'parallel' sends the query to https:/...
     region : str
-        Search region/locale
+        Search region/locale for DDGS backends, and country/language for the SerpBase...
     safesearch : str
-        Safe search level
+        Safe search level for DDGS backends. Parallel, SerpBase, Outcrawl, and Sofya ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

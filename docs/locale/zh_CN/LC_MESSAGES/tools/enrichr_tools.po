@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``enrichr_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``enrichr_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``enrichr_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/enrichr_tools.rst:8 754a28d91abe41aab06b840dca6baec7
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/enrichr_tools.rst:14 2ccf07d31fbb496a97d59301507f30bd
 msgid "**enrichr_gene_enrichment_analysis** (Type: EnrichrTool)"
-msgstr "**enrichr基因富集分析**（类型：Enrichr工具）"
+msgstr "**enrichr基因富集分析**\\ （类型：Enrichr工具）"
 
 #: ../../tools/enrichr_tools.rst:16 e653d7976a794dd0ad810e04b33541aa
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/enrichr_tools.rst:22 7ead279b6bf14e968f0e4d6a90f6539e
 msgid "**Name**: ``enrichr_gene_enrichment_analysis``"
-msgstr "**名称**：``enrichr_gene_enrichment_analysis``"
+msgstr "**名称**\\ ：``enrichr_gene_enrichment_analysis``"
 
 #: ../../tools/enrichr_tools.rst:23 626b9866af9a4824bf42f21ac7de5043
 msgid "**Type**: ``EnrichrTool``"
-msgstr "**类型**：``EnrichrTool``"
+msgstr "**类型**\\ ：``EnrichrTool``"
 
 #: ../../tools/enrichr_tools.rst:24 a0c3007d1d644e78a6aa1ba16ef59e1b
 msgid ""
@@ -75,7 +75,7 @@ msgid ""
 "biological pathways, processes, and molecular functions associated with a"
 " list of genes. Returns connectivity paths between genes and enrichment "
 "terms."
-msgstr "**描述**：使用Enrichr进行基因富集分析，以查找与基因列表相关的生物通路、过程和分子功能。返回基因与富集术语之间的连接路径。"
+msgstr "**描述**\\ ：使用Enrichr进行基因富集分析，以查找与基因列表相关的生物通路、过程和分子功能。返回基因与富集术语之间的连接路径。"
 
 #: ../../tools/enrichr_tools.rst:26 0773e97f33874094b4c17b31c47bde17
 msgid "**Parameters:**"
@@ -85,14 +85,14 @@ msgstr "**参数：**"
 msgid ""
 "``gene_list`` (array) (required) List of gene names or symbols to "
 "analyze. At least 2 genes are required for path ranking analysis."
-msgstr "``gene_list``（数组）（必填）要分析的基因名称或符号列表。路径排序分析至少需要包含2个基因。"
+msgstr "``gene_list``\\ （数组）（必填）要分析的基因名称或符号列表。路径排序分析至少需要包含2个基因。"
 
 #: ../../tools/enrichr_tools.rst:31 7be124e58b1148b7aa8412b362c1caf0
 #, fuzzy
 msgid ""
 "``libs`` (array) (required) List of enrichment libraries to use for "
 "analysis."
-msgstr "``libs``（数组）（可选）用于分析的富集库列表。"
+msgstr "``libs``\\ （数组）（可选）用于分析的富集库列表。"
 
 #: ../../tools/enrichr_tools.rst:34 b4c9153925424800b06dd72718821c41
 msgid "**Example Usage:**"

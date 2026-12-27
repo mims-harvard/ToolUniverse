@@ -9,8 +9,8 @@ from ._shared_client import get_shared_client
 
 
 def VCF_summary_stats(
-    operation: str,
     vcf_path: str,
+    operation: Optional[str] = None,
     pass_only: Optional[bool] = None,
     regions: Optional[str] = None,
     min_qual: Optional[float] = None,

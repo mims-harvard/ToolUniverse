@@ -9,18 +9,18 @@ from ._shared_client import get_shared_client
 
 
 def HGNC_fetch_gene_family_members(
-    gene_group_id: str,
+    gene_group_id: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Enumerate ALL member genes of an HGNC gene family/group by its numeric gene_group_id, returning t...
 
     Parameters
     ----------
-    gene_group_id : str
+    gene_group_id : str | int
         Numeric HGNC gene group/family ID. Examples: '366' (Ubiquitin specific peptid...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -31,7 +31,7 @@ def HGNC_fetch_gene_family_members(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

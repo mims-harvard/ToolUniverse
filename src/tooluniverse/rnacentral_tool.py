@@ -1,9 +1,14 @@
 import json
+import re
 from typing import Any, Dict
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from tooluniverse.tool_registry import register_tool
+
+
+_EBI_SEARCH = "https://www.ebi.ac.uk/ebisearch/ws/rest/rnacentral"
+_URS = re.compile(r"^(URS[0-9A-F]{10})(?:[_/](\d+))?$", re.I)
 
 
 def _http_get(
@@ -23,16 +28,24 @@ def _http_get(
     config={
         "name": "RNAcentral_search",
         "type": "RNAcentralSearchTool",
-        "description": "Search RNA records via RNAcentral API",
+        "description": "Search ncRNA records by keyword (RNA or gene name) or fetch one by RNAcentral accession.",
         "parameter": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Keyword or accession"},
+                "query": {
+                    "type": "string",
+                    "description": "RNA or gene name (e.g. 'MALAT1', 'let-7') or an RNAcentral accession (URS0000D5CD72 or URS0000D5CD72_9606).",
+                },
                 "page_size": {
                     "type": "integer",
                     "default": 10,
                     "minimum": 1,
                     "maximum": 100,
+                },
+                "page": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1,
                 },
             },
             "required": ["query"],
@@ -51,20 +64,95 @@ class RNAcentralSearchTool:
         timeout = int(self.tool_config.get("settings", {}).get("timeout", 30))
 
         query = {
-            "query": arguments.get("query"),
-            "page_size": int(arguments.get("page_size", 10)),
+            "query": (arguments.get("query") or "").strip(),
+            "page_size": int(arguments.get("page_size") or 10),
+            "page": max(int(arguments.get("page") or 1), 1),
         }
-        url = f"{base}/rna/?{urlencode(query)}"
+        if not query["query"]:
+            return {
+                "status": "error",
+                "error": "query is required (e.g. 'MALAT1', 'let-7', 'URS0000D5CD72').",
+                "source": "RNAcentral",
+                "success": False,
+            }
+
+        # The RNAcentral /rna endpoint has no text search: it ignores ``query`` and
+        # lists the same records for every value. Keyword searches therefore go
+        # through EBI Search's RNAcentral index; only an accession is fetched from
+        # the RNAcentral API itself.
+        accession = _URS.match(query["query"])
+        size = max(1, min(query["page_size"], 100))
+        start = (query["page"] - 1) * size
         try:
-            data = _http_get(
-                url, headers={"Accept": "application/json"}, timeout=timeout
+            if accession:
+                urs, taxid = accession.group(1).upper(), accession.group(2)
+                url = f"{base}/rna/{urs}" + (f"/{taxid}" if taxid else "")
+                record = _http_get(
+                    url, headers={"Accept": "application/json"}, timeout=timeout
+                )
+                data = {"count": 1, "next": None, "previous": None, "results": [record]}
+                endpoint = "rna"
+            else:
+                params = {
+                    "query": query["query"],
+                    "format": "json",
+                    "size": size,
+                    "start": start,
+                    # `gene` is the structured form of the gene name this tool
+                    # is searched by; `expert_db` names which of RNAcentral's
+                    # aggregated sources each hit came from -- the provenance a
+                    # "search across sources" answer is otherwise missing.
+                    "fields": "description,rna_type,length,gene,expert_db",
+                }
+                found = _http_get(f"{_EBI_SEARCH}?{urlencode(params)}", timeout=timeout)
+                results = []
+                for entry in found.get("entries", []):
+                    fields = entry.get("fields", {})
+                    rid = entry.get("id", "")
+                    urs, _, taxid = rid.partition("_")
+                    length = (fields.get("length") or [None])[0]
+                    results.append(
+                        {
+                            "rnacentral_id": rid,
+                            "url": f"{base}/rna/{urs}" + (f"/{taxid}" if taxid else ""),
+                            "description": (fields.get("description") or [""])[0],
+                            "rna_type": (fields.get("rna_type") or [""])[0],
+                            "length": int(length) if length else None,
+                            "gene": [g for g in (fields.get("gene") or []) if g],
+                            "expert_db": [
+                                d for d in (fields.get("expert_db") or []) if d
+                            ],
+                        }
+                    )
+                data = {
+                    "count": found.get("hitCount", len(results)),
+                    "next": None,
+                    "previous": None,
+                    "results": results,
+                }
+                endpoint = "ebisearch"
+            results = data["results"]
+            # EBI Search reports hitCount, so the page is the last one only
+            # when it reaches that total.
+            has_more = (
+                accession is None
+                and isinstance(data["count"], int)
+                and start + len(results) < data["count"]
             )
             return {
                 "status": "success",
                 "source": "RNAcentral",
-                "endpoint": "rna",
+                "endpoint": endpoint,
                 "query": query,
                 "data": data,
+                "metadata": {
+                    "returned": len(results),
+                    "page": query["page"],
+                    "page_size": query["page_size"],
+                    "has_more": has_more,
+                    "truncated": has_more,
+                    "next_page": query["page"] + 1 if has_more else None,
+                },
                 "success": True,
             }
         except Exception as e:
@@ -72,7 +160,7 @@ class RNAcentralSearchTool:
                 "status": "error",
                 "error": str(e),
                 "source": "RNAcentral",
-                "endpoint": "rna",
+                "endpoint": "ebisearch" if not accession else "rna",
                 "success": False,
             }
 
@@ -129,7 +217,10 @@ class RNAcentralGetTool:
         sub_resources = fields.get("sub_resources")
 
         if sub_resources:
-            return self._get_sub_resources(base, acc, sub_resources, timeout)
+            controls = self._sub_resource_controls(arguments, sub_resources)
+            if isinstance(controls, dict) and controls.get("status") == "error":
+                return controls
+            return self._get_sub_resources(base, acc, sub_resources, timeout, controls)
 
         endpoint = "rna/{accession}"
         url = f"{base}/rna/{acc}"
@@ -155,12 +246,48 @@ class RNAcentralGetTool:
                 "success": False,
             }
 
-    def _get_sub_resources(self, base, acc, sub_resources, timeout):
+    @staticmethod
+    def _sub_resource_controls(arguments, sub_resources):
+        page_size = arguments.get("page_size", 10)
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 50
+        ):
+            return {
+                "status": "error",
+                "error": "page_size must be an integer between 1 and 50",
+                "parameter": "page_size",
+                "source": "RNAcentral",
+                "success": False,
+            }
+        controls = {"page_size": page_size}
+        for name in sub_resources:
+            parameter = f"{name}_page"
+            page = arguments.get(parameter, 1)
+            if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+                return {
+                    "status": "error",
+                    "error": f"{parameter} must be a positive integer",
+                    "parameter": parameter,
+                    "source": "RNAcentral",
+                    "success": False,
+                }
+            controls[parameter] = page
+        return controls
+
+    def _get_sub_resources(self, base, acc, sub_resources, timeout, controls):
         """Fetch and merge one or more rna/{accession}/{name} sub-endpoints."""
         data: Dict[str, Any] = {}
         errors = []
         for name in sub_resources:
-            url = f"{base}/rna/{acc}/{name}?format=json"
+            page = controls[f"{name}_page"]
+            params = {
+                "format": "json",
+                "page_size": controls["page_size"],
+                "page": page,
+            }
+            url = f"{base}/rna/{acc}/{name}/?{urlencode(params)}"
             try:
                 payload = _http_get(
                     url, headers={"Accept": "application/json"}, timeout=timeout
@@ -173,7 +300,20 @@ class RNAcentralGetTool:
                     if isinstance(payload, dict) and payload.get("count") is not None
                     else len(results)
                 )
-                data[name] = {"count": count, "results": results}
+                has_more = bool(payload.get("next"))
+                truncated = page > 1 or has_more
+                data[name] = {
+                    "count": count,
+                    "results": results,
+                    "returned": len(results),
+                    "page": page,
+                    "page_size": controls["page_size"],
+                    "has_more": has_more,
+                    "next_page": page + 1 if has_more else None,
+                    "previous_page": (page - 1 if payload.get("previous") else None),
+                    "truncated": truncated,
+                    "result_set_complete": not truncated,
+                }
             except Exception as e:
                 errors.append(f"{name}: {e}")
 
@@ -195,6 +335,17 @@ class RNAcentralGetTool:
             "accession": acc,
             "data": data,
             "partial_errors": errors or None,
+            "metadata": {
+                "publication_total_is_record_count": True,
+                "unique_pmids_not_guaranteed": "publications" in sub_resources,
+                "warning": (
+                    "RNAcentral may repeat a PMID with different citation "
+                    "metadata; publications.count is not guaranteed to be a "
+                    "unique PMID count."
+                    if "publications" in sub_resources
+                    else None
+                ),
+            },
             "success": True,
         }
 

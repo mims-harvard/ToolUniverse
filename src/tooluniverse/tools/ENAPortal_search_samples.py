@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def ENAPortal_search_samples(
     query: str,
-    limit: Optional[int | Any] = None,
-    fields: Optional[str | Any] = None,
+    limit: Optional[int] = None,
+    fields: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search the European Nucleotide Archive (ENA) for biological samples by taxonomy or text query. Re...
 
@@ -24,9 +24,9 @@ def ENAPortal_search_samples(
     ----------
     query : str
         ENA search query. Examples: 'tax_tree(562)' (E. coli), 'description="liver"',...
-    limit : int | Any
-        Maximum results to return (1-100, default 10).
-    fields : str | Any
+    limit : int
+        Maximum results to return (default 10). Use 0 to request every matching recor...
+    fields : str
         Comma-separated fields. Default: 'sample_accession,sample_alias,description,t...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def ENAPortal_search_samples(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

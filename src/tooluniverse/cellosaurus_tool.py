@@ -8,6 +8,153 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
+# Cellosaurus query-field abbreviations accepted by the API's `fields`
+# parameter. These are query tags, not JSON response keys.
+CELLOSAURUS_FIELDS = {
+    "id",
+    "sy",
+    "idsy",
+    "ac",
+    "acas",
+    "dr",
+    "ref",
+    "rx",
+    "ra",
+    "rt",
+    "rl",
+    "ww",
+    "anc",
+    "hla",
+    "reg",
+    "var",
+    "anec",
+    "biot",
+    "breed",
+    "caution",
+    "cell",
+    "char",
+    "donor",
+    "site",
+    "disc",
+    "time",
+    "from",
+    "group",
+    "kar",
+    "ko",
+    "msi",
+    "misc",
+    "miss",
+    "mabi",
+    "mabt",
+    "omics",
+    "part",
+    "pop",
+    "prob",
+    "res",
+    "sen",
+    "int",
+    "tfor",
+    "vir",
+    "cc",
+    "str",
+    "di",
+    "din",
+    "dio",
+    "ox",
+    "sx",
+    "ag",
+    "oi",
+    "hi",
+    "ch",
+    "ca",
+    "dt",
+    "dtc",
+    "dtu",
+    "dtv",
+}
+
+
+# Publications resolved onto one cell line. HeLa (CVCL_0030) cites 83, and
+# each `reference-list` entry is an internal pointer -- {"resource-internal-ref":
+# "CelloPub=CLPUB00047"} -- into the response's own top-level
+# `publication-list`, which the wrapper did not return. So the references
+# reached the caller as opaque ids with no title, journal or PubMed id.
+PUBLICATIONS_PER_CELL_LINE = 100
+AUTHORS_PER_PUBLICATION = 12
+
+
+def _publication_record(publication: dict) -> dict:
+    """One Cellosaurus publication, with the identifiers it is cited by."""
+    xrefs = []
+    for xref in publication.get("xref-list") or []:
+        if not isinstance(xref, dict):
+            continue
+        xrefs.append(
+            {
+                "database": xref.get("database"),
+                "accession": xref.get("accession"),
+                "category": xref.get("category"),
+                "url": xref.get("url"),
+            }
+        )
+    authors = []
+    for author in publication.get("author-list") or []:
+        if not isinstance(author, dict):
+            continue
+        name = author.get("name") or " ".join(
+            part
+            for part in (author.get("last-name"), author.get("first-name"))
+            if part
+        )
+        if name:
+            authors.append(name.strip())
+        if len(authors) >= AUTHORS_PER_PUBLICATION:
+            break
+    return {
+        "internal_id": publication.get("internal-id"),
+        "type": publication.get("type"),
+        "title": publication.get("title"),
+        "journal_name": publication.get("journal-name"),
+        "date": publication.get("date"),
+        "volume": publication.get("volume"),
+        "first_page": publication.get("first-page"),
+        "last_page": publication.get("last-page"),
+        "authors": authors,
+        "author_count": len(publication.get("author-list") or []),
+        # Where the PubMed id and DOI live.
+        "cross_references": xrefs,
+    }
+
+
+def _cell_line_publications(cellosaurus_data: dict, cell_line: dict) -> list:
+    """The cell line's own references, resolved against the publication list.
+
+    A reference whose publication the response does not inline is reported
+    as its bare internal ref rather than dropped, so a caller can see that a
+    citation exists and could not be resolved.
+    """
+    by_id = {}
+    for publication in cellosaurus_data.get("publication-list") or []:
+        if isinstance(publication, dict) and publication.get("internal-id"):
+            by_id[str(publication["internal-id"])] = publication
+    out = []
+    for reference in cell_line.get("reference-list") or []:
+        if not isinstance(reference, dict):
+            continue
+        ref = reference.get("resource-internal-ref")
+        if not ref:
+            continue
+        key = str(ref).split("=", 1)[-1]
+        publication = by_id.get(key) or by_id.get(str(ref))
+        if publication:
+            out.append(_publication_record(publication))
+        else:
+            out.append({"internal_id": key, "title": None, "cross_references": []})
+        if len(out) >= PUBLICATIONS_PER_CELL_LINE:
+            break
+    return out
+
+
 @register_tool("CellosaurusSearchTool")
 class CellosaurusSearchTool(BaseTool):
     """
@@ -24,17 +171,66 @@ class CellosaurusSearchTool(BaseTool):
         offset = arguments.get("offset", 0)
         size = arguments.get("size", 20)
 
-        if not q:
+        if q is None or not str(q).strip():
             return {"status": "error", "error": "`q` parameter is required."}
 
-        return self._search_cell_lines(q, offset, size)
+        fields = arguments.get("fields")
+        if isinstance(fields, str):
+            fields = [part.strip() for part in fields.split(",") if part.strip()]
+        if fields:
+            invalid = [f for f in fields if f not in CELLOSAURUS_FIELDS]
+            if invalid:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Invalid fields: {invalid}. Valid abbreviations: "
+                        f"{sorted(CELLOSAURUS_FIELDS)}"
+                    ),
+                }
 
-    def _search_cell_lines(self, query, offset, size):
+        return self._search_cell_lines(str(q).strip(), offset, size, fields)
+
+    def _count_matches(self, query):
+        """Total number of cell lines matching ``query`` (Solr ``numFound``).
+
+        The JSON response carries only the requested page and no hit count, so
+        a caller could not tell a 20-row page of a 2,872-hit query (HeLa) from
+        a query that truly has 20 matches. ``numFound`` is reported only in the
+        txt format's header, so a cheap rows=0 request is made for it. Returns
+        None (not a wrong number) if the count could not be obtained.
+        """
+        try:
+            resp = requests.get(
+                f"{self.base_url}/search/cell-line",
+                params={
+                    "q": query.strip(),
+                    "start": 0,
+                    "rows": 0,
+                    "format": "txt",
+                    "fields": "ac",
+                },
+                headers={"Accept": "text/plain"},
+                timeout=self.timeout_seconds,
+            )
+            resp.raise_for_status()
+            match = re.search(r"response\.numFound:\s*(\d+)", resp.text)
+            return int(match.group(1)) if match else None
+        except Exception:
+            return None
+
+    def _search_cell_lines(self, query, offset, size, fields=None):
         """
         Search Cellosaurus cell lines using the /search/cell-line endpoint.
         """
         try:
-            params = {"q": query.strip(), "offset": offset, "size": size}
+            # Cellosaurus search is Solr-backed: page size is ``rows`` and
+            # the cursor is ``start``. The tool's public ``size`` / ``offset``
+            # names are preserved; ``size`` and ``offset`` are ignored by the API.
+            params = {"q": query.strip(), "start": offset, "rows": size}
+            # A full record runs to hundreds of kilobytes -- one HeLa hit is
+            # ~670 KB -- so trimming is what makes the result usable at all.
+            if fields:
+                params["fields"] = ",".join(fields)
 
             url = f"{self.base_url}/search/cell-line"
             headers = {"Accept": "application/json"}
@@ -49,21 +245,47 @@ class CellosaurusSearchTool(BaseTool):
 
             # Extract cell lines from the API response structure
             cell_lines = []
-            total_count = 0
 
             if isinstance(data, dict) and "Cellosaurus" in data:
                 cellosaurus_data = data["Cellosaurus"]
                 if "cell-line-list" in cellosaurus_data:
                     cell_lines = cellosaurus_data["cell-line-list"]
-                    total_count = len(cell_lines)
+                    # The response has TWO top-level keys and this returned
+                    # one of them. Each cell line keeps its `reference-list`,
+                    # whose entries are bare pointers like
+                    # {"resource-internal-ref": "CelloPub=CLPUB00047"} -- and
+                    # the table they point into is the `publication-list` that
+                    # was being discarded. For HeLa that is 83 references, all
+                    # 83 resolvable, handed back as 83 opaque strings, many of
+                    # them Cellosaurus-internal ids that resolve to nothing
+                    # public. Nothing was missing from the row; the row could
+                    # not be used. The detail tool already had the resolver.
+                    for cell_line in cell_lines:
+                        if isinstance(cell_line, dict):
+                            cell_line["publications"] = _cell_line_publications(
+                                cellosaurus_data, cell_line
+                            )
 
+            returned = len(cell_lines)
+            # ``total`` used to be len(cell_lines) -- the page size -- so a
+            # HeLa search returned "total": 20 while 2,872 cell lines match.
+            total_matches = self._count_matches(query)
+            if total_matches is not None:
+                has_more = offset + returned < total_matches
+            else:
+                has_more = returned == size
             return {
                 "success": True,
                 "results": {
                     "cell_lines": cell_lines,
-                    "total": total_count,
+                    # True Solr numFound across all pages, or null if the count
+                    # request failed. NOT the page size.
+                    "total": total_matches,
+                    "returned": returned,
                     "offset": offset,
                     "size": size,
+                    "has_more": has_more,
+                    "next_offset": (offset + returned) if has_more else None,
                 },
                 "query": query.strip(),
             }
@@ -1192,71 +1414,8 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                         "error": "Fields must be a list of field names",
                     }
 
-                # Valid Cellosaurus field tags
-                valid_fields = {
-                    "id",
-                    "sy",
-                    "idsy",
-                    "ac",
-                    "acas",
-                    "dr",
-                    "ref",
-                    "rx",
-                    "ra",
-                    "rt",
-                    "rl",
-                    "ww",
-                    "anc",
-                    "hla",
-                    "reg",
-                    "var",
-                    "anec",
-                    "biot",
-                    "breed",
-                    "caution",
-                    "cell",
-                    "char",
-                    "donor",
-                    "site",
-                    "disc",
-                    "time",
-                    "from",
-                    "group",
-                    "kar",
-                    "ko",
-                    "msi",
-                    "misc",
-                    "miss",
-                    "mabi",
-                    "mabt",
-                    "omics",
-                    "part",
-                    "pop",
-                    "prob",
-                    "res",
-                    "sen",
-                    "int",
-                    "tfor",
-                    "vir",
-                    "cc",
-                    "str",
-                    "di",
-                    "din",
-                    "dio",
-                    "ox",
-                    "sx",
-                    "ag",
-                    "oi",
-                    "hi",
-                    "ch",
-                    "ca",
-                    "dt",
-                    "dtc",
-                    "dtu",
-                    "dtv",
-                }
+                invalid_fields = set(fields) - CELLOSAURUS_FIELDS
 
-                invalid_fields = set(fields) - valid_fields
                 if invalid_fields:
                     return {
                         "status": "error",
@@ -1300,18 +1459,27 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                         "error": (f"No cell line data found for accession {accession}"),
                     }
 
-                # Apply field filtering if requested
-                if fields:
-                    filtered_data = {}
-                    for field in fields:
-                        if field in cell_line_data:
-                            filtered_data[field] = cell_line_data[field]
-                    cell_line_data = filtered_data
+                # `fields` is applied by the API (fields=id,ox,ca returns
+                # category/name-list/species-list). Filtering the reply again
+                # against those abbreviations matched no JSON key and emptied
+                # every record, including this tool's own test example.
 
+                publications = _cell_line_publications(
+                    cellosaurus_data, cell_line_data
+                )
                 return {
                     "success": True,
                     "accession": accession,
                     "data": cell_line_data,
+                    # The cell line's `reference-list` holds internal
+                    # pointers; these are the publications they point at,
+                    # with the PubMed ids and DOIs under cross_references.
+                    "publications": publications,
+                    "publication_count": len(cell_line_data.get("reference-list") or []),
+                    "publications_truncated": len(
+                        cell_line_data.get("reference-list") or []
+                    )
+                    > len(publications),
                     "format": format_type,
                 }
             else:

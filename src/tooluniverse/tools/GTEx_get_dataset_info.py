@@ -9,13 +9,13 @@ from ._shared_client import get_shared_client
 
 
 def GTEx_get_dataset_info(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_dataset_info",
     dataset_id: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get GTEx dataset metadata and version information. Returns dataset details including GENCODE vers...
 
@@ -34,7 +34,7 @@ def GTEx_get_dataset_info(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

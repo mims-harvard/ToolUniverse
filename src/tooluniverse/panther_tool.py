@@ -15,9 +15,12 @@ Supports 144 organisms.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 PANTHER_BASE_URL = "https://pantherdb.org/services/oai/pantherdb"
+# PANTHER files these four under the strain of the reference genome.
+PANTHER_TAXID = TAXID_INT(yeast=559292, pombe=284812, ecoli=83333, rice=39947)
 
 
 @register_tool("PANTHERTool")
@@ -38,6 +41,7 @@ class PANTHERTool(BaseTool):
             "endpoint_type", "gene_info"
         )
 
+    @species_params(organism=PANTHER_TAXID, target_organism=PANTHER_TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PANTHER API call."""
         try:
@@ -207,6 +211,14 @@ class PANTHERTool(BaseTool):
             organism = 9606
         if annotation_dataset is None:
             annotation_dataset = "GO:0008150"
+        try:
+            limit = min(max(1, int(arguments.get("limit", 50))), 1000)
+        except (TypeError, ValueError):
+            limit = 50
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
 
         url = f"{PANTHER_BASE_URL}/enrich/overrep"
         params = {
@@ -230,11 +242,31 @@ class PANTHERTool(BaseTool):
         if isinstance(results, dict):
             results = [results]
 
+        # PANTHER silently drops input genes it cannot map and runs the
+        # overrepresentation test on the rest -- confirmed live that
+        # gene_list "TP53,BRCA1,NOTAGENE123" returns input_list
+        # {mapped_count: 2, unmapped_ids: "NOTAGENE123", unmapped_count: 1}
+        # and enriches over the two that mapped, with nothing in the answer
+        # saying a gene was discarded. Surface what the API said it mapped and
+        # refused so the caller can tell a 2-gene result from a 3-gene one.
+        def _id_list(value: Any) -> list:
+            if isinstance(value, str):
+                return [g for g in (s.strip() for s in value.split(",")) if g]
+            if isinstance(value, list):
+                return [str(g) for g in value if g]
+            return []
+
+        input_list = raw.get("results", {}).get("input_list", {})
+        if not isinstance(input_list, dict):
+            input_list = {}
+        mapped_genes = _id_list(input_list.get("mapped_ids"))
+        unmapped_genes = _id_list(input_list.get("unmapped_ids"))
+
         # Filter to significant results (FDR < 0.05) and sort by fold enrichment
         enriched = []
         for r in results:
             fdr = r.get("fdr", 1.0)
-            if fdr is None or not isinstance(fdr, (int, float)):
+            if fdr is None or not isinstance(fdr, (int, float)) or fdr >= 0.05:
                 continue
             fold = r.get("fold_enrichment", 0)
             if fold is None or not isinstance(fold, (int, float)):
@@ -258,15 +290,28 @@ class PANTHERTool(BaseTool):
         # Sort by FDR then fold enrichment
         enriched.sort(key=lambda x: (x["fdr"], -x["fold_enrichment"]))
 
-        # Return top 50 most significant
-        enriched_top = enriched[:50]
+        total_enriched_terms = len(enriched)
+        enriched_page = enriched[offset : offset + limit]
+        has_more = offset + len(enriched_page) < total_enriched_terms
 
         result = {
             "gene_list": gene_list,
             "organism": organism,
             "annotation_dataset": annotation_dataset,
-            "result_count": len(enriched_top),
-            "enriched_terms": enriched_top,
+            # Which of the submitted genes PANTHER actually tested, and which
+            # it dropped. `unmapped_genes` is the g:Profiler-`failed` signal:
+            # the enrichment below was computed only over `mapped_count` genes.
+            "mapped_genes": mapped_genes,
+            "mapped_count": len(mapped_genes),
+            "unmapped_genes": unmapped_genes,
+            "unmapped_count": len(unmapped_genes),
+            "result_count": len(enriched_page),
+            "total_enriched_terms": total_enriched_terms,
+            "enriched_terms": enriched_page,
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": offset + len(enriched_page) if has_more else None,
         }
 
         return {
@@ -276,6 +321,8 @@ class PANTHERTool(BaseTool):
                 "source": "PANTHER",
                 "query": gene_list,
                 "endpoint": "enrich/overrep",
+                "raw_term_count": len(results),
+                "significance_threshold": "FDR < 0.05",
             },
         }
 
@@ -327,6 +374,13 @@ class PANTHERTool(BaseTool):
         # LDO) and the tool published only Abcb1b. Publish all of them.
         mappings = [
             {
+                # The identifier the caller typed for this row ("ABCB1"). On a
+                # multi-gene query PANTHER does not preserve input order and
+                # answers `source_gene` as "HUMAN|HGNC=40|UniProtKB=P08183", so
+                # without echoing `id` a caller cannot say which input a row is
+                # for without decoding the pipe string -- the same attribution
+                # gap `_gene_info` already carries `input_id` to close.
+                "input_id": item.get("id"),
                 "source_gene": item.get("gene", ""),
                 "target_gene": item.get("target_gene", ""),
                 "target_gene_symbol": item.get("target_gene_symbol", None),

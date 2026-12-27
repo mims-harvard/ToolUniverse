@@ -2,20 +2,25 @@
   {
     "name": "MolGlueDB_search_compounds",
     "type": "MolGlueDBTool",
-    "description": "Full-text search MolGlueDB for molecular glue degrader (MGD) compounds -- small molecules that induce targeted protein degradation without a PROTAC's warhead-linker architecture. Matches target protein, recruiting protein (e.g. E3 ligase), compound name, or other indexed fields. Example: keyword='IKZF2' returns glues degrading IKZF2, each with SMILES, pharmacophore/scaffold class, degradation potency, and recruiting protein. Distinct from ToolUniverse's PROTAC-DB tools, which cover the separate bifunctional-degrader modality.",
+    "description": "Full-text search MolGlueDB for molecular glue degrader (MGD) compounds -- small molecules that induce targeted protein degradation without a PROTAC's warhead-linker architecture. Matches target protein, recruiting protein (e.g. E3 ligase), compound name, or other indexed fields. Example: keyword='IKZF2' returns glues degrading IKZF2, each as its complete MolGlueDB record (SMILES, full InChI, pharmacophore/scaffold/degron class, degradation potency, recruiting protein and its affinity, physicochemical descriptors, and source). Distinct from ToolUniverse's PROTAC-DB tools, which cover the separate bifunctional-degrader modality.",
     "fields": {
       "operation": "search_compounds"
     },
     "parameter": {
       "type": "object",
-      "required": ["keyword"],
+      "required": [
+        "keyword"
+      ],
       "properties": {
         "keyword": {
           "type": "string",
           "description": "Search term: target protein ('IKZF2'), recruiting protein ('CRBN'), or compound name ('Lenalidomide')."
         },
         "limit": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Max compounds to return, 1-200. Default 30."
         }
       }
@@ -27,37 +32,298 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": {"type": ["integer", "null"]},
-              "Name": {"type": ["string", "null"]},
-              "SMILES": {"type": ["string", "null"]},
-              "Pharmacophore": {"type": ["string", "null"]},
-              "PrimaryTarget": {"type": ["string", "null"]},
-              "RecruitingProtein": {"type": ["string", "null"]}
+              "id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "Name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "SMILES": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "Pharmacophore": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "PrimaryTarget": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "RecruitingProtein": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "Core": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The scaffold family the glue belongs to, e.g. 'LenalidomideType'. Which chemical series a molecular glue comes from."
+              },
+              "Formula": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Molecular formula, e.g. 'C25H21N3O5'."
+              },
+              "IUPAC": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Systematic IUPAC name. Note the measured example names a trideuteriomethoxy group - an isotopologue the formula alone does not reveal."
+              },
+              "ModeOfAction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the glue acts 'non-covalent' or covalently. A covalent glue's occupancy and washout behave differently, which changes how the degradation figures should be read."
+              },
+              "MolWeight": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Molecular weight as a STRING, e.g. '446.48'. Needs converting before arithmetic."
+              },
+              "PrimaryTargetDegInfo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Measured degradation of the primary target, as text, e.g. '70% degradation at 100 nM'. The potency, carrying its own concentration - it is not a DC50 and must not be read as one."
+              },
+              "RecruitingProtein_UniProtID": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the E3 ligase component recruited, e.g. 'Q96SW2' (CRBN). The half of the ternary complex that is not the target."
+              },
+              "ResearchStage": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How far the compound has got, e.g. 'Discovery', 'Preclinical', 'Clinical'."
+              },
+              "SecondaryTarget": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Another protein the glue degrades, e.g. 'CK1α'. The off-target that decides whether the glue is selective."
+              },
+              "SecondaryTargetDegInfo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Measured degradation of that secondary target, e.g. '62% degradation at 100 nM'. Compared with the primary figure it is the selectivity margin - 70% against 62% is barely selective."
+              },
+              "SourceAddress_Website": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Link to that source, e.g. 'https://doi.org/10.1021/acs.jmedchem.3c01736'. The citation for every number in the record."
+              },
+              "SourceName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Where the data was published, e.g. 'J. Med. Chem.'."
+              },
+              "StdInChIKey": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Standard InChIKey, e.g. 'JGWFFKIYBDZDFI-FIBGUPNXSA-N'. The structure key for joining to other chemical databases."
+              },
+              "PDB": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "PDB entry for a structure of the ternary complex, e.g. '7LPS'. Measured on 1 of 5 compounds - the structural evidence for how the glue actually bridges the two proteins."
+              },
+              "glueCodeInPDB": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The glue's ligand code within the PDB entry, e.g. '3OGL: 7JA'. Locates the molecule inside the deposited structure."
+              },
+              "CryoEM": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Cryo-EM structural evidence for the ternary complex, when available."
+              },
+              "StdInChl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full standard InChI string (the API spells the key 'StdInChl'), e.g. 'InChI=1S/C25H21N3O5/...'. The complete structure that StdInChIKey is only a hash of."
+              },
+              "ExactMass": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Monoisotopic exact mass as a STRING, e.g. '446.167000'."
+              },
+              "DegronType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The structural degron the glue induces, e.g. 'G-loop_beta-hairpin'. Populated for essentially the whole catalogue."
+              },
+              "TernaryEC50": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Measured EC50 of ternary-complex formation, when reported - a degradation-potency figure distinct from the per-target % degradation in PrimaryTargetDegInfo."
+              },
+              "RecruitingProtein_Affinity": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Binding affinity of the glue for the recruiting E3 component, when reported."
+              },
+              "AntiCellProliferation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Anti-proliferation / cell-viability activity, when reported."
+              },
+              "ADMET_profile": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ADMET assay results, e.g. liver-microsome metabolic stability, when reported."
+              },
+              "PK": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Pharmacokinetic data, when reported."
+              },
+              "clogP": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Calculated logP as a STRING, e.g. '2.860000'. One of the physicochemical descriptors the record carries."
+              },
+              "logS": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Calculated aqueous log-solubility as a STRING, e.g. '-4.86'."
+              },
+              "tPSA": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Topological polar surface area as a STRING, e.g. '104.81'."
+              },
+              "HBACount": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Hydrogen-bond acceptor count."
+              },
+              "HBDCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Hydrogen-bond donor count."
+              },
+              "SourceType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Kind of source, e.g. 'ResearchArticle'."
+              },
+              "SourceAddress": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Raw source identifier, e.g. the DOI '10.1021/acs.jmedchem.3c01736' (SourceAddress_Website is the resolvable link)."
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"keyword": "IKZF2", "limit": 5},
-      {"keyword": "Lenalidomide", "limit": 5}
+      {
+        "keyword": "IKZF2",
+        "limit": 5
+      },
+      {
+        "keyword": "Lenalidomide",
+        "limit": 5
+      }
     ]
   },
   {
     "name": "MolGlueDB_get_compound",
     "type": "MolGlueDBTool",
-    "description": "Retrieve a single MolGlueDB molecular glue degrader compound by its numeric compound_id (from MolGlueDB_search_compounds results). Returns full structural (SMILES/InChIKey/formula), pharmacophore/scaffold classification, degradation potency, and source-publication data.",
+    "description": "Retrieve a single MolGlueDB molecular glue degrader compound by its numeric compound_id (from MolGlueDB_search_compounds results). Returns the complete MolGlueDB record: full structure (SMILES, full InChI, InChIKey, formula, exact mass), pharmacophore/scaffold/degron classification, degradation potency (per-target % degradation, ternary EC50, recruiting-protein affinity), structural evidence (PDB/cryo-EM), physicochemical descriptors (clogP, logS, tPSA, H-bond and ring counts), activity/ADMET/PK data, and source-publication data.",
     "fields": {
       "operation": "get_compound"
     },
     "parameter": {
       "type": "object",
-      "required": ["compound_id"],
+      "required": [
+        "compound_id"
+      ],
       "properties": {
         "compound_id": {
           "type": "integer",
@@ -68,25 +334,289 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "properties": {
-            "id": {"type": ["integer", "null"]},
-            "Name": {"type": ["string", "null"]},
-            "SMILES": {"type": ["string", "null"]},
-            "PrimaryTarget": {"type": ["string", "null"]},
-            "RecruitingProtein": {"type": ["string", "null"]}
+            "id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "Name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "SMILES": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "PrimaryTarget": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "RecruitingProtein": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "Core": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The scaffold family the glue belongs to, e.g. 'LenalidomideType'. Which chemical series a molecular glue comes from."
+            },
+            "Formula": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Molecular formula, e.g. 'C25H21N3O5'."
+            },
+            "IUPAC": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Systematic IUPAC name. Note the measured example names a trideuteriomethoxy group - an isotopologue the formula alone does not reveal."
+            },
+            "ModeOfAction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the glue acts 'non-covalent' or covalently. A covalent glue's occupancy and washout behave differently, which changes how the degradation figures should be read."
+            },
+            "MolWeight": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Molecular weight as a STRING, e.g. '446.48'. Needs converting before arithmetic."
+            },
+            "Pharmacophore": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The degron-binding motif, e.g. 'Glutarimide'. The part that engages the E3 ligase, and so what the glue's selectivity follows from."
+            },
+            "PrimaryTargetDegInfo": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Measured degradation of the primary target, as text, e.g. '70% degradation at 100 nM'. The potency, carrying its own concentration - it is not a DC50 and must not be read as one."
+            },
+            "RecruitingProtein_UniProtID": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "UniProt accession of the E3 ligase component recruited, e.g. 'Q96SW2' (CRBN). The half of the ternary complex that is not the target."
+            },
+            "ResearchStage": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "How far the compound has got, e.g. 'Discovery', 'Preclinical', 'Clinical'."
+            },
+            "SecondaryTarget": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Another protein the glue degrades, e.g. 'CK1α'. The off-target that decides whether the glue is selective."
+            },
+            "SecondaryTargetDegInfo": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Measured degradation of that secondary target, e.g. '62% degradation at 100 nM'. Compared with the primary figure it is the selectivity margin - 70% against 62% is barely selective."
+            },
+            "SourceAddress_Website": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Link to that source, e.g. 'https://doi.org/10.1021/acs.jmedchem.3c01736'. The citation for every number in the record."
+            },
+            "SourceName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where the data was published, e.g. 'J. Med. Chem.'."
+            },
+            "StdInChIKey": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Standard InChIKey, e.g. 'JGWFFKIYBDZDFI-FIBGUPNXSA-N'. The structure key for joining to other chemical databases."
+            },
+            "StdInChl": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Full standard InChI string (the API spells the key 'StdInChl'), e.g. 'InChI=1S/C25H21N3O5/...'. The complete structure that StdInChIKey is only a hash of."
+            },
+            "ExactMass": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Monoisotopic exact mass as a STRING, e.g. '446.167000'."
+            },
+            "DegronType": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The structural degron the glue induces, e.g. 'G-loop_beta-hairpin'. Populated for essentially the whole catalogue."
+            },
+            "PDB": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PDB entry for a structure of the ternary complex, e.g. '7LPS'. The structural evidence for how the glue bridges the two proteins."
+            },
+            "glueCodeInPDB": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The glue's ligand code within the PDB entry, e.g. '3OGL: 7JA'. Locates the molecule inside the deposited structure."
+            },
+            "CryoEM": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Cryo-EM structural evidence for the ternary complex, when available."
+            },
+            "TernaryEC50": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Measured EC50 of ternary-complex formation, when reported - a degradation-potency figure distinct from the per-target % degradation in PrimaryTargetDegInfo."
+            },
+            "RecruitingProtein_Affinity": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Binding affinity of the glue for the recruiting E3 component, when reported."
+            },
+            "AntiCellProliferation": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Anti-proliferation / cell-viability activity, when reported."
+            },
+            "ADMET_profile": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ADMET assay results, e.g. liver-microsome metabolic stability, when reported."
+            },
+            "PK": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Pharmacokinetic data, when reported."
+            },
+            "clogP": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Calculated logP as a STRING, e.g. '2.860000'. One of the physicochemical descriptors the record carries."
+            },
+            "logS": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Calculated aqueous log-solubility as a STRING, e.g. '-4.86'."
+            },
+            "tPSA": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Topological polar surface area as a STRING, e.g. '104.81'."
+            },
+            "HBACount": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Hydrogen-bond acceptor count."
+            },
+            "HBDCount": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Hydrogen-bond donor count."
+            },
+            "SourceType": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Kind of source, e.g. 'ResearchArticle'."
+            },
+            "SourceAddress": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Raw source identifier, e.g. the DOI '10.1021/acs.jmedchem.3c01736' (SourceAddress_Website is the resolvable link)."
+            }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     },
     "test_examples": [
-      {"compound_id": 1},
-      {"compound_id": 2}
+      {
+        "compound_id": 1
+      },
+      {
+        "compound_id": 2
+      }
     ]
   }
 ]

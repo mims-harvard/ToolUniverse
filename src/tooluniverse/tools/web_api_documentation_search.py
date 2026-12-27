@@ -30,7 +30,7 @@ def web_api_documentation_search(
     focus : str
         Focus area for the search
     backend : str
-        Search engine backend to use
+        Search engine backend to use. Selecting 'parallel' sends the query to https:/...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

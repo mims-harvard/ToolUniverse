@@ -2,7 +2,7 @@
   {
     "type": "MetaboLightsRESTTool",
     "name": "metabolights_list_studies",
-    "description": "List all MetaboLights studies with pagination. Returns a list of study IDs (e.g., 'MTBLS1', 'MTBLS2'). Use metabolights_get_study to get detailed information for a specific study ID.",
+    "description": "List MetaboLights studies with pagination. MetaboLights holds thousands of public studies (3,805 as of 2026-12) and this returns one page of study IDs (e.g., 'MTBLS1', 'MTBLS2') at a time. total_count reports how many studies exist in all, and has_more / next_page signal when more pages remain, so the paged result is never mistaken for the whole catalogue. Use metabolights_get_study to get detailed information for a specific study ID.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -27,10 +27,53 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "type": "array",
-      "description": "List of study identifiers",
-      "items": {
-        "type": "string"
+      "type": "object",
+      "description": "One page of study identifiers with the catalogue total and continuation.",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "description": "Study identifiers on this page (e.g. 'MTBLS1').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of study IDs on this page (== len(data))."
+        },
+        "total_count": {
+          "type": "integer",
+          "description": "Total number of public MetaboLights studies, across all pages."
+        },
+        "returned": {
+          "type": "integer",
+          "description": "Number of study IDs returned on this page."
+        },
+        "page": {
+          "type": "integer",
+          "description": "Zero-based page index of this response."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Page size used for this response."
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "Whether more studies remain beyond this page."
+        },
+        "next_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page index to request next, or null when this is the last page."
+        }
       }
     },
     "test_examples": [
@@ -62,7 +105,9 @@
           "default": 0
         }
       },
-      "required": ["query"]
+      "required": [
+        "query"
+      ]
     },
     "fields": {
       "endpoint": "https://www.ebi.ac.uk/metabolights/ws/studies",
@@ -98,7 +143,9 @@
           "description": "MetaboLights study ID (e.g., 'MTBLS1')"
         }
       },
-      "required": ["study_id"]
+      "required": [
+        "study_id"
+      ]
     },
     "fields": {
       "endpoint": "https://www.ebi.ac.uk/metabolights/ws/studies/{study_id}",
@@ -134,7 +181,9 @@
           "description": "MetaboLights study ID"
         }
       },
-      "required": ["study_id"]
+      "required": [
+        "study_id"
+      ]
     },
     "fields": {
       "endpoint": "https://www.ebi.ac.uk/metabolights/ws/studies/{study_id}/assays",
@@ -144,7 +193,16 @@
       "type": "array",
       "description": "List of assays with metadata",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The assay sheet's filename, e.g. 'a_MTBLS1_NMR_metabolite_profiling_NMR_spectroscopy.txt'. The name encodes the platform and the technique, and it is what must be fetched to get the per-sample measurements."
+          }
+        }
       }
     },
     "test_examples": [
@@ -156,7 +214,7 @@
   {
     "type": "MetaboLightsRESTTool",
     "name": "metabolights_get_study_samples",
-    "description": "Get all samples associated with a MetaboLights study. Returns sample metadata including sample names, characteristics, and factor values. Note: The samples endpoint may return 400 errors for some studies. This tool automatically falls back to extracting sample information from the study endpoint (ISA investigation structure). If both methods fail, access samples via MetaboLights website.",
+    "description": "Get the samples of a MetaboLights study: one row per sample with its source name, characteristics (organism, organism part, variant, sample type ...) and factor values, as columns of the study's ISA-Tab sample sheet. The upstream /samples endpoint returns HTTP 400 for every study (checked 2026-09-21), so this tool reads the public archive copy of the sample sheet (s_<study_id>.txt) instead; that works for public studies only and returns an error for others. At most 1000 rows are returned; 'total_count' and 'truncated' say whether more exist. For study-level metadata use metabolights_get_study or metabolights_get_study_assays.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -165,7 +223,9 @@
           "description": "MetaboLights study ID"
         }
       },
-      "required": ["study_id"]
+      "required": [
+        "study_id"
+      ]
     },
     "fields": {
       "endpoint": "https://www.ebi.ac.uk/metabolights/ws/studies/{study_id}/samples",
@@ -173,9 +233,19 @@
     },
     "return_schema": {
       "type": "array",
-      "description": "List of samples with characteristics",
+      "description": "List of samples, one object per row of the study's sample sheet (column name -> value)",
       "items": {
-        "type": "object"
+        "type": "object",
+        "description": "One sample row from the study's ISA-Tab sample sheet, keyed by COLUMN -- 'Source Name', 'Characteristics[Organism]', 'Factor Value[Gender]'. The column set is the study's own experimental design, not a fixed schema: the Characteristics[] columns say what was recorded about each sample and the Factor Value[] columns say what was VARIED, which is what defines the study's groups.",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ],
+          "description": "That column's value for this sample."
+        }
       }
     },
     "test_examples": [
@@ -196,7 +266,9 @@
           "description": "MetaboLights study ID"
         }
       },
-      "required": ["study_id"]
+      "required": [
+        "study_id"
+      ]
     },
     "fields": {
       "endpoint": "https://www.ebi.ac.uk/metabolights/ws/studies/{study_id}/files",
@@ -207,8 +279,25 @@
       "description": "File listings organized by category",
       "properties": {
         "study": {
-          "type": "array",
-          "description": "Study files"
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "The study's files",
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "One file with its name, type and size",
+            "additionalProperties": {
+              "type": [
+                "boolean",
+                "null",
+                "string"
+              ]
+            }
+          }
         },
         "latest": {
           "type": "array",
@@ -217,6 +306,20 @@
         "private": {
           "type": "array",
           "description": "Private files"
+        },
+        "uploadPath": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where files are uploaded for this study"
+        },
+        "obfuscationCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "MetaboLights' per-study access token, which appears in private-study URLs. Treat it as a credential rather than an identifier"
         }
       }
     },
@@ -250,7 +353,166 @@
       "type": "array",
       "description": "List of protocols with detailed methodology",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The protocol's name, e.g. 'Sample collection'."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was done, in full. This is the method the study's numbers rest on."
+          },
+          "protocolType": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "A term with its ontology, as ISA-Tab records it.",
+            "properties": {
+              "annotationValue": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The term as text. Empty string where the submitter typed nothing, which is not the same as null."
+              },
+              "termAccession": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Its ontology URI. An empty accession means the text is free rather than controlled, so it cannot be matched across studies."
+              },
+              "termSource": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The ontology the term came from.",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Its short name, e.g. 'NCIT', 'MTBLS'."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it is, e.g. 'NCI Thesaurus OBO Edition'."
+                  },
+                  "file": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Where the ontology itself is published."
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which version the term was taken from. Empty string when the submitter did not record one, which means the accession cannot be pinned to a release."
+                  }
+                }
+              }
+            }
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A URI for the protocol, where one was given. Empty string is common."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Protocol version. Empty string is common."
+          },
+          "parameters": {
+            "type": "array",
+            "description": "The parameters the protocol declares. Their VALUES are per sample and live in the assay sheet, not here.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "parameterName": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "A term with its ontology, as ISA-Tab records it.",
+                  "properties": {
+                    "annotationValue": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The term as text. Empty string where the submitter typed nothing, which is not the same as null."
+                    },
+                    "termAccession": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Its ontology URI. An empty accession means the text is free rather than controlled, so it cannot be matched across studies."
+                    },
+                    "termSource": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The ontology the term came from.",
+                      "properties": {
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Its short name, e.g. 'NCIT', 'MTBLS'."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "What it is, e.g. 'NCI Thesaurus OBO Edition'."
+                        },
+                        "file": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Where the ontology itself is published."
+                        },
+                        "version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Which version the term was taken from. Empty string when the submitter did not record one, which means the accession cannot be pinned to a release."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "test_examples": [
@@ -283,7 +545,76 @@
       "type": "array",
       "description": "List of experimental factors (variables)",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "factorName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The factor's name, e.g. 'Gender'. A factor is what the study VARIED -- its experimental design in one word."
+          },
+          "factorType": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "A term with its ontology, as ISA-Tab records it.",
+            "properties": {
+              "annotationValue": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The term as text. Empty string where the submitter typed nothing, which is not the same as null."
+              },
+              "termAccession": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Its ontology URI. An empty accession means the text is free rather than controlled, so it cannot be matched across studies."
+              },
+              "termSource": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The ontology the term came from.",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Its short name, e.g. 'NCIT', 'MTBLS'."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What it is, e.g. 'NCI Thesaurus OBO Edition'."
+                  },
+                  "file": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Where the ontology itself is published."
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which version the term was taken from. Empty string when the submitter did not record one, which means the accession cannot be pinned to a release."
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "test_examples": [
@@ -295,7 +626,7 @@
   {
     "type": "MetaboLightsRESTTool",
     "name": "metabolights_get_study_data_files",
-    "description": "Search for data files in a MetaboLights study. Returns a list of files matching the search criteria. Use search_pattern to filter by file type (e.g., '*.mzML', '*.raw', '*.d'). At least one of file_match or folder_match must be true.",
+    "description": "Search for data files in a MetaboLights study. Returns a list of files matching the search criteria. Use search_pattern to filter by file type (e.g., '*.mzML', '*.raw', '*.d'). At least one of file_match or folder_match must be true. NOTE (checked 2026-09-20): the upstream data-files endpoint currently returns an empty list for every public study tried (MTBLS1, MTBLS2, MTBLS3, MTBLS10, MTBLS374); use metabolights_get_study_files to list a study's files.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -367,11 +698,147 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ],
+            "type": "object"
+          },
           "type": [
             "object",
             "array"
           ],
-          "description": "Reference compound record (object) with name, formula, inchi, inchikey, chebiId, metSpecies, hasNMR, hasMS, hasPathways flags; or the full list of MTBLC* accessions (array) when list=true."
+          "description": "Reference compound record (object) with name, formula, inchi, inchikey, chebiId, metSpecies, hasNMR, hasMS, hasPathways flags; or the full list of MTBLC* accessions (array) when list=true. `not` pins `type: object` so this branch still admits the non-object shapes its own `type` names: a bare `{\"required\": [...]}` is vacuously true for an array, a null or a scalar, so `not` made every one of those invalid. Measured 2026-11-28.",
+          "properties": {
+            "id": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ],
+              "description": "MetaboLights internal id."
+            },
+            "accession": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "MetaboLights compound accession, e.g. 'MTBLC10'."
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Compound name."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Free-text description. Empty string on many entries."
+            },
+            "formula": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Molecular formula."
+            },
+            "inchi": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChI string."
+            },
+            "inchikey": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChIKey -- the key for matching against another chemical database."
+            },
+            "iupacNames": {
+              "type": [
+                "array",
+                "string",
+                "null"
+              ],
+              "description": "IUPAC names, where any are recorded."
+            },
+            "chebiId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The ChEBI entry this compound mirrors, e.g. 'CHEBI:10'. MetaboLights compounds are ChEBI-derived, so this is the authoritative record."
+            },
+            "ObjectType": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What kind of record this is, e.g. 'compound'."
+            },
+            "studyStatus": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Whether the record is PUBLIC or still private."
+            },
+            "updatedDate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When it was last changed, in 'DD-Mon-YYYY HH:MM:SS' form."
+            },
+            "hasLiterature": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when literature is linked. These has* flags say what EXISTS for the compound, which is how to tell an empty section from an unfetched one."
+            },
+            "hasMS": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when mass-spectrometry data exists for it."
+            },
+            "hasNMR": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when NMR data exists."
+            },
+            "hasPathways": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when pathways are linked."
+            },
+            "hasReactions": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when reactions are linked."
+            },
+            "hasSpecies": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when species associations exist."
+            }
+          }
         },
         {
           "type": "object",

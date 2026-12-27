@@ -45,12 +45,19 @@ PATH_TO_FIELD = {
     "Pathway/dataSource/displayName": "data_source",
     "Pathway/pathwayComponent:Pathway/displayName": "sub_pathways",
     "Pathway/pathwayComponent/participant/displayName": "participants",
+    "Pathway/pathwayComponent:Interaction/displayName": "processes",
+    "Pathway/xref": "cross_references",
 }
 
 
 def _side_effect_factory(failing_fields, values):
     def _get(url, params=None, timeout=None):
         path = params["path"]
+        # Per-xref resolution (Xref/db, Xref/id) is only reached when the
+        # cross_references fetch returned URIs; these tests leave it empty,
+        # so answer any xref-object path with an empty success.
+        if path.startswith("Xref/"):
+            return _resp(200, [])
         field = PATH_TO_FIELD[path]
         if field in failing_fields:
             return _resp(500)

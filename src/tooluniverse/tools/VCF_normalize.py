@@ -9,8 +9,8 @@ from ._shared_client import get_shared_client
 
 
 def VCF_normalize(
-    operation: str,
     vcf_path: str,
+    operation: Optional[str] = None,
     multiallelics: Optional[str] = None,
     reference_fasta: Optional[str] = None,
     *,

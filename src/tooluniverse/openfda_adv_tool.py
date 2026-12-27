@@ -1,5 +1,4 @@
 import re
-import os
 import copy
 import time
 import requests
@@ -7,6 +6,7 @@ import urllib.parse
 from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
 from .http_utils import request_with_retry
+from .medical_spelling import british_spelling
 from .tool_registry import register_tool
 
 
@@ -141,7 +141,7 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 
 # ---- The one field list every FAERS drug-name lookup searches ----
 #
-# A FAERS report names its drug in up to three places and openFDA indexes them
+# A FAERS report names its drug in up to four places and openFDA indexes them
 # separately: `patient.drug.medicinalproduct` is the free text the reporter
 # typed, while `patient.drug.openfda.generic_name` and
 # `patient.drug.openfda.brand_name` are added only when openFDA managed to
@@ -179,10 +179,24 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 # builders and `fields.search_fields` in the JSON configs alike -- must resolve
 # to exactly this list; tests/unit/test_faers_drug_name_field_union.py fails if
 # one of them wanders off again.
+#
+# FDA's own `activesubstance` field joined the union on 2026-12-23. The openFDA
+# annotation is missing for some drugs outright: a count of
+# `openfda.generic_name.exact` over the reports naming OZEMPIC returned no
+# semaglutide at all, so the generic name matched only reports that literally
+# typed it. Union of the three fields above against all four, same day:
+#
+#   SEMAGLUTIDE      8,260 ->   111,278      FINERENONE       647 ->     3,302
+#   METFORMIN      469,186 ->   509,831      ASPIRIN      888,072 -> 1,051,449
+#   MEFLOQUINE         752 ->       862      TIRZEPATIDE  181,264 ->   181,264
+#   OZEMPIC         70,863 ->    70,863      CYANOKIT       4,239 ->     4,239
+#
+# It holds ingredients only, so a brand name matches exactly what it did before.
 FAERS_DRUG_NAME_FIELDS = [
     "patient.drug.medicinalproduct",
     "patient.drug.openfda.generic_name",
     "patient.drug.openfda.brand_name",
+    "patient.drug.activesubstance.activesubstancename",
 ]
 
 # ---- What the union costs, and why it has to be disclosed ----
@@ -344,6 +358,28 @@ def _is_error_payload(payload):
     )
 
 
+def reaction_spellings(term):
+    """The reaction term as given and, when different, in British spelling.
+
+    MedDRA terms are British: "Diarrhea" matches no report, "Diarrhoea" does.
+    """
+    british = british_spelling(term)
+    return [term] if british.lower() == term.lower() else [term, british]
+
+
+def _reaction_spelling_note(arguments, search_fields):
+    for name, value in arguments.items():
+        fields = search_fields.get(name) or []
+        if isinstance(value, str) and "reactionmeddrapt" in " ".join(fields):
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    f"FAERS reaction terms (MedDRA) use British spelling, so "
+                    f"'{forms[0]}' was also searched as '{forms[1]}'."
+                )
+    return None
+
+
 def _is_range(value):
     """True for a Lucene range such as "[20141001 TO 20141231]".
 
@@ -415,7 +451,19 @@ def _render_clause(fda_field_name, value):
     wildcard (``aspirin*``) is now matched literally. No parameter here
     documents wildcards as supported.
     """
-    if isinstance(value, str) and not _is_range(value):
+    if isinstance(value, str):
+        # openFDA's documentation writes ranges as "[a+TO+b]".
+        spaced = value.replace("+TO+", " TO ")
+        if _is_range(spaced):
+            return f"{fda_field_name}:{spaced}"
+        if "reactionmeddrapt" in fda_field_name:
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    "("
+                    + "+OR+".join(f'{fda_field_name}:"{form}"' for form in forms)
+                    + ")"
+                )
         return f'{fda_field_name}:"{value}"'
     return f"{fda_field_name}:{value}"
 
@@ -466,11 +514,13 @@ HUMAN_TO_FDA_MAP = {
         "Unknown": "6",
     },
     "serious": {"Yes": "1", "No": "2"},
-    "seriousnessdeath": {"Yes": "1"},
-    "seriousnesshospitalization": {"Yes": "1"},
-    "seriousnessdisabling": {"Yes": "1"},
-    "seriousnesslifethreatening": {"Yes": "1"},
-    "seriousnessother": {"Yes": "1"},
+    # 2 is "reported as not met"; a report that states neither carries no such
+    # field at all, which is why "No" is not the complement of "Yes".
+    "seriousnessdeath": {"Yes": "1", "No": "2"},
+    "seriousnesshospitalization": {"Yes": "1", "No": "2"},
+    "seriousnessdisabling": {"Yes": "1", "No": "2"},
+    "seriousnesslifethreatening": {"Yes": "1", "No": "2"},
+    "seriousnessother": {"Yes": "1", "No": "2"},
     "primarysource.qualification": {
         "Physician": "1",
         "Pharmacist": "2",
@@ -532,7 +582,7 @@ class FDADrugAdverseEventTool(BaseTool):
     ):
         super().__init__(tool_config)
         self.endpoint_url = endpoint_url
-        self.api_key = api_key or os.getenv("FDA_API_KEY")
+        self._explicit_api_key = api_key
         self.search_fields = tool_config.get("fields", {}).get("search_fields", {})
         self.return_fields = tool_config.get("fields", {}).get("return_fields", [])
         self.count_field = tool_config.get("count_field") or (
@@ -585,6 +635,15 @@ class FDADrugAdverseEventTool(BaseTool):
                 if "enum" in param_def:
                     self.parameter_enums[param_name] = param_def["enum"]
 
+    @property
+    def api_key(self):
+        return self.credential("FDA_API_KEY") or self._explicit_api_key
+
+    @api_key.setter
+    def api_key(self, value):
+        # Keep direct assignment working for callers that configure a key in code.
+        self._explicit_api_key = value
+
     def run(self, arguments):
         arguments = copy.deepcopy(arguments)
 
@@ -608,6 +667,9 @@ class FDADrugAdverseEventTool(BaseTool):
         )
         if self.disclose_denominator:
             self._add_coverage_disclosure(envelope, arguments)
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note:
+            envelope["reaction_spelling_note"] = note
         return envelope
 
     # ---- count paging / truncation disclosure ----
@@ -1084,8 +1146,9 @@ class FDADrugAdverseEventTool(BaseTool):
             f"{query_total:,} report(s) match this query, but only "
             f"{named_total:,} of them named {names} as the product. The other "
             f"{matched_only:,} ({100.0 * matched_only / query_total:.1f}%) "
-            "matched through openFDA's SPL annotation, which tags a report with "
-            "EVERY brand and generic name registered for the active ingredient "
+            "matched through the active ingredient: FDA's active-substance field, "
+            "or openFDA's SPL annotation, which tags a report with EVERY brand "
+            "and generic name registered for the ingredient "
             "of a product the report did name. The counts in 'results' "
             "therefore describe that whole active-ingredient population, not "
             f"{names} specifically. This tool searched "
@@ -1107,6 +1170,7 @@ class FDADrugAdverseEventTool(BaseTool):
         if not response or not isinstance(response, list):
             return []
 
+        wanted = {form.upper() for form in reaction_spellings(reaction_filter or "")}
         mapped_results = []
         for item in response:
             try:
@@ -1123,7 +1187,7 @@ class FDADrugAdverseEventTool(BaseTool):
                 # If reaction_filter is specified, only include matching reactions
                 if reaction_filter is not None:
                     # Case-insensitive comparison
-                    if term and term.upper() != reaction_filter.upper():
+                    if term and term.upper() not in wanted:
                         continue
 
                 # Apply mapping if available. Fall back to the raw code as a
@@ -1141,8 +1205,7 @@ class FDADrugAdverseEventTool(BaseTool):
             except Exception:
                 # Keep the original term in case of an exception
                 if reaction_filter is None or (
-                    isinstance(item, dict)
-                    and item.get("term", "").upper() == reaction_filter.upper()
+                    isinstance(item, dict) and item.get("term", "").upper() in wanted
                 ):
                     mapped_results.append(item)
 
@@ -1245,14 +1308,21 @@ class FDADrugAdverseEventTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 
@@ -1354,7 +1424,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
         super().__init__(tool_config)
         self.tool_config = tool_config
         self.endpoint_url = endpoint_url
-        self.api_key = api_key or os.getenv("FDA_API_KEY")
+        self._explicit_api_key = api_key
         self.search_fields = tool_config.get("fields", {}).get("search_fields", {})
         self.return_fields = tool_config.get("fields", {}).get("return_fields", [])
 
@@ -1365,6 +1435,15 @@ class FDADrugAdverseEventDetailTool(BaseTool):
                 if "enum" in param_def:
                     self.parameter_enums[param_name] = param_def["enum"]
 
+    @property
+    def api_key(self):
+        return self.credential("FDA_API_KEY") or self._explicit_api_key
+
+    @api_key.setter
+    def api_key(self, value):
+        # Keep direct assignment working for callers that configure a key in code.
+        self._explicit_api_key = value
+
     def run(self, arguments):
         arguments = copy.deepcopy(arguments)
 
@@ -1374,6 +1453,9 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             return {"status": "error", "error": validation_error}
 
         response = self._search(arguments)
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note and response.get("status") == "success":
+            response["reaction_spelling_note"] = note
         return response
 
     def validate_enum_arguments(self, arguments):
@@ -1452,7 +1534,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
 
         # API request
         try:
-            response = requests.get(url)
+            response = requests.get(url, timeout=30)
             # 404 is openFDA's "no matches found", not a server error. It is a
             # real, complete answer -- zero reports matched -- so it reports a
             # total of 0 rather than the "not reported" None.
@@ -1532,6 +1614,15 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnesshospitalization": report.get("seriousnesshospitalization"),
             "seriousnesslifethreatening": report.get("seriousnesslifethreatening"),
             "seriousnessdisabling": report.get("seriousnessdisabling"),
+            # The remaining two seriousness criteria. FAERS records six, and
+            # `serious:1` can be driven by any one of them -- measured live,
+            # 12 of 50 warfarin reports set `seriousnessother` and nothing
+            # else. Returning only death/hospitalization/lifethreatening/
+            # disabling meant a report flagged serious could show no reason it
+            # was serious, which reads as a data gap rather than the missing
+            # category it is.
+            "seriousnessother": report.get("seriousnessother"),
+            "seriousnesscongenitalanomali": report.get("seriousnesscongenitalanomali"),
             # Location
             "occurcountry": report.get("occurcountry"),
             "primarysourcecountry": report.get("primarysourcecountry"),
@@ -1551,19 +1642,46 @@ class FDADrugAdverseEventDetailTool(BaseTool):
                 "patientweight": patient.get("patientweight"),
             }
 
-            # Drugs (essential fields only, no openfda metadata)
+            # Drugs: the essential fields, plus the openFDA codes that make
+            # one report comparable with another. `medicinalproduct` is free
+            # text the reporter typed -- "TYLENOL", "acetaminophen",
+            # "PARACETAMOL" are three strings for one drug, which is the
+            # matching problem this module's own comments above spend sixty
+            # lines on -- and `openfda.rxcui` is the RxNorm concept that
+            # resolves them to one thing. The pharmacologic class comes with
+            # it, so a class effect can be seen across reports. The rest of
+            # the openfda block (the NDC arrays, the SPL ids) is still left
+            # out: these are the codes, not the catalogue.
             drugs = patient.get("drug", [])
             if drugs:
                 essential_drugs = []
                 for drug in drugs:
+                    openfda = drug.get("openfda") or {}
                     essential_drug = {
                         "medicinalproduct": drug.get("medicinalproduct"),
+                        # Suspect (1), concomitant (2) or interacting (3). This
+                        # is the single most important qualifier of a drug in a
+                        # FAERS report -- it says whether this drug is the one
+                        # suspected of causing the reaction or was merely also
+                        # being taken -- and it is present on every drug row
+                        # (305/305 across the warfarin reports measured live).
+                        # Dropping it meant a report naming six drugs gave no
+                        # way to tell which was the suspect, with no sibling
+                        # field or tool carrying it per report.
+                        "drugcharacterization": drug.get("drugcharacterization"),
                         "drugindication": drug.get("drugindication"),
                         "drugadministrationroute": drug.get("drugadministrationroute"),
                         "drugdosagetext": drug.get("drugdosagetext"),
                         "drugdosageform": drug.get("drugdosageform"),
                         "drugstartdate": drug.get("drugstartdate"),
                         "actiondrug": drug.get("actiondrug"),
+                        "rxcui": openfda.get("rxcui") or None,
+                        "unii": openfda.get("unii") or None,
+                        "openfda_generic_name": openfda.get("generic_name") or None,
+                        "openfda_brand_name": openfda.get("brand_name") or None,
+                        "openfda_substance_name": openfda.get("substance_name") or None,
+                        "pharm_class_epc": openfda.get("pharm_class_epc") or None,
+                        "pharm_class_moa": openfda.get("pharm_class_moa") or None,
                     }
                     # Only include non-empty fields
                     essential_drug = {
@@ -1657,14 +1775,21 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 

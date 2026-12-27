@@ -1,7 +1,7 @@
 """
 FooDB_get_compound
 
-Get a food constituent/chemical from FooDB (the largest food-chemical database) by its FooDB comp...
+NOTE (checked 2026-12-22): foodb.ca answered programs with a browser check instead of data, so th...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def FooDB_get_compound(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get a food constituent/chemical from FooDB (the largest food-chemical database) by its FooDB comp...
+    NOTE (checked 2026-12-22): foodb.ca answered programs with a browser check instead of data, so th...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def FooDB_get_compound(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

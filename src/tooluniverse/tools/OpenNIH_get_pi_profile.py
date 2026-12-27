@@ -18,7 +18,7 @@ def OpenNIH_get_pi_profile(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Publications are not returned by the deployed endpoint. Return PI grant rows and shared-award con...
 
@@ -27,13 +27,13 @@ def OpenNIH_get_pi_profile(
     profile_id : str
         NIH RePORTER PI profile identifier from a search result.
     fiscal_year_start : int
-
+        First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
-
+        Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
     limit : int
-
+        Maximum number of rows to return (1-50, default 20).
     offset : int
-
+        Zero-based row offset for paging, capped at 100000.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,7 +43,7 @@ def OpenNIH_get_pi_profile(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

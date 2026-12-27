@@ -62,13 +62,17 @@ When a question involves identifying or comparing species:
 | `GBIF_get_taxon_synonyms` | Alternative / historical scientific names for an accepted taxonKey |
 | `GBIF_get_vernacular_names` | Common names (with language code) for a taxonKey; optional `language` filter |
 | `GBIF_parse_name` | Parse messy/authored name strings into canonical name + genus/epithet/author/year |
-| `iDigBio_search_records` | Search 130M+ digitized museum/herbarium specimen records (Darwin Core) by `genus`/`scientificname`/locality — use to complement GBIF with physical-specimen provenance |
-| `iDigBio_get_record` | Full Darwin Core detail for one specimen by `uuid` (from `iDigBio_search_records`) |
+| `iDigBio_search_records` | Search digitized museum/herbarium specimen records (Darwin Core) by `genus`/`scientificname`/locality. Reads iDigBio's holdings through GBIF's iDigBio network, since iDigBio's own API was retired; `country` takes an ISO 3166-1 name or code |
+| `iDigBio_get_record` | Full detail for one specimen by `occurrence_key` — the `gbif_id` that `iDigBio_search_records` returns. The old iDigBio record UUIDs were retired with the API and cannot be resolved |
 | `WoRMS_search_species` | Marine species taxonomy |
+| `BOLDSystems_search_by_taxon` / `_search_by_bin` / `_get_record` | DNA barcode-based species identification (COI barcoding); BIN clusters group specimens by barcode similarity, useful for cryptic-species questions GBIF's name-based search can't resolve |
 | `ensembl_get_taxonomy` | Taxonomic classification |
 | `NCBIDatasets_get_taxonomy` | NCBI taxonomy lookup |
 | `PubMed_search_articles` | Literature on ecology topics |
 | `EuropePMC_search_articles` | European literature including ecology |
+| `Diversity_alpha` | **Within-sample diversity** from an abundance vector — Shannon, Simpson/inverse-Simpson/Gini-Simpson, Pielou evenness, Hill numbers, and (for integer counts) Chao1, ACE, Fisher's alpha, Good's coverage. Deterministic, no network |
+| `Diversity_beta` | **Between-sample dissimilarity** — Bray-Curtis, Jaccard, Sorensen, Morisita-Horn, Canberra, Euclidean, Whittaker; pairwise or a full distance matrix over a sample×species matrix |
+| `Diversity_rarefaction` | **Rarefied richness** — Hurlbert's exact expected species count at a subsampling depth (single depth or a curve), for comparing richness at equal sampling effort |
 
 ## Navigating the GBIF taxonomic tree
 
@@ -87,6 +91,91 @@ tu.run_tool("GBIF_parse_name", {"name": "Quercus robur L."})     # canonicalName
 
 All five tools hit the public GBIF API with no key. Get the starting `taxon_key`
 from `GBIF_match_name` or `GBIF_search_species`.
+
+## Additional Taxonomy & Biodiversity Sources
+
+GBIF/WoRMS/BOLDSystems/iDigBio (above) are the primary sources. These eight
+add authority-specific, phylogenetic, and observational coverage GBIF alone
+doesn't provide — use them when GBIF is ambiguous, when you need a
+phylogenetic tree rather than a flat classification, or when you need
+citizen-science occurrence density rather than museum-specimen records.
+
+| Tool | Use For |
+|------|---------|
+| `EOL_search_species` / `EOL_get_page` / `EOL_get_hierarchy_entry` / `EOL_get_collection` | Encyclopedia of Life — aggregated species pages (images, text, multiple classification systems per page), curated topical collections |
+| `ITIS_search_by_scientific_name` / `_search_by_common_name` / `ITIS_get_hierarchy` / `ITIS_get_full_record` | ITIS (Integrated Taxonomic Information System) — the authoritative North American taxonomy standard; returns a `tsn` (Taxonomic Serial Number) |
+| `CoL_search_species` / `CoL_get_taxon` / `CoL_get_children` | Catalogue of Life — the broadest single global species checklist (consolidates 190+ source databases); good first stop when GBIF's backbone doesn't have a clean match |
+| `OpenTree_match_names` / `OpenTree_get_taxon` / `OpenTree_get_mrca` / `OpenTree_get_induced_subtree` | Open Tree of Life — a synthetic **phylogenetic** tree (not just a rank hierarchy) across all of life; use when the question is about evolutionary relationships/branch order, not just classification |
+| `iNaturalist_search_taxa` / `_get_taxon` / `_search_observations` / `_get_species_counts` | iNaturalist — citizen-science observation records with photos/location/date; use for occurrence density and recent sightings, not authoritative taxonomy |
+| `OBIS_search_taxa` / `OBIS_search_occurrences` | OBIS (Ocean Biodiversity Information System) — marine-species occurrence records with coordinates/time, resolved to AphiaID (WoRMS' identifier); the marine analog of GBIF occurrence search |
+| `eBird_get_taxonomy` / `eBird_get_taxon_groups` | eBird (Cornell Lab) — bird-specific taxonomy and species groupings; use for bird questions instead of generic taxonomy sources, which are shallower on avian subspecies/hybrid codes |
+| `MarineRegions_search_by_name` / `MarineRegions_get_record` | Marine Regions Gazetteer (VLIZ) — geographic/political marine boundaries (seas, EEZs, bays) by `MRGID`; pairs with OBIS for "which occurrences fall inside this named sea" questions |
+
+**Choosing among the identity/taxonomy sources** (EOL, ITIS, CoL, GBIF all
+answer "what is this species"):
+- **ITIS** if you need the North American regulatory-standard identifier (`tsn`).
+- **CoL** for the broadest global checklist coverage when GBIF's backbone misses a match.
+- **EOL** when you want an aggregated page (images, multiple hierarchies, curated collections) rather than a bare taxonomic record.
+- **Open Tree of Life** only when the question is genuinely phylogenetic (MRCA, branch order, a Newick subtree) — none of the others return evolutionary relationships.
+- Cross-check IDs are NOT interchangeable: the same species has a different key in each system (GBIF `usageKey`, ITIS `tsn`, CoL `taxon_id`, EOL `page_id`, Open Tree `ott_id`, iNaturalist `taxon_id`, OBIS `AphiaID`) — always resolve within one system, don't mix an ID from one database into another's lookup call.
+
+**Example: cross-checking a species across four identity systems** (verified live, real IDs):
+```python
+tu.run_tool("EOL_search_species", {"query": "Panthera leo"})            # page_id 1270491
+tu.run_tool("ITIS_search_by_scientific_name", {"scientific_name": "Panthera leo"})  # tsn 183803
+tu.run_tool("CoL_search_species", {"q": "Panthera leo"})                # 293 CoL-database matches
+tu.run_tool("OpenTree_match_names", {"names": "Panthera leo,Panthera tigris"})
+# -> ott_id 563151 (leo), 42314 (tigris); note `names` is a comma-separated
+# STRING, not a JSON array, even though it takes multiple names
+```
+
+**Example: phylogenetic MRCA and subtree** (verified live):
+```python
+tu.run_tool("OpenTree_get_mrca", {"ott_ids": "417950,770315"})
+# -> mrca_name "Homininae", mrca_ott_id 312031, num_tips 19
+tu.run_tool("OpenTree_get_induced_subtree", {"ott_ids": "417950,770315,312031"})
+# -> real Newick tree with supporting_studies citations (pg_2741@tree6645, ...)
+```
+
+**Example: marine species + region** (verified live):
+```python
+tu.run_tool("OBIS_search_taxa", {"scientificname": "Rhincodon typus"})   # whale shark occurrence-resolved AphiaID
+tu.run_tool("MarineRegions_search_by_name", {"name": "Mediterranean Sea"})  # MRGID 25180
+```
+
+**Example: citizen-science occurrence density** (verified live):
+```python
+tu.run_tool("iNaturalist_search_taxa", {"query": "Panthera leo"})
+# -> genus-level hit "Panthera" (59,036 observations) if the exact binomial
+# isn't the top match — check the returned `rank` before assuming species-level
+```
+
+## Community diversity — use the deterministic tools, don't hand-roll
+
+For Section 5 (community ecology) questions about **diversity**, prefer the
+`Diversity_*` tools over re-implementing the formulas in Python — they are exact,
+stdlib-only, and return every standard index at once with the count-based
+estimators (Chao1/ACE/Fisher) guarded for integer counts.
+
+```python
+# Alpha diversity of one community (species abundance counts)
+tu.run_tool("Diversity_alpha", {"counts": [150, 80, 42, 30, 12, 8, 5, 3, 2, 1, 1]})
+# -> shannon, inverse_simpson, pielou_evenness, chao1, ace, fisher_alpha, ...
+
+# Beta diversity between two sites (vectors aligned to a common species list)
+tu.run_tool("Diversity_beta", {"sample1": [150, 80, 42], "sample2": [10, 200, 5]})
+# -> dissimilarities: bray_curtis, jaccard, sorensen, morisita_horn, ...
+
+# Rarefaction curve to compare richness at equal sampling effort
+tu.run_tool("Diversity_rarefaction", {"counts": [150, 80, 42, 30, 12, 8, 5], "depths": [50, 100, 200, 300]})
+```
+
+Interpretation: Shannon and inverse-Simpson summarise richness-and-evenness
+together (inverse-Simpson = effective number of equally-abundant species);
+Pielou evenness isolates evenness; Chao1/ACE estimate the **unseen** richness
+from singletons/doubletons; rarefaction lets you compare richness fairly when
+sampling depth differs between sites. The same tools apply to microbiome (OTU/ASV
+counts) and immune-repertoire (clone counts) data.
 
 ## LOOK UP DON'T GUESS
 

@@ -1,0 +1,250 @@
+[
+  {
+    "name": "geant4_depth_dose_simulation",
+    "type": "Geant4DepthDoseTool",
+    "description": "Monte Carlo depth-dose simulation with GEANT4: fire a particle beam into a slab of one NIST material and get the energy deposited in each depth bin, plus the peak depth (the Bragg peak for ions). Use it for range and shielding questions — how deep a 150 MeV proton beam deposits its dose in water, how much of a gamma beam a lead slab absorbs, how an ion's range changes with energy or tissue. One fixed application is compiled against the local GEANT4 on first use; nothing but the numbers below can vary, so no geometry or macro is accepted. Requires a local GEANT4 installation with its physics data (geant4-config on PATH, or GEANT4_CONFIG set); a 200-event proton run takes about a second.",
+    "requires_local_input": false,
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "particle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "proton",
+            "neutron",
+            "e-",
+            "e+",
+            "gamma",
+            "alpha",
+            "mu-",
+            "mu+",
+            "pi-",
+            "pi+",
+            "deuteron",
+            "triton",
+            "He3",
+            "C12",
+            "O16",
+            null
+          ],
+          "description": "Beam particle (default 'proton')."
+        },
+        "energy_mev": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Kinetic energy of each primary particle in MeV, from 0.001 to 100000 (default 150)."
+        },
+        "material": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "G4_WATER",
+            "G4_AIR",
+            "G4_A-150_TISSUE",
+            "G4_ADIPOSE_TISSUE_ICRP",
+            "G4_BONE_COMPACT_ICRU",
+            "G4_BONE_CORTICAL_ICRP",
+            "G4_BRAIN_ICRP",
+            "G4_LUNG_ICRP",
+            "G4_MUSCLE_SKELETAL_ICRP",
+            "G4_SKIN_ICRP",
+            "G4_TISSUE_SOFT_ICRP",
+            "G4_PMMA",
+            "G4_POLYETHYLENE",
+            "G4_POLYSTYRENE",
+            "G4_GRAPHITE",
+            "G4_ALUMINUM_OXIDE",
+            "G4_Al",
+            "G4_Si",
+            "G4_Ti",
+            "G4_Fe",
+            "G4_Cu",
+            "G4_W",
+            "G4_Pb",
+            "G4_CESIUM_IODIDE",
+            "G4_SODIUM_IODIDE",
+            "G4_BGO",
+            "G4_CONCRETE",
+            "G4_Galactic",
+            null
+          ],
+          "description": "Target material, a NIST name GEANT4 builds itself (default 'G4_WATER')."
+        },
+        "thickness_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Depth of the target along the beam in cm, from 0.01 to 500 (default 20). Make it larger than the expected range, or the beam leaves the target before stopping."
+        },
+        "bins": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of equal depth bins to score, from 1 to 2000 (default 100). thickness_cm / bins is the depth resolution."
+        },
+        "events": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Primary particles to simulate, from 1 to 200000 (default 200). More events mean a smoother curve and a longer run."
+        },
+        "timeout_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Give up after this many seconds, from 1 to 1800 (default 600)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "One finished Monte Carlo depth-dose run.",
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "description": "'success' when the simulation ran and scored."
+            },
+            "data": {
+              "type": "object",
+              "required": [
+                "material",
+                "particle",
+                "energy_mev",
+                "events",
+                "thickness_cm",
+                "bin_width_cm",
+                "total_edep_mev",
+                "edep_mev_per_bin"
+              ],
+              "properties": {
+                "material": {
+                  "type": "string",
+                  "description": "The NIST material the beam was fired into, echoing the request, e.g. 'G4_WATER'."
+                },
+                "particle": {
+                  "type": "string",
+                  "description": "The beam particle, echoing the request, e.g. 'proton'."
+                },
+                "energy_mev": {
+                  "type": "number",
+                  "description": "Kinetic energy of each primary particle, in MeV."
+                },
+                "events": {
+                  "type": "integer",
+                  "description": "How many primary particles were fired. The curve is a sum over all of them, and its statistical noise falls with this number, so two runs at different `events` are not comparable bin by bin."
+                },
+                "thickness_cm": {
+                  "type": "number",
+                  "description": "Depth of the slab, in cm. A beam whose range exceeds it leaves through the far face and its dose is not scored."
+                },
+                "bin_width_cm": {
+                  "type": "number",
+                  "description": "Depth of each bin, in cm: thickness_cm divided by the number of bins. Every depth in this reply is a multiple of it, so it is also the resolution of the peak position."
+                },
+                "total_edep_mev": {
+                  "type": "number",
+                  "description": "Energy deposited in the whole slab, in MeV, summed over all events. Less than events x energy_mev whenever anything escaped."
+                },
+                "edep_mev_per_bin": {
+                  "type": "array",
+                  "description": "Energy deposited in each depth bin, in MeV, ordered from the entrance face. This is the depth-dose curve itself; bin i spans depths i*bin_width_cm to (i+1)*bin_width_cm.",
+                  "items": {
+                    "type": "number",
+                    "description": "Energy deposited in one bin, in MeV."
+                  }
+                },
+                "geant4_version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The GEANT4 the application was compiled against, as geant4-config reports it. Physics models change between versions, so a curve is only reproducible with it."
+                },
+                "summary": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "What a depth-dose curve is usually read for. EVERY KEY HERE IS CONDITIONAL: the peak keys are present only when the run returned bins and a bin width, last_depth_with_dose_cm only when some bin is non-zero, and edep_mev_per_event only when events is non-zero -- so an absent key means the curve could not support it, not a value of zero.",
+                  "properties": {
+                    "peak_bin": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Index of the bin holding the most energy. For an ion beam this is the Bragg peak."
+                    },
+                    "peak_depth_cm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Depth of the CENTRE of that bin, in cm. Resolved only to bin_width_cm, so a peak depth quoted more precisely than that is spurious."
+                    },
+                    "peak_edep_mev": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Energy deposited in the peak bin, in MeV."
+                    },
+                    "last_depth_with_dose_cm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "The far edge of the deepest bin with any dose: the practical range in this material. Equal to thickness_cm means the beam was not stopped by the slab, so the real range is greater and this run does not measure it."
+                    },
+                    "edep_mev_per_event": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "total_edep_mev divided by events: the energy one primary particle leaves behind on average, which is the figure that compares across runs of different size."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "The simulation did not run or did not finish.",
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "description": "'error'."
+            },
+            "error": {
+              "type": "string",
+              "description": "Why there is no curve: a rejected argument, a missing GEANT4 installation or physics data, a build failure, or the timeout."
+            }
+          }
+        }
+      ]
+    }
+  }
+]

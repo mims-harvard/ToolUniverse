@@ -107,11 +107,25 @@ class INDRADBTool(BaseTool):
                 }
             data = resp.json()
             statements = data.get("statements", {})
+            # INDRA returns the true per-statement evidence count, the aggregated
+            # belief score and the source (reader/database) breakdown alongside
+            # the statements, each keyed by the same hash. Without them a
+            # statement backed by tens of thousands of evidences (TP53's top
+            # Phosphorylation: 25,846) is reported only with `evidence_shown`
+            # (<= ev_limit, default 2) and nothing says how many were cut, nor
+            # how confident INDRA is in the claim, nor which readers support it.
+            evidence_counts = data.get("evidence_counts", {})
+            source_counts = data.get("source_counts", {})
+            belief_scores = data.get("belief_scores", {})
             results: List[Dict[str, Any]] = []
             for hash_key, stmt in statements.items():
                 entry: Dict[str, Any] = {
                     "hash": hash_key,
                     "type": stmt.get("type", ""),
+                    # Aggregated confidence that the statement is correct given
+                    # all its evidence -- the single most important field for
+                    # weighing a literature-mined claim.
+                    "belief": stmt.get("belief", belief_scores.get(hash_key)),
                 }
                 if stmt.get("subj"):
                     entry["subject"] = stmt["subj"].get("name", "")
@@ -121,13 +135,21 @@ class INDRADBTool(BaseTool):
                     entry["members"] = [m.get("name", "") for m in stmt["members"] if m]
                 evidence_list = stmt.get("evidence", [])
                 entry["evidence_shown"] = len(evidence_list)
+                # The true number of evidences supporting this statement, not
+                # just the <= ev_limit returned. This is the undisclosed cap.
+                entry["evidence_total"] = evidence_counts.get(hash_key)
+                # Which readers/databases support it (zero-count sources removed).
+                stmt_sources = source_counts.get(hash_key) or {}
+                entry["source_counts"] = {src: n for src, n in stmt_sources.items() if n}
                 entry["evidence"] = []
                 for ev in evidence_list:
+                    ev_text = ev.get("text", "") or ""
                     entry["evidence"].append(
                         {
                             "pmid": ev.get("pmid"),
                             "source": ev.get("source_api", ""),
-                            "text": (ev.get("text", "") or "")[:300],
+                            "text": ev_text[:300],
+                            "text_truncated": len(ev_text) > 300,
                         }
                     )
                 results.append(entry)
@@ -153,11 +175,21 @@ class INDRADBTool(BaseTool):
                 "error": "Parameter 'agent' is required",
             }
         try:
+            # INDRA's `total_evidence` is the sum of evidence over the
+            # statements a request returned, NOT an agent-wide total. At the
+            # old limit=1 it was a single statement's count (TP53 -> 25,846)
+            # returned as "total evidence for TP53", whose real total runs into
+            # the hundreds of thousands. Summing every statement would need many
+            # pages and times out for popular genes, so instead probe with a
+            # cheap limit (fast even for TP53, ~6s) and disclose whether the sum
+            # is the agent's exact total: when fewer than the limit come back,
+            # the agent has only that many statements and the sum is exact.
+            probe_limit = 2
             params: Dict[str, Any] = {
                 "agent": agent,
                 "format": "json",
                 "ev_limit": 0,
-                "limit": 1,
+                "limit": probe_limit,
             }
             stmt_type = arguments.get("type")
             if stmt_type:
@@ -170,15 +202,27 @@ class INDRADBTool(BaseTool):
                     "error": f"HTTP {resp.status_code} from INDRA DB",
                 }
             data = resp.json()
-            return {
-                "status": "success",
-                "data": {
-                    "agent": agent,
-                    "type_filter": stmt_type,
-                    "total_evidence": data.get("total_evidence", 0),
-                    "statements_returned": data.get("statements_returned", 0),
-                },
+            statements_returned = data.get("statements_returned", 0)
+            covers_all = statements_returned < probe_limit
+            result: Dict[str, Any] = {
+                "agent": agent,
+                "type_filter": stmt_type,
+                "total_evidence": data.get("total_evidence", 0),
+                "statements_returned": statements_returned,
+                # How many statements the total_evidence sum actually covers.
+                "statements_counted": statements_returned,
+                # True only when the sum spans every statement for the agent.
+                "covers_all_statements": covers_all,
             }
+            if not covers_all:
+                result["note"] = (
+                    "total_evidence is the sum over the "
+                    f"{statements_returned} most-supported statements examined, "
+                    "not the agent's grand total; the agent has more statements. "
+                    "Use INDRA_get_statements (evidence_total per statement) to "
+                    "enumerate them."
+                )
+            return {"status": "success", "data": result}
         except Exception as e:
             return {"status": "error", "error": str(e)}
 
@@ -211,10 +255,16 @@ class INDRADBTool(BaseTool):
                     "error": f"No statement found for hash {stmt_hash}",
                 }
             stmt = list(statements.values())[0]
+            source_counts = data.get("source_counts", {}).get(stmt_hash) or {}
             result: Dict[str, Any] = {
                 "hash": stmt_hash,
                 "type": stmt.get("type", ""),
+                # Aggregated confidence that the statement is correct given all
+                # its evidence -- the central field for weighing the claim.
+                "belief": stmt.get("belief"),
                 "total_evidence": data.get("total_evidence", 0),
+                # Which readers/databases support the statement (zero removed).
+                "source_counts": {src: n for src, n in source_counts.items() if n},
             }
             if stmt.get("subj"):
                 result["subject"] = stmt["subj"]
@@ -231,6 +281,9 @@ class INDRADBTool(BaseTool):
                         "source": ev.get("source_api", ""),
                         "text": ev.get("text", ""),
                         "annotations": ev.get("annotations", {}),
+                        # Full publication references (DOI, PMCID, etc.) so an
+                        # evidence item without a PMID can still be cited.
+                        "text_refs": ev.get("text_refs", {}),
                     }
                 )
             return {"status": "success", "data": result}

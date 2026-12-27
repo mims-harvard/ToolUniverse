@@ -11,12 +11,53 @@ API: https://www.bv-brc.org/api/
 No authentication required. Free for academic/research use.
 """
 
+import re
+
 import requests
 from typing import Dict, Any, Optional, List
+from urllib.parse import quote
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 BVBRC_BASE_URL = "https://www.bv-brc.org/api"
+
+
+# A value of these characters only is read as written; anything else -- a
+# space, a slash, a comma, a colon (O157:H7 is refused bare) -- has to be quoted.
+_PLAIN_VALUE = re.compile(r"^[A-Za-z0-9._*-]+$")
+
+
+def _eq(field: str, value: Any) -> str:
+    """An RQL equality test whose value may contain a space, slash or comma.
+
+    BV-BRC's RQL parses the characters a drug or category name contains:
+    eq(antibiotic,trimethoprim/sulfamethoxazole) matched 0 of its 505,818
+    records, and inside and(...) a value with a space fails too: taxon_id 11320
+    with epitope_type "Linear peptide" matched 0 of 7,988. In quotes the same
+    values match. The quotes and the characters between them must reach the
+    service percent-encoded: a bare comma inside quotes is refused (HTTP 400),
+    "Intracellular growth locus%2C subunit C" matches its 5 epitopes.
+    """
+    text = str(value)
+    if len(text) > 1 and text.startswith('"') and text.endswith('"'):
+        text = text[1:-1]
+    if _PLAIN_VALUE.match(text):
+        # Quoting is not free: eq(taxon_id,"1773") matches nothing, so a value
+        # RQL reads as written is sent as written.
+        return f"eq({field},{text})"
+    return f"eq({field},%22{quote(text, safe='')}%22)"
+
+
+def _superclass_condition(superclass: Any) -> str:
+    """Match a subsystem superclass in both spellings BV-BRC stores.
+
+    Records carry either "METABOLISM" or "Metabolism" (30,320,992 and 6,883,808
+    for taxon 1773) and the match is case-sensitive, so one spelling alone
+    leaves out part of the records without any sign of it.
+    """
+    text = str(superclass)
+    spellings = dict.fromkeys([text, text.upper(), text.title()])
+    return "or(" + ",".join(_eq("superclass", s) for s in spellings) + ")"
 
 
 @register_tool("BVBRCTool")
@@ -101,6 +142,7 @@ class BVBRCTool(BaseTool):
         self,
         conditions: List[str],
         limit: int = 25,
+        offset: int = 0,
         select_fields: Optional[List[str]] = None,
     ) -> str:
         """Build BV-BRC SOLR-like query string."""
@@ -110,7 +152,9 @@ class BVBRCTool(BaseTool):
         elif len(conditions) > 1:
             parts.append(f"and({','.join(conditions)})")
 
-        parts.append(f"limit({limit})")
+        # BV-BRC RQL uses limit(COUNT,START), where START is the zero-based
+        # offset.  Always include START so callers can retrieve every page.
+        parts.append(f"limit({limit},{offset})")
 
         if select_fields:
             parts.append(f"select({','.join(select_fields)})")
@@ -173,27 +217,33 @@ class BVBRCTool(BaseTool):
         results: List[Any],
         limit: int,
         upstream_total: Optional[int],
+        offset: int = 0,
         **query_fields: Any,
     ) -> Dict[str, Any]:
         """Build the metadata block shared by every BV-BRC search operation.
 
         Distinguishes the rows on this page (``returned_results``) from the
         number of records matching the query upstream (``total_results``), and
-        states plainly when the response was truncated.
+        states plainly when the response was truncated.  ``offset`` is the
+        zero-based start of this page; ``next_offset`` is where the next page
+        starts when more records remain.
         """
         returned = len(results)
+        seen = offset + returned
 
-        if isinstance(upstream_total, int) and upstream_total >= returned:
+        if isinstance(upstream_total, int) and upstream_total >= seen:
             total = upstream_total
             total_known = True
         else:
-            total = returned
+            total = seen
             total_known = False
 
         metadata: Dict[str, Any] = {
             "source": "BV-BRC",
             "returned_results": returned,
+            "returned": returned,
             "total_results": total,
+            "offset": offset,
             "limit": limit,
         }
 
@@ -206,22 +256,26 @@ class BVBRCTool(BaseTool):
                 "returned and may undercount the true number of matches"
             )
 
-        if total_known and total > returned:
+        if total_known and total > seen:
             metadata["truncated"] = True
             metadata["truncation_note"] = (
                 f"Showing {returned} of {total} matching records. "
-                f"Raise 'limit' (maximum 100) to retrieve more."
+                f"Raise 'limit' (maximum 100) or pass offset={seen} "
+                f"to retrieve more."
             )
         elif not total_known and returned >= limit:
             metadata["truncated"] = True
             metadata["truncation_note"] = (
                 f"BV-BRC did not report a total and this page is full at the "
                 f"requested limit of {limit}, so more matching records may exist. "
-                f"Raise 'limit' (maximum 100) to retrieve more."
+                f"Raise 'limit' (maximum 100) or pass offset={seen} "
+                f"to retrieve more."
             )
         else:
             metadata["truncated"] = False
 
+        metadata["has_more"] = metadata["truncated"]
+        metadata["next_offset"] = seen if metadata["truncated"] else None
         metadata.update(query_fields)
         return metadata
 
@@ -231,29 +285,13 @@ class BVBRCTool(BaseTool):
         if not genome_id:
             return {"status": "error", "error": "genome_id parameter is required"}
 
-        select_fields = [
-            "genome_id",
-            "genome_name",
-            "organism_name",
-            "taxon_id",
-            "genome_length",
-            "gc_content",
-            "contigs",
-            "genome_status",
-            "isolation_country",
-            "host_name",
-            "disease",
-            "collection_date",
-            "completion_date",
-            "chromosomes",
-            "plasmids",
-            "sequences",
-        ]
-
+        # Do not use select(...): the genome collection currently exposes 80+
+        # fields, including quality/assembly metrics (CheckM, N50, reference
+        # status, accessions, and sequencing metadata).  Selecting a small
+        # hand-written subset silently discarded most of the record.
         query = self._build_query_string(
-            [f"eq(genome_id,{genome_id})"],
+            [_eq("genome_id", genome_id)],
             limit=1,
-            select_fields=select_fields,
         )
 
         data = self._make_request("genome", query)
@@ -265,10 +303,54 @@ class BVBRCTool(BaseTool):
                 "metadata": {"source": "BV-BRC", "query_genome_id": genome_id},
             }
 
+        record = dict(data[0] if isinstance(data, list) else data)
+        metadata = {
+            "source": "BV-BRC",
+            "query_genome_id": genome_id,
+            "related_data": {
+                "amr": "Use BVBRC_search_amr with this genome_id.",
+                "specialty_genes": (
+                    "Use BVBRC_search_specialty_genes with this genome_id."
+                ),
+            },
+        }
+
+        include_related_default = (
+            self.tool_config.get("parameter", {})
+            .get("properties", {})
+            .get("include_related", {})
+            .get("default", False)
+        )
+        if arguments.get("include_related", include_related_default):
+            related_limit = min(max(arguments.get("related_limit", 25), 1), 100)
+            related_offset = max(arguments.get("related_offset", 0), 0)
+            amr = self._search_amr(
+                {
+                    "genome_id": genome_id,
+                    "limit": related_limit,
+                    "offset": related_offset,
+                }
+            )
+            specialty = self._search_specialty_genes(
+                {
+                    "genome_id": genome_id,
+                    "limit": related_limit,
+                    "offset": related_offset,
+                }
+            )
+            record["related_records"] = {
+                "amr": amr.get("data", []),
+                "specialty_genes": specialty.get("data", []),
+            }
+            metadata["related_pagination"] = {
+                "amr": amr.get("metadata", {}),
+                "specialty_genes": specialty.get("metadata", {}),
+            }
+
         return {
             "status": "success",
-            "data": data[0] if isinstance(data, list) else data,
-            "metadata": {"source": "BV-BRC", "query_genome_id": genome_id},
+            "data": record,
+            "metadata": metadata,
         }
 
     def _search_genomes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -278,6 +360,33 @@ class BVBRCTool(BaseTool):
             return {"status": "error", "error": "keyword parameter is required"}
 
         limit = min(arguments.get("limit") or 10, 100)
+        offset = max(arguments.get("offset") or 0, 0)
+
+        conditions = [f"keyword({keyword})"]
+        for argument, field in (
+            ("genome_status", "genome_status"),
+            ("genome_quality", "genome_quality"),
+        ):
+            value = arguments.get(argument)
+            if value:
+                conditions.append(_eq(field, value))
+
+        numeric_filters = (
+            ("min_checkm_completeness", "ge", "checkm_completeness"),
+            ("max_checkm_contamination", "le", "checkm_contamination"),
+        )
+        for argument, operator, field in numeric_filters:
+            value = arguments.get(argument)
+            if value is not None:
+                conditions.append(f"{operator}({field},{value})")
+
+        for argument, operator, field in (
+            ("collection_date_start", "ge", "collection_date"),
+            ("collection_date_end", "le", "collection_date"),
+        ):
+            value = arguments.get(argument)
+            if value:
+                conditions.append(f"{operator}({field},{value})")
 
         select_fields = [
             "genome_id",
@@ -287,14 +396,21 @@ class BVBRCTool(BaseTool):
             "genome_length",
             "gc_content",
             "genome_status",
+            "genome_quality",
+            "checkm_completeness",
+            "checkm_contamination",
+            "reference_genome",
             "host_name",
             "disease",
             "isolation_country",
+            "collection_date",
+            "assembly_accession",
         ]
 
         query = self._build_query_string(
-            [f"keyword({keyword})"],
+            conditions,
             limit=limit,
+            offset=offset,
             select_fields=select_fields,
         )
 
@@ -308,6 +424,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query=keyword,
             ),
         }
@@ -321,11 +438,11 @@ class BVBRCTool(BaseTool):
         phenotype = arguments.get("resistant_phenotype")
 
         if antibiotic:
-            conditions.append(f"eq(antibiotic,{antibiotic})")
+            conditions.append(_eq("antibiotic", antibiotic))
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
         if phenotype:
-            conditions.append(f"eq(resistant_phenotype,{phenotype})")
+            conditions.append(_eq("resistant_phenotype", phenotype))
 
         if not conditions:
             return {
@@ -334,6 +451,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "genome_id",
@@ -345,12 +463,20 @@ class BVBRCTool(BaseTool):
             "measurement_unit",
             "laboratory_typing_method",
             "computational_method",
+            # The breakpoint standard (CLSI/EUCAST) and its year decide how a
+            # raw MIC maps to resistant/susceptible, so two labs can call the
+            # same measurement differently; without them the phenotype cannot
+            # be re-interpreted. pmid is the supporting publication -- the
+            # citation behind the "evidence" the description promises.
+            "testing_standard",
+            "testing_standard_year",
+            "pmid",
             "evidence",
             "taxon_id",
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("genome_amr", query)
 
@@ -362,6 +488,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_antibiotic=antibiotic,
                 query_genome_id=genome_id,
             ),
@@ -379,11 +506,11 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if product:
             conditions.append(f"keyword({product})")
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not gene and not product and not genome_id:
             return {
@@ -392,6 +519,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 10, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "patric_id",
@@ -408,7 +536,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("genome_feature", query)
 
@@ -420,6 +548,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_gene=gene,
                 query_product=product,
             ),
@@ -435,11 +564,11 @@ class BVBRCTool(BaseTool):
         organism = arguments.get("organism")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if protein_name:
-            conditions.append(f'eq(protein_name,"{protein_name}")')
+            conditions.append(_eq("protein_name", protein_name))
         if epitope_type:
-            conditions.append(f"eq(epitope_type,{epitope_type})")
+            conditions.append(_eq("epitope_type", epitope_type))
         if organism:
             conditions.append(f"keyword({organism})")
 
@@ -450,6 +579,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "epitope_id",
@@ -466,7 +596,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("epitope", query)
 
@@ -478,6 +608,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_taxon_id=taxon_id,
                 query_protein_name=protein_name,
             ),
@@ -493,13 +624,13 @@ class BVBRCTool(BaseTool):
         collection_country = arguments.get("collection_country")
 
         if subtype:
-            conditions.append(f"eq(subtype,{subtype})")
+            conditions.append(_eq("subtype", subtype))
         if geographic_group:
-            conditions.append(f"eq(geographic_group,{geographic_group})")
+            conditions.append(_eq("geographic_group", geographic_group))
         if host_group:
-            conditions.append(f"eq(host_group,{host_group})")
+            conditions.append(_eq("host_group", host_group))
         if collection_country:
-            conditions.append(f"eq(collection_country,{collection_country})")
+            conditions.append(_eq("collection_country", collection_country))
 
         if not conditions:
             return {
@@ -508,6 +639,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         # Fix-11C-1: BV-BRC's surveillance collection commonly holds multiple
         # distinct records (e.g. separate lab submissions/panels) that share
@@ -531,7 +663,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("surveillance", query)
 
@@ -543,6 +675,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_subtype=subtype,
                 query_geographic_group=geographic_group,
             ),
@@ -556,33 +689,47 @@ class BVBRCTool(BaseTool):
         prop = arguments.get("property")
         source = arguments.get("source")
         taxon_id = arguments.get("taxon_id")
+        genome_id = arguments.get("genome_id")
 
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if prop:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            prop_val = prop.replace(" ", "*") if " " in prop else prop
-            conditions.append(f"eq(property,{prop_val})")
+            conditions.append(_eq("property", prop))
         if source:
-            conditions.append(f"eq(source,{source})")
+            conditions.append(_eq("source", source))
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
+        if genome_id:
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {
                 "status": "error",
-                "error": "At least one of gene, property, source, or taxon_id is required",
+                "error": "At least one of gene, property, source, taxon_id, or genome_id is required",
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "feature_id",
             "gene",
             "product",
+            # `function` carries the full curated description (e.g. the
+            # specific KPC/ADC allele family), which is usually richer and
+            # more specific than the short `product` string.
+            "function",
             "property",
             "source",
             "evidence",
+            # A specialty gene is called by homology, and identity/e_value/
+            # coverage are how good that call is -- a 100%-identity exact
+            # match and a 40% distant homolog read the same without them.
+            # `evidence` names only the method (BLAST/BLAT), not its quality.
+            "identity",
+            "e_value",
+            "query_coverage",
+            "subject_coverage",
             # `organism` is the organism of BV-BRC's *reference annotation
             # source*, not of the genome carrying the hit, and the two
             # routinely disagree -- sp_gene row genome_id=550.1655 reports
@@ -601,7 +748,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("sp_gene", query)
 
@@ -613,8 +760,10 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_gene=gene,
                 query_property=prop,
+                query_genome_id=genome_id,
             ),
         }
 
@@ -652,11 +801,11 @@ class BVBRCTool(BaseTool):
         method = arguments.get("method")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if method:
-            conditions.append(f"eq(method,{method})")
+            conditions.append(_eq("method", method))
 
         if not conditions:
             return {
@@ -665,6 +814,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 10, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "pdb_id",
@@ -679,7 +829,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("protein_structure", query)
 
@@ -691,6 +841,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_taxon_id=taxon_id,
                 query_gene=gene,
             ),
@@ -743,6 +894,7 @@ class BVBRCTool(BaseTool):
             return {"status": "error", "error": "keyword parameter is required"}
 
         limit = min(arguments.get("limit") or 10, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "taxon_id",
@@ -756,6 +908,7 @@ class BVBRCTool(BaseTool):
         query = self._build_query_string(
             [f"keyword({keyword})"],
             limit=limit,
+            offset=offset,
             select_fields=select_fields,
         )
         data, upstream_total = self._make_request_with_total("taxonomy", query)
@@ -768,6 +921,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query=keyword,
             ),
         }
@@ -782,13 +936,13 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if pathway_name:
             conditions.append(f"keyword({pathway_name})")
         if ec_number:
-            conditions.append(f"eq(ec_number,{ec_number})")
+            conditions.append(_eq("ec_number", ec_number))
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {
@@ -797,6 +951,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "pathway_id",
@@ -822,7 +977,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("pathway", query)
 
@@ -834,6 +989,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_taxon_id=taxon_id,
                 query_pathway_name=pathway_name,
             ),
@@ -850,17 +1006,15 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if superclass:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            sc_val = superclass.replace(" ", "*") if " " in superclass else superclass
-            conditions.append(f"eq(superclass,{sc_val})")
+            conditions.append(_superclass_condition(superclass))
         if subsystem_name:
             conditions.append(f"keyword({subsystem_name})")
         if role_name:
             conditions.append(f"keyword({role_name})")
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {
@@ -869,6 +1023,7 @@ class BVBRCTool(BaseTool):
             }
 
         limit = min(arguments.get("limit") or 25, 100)
+        offset = max(arguments.get("offset") or 0, 0)
 
         select_fields = [
             "subsystem_id",
@@ -883,7 +1038,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            conditions, limit=limit, select_fields=select_fields
+            conditions, limit=limit, offset=offset, select_fields=select_fields
         )
         data, upstream_total = self._make_request_with_total("subsystem", query)
 
@@ -895,6 +1050,7 @@ class BVBRCTool(BaseTool):
                 results,
                 limit,
                 upstream_total,
+                offset=offset,
                 query_taxon_id=taxon_id,
                 query_subsystem_name=subsystem_name,
             ),

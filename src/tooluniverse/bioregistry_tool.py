@@ -10,6 +10,7 @@ No authentication required.
 """
 
 import requests
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -119,7 +120,37 @@ class BioregistryTool(BaseTool):
             if data.get("synonyms"):
                 result["synonyms"] = data["synonyms"]
             if data.get("publications"):
-                result["publications"] = data["publications"][:5]
+                result["publications"] = data["publications"]
+                result["publications_count"] = len(data["publications"])
+            # Core registry metadata the old wrapper dropped: the data license,
+            # the canonical preferred_prefix casing, the resource version, the
+            # provider URL formatters that resolve this prefix, the maintainer
+            # contact, the source repository, and the identifier-construction
+            # rules (banana / namespace_in_lui / rdf_uri_format). Each is
+            # surfaced only when the record carries it.
+            for passthrough in (
+                "license",
+                "preferred_prefix",
+                "version",
+                "contact",
+                "repository",
+                "providers",
+                "rdf_uri_format",
+                "banana",
+                "namespace_in_lui",
+                "depends_on",
+                "appears_in",
+                "download_json",
+                "download_obo",
+                "download_owl",
+            ):
+                if data.get(passthrough):
+                    result[passthrough] = data[passthrough]
+            # Deprecation is a flag: surface it whenever the record states it,
+            # including an explicit False, so a deprecated prefix is never
+            # returned as a plain success with no signal.
+            if "deprecated" in data:
+                result["deprecated"] = data["deprecated"]
             return {"status": "success", "data": result}
         except Exception as e:
             return {"status": "error", "error": str(e)}
@@ -171,6 +202,19 @@ class BioregistryTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": str(e)}
 
+    def _registry_summary(self, prefix):
+        """(name, description[:200]) of one registry entry; blanks if unavailable."""
+        try:
+            resp = requests.get(
+                f"{BIOREGISTRY_API_URL}/registry/{prefix}", timeout=self.timeout
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                return data.get("name", "") or "", (data.get("description") or "")[:200]
+        except Exception:
+            pass
+        return "", ""
+
     def _search_registries(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search across all registered resources."""
         query = arguments.get("query", "")
@@ -179,7 +223,8 @@ class BioregistryTool(BaseTool):
                 "status": "error",
                 "error": "Parameter 'query' is required (e.g., 'protein', 'gene ontology')",
             }
-        limit = arguments.get("limit", 10)
+        limit = max(1, int(arguments.get("limit", 10)))
+        offset = max(0, int(arguments.get("offset", 0)))
         try:
             url = f"{BIOREGISTRY_API_URL}/search"
             resp = requests.get(url, params={"q": query}, timeout=self.timeout)
@@ -191,34 +236,39 @@ class BioregistryTool(BaseTool):
             results = resp.json()
             if not isinstance(results, list):
                 results = []
-            trimmed = []
-            for item in results[:limit]:
-                if isinstance(item, list) and len(item) >= 1:
-                    trimmed.append(
-                        {
-                            "prefix": item[0],
-                            "name": item[1] if len(item) > 1 else "",
-                            "description": "",
-                        }
-                    )
+            # The search endpoint only lists [prefix, matched alias] pairs (the alias
+            # is usually empty), so names and descriptions come from each prefix's
+            # registry record.
+            hits = []
+            for item in results[offset : offset + limit]:
+                if isinstance(item, list) and item:
+                    hits.append((item[0], item[1] if len(item) > 1 else ""))
                 elif isinstance(item, dict):
-                    trimmed.append(
-                        {
-                            "prefix": item.get("prefix", ""),
-                            "name": item.get("name", ""),
-                            "description": item.get("description", "")[:200]
-                            if item.get("description")
-                            else "",
-                        }
-                    )
+                    hits.append((item.get("prefix", ""), ""))
                 elif isinstance(item, str):
-                    trimmed.append({"prefix": item, "name": "", "description": ""})
+                    hits.append((item, ""))
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                records = list(pool.map(lambda h: self._registry_summary(h[0]), hits))
+            trimmed = []
+            for (prefix, alias), (name, description) in zip(hits, records):
+                row = {"prefix": prefix, "name": name, "description": description}
+                if alias:
+                    row["matched_alias"] = alias
+                trimmed.append(row)
             return {
                 "status": "success",
                 "data": {
                     "query": query,
                     "results": trimmed,
                     "total": len(results),
+                    "returned": len(trimmed),
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": offset + len(trimmed) < len(results),
+                    "truncated": offset + len(trimmed) < len(results),
+                    "next_offset": offset + len(trimmed)
+                    if offset + len(trimmed) < len(results)
+                    else None,
                 },
             }
         except Exception as e:

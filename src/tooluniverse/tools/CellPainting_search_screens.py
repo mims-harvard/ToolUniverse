@@ -9,13 +9,13 @@ from ._shared_client import get_shared_client
 
 
 def CellPainting_search_screens(
-    operation: str,
-    query: Optional[str | Any] = None,
+    operation: Optional[str] = "search_screens",
+    query: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List available Cell Painting screens/studies in the Image Data Resource (IDR). Returns screen nam...
 
@@ -23,7 +23,7 @@ def CellPainting_search_screens(
     ----------
     operation : str
         Operation type
-    query : str | Any
+    query : str
         Optional keyword to filter screens by name or description (e.g., 'JUMP', 'U2O...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def CellPainting_search_screens(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

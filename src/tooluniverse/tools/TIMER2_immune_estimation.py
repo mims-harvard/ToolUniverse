@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def TIMER2_immune_estimation(
-    operation: str,
     cancer: str,
-    gene: Optional[str | Any] = None,
+    operation: Optional[str] = "immune_estimation",
+    gene: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Estimate immune cell abundance in TCGA cancer samples using TIMER-equivalent marker gene expressi...
 
@@ -26,7 +26,7 @@ def TIMER2_immune_estimation(
         Operation type
     cancer : str
         TCGA cancer type abbreviation (e.g., 'BRCA', 'LUAD', 'COAD', 'SKCM', 'GBM')
-    gene : str | Any
+    gene : str
         Optional gene symbol to correlate with immune infiltration (e.g., 'CD8A', 'PD...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def TIMER2_immune_estimation(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

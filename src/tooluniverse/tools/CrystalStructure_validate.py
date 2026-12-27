@@ -9,10 +9,10 @@ from ._shared_client import get_shared_client
 
 
 def CrystalStructure_validate(
-    operation: str,
     a: float,
     Z: int,
     mw: float,
+    operation: Optional[str] = "validate",
     b: Optional[float] = None,
     c: Optional[float] = None,
     alpha: Optional[float] = None,
@@ -23,7 +23,7 @@ def CrystalStructure_validate(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Validate crystal structure by computing theoretical density from unit cell parameters (a, b, c in...
 
@@ -58,7 +58,7 @@ def CrystalStructure_validate(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

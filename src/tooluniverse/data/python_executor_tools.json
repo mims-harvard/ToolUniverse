@@ -2,7 +2,9 @@
   {
     "type": "PythonCodeExecutor",
     "name": "python_code_executor",
-    "description": "Execute Python code snippets safely in sandboxed environment with timeout and resource limits. Supports variable passing and result extraction.",
+    "load_by_default": false,
+    "opt_in_env": "TOOLUNIVERSE_ENABLE_CODE_EXECUTOR",
+    "description": "Execute Python code snippets in a sandboxed environment with timeout and resource limits. Supports variable passing and result extraction. DISABLED BY DEFAULT because it runs caller-supplied code: set the environment variable TOOLUNIVERSE_ENABLE_CODE_EXECUTOR=1 before starting ToolUniverse to load it.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,11 +33,6 @@
           "type": "array",
           "items": {"type": "string"},
           "description": "List of exact Python distribution package names, as accepted by pip, that the code depends on (for example, scikit-learn or onnxruntime-gpu). Distribution names are checked and optionally installed before execution; do not use import submodule names."
-        },
-        "auto_install_dependencies": {
-          "type": "boolean",
-          "description": "Whether to automatically install missing dependencies without user confirmation",
-          "default": false
         },
         "require_confirmation": {
           "type": "boolean",
@@ -154,7 +151,9 @@
   {
     "type": "PythonScriptRunner",
     "name": "python_script_runner",
-    "description": "Run Python script files in isolated subprocess with resource limits and timeout. Supports command-line arguments and environment variables.",
+    "load_by_default": false,
+    "opt_in_env": "TOOLUNIVERSE_ENABLE_CODE_EXECUTOR",
+    "description": "Run Python script files in an isolated subprocess with resource limits and timeout. Supports command-line arguments and environment variables. DISABLED BY DEFAULT because it runs caller-supplied code: set the environment variable TOOLUNIVERSE_ENABLE_CODE_EXECUTOR=1 before starting ToolUniverse to load it.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -187,11 +186,6 @@
           "type": "array",
           "items": {"type": "string"},
           "description": "List of exact Python distribution package names, as accepted by pip, that the script depends on (for example, scikit-learn or onnxruntime-gpu). Distribution names are checked and optionally installed before execution; do not use import submodule names."
-        },
-        "auto_install_dependencies": {
-          "type": "boolean",
-          "description": "Whether to automatically install missing dependencies without user confirmation",
-          "default": false
         },
         "require_confirmation": {
           "type": "boolean",

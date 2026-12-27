@@ -1,7 +1,7 @@
 """
 FDAGSRS_get_substance
 
-Get full FDA substance record by UNII (Unique Ingredient Identifier) code. Returns complete subst...
+Get the full FDA substance record by UNII, including every inlined name and code from GSRS view=f...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def FDAGSRS_get_substance(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get full FDA substance record by UNII (Unique Ingredient Identifier) code. Returns complete subst...
+    Get the full FDA substance record by UNII, including every inlined name and code from GSRS view=f...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def FDAGSRS_get_substance(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

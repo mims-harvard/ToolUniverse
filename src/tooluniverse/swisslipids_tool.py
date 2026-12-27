@@ -37,6 +37,67 @@ def _clean_lipid_name(name: Optional[str]) -> Optional[str]:
     return _NAME_MARKUP_RE.sub("", name)
 
 
+# A lipid class lists its direct children inline; cap the list and disclose the
+# total so a large class does not return hundreds of rows. SwissLipids_get_children
+# descends the hierarchy in full.
+CHILDREN_PER_CLASSIFICATION = 50
+
+
+def _classification_nodes(container: Any) -> List[Dict[str, Any]]:
+    """Flatten SwissLipids parent/child containers to id/name/type rows.
+
+    SwissLipids lists them as ``{"SLM:...": {record}}`` dicts (occasionally a
+    bare list); either way the records are the dict values.
+    """
+    if isinstance(container, dict):
+        items = list(container.values())
+    elif isinstance(container, list):
+        items = container
+    else:
+        items = []
+    rows = []
+    for node in items:
+        if isinstance(node, dict) and node.get("entity_id"):
+            rows.append(
+                {
+                    "entity_id": node.get("entity_id"),
+                    "entity_name": _clean_lipid_name(node.get("entity_name")),
+                    "entity_type": node.get("entity_type"),
+                }
+            )
+    return rows
+
+
+def _classification(node: Any) -> Optional[Dict[str, Any]]:
+    """The lipid's place in the SwissLipids structural hierarchy.
+
+    SwissLipids returns ``classification`` as a dict -- ``level_name``,
+    ``parents``, ``children``, ``total_nb_children`` -- not a list. The old
+    wrapper iterated it as a list, so it yielded the dict's string keys, none
+    of which is a dict, and ``classification`` came back ``[]`` on every call
+    although the tool's own description promises "its structural
+    classification". Parse the dict into the hierarchy level, the parents and a
+    capped list of children with the total disclosed.
+    """
+    if not isinstance(node, dict):
+        return None
+    parents = _classification_nodes(node.get("parents"))
+    children_all = _classification_nodes(node.get("children"))
+    try:
+        total = int(node.get("total_nb_children"))
+    except (TypeError, ValueError):
+        total = len(children_all)
+    total = max(total, len(children_all))
+    children = children_all[:CHILDREN_PER_CLASSIFICATION]
+    return {
+        "level_name": node.get("level_name"),
+        "parents": parents,
+        "children": children,
+        "children_total": total,
+        "children_truncated": len(children) < total,
+    }
+
+
 @register_tool("SwissLipidsTool")
 class SwissLipidsTool(BaseTool):
     """Search SwissLipids and retrieve lipid entries (SIB)."""
@@ -91,6 +152,20 @@ class SwissLipidsTool(BaseTool):
                 "error": "SwissLipids returned a non-JSON response.",
             }
 
+    def _service_answers(self) -> bool:
+        """Whether an entry known to exist can be read right now."""
+        body, err = self._request("entity/SLM:000000510")
+        return err is None and bool(body)
+
+    @staticmethod
+    def _service_down(err: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "status": "error",
+            "error": f"{err['error']} for every entry, also for ones that exist: "
+            "the SwissLipids service is failing, so this says nothing about the id. "
+            "Try again later, or use the LIPID MAPS tools.",
+        }
+
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         term = arguments.get("query") or arguments.get("term")
         if not term or not str(term).strip():
@@ -102,6 +177,13 @@ class SwissLipidsTool(BaseTool):
             limit = max(1, min(int(arguments.get("limit", 10)), 100))
         except (TypeError, ValueError):
             return {"status": "error", "error": "Parameter 'limit' must be an integer."}
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "Parameter 'offset' must be an integer.",
+            }
 
         body, err = self._request("search", {"term": str(term)})
         if err:
@@ -124,8 +206,9 @@ class SwissLipidsTool(BaseTool):
                 "entity_type": h.get("entity_type"),
                 "classification_level": h.get("classification_level"),
             }
-            for h in hits[:limit]
+            for h in hits[offset : offset + limit]
         ]
+        has_more = offset + len(results) < len(hits)
         return {
             "status": "success",
             "data": results,
@@ -134,6 +217,11 @@ class SwissLipidsTool(BaseTool):
                 "query": str(term),
                 "total_matches": len(hits),
                 "returned": len(results),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": offset + len(results) if has_more else None,
             },
         }
 
@@ -151,8 +239,10 @@ class SwissLipidsTool(BaseTool):
         body, err = self._request(f"entity/{entity_id}")
         if err:
             # The entity endpoint returns HTTP 500 for non-existent or malformed
-            # ids, so translate any HTTP error into an actionable not-found.
+            # ids, and also while the whole service is down.
             if "HTTP" in err.get("error", ""):
+                if not self._service_answers():
+                    return self._service_down(err)
                 return {
                     "status": "error",
                     "error": f"No SwissLipids entry for '{entity_id}' (it may not exist "
@@ -167,6 +257,9 @@ class SwissLipidsTool(BaseTool):
             }
 
         chem = entry.get("chemical_data") or {}
+        struct = entry.get("structures") or {}
+        if not isinstance(struct, dict):
+            struct = {}
         xrefs: List[Dict[str, Any]] = [
             {"source": x.get("source"), "id": x.get("id"), "url": x.get("url")}
             for x in (entry.get("xrefs") or [])
@@ -175,12 +268,8 @@ class SwissLipidsTool(BaseTool):
         synonyms = [
             s.get("name") for s in (entry.get("synonyms") or []) if s.get("name")
         ]
-        classification = []
-        for c in entry.get("classification") or []:
-            if isinstance(c, dict):
-                name = c.get("entity_name") or c.get("name")
-                if name:
-                    classification.append(name)
+        reactions = entry.get("reactions")
+        reaction_count = len(reactions) if isinstance(reactions, dict) else 0
         return {
             "status": "success",
             "data": {
@@ -191,9 +280,22 @@ class SwissLipidsTool(BaseTool):
                 "mass": chem.get("mass"),
                 "charge": chem.get("charge"),
                 "adduct_mz": chem.get("mz"),
-                "classification": classification,
+                # The molecule's own structure -- its identity, and the join to
+                # ChEBI / HMDB / LIPID MAPS by structure rather than by id. The
+                # sibling SwissLipids_get_children already returns inchikey;
+                # get_lipid dropped all three.
+                "smiles": struct.get("smiles") or None,
+                "inchi": struct.get("inchi") or None,
+                "inchikey": struct.get("inchikey") or None,
+                "classification": _classification(entry.get("classification")),
                 "synonyms": synonyms,
                 "xrefs": xrefs,
+                # SwissLipids curates the Rhea-linked reactions each lipid takes
+                # part in. The full network is large, so disclose that it exists
+                # and how many rather than returning it as the record or dropping
+                # it in silence; the Rhea xref above is the entry point.
+                "has_reactions": bool(entry.get("has_reactions")),
+                "reaction_count": reaction_count,
             },
             "metadata": {"source": "SwissLipids (swisslipids.org, SIB)"},
         }
@@ -220,6 +322,8 @@ class SwissLipidsTool(BaseTool):
         body, err = self._request("children", {"entity_id": entity_id})
         if err:
             if "HTTP" in err.get("error", ""):
+                if not self._service_answers():
+                    return self._service_down(err)
                 return {
                     "status": "error",
                     "error": f"No SwissLipids children for '{entity_id}' (the id may not "

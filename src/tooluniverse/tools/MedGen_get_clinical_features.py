@@ -11,12 +11,12 @@ from ._shared_client import get_shared_client
 def MedGen_get_clinical_features(
     uid: Optional[str] = None,
     cui: Optional[str] = None,
-    concept_id: Optional[str | Any] = None,
+    concept_id: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get HPO clinical features (phenotypes) associated with a genetic condition from NCBI MedGen. Retu...
 
@@ -26,7 +26,7 @@ def MedGen_get_clinical_features(
         MedGen UID (e.g., '41393' for cystic fibrosis).
     cui : str
         UMLS CUI (e.g., 'C0010674' for cystic fibrosis). Alternative to uid.
-    concept_id : str | Any
+    concept_id : str
         Alias for cui. UMLS CUI identifier (e.g., "C0017205" for Gaucher disease).
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def MedGen_get_clinical_features(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

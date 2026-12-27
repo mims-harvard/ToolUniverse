@@ -8,6 +8,7 @@
         "partners": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) to query as interaction partners (either source or target). Comma-separated for multiple. Examples: 'TGFB1', 'CD274,PDCD1', 'EGFR', 'P01137'."
@@ -15,6 +16,7 @@
         "sources": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for source (ligand) proteins only. Use instead of 'partners' to get outgoing interactions. Examples: 'TGFB1', 'WNT3A'."
@@ -22,6 +24,7 @@
         "targets": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for target (receptor) proteins only. Use instead of 'partners' to get incoming interactions. Examples: 'EGFR', 'PDCD1'."
@@ -41,6 +44,7 @@
           "description": "NCBI taxonomy ID for species filter. Default: 9606 (human). Options: 9606 (human), 10090 (mouse), 10116 (rat)."
         },
         "limit": {
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -112,6 +116,18 @@
                 "type": "boolean",
                 "description": "Whether the interaction is inhibitory"
               },
+              "consensus_direction": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree on the interaction direction"
+              },
+              "consensus_stimulation": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree the interaction is stimulatory"
+              },
+              "consensus_inhibition": {
+                "type": "boolean",
+                "description": "Whether multiple databases agree the interaction is inhibitory"
+              },
               "sources": {
                 "type": "array",
                 "items": {
@@ -132,6 +148,13 @@
                   "null"
                 ],
                 "description": "Interaction type: post_translational, transcriptional, etc."
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The publications behind this record, as <resource>:<pmid> pairs (e.g. TRIP:11290752). OmniPath sends them semicolon-joined; split here. `sources` names the databases that assert it, these are the papers."
               }
             }
           }
@@ -159,6 +182,7 @@
         "proteins": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s), comma-separated. Examples: 'EGFR', 'TGFB1,PDCD1', 'P00533,P01137'."
@@ -199,6 +223,7 @@
           "description": "Filter for secreted proteins (true) or non-secreted (false)."
         },
         "limit": {
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -304,6 +329,24 @@
               "plasma_membrane_transmembrane": {
                 "type": "boolean",
                 "description": "Whether protein is plasma membrane transmembrane"
+              },
+              "plasma_membrane_peripheral": {
+                "type": "boolean",
+                "description": "Whether protein is a peripheral plasma membrane protein"
+              },
+              "entity_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the row is about a protein, a complex or a miRNA"
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the role came from a resource-specific or a composite annotation"
               }
             }
           }
@@ -331,6 +374,7 @@
         "partners": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) to query. Comma-separated for multiple. Examples: 'TP53', 'NOTCH1', 'SRC,ABL1'."
@@ -338,6 +382,7 @@
         "sources": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for source/upstream proteins only."
@@ -345,6 +390,7 @@
         "targets": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for target/downstream proteins only."
@@ -378,6 +424,7 @@
           "description": "NCBI taxonomy ID. Default: 9606 (human). Options: 9606, 10090, 10116."
         },
         "limit": {
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -485,6 +532,13 @@
                   "null"
                 ],
                 "description": "Interaction type"
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The publications behind this record, as <resource>:<pmid> pairs (e.g. TRIP:11290752). OmniPath sends them semicolon-joined; split here. `sources` names the databases that assert it, these are the papers."
               }
             }
           }
@@ -510,8 +564,11 @@
       "type": "object",
       "properties": {
         "proteins": {
-          "type": "string",
-          "description": "UniProt accession(s), comma-separated. Note: gene symbols are NOT supported for this endpoint; use UniProt IDs. Examples: 'P01137' (TGFB1), 'P00533' (EGFR), 'P01137,P37173' (TGFB1+TGFBR2)."
+          "type": [
+            "string",
+            "array"
+          ],
+          "description": "UniProt accession(s) or human gene symbol(s), comma-separated or a list. Symbols are looked up as UniProt accessions first; a gene with several proteins (CDKN2A) is searched for all of them. Examples: 'P01137' (TGFB1), 'TGFB1', 'P01137,P37173'."
         },
         "databases": {
           "type": [
@@ -534,7 +591,8 @@
         "proteins": "P01137"
       },
       {
-        "proteins": "P00533"
+        "proteins": "P00533",
+        "databases": "CORUM"
       },
       {
         "proteins": "Q15116",
@@ -629,7 +687,10 @@
       "type": "object",
       "properties": {
         "proteins": {
-          "type": "string",
+          "type": [
+            "string",
+            "array"
+          ],
           "description": "UniProt accession(s) or gene symbol(s), comma-separated. Examples: 'P01137,P37173', 'TGFB1,EGFR', 'P00533'."
         },
         "databases": {
@@ -661,7 +722,7 @@
       },
       {
         "proteins": "EGFR",
-        "databases": "CellPhoneDB,CellChatDB,CellTalkDB"
+        "databases": "CellChatDB"
       },
       {
         "proteins": "P04637",
@@ -750,6 +811,7 @@
         "enzymes": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for enzyme/kinase. Comma-separated for multiple. Examples: 'SRC', 'P12931', 'LCK,FYN'."
@@ -757,6 +819,7 @@
         "substrates": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Gene symbol(s) or UniProt ID(s) for substrate. Examples: 'STAT3', 'P40763'."
@@ -776,6 +839,7 @@
           "description": "NCBI taxonomy ID. Default: 9606 (human)."
         },
         "limit": {
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -866,6 +930,13 @@
                   "type": "string"
                 },
                 "description": "Supporting databases"
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The publications behind this record, as <resource>:<pmid> pairs (e.g. TRIP:11290752). OmniPath sends them semicolon-joined; split here. `sources` names the databases that assert it, these are the papers."
               }
             }
           }
@@ -897,6 +968,7 @@
         "tf_gene": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Transcription factor gene symbol (e.g., 'TP53', 'MYC', 'STAT3'). Mutually exclusive with target_gene or can be combined."
@@ -904,6 +976,7 @@
         "target_gene": {
           "type": [
             "string",
+            "array",
             "null"
           ],
           "description": "Target gene symbol to find regulating TFs (e.g., 'CDKN1A', 'BCL2'). Mutually exclusive with tf_gene or can be combined."
@@ -922,6 +995,14 @@
             null
           ],
           "description": "DoRothEA confidence level filter: A=highest (1-2 sources), B=high (3+ sources), C=medium, D=low, E=lowest. A/B recommended for analysis."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Return only this many, best curated first; metadata has the total. A well-studied factor such as TP53 has over 1,000 (about 0.9 MB)."
         }
       },
       "required": []
@@ -946,13 +1027,49 @@
                 "type": "boolean"
               },
               "dorothea_level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "DoRothEA confidence letters this interaction has evidence at (e.g. ['A'], ['A','D']); empty if the interaction has no DoRothEA-scored evidence (CollecTRI-only)."
               },
               "curation_effort": {
                 "type": "integer"
+              },
+              "tf_uniprot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the transcription factor"
+              },
+              "target_uniprot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the target gene"
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Interaction type, e.g. transcriptional, post_transcriptional"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The databases asserting this record"
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The publications behind this record, as <resource>:<pmid> pairs (e.g. TRIP:11290752). `sources` names the databases that assert it; these are the papers."
               }
             }
           }
@@ -988,7 +1105,10 @@
       "type": "object",
       "properties": {
         "tf_gene": {
-          "type": "string",
+          "type": [
+            "string",
+            "array"
+          ],
           "description": "Transcription factor gene symbol (e.g., 'TP53', 'MYC', 'STAT3', 'NF2')"
         },
         "confidence_levels": {
@@ -997,6 +1117,14 @@
             "null"
           ],
           "description": "Comma-separated DoRothEA confidence levels to include (e.g., 'A,B' for high confidence only). Options: A, B, C, D, E. Default: all levels."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Return only this many, best curated first; metadata has the total. A well-studied factor such as TP53 has over 1,000 (about 0.9 MB)."
         }
       },
       "required": [
@@ -1031,6 +1159,54 @@
                   "type": "string"
                 },
                 "description": "Confidence-level codes (A-E) this interaction is curated at; an interaction can carry more than one level."
+              },
+              "tf_uniprot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the transcription factor; the rows named it by symbol only"
+              },
+              "target_uniprot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the target gene"
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Interaction type, e.g. transcriptional"
+              },
+              "is_stimulation": {
+                "type": "boolean"
+              },
+              "is_inhibition": {
+                "type": "boolean"
+              },
+              "curation_effort": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "How many source-reference pairs support the interaction"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The databases asserting this record"
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The publications behind this record, as <resource>:<pmid> pairs (e.g. TRIP:11290752). `sources` names the databases that assert it; these are the papers."
               }
             }
           }
@@ -1122,6 +1298,13 @@
               "annotations": {
                 "type": "object",
                 "description": "Label/value annotation pairs for this member from the resource (e.g., {\"tier\": \"1\", \"hallmark\": \"True\"} for CancerGeneCensus; {\"mainclass\": \"Transporters\"} for Surfaceome; {\"group\": \"AGC\"} for kinase.com)."
+              },
+              "annotation_records": {
+                "type": "array",
+                "description": "Present when the resource annotates this member more than once (several pathways, tissues, diseases): every annotation as its own label/value object. `annotations` then holds only the last one.",
+                "items": {
+                  "type": "object"
+                }
               }
             }
           }

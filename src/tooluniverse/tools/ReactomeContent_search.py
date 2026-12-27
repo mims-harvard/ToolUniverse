@@ -10,15 +10,17 @@ from ._shared_client import get_shared_client
 
 def ReactomeContent_search(
     query: str,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     types: Optional[str] = "Pathway",
     rows: Optional[int] = None,
     start: Optional[int] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search Reactome for pathways, reactions, and biological entities by keyword. Performs free-text s...
 
@@ -26,14 +28,18 @@ def ReactomeContent_search(
     ----------
     query : str
         Search query. Examples: 'apoptosis', 'TP53', 'cell cycle', 'DNA repair', 'ins...
-    species : str
+    species : str | int
         Species name for filtering results. Default: 'Homo sapiens'. Other options: '...
     types : str
         Entity type to search. Options: 'Pathway', 'Reaction', 'Complex', 'Protein', ...
     rows : int
-        Number of results to return per page (1-1000). Omit to use Reactome's default...
+        Number of results to return per page (1-1000). Default 30. Queries often matc...
     start : int
         Zero-based offset of the first result to return, for paging through large res...
+    limit : int
+        Alias for rows, used when rows is not given.
+    offset : int
+        Alias for start, used when start is not given.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,7 +49,7 @@ def ReactomeContent_search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -56,6 +62,8 @@ def ReactomeContent_search(
             "types": types,
             "rows": rows,
             "start": start,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

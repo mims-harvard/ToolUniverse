@@ -9,21 +9,21 @@ from ._shared_client import get_shared_client
 
 
 def DiseaseSh_get_historical(
-    country: Optional[str | Any] = None,
-    lastdays: Optional[str | Any] = None,
+    country: Optional[str] = "all",
+    lastdays: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get historical COVID-19 time series data for a country or globally from Disease.sh. Returns daily...
 
     Parameters
     ----------
-    country : str | Any
+    country : str
         Country name or 'all' for global data. Examples: 'USA', 'India', 'all'. If om...
-    lastdays : str | Any
+    lastdays : str
         Number of days of historical data to return. Use a number (e.g., '30') or 'al...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def DiseaseSh_get_historical(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -23,7 +23,7 @@ API: https://openpaymentsdata.cms.gov/api/1
 No authentication required.
 """
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import requests
 
@@ -45,6 +45,38 @@ _YEAR_DATASETS = {
 _DEFAULT_YEAR = 2024
 
 
+def _associated_products(row: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Every product tied to a payment, not only the first.
+
+    Open Payments records up to five associated drugs, biologicals or devices
+    per payment in parallel columns -- `name_of_drug_or_biological_or_device_
+    or_medical_supply_1` .. `_5` -- each with its own kind and therapeutic
+    area. The summary read only `_1`, so a payment naming several products
+    reported one and dropped the rest in silence, and the kept name carried no
+    indication of whether it was a drug or a device.
+    """
+    products: List[Dict[str, Any]] = []
+    for i in range(1, 6):
+        name = row.get(f"name_of_drug_or_biological_or_device_or_medical_supply_{i}")
+        if not name:
+            continue
+        products.append(
+            {
+                "name": name,
+                "type": row.get(
+                    f"indicate_drug_or_biological_or_device_or_medical_supply_{i}"
+                )
+                or None,
+                "therapeutic_area": row.get(
+                    f"product_category_or_therapeutic_area_{i}"
+                )
+                or None,
+                "covered": row.get(f"covered_or_noncovered_indicator_{i}") or None,
+            }
+        )
+    return products
+
+
 def _summarize(row: Dict[str, Any]) -> Dict[str, Any]:
     """Condense one Open Payments record to its scientifically useful fields."""
     return {
@@ -59,8 +91,17 @@ def _summarize(row: Dict[str, Any]) -> Dict[str, Any]:
         )
         or row.get("teaching_hospital_name"),
         "recipient_npi": row.get("covered_recipient_npi") or None,
+        # CMS's own stable key for the recipient. A name is ambiguous and an
+        # NPI is absent for a teaching hospital, so the profile id is what
+        # joins a physician's payments across program years -- and it is the
+        # id the Open Payments site itself uses in its URLs.
+        "recipient_profile_id": row.get("covered_recipient_profile_id") or None,
+        # Whether CMS added, changed or republished this record unchanged in
+        # the publication being read.
+        "change_type": row.get("change_type"),
         "recipient_type": row.get("covered_recipient_type"),
         "recipient_specialty": row.get("covered_recipient_specialty_1") or None,
+        "recipient_city": row.get("recipient_city") or None,
         "recipient_state": row.get("recipient_state"),
         "manufacturer_name": row.get(
             "applicable_manufacturer_or_applicable_gpo_making_payment_name"
@@ -69,12 +110,30 @@ def _summarize(row: Dict[str, Any]) -> Dict[str, Any]:
             "applicable_manufacturer_or_applicable_gpo_making_payment_id"
         ),
         "total_amount_usd": row.get("total_amount_of_payment_usdollars"),
+        # The amount is a per-record total; without the count of payments it
+        # bundles, a single figure cannot be read as one payment or as many.
+        "number_of_payments": row.get("number_of_payments_included_in_total_amount"),
         "date_of_payment": row.get("date_of_payment"),
+        "payment_publication_date": row.get("payment_publication_date"),
         "nature_of_payment": row.get("nature_of_payment_or_transfer_of_value"),
+        # Cash vs in-kind goods/services: as basic a descriptor of a transfer
+        # of value as its nature, and the row dropped it.
+        "form_of_payment": row.get("form_of_payment_or_transfer_of_value"),
+        # Whether the recipient or their immediate family holds an ownership or
+        # investment interest in the paying company -- one of the categories
+        # this tool exists to surface.
+        "physician_ownership_indicator": row.get("physician_ownership_indicator"),
+        # Whether the recipient disputed this payment in the publication; an
+        # undisputed and a disputed figure are not the same evidence.
+        "dispute_status": row.get("dispute_status_for_publication"),
+        "related_product_indicator": row.get("related_product_indicator"),
         "associated_product": row.get(
             "name_of_drug_or_biological_or_device_or_medical_supply_1"
         )
         or None,
+        # The first associated product alone drops the other four a payment can
+        # name, along with each product's kind and therapeutic area.
+        "associated_products": _associated_products(row),
         "program_year": row.get("program_year"),
     }
 

@@ -1,7 +1,7 @@
 """
 SRA_get_experiment
 
-Get detailed metadata for a specific SRA experiment by accession number. Returns experiment title...
+Get detailed metadata for the first NCBI SRA record matching an accession. Returns the complete r...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def SRA_get_experiment(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed metadata for a specific SRA experiment by accession number. Returns experiment title...
+    Get detailed metadata for the first NCBI SRA record matching an accession. Returns the complete r...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def SRA_get_experiment(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

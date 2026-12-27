@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def SYNERGxDB_list_drugs(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "list_drugs",
     query: Optional[str] = None,
     name: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List drugs in the SYNERGxDB database with their identifiers. Returns drug names, IDs, PubChem CID...
 
@@ -37,7 +37,7 @@ def SYNERGxDB_list_drugs(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -15,7 +15,7 @@ def ChEMBL_get_molecule_image(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> str:
+) -> str | dict[str, Any]:
     """
     Get molecular structure image (SVG or PNG format) for a molecule by ChEMBL ID. Returns the image ...
 
@@ -24,7 +24,7 @@ def ChEMBL_get_molecule_image(
     chembl_id : str
         ChEMBL molecule ID (e.g., 'CHEMBL25'). To find a molecule ID, use ChEMBL_sear...
     format : str
-        Image format
+        Image format. SVG only: ChEMBL answers HTTP 400 'PNG format has been deprecat...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def ChEMBL_get_molecule_image(
 
     Returns
     -------
-    str
+    str | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

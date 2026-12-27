@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CryoET_list_depositions(
-    operation: str,
+    operation: Optional[str] = "list_depositions",
     deposition_id: Optional[int] = None,
     limit: Optional[int] = 10,
     offset: Optional[int] = 0,
@@ -17,7 +17,7 @@ def CryoET_list_depositions(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Browse depositions from the CZ BioHub CryoET Data Portal. A deposition is the top-level submissio...
 
@@ -40,7 +40,7 @@ def CryoET_list_depositions(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

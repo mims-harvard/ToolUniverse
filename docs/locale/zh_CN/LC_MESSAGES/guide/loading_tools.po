@@ -35,7 +35,7 @@ msgid ""
 "Protocol) server using terminal commands."
 msgstr ""
 "本教程介绍了加载和访问ToolUniverse工具的两种主要方法：通过Python "
-"API使用``load_tools()``方法，以及通过终端命令使用MCP（模型上下文协议）服务器。"
+"API使用``load_tools()``\\ 方法，以及通过终端命令使用MCP（模型上下文协议）服务器。"
 
 #: ../../guide/loading_tools.rst:9 a648f9a3e85b43ef99e193de04f5f752
 msgid "Python API: Using load_tools()"
@@ -54,7 +54,7 @@ msgid ""
 " for commonly used classes and methods, or :doc:`api_comprehensive` for "
 "full API reference."
 msgstr ""
-"**完整的 Python API 文档**请参阅 :doc:`../api_quick_reference` 以了解常用的类和方法，或查看 "
+"**完整的 Python API 文档**\\ 请参阅 :doc:`../api_quick_reference` 以了解常用的类和方法，或查看 "
 ":doc:`../api_comprehensive` 获取完整的 API 参考。"
 
 #: fb2cc7a238094864a42015b48a7b27d5 of
@@ -140,12 +140,12 @@ msgstr "副作用："
 #: c614f5da424542b0993bf6addfc6e353 of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:33
 msgid "Updates `self.all_tools` with loaded and deduplicated tools."
-msgstr "更新 `self.all_tools`，将加载并去重的工具保存到其中。"
+msgstr "更新 `self.all_tools`\\ ，将加载并去重的工具保存到其中。"
 
 #: 2ddd3255f66d479399a50a1ff70abd15 of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:34
 msgid "Updates `self.tool_category_dicts` with loaded tools per category."
-msgstr "使用加载的工具按类别更新 `self.tool_category_dicts`。"
+msgstr "使用加载的工具按类别更新 `self.tool_category_dicts`\\ 。"
 
 #: b4d506dcde8d4462be1ec4720c71a187 of
 #: tooluniverse.execute_function.ToolUniverse.load_tools:35
@@ -283,7 +283,7 @@ msgid ""
 "include_tool_types."
 msgstr ""
 "注意：`tool_config_files` 是一个包含工具类别名称和工具配置文件路径的字典，但这并不意味着工具已被加载。您需要使用 "
-"`tool_type`、`include_tools` 或 `include_tool_types` 来加载工具。"
+"`tool_type`\\ 、`include_tools` 或 `include_tool_types` 来加载工具。"
 
 #: ../../guide/loading_tools.rst:107 afd3435fa3e44ab0804a0e1413af2065
 msgid "Combined Parameters"
@@ -307,7 +307,7 @@ msgstr "ToolUniverse 提供两种主要的 MCP 服务器功能，以满足不同
 msgid ""
 "For a comprehensive MCP overview, detailed configuration, best practices,"
 " and troubleshooting, see :doc:`mcp_support`."
-msgstr "要全面了解MCP概述、详细配置、最佳实践和故障排除，请参阅:doc:`mcp_support`。"
+msgstr "要全面了解MCP概述、详细配置、最佳实践和故障排除，请参阅:doc:`mcp_support`\\ 。"
 
 #: ../../guide/loading_tools.rst:132 ef817aba44b6449ca64d6b7c1ff5ca50
 msgid ""
@@ -363,17 +363,17 @@ msgstr "可用的钩子类型"
 
 #: ../../guide/loading_tools.rst:180 41d1357185e04f9eb82e63734403da54
 msgid "**SummarizationHook**: AI-powered summarization of long outputs"
-msgstr "**SummarizationHook**：基于人工智能的长文本摘要生成"
+msgstr "**SummarizationHook**\\ ：基于人工智能的长文本摘要生成"
 
 #: ../../guide/loading_tools.rst:181 ../../guide/loading_tools.rst:326
 #: 12fc81749e894a1d928208a00f86603d b02b54785d9247d7be4c125edd579ff3
 msgid "**FileSaveHook**: Save outputs to files with metadata"
-msgstr "**FileSaveHook**：将输出及元数据保存到文件中"
+msgstr "**FileSaveHook**\\ ：将输出及元数据保存到文件中"
 
 #: ../../guide/loading_tools.rst:183 ../../guide/loading_tools.rst:328
 #: 15020130a72f46b28936ece21fa3a692 8622ede1bb424f88b11a960360a8f00b
 msgid "For detailed hook configuration, see :doc:`hooks/index`."
-msgstr "有关详细的钩子配置，请参见 :doc:`hooks/index`。"
+msgstr "有关详细的钩子配置，请参见 :doc:`hooks/index`\\ 。"
 
 #: ../../guide/loading_tools.rst:186 f87dacbfbfb2475a8a9ee2a7331ae7d4
 msgid "Transport Configuration"
@@ -451,7 +451,7 @@ msgstr "stdio 服务器支持智能输出处理钩子："
 
 #: ../../guide/loading_tools.rst:325 77d3a6084c6c4e15ade9eef5b5c9aaae
 msgid "**SummarizationHook** (default): AI-powered summarization of long outputs"
-msgstr "**SummarizationHook**（默认）：基于人工智能的长文本摘要生成"
+msgstr "**SummarizationHook**\\ （默认）：基于人工智能的长文本摘要生成"
 
 #: ../../guide/loading_tools.rst:332 5900316e93d4420fa67d7859ff00371b
 msgid "🛠️ Practical Examples"

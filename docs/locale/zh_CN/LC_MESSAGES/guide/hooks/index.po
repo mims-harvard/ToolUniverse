@@ -55,21 +55,21 @@ msgstr "Hooks 是一种后处理函数，可在工具输出返回给您之前自
 msgid ""
 "**Summarize long outputs**: Use AI to condense lengthy results into key "
 "insights"
-msgstr "**总结长输出**：使用人工智能将冗长的结果浓缩为关键洞察"
+msgstr "**总结长输出**\\ ：使用人工智能将冗长的结果浓缩为关键洞察"
 
 #: ../../guide/hooks/index.rst:14 8b0bcd34fb024461b90eeacfd2285110
 msgid "**Save large datasets**: Store massive outputs as files with metadata"
-msgstr "**保存大型数据集**：将大量输出作为带有元数据的文件存储"
+msgstr "**保存大型数据集**\\ ：将大量输出作为带有元数据的文件存储"
 
 #: ../../guide/hooks/index.rst:15 488111135c174defafb810971606ea41
 msgid ""
 "**Customize processing**: Apply different logic based on tool type or output"
 " size"
-msgstr "**自定义处理**：根据工具类型或输出尺寸应用不同的逻辑"
+msgstr "**自定义处理**\\ ：根据工具类型或输出尺寸应用不同的逻辑"
 
 #: ../../guide/hooks/index.rst:16 fda097761ed24d5e8f5d228ac6103be5
 msgid "**Improve performance**: Reduce memory usage and processing time"
-msgstr "**提升性能**：减少内存使用和处理时间"
+msgstr "**提升性能**\\ ：减少内存使用和处理时间"
 
 #: ../../guide/hooks/index.rst:19 591a2fb09a6445409a08fc01aa88049e
 msgid "Quick Start"
@@ -166,15 +166,15 @@ msgstr "钩子会增加处理开销，但能带来显著的优势："
 #: ../../guide/hooks/index.rst:84 0456a85850ba4614b87cfaf3cf3b3d21
 #, python-format
 msgid "**SummarizationHook**: 2-5x processing time, 50-80% output reduction"
-msgstr "**SummarizationHook**：处理时间增加2-5倍，输出减少50-80%"
+msgstr "**SummarizationHook**\\ ：处理时间增加2-5倍，输出减少50-80%"
 
 #: ../../guide/hooks/index.rst:85 6f1276bf406b4a7f9983b79c83077195
 msgid "**FileSaveHook**: Minimal overhead, significant memory savings"
-msgstr "**FileSaveHook**：极低的开销，显著的内存节省"
+msgstr "**FileSaveHook**\\ ：极低的开销，显著的内存节省"
 
 #: ../../guide/hooks/index.rst:86 ee6fdf2a3d3342e0bce79f4a35decf00
 msgid "**Custom Hooks**: Depends on implementation"
-msgstr "**自定义钩子**：取决于实现"
+msgstr "**自定义钩子**\\ ：取决于实现"
 
 #: ../../guide/hooks/index.rst:88 0a3b875812e0464786bfe62ed8a51e33
 msgid ""
@@ -192,27 +192,27 @@ msgid ""
 "concise, high-signal summaries. Useful for literature results, large "
 "datasets, and multi-step workflows."
 msgstr ""
-":doc:`summarization_hook`：自动将冗长的工具输出浓缩为简洁且高效的信息摘要。适用于文献结果、大型数据集及多步骤工作流程。"
+":doc:`summarization_hook`\\ ：自动将冗长的工具输出浓缩为简洁且高效的信息摘要。适用于文献结果、大型数据集及多步骤工作流程。"
 
 #: ../../guide/hooks/index.rst:102 17855e33eb4744c4821f042b827aea2c
 msgid ""
 ":doc:`file_save_hook`: Saves large outputs to disk with metadata for later "
 "processing and sharing. Ideal for heavy payloads, audit trails, and external"
 " pipelines."
-msgstr ":doc:`file_save_hook`：将大型输出及其元数据保存到磁盘，以便后续处理和共享。适用于大容量数据、审计追踪和外部管道。"
+msgstr ":doc:`file_save_hook`\\ ：将大型输出及其元数据保存到磁盘，以便后续处理和共享。适用于大容量数据、审计追踪和外部管道。"
 
 #: ../../guide/hooks/index.rst:103 3e0ccfe7aaa74259973618be6e991a77
 msgid ""
 ":doc:`hook_configuration`: Configure which hooks run, when they trigger, and"
 " how they behave. Supports thresholds, per-tool rules, and advanced options."
-msgstr ":doc:`hook_configuration`：配置钩子的运行时机、触发条件及行为方式。支持阈值设置、按工具规则及高级选项。"
+msgstr ":doc:`hook_configuration`\\ ：配置钩子的运行时机、触发条件及行为方式。支持阈值设置、按工具规则及高级选项。"
 
 #: ../../guide/hooks/index.rst:104 b99271fdaa2749ceae0559013cd0b6df
 msgid ""
 ":doc:`server_stdio_hooks`: How to use hooks in server (HTTP/SSE) and stdio "
 "modes. Covers CLI flags, Python API, defaults, and best practices."
 msgstr ""
-":doc:`server_stdio_hooks`：如何在服务器（HTTP/SSE）和标准输入输出模式中使用钩子。涵盖命令行参数、Python "
+":doc:`server_stdio_hooks`\\ ：如何在服务器（HTTP/SSE）和标准输入输出模式中使用钩子。涵盖命令行参数、Python "
 "API、默认设置及最佳实践。"
 
 #: ../../guide/hooks/index.rst:107 438c15866e954c1f8adaad663a9c9ffc
@@ -235,17 +235,17 @@ msgstr "**示例功能：**"
 
 #: ../../guide/hooks/index.rst:120 11a86767c04e4e7a83a311741141ec12
 msgid "**Basic Usage**: Simple SummarizationHook and FileSaveHook examples"
-msgstr "**基本用法**：简单的SummarizationHook和FileSaveHook示例"
+msgstr "**基本用法**\\ ：简单的SummarizationHook和FileSaveHook示例"
 
 #: ../../guide/hooks/index.rst:121 ee9395d0cd994db0bc3e1116d60d9fde
 msgid "**Advanced Configuration**: Custom settings and tool-specific hooks"
-msgstr "**高级配置**：自定义设置和工具专用挂钩"
+msgstr "**高级配置**\\ ：自定义设置和工具专用挂钩"
 
 #: ../../guide/hooks/index.rst:122 715f41242e8340cfa2f2112462cf7955
 msgid ""
 "**Performance Testing**: Comparison between different hook configurations"
-msgstr "**性能测试**：不同钩子配置之间的比较"
+msgstr "**性能测试**\\ ：不同钩子配置之间的比较"
 
 #: ../../guide/hooks/index.rst:123 eadfbc3358454d0c9035ba336c0a5041
 msgid "**Error Handling**: Graceful degradation and error recovery"
-msgstr "**错误处理**：优雅降级与错误恢复"
+msgstr "**错误处理**\\ ：优雅降级与错误恢复"

@@ -101,7 +101,9 @@ class BoltzAPITool(BaseTool):
     }
     DEFAULT_RESOURCE = "predictions.structure_and_binding"
     DEFAULT_MODEL = "boltz-2.1"
-    LOCAL_ARGUMENTS = {"confirm"}
+    # ToolUniverse fills in "operation" from the tool's own config before it calls
+    # run(). It names the SDK method, which does not take it as an argument.
+    LOCAL_ARGUMENTS = {"confirm", "operation"}
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -120,7 +122,7 @@ class BoltzAPITool(BaseTool):
         if self._client is not None:
             return self._client
 
-        api_key = os.environ.get("BOLTZ_API_KEY")
+        api_key = self.credential("BOLTZ_API_KEY")
         if not api_key:
             raise RuntimeError(
                 "BOLTZ_API_KEY is required. Create a workspace or test key in "

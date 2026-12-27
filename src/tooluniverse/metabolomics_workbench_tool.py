@@ -9,14 +9,45 @@ experimental results.
 API Documentation: https://www.metabolomicsworkbench.org/tools/mw_rest.php
 """
 
+import time
+
 import requests
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 from .base_tool import BaseTool
+from .species_forms import find_species
 from .tool_registry import register_tool
 
 # Base URL for Metabolomics Workbench REST API
 MWBENCH_BASE_URL = "https://www.metabolomicsworkbench.org/rest"
+
+# Metabolomics Workbench closes the connection without a reply on some
+# requests: the shipped exact-mass example (mass 386.6535, tolerance 0.01)
+# failed with RemoteDisconnected on 2026-12-24 while the same call succeeded
+# moments later. A single attempt turned that into "Tool unavailable".
+_ATTEMPTS = 3
+_BACKOFF_SECONDS = 0.5
+
+
+def _get_with_retry(url: str, timeout: float) -> requests.Response:
+    """GET, asked again when the connection drops or the server stalls.
+
+    Kept on `requests.get` rather than a pooled session so that the one
+    request site stays the seam the tests patch.
+    """
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            response = requests.get(url, timeout=timeout)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            if attempt == _ATTEMPTS:
+                raise
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < _ATTEMPTS:
+            time.sleep(_BACKOFF_SECONDS * attempt)
+            continue
+        return response
+    raise AssertionError("unreachable")
 
 
 def _add_leading_zero(value: str) -> str:
@@ -90,6 +121,28 @@ class MetabolomicsWorkbenchTool(BaseTool):
         except Exception as e:
             raise self.handle_error(e)
 
+    def _nothing_found_advice(self) -> str:
+        """What an empty answer means, for the context that asked.
+
+        Every context shared RefMet's "use an exact metabolite name" advice,
+        including the ones that never search a metabolite name: a METSTAT
+        phenotype query that came back empty told the caller to spell its
+        metabolite differently.
+        """
+        if self.context in ("compound", "refmet"):
+            return (
+                "No results found. RefMet requires exact metabolite names "
+                "(e.g., 'Cholic acid' not 'bile acid', 'Cer 18:1;O2/16:0' -- "
+                "RefMet's own space-delimited shorthand, not the "
+                "'Cer(d18:1/16:0)' isoform notation -- not 'ceramide'). Try a "
+                "specific compound name or use ChEBI_search for class-level "
+                "terms."
+            )
+        return (
+            "Metabolomics Workbench returned an empty body for this "
+            f"{self.context} query."
+        )
+
     def _make_request(self, sub_path: str, text_shape: str = "table") -> Dict[str, Any]:
         """Central method to handle API requests and response validation.
 
@@ -107,7 +160,7 @@ class MetabolomicsWorkbenchTool(BaseTool):
             url = f"{MWBENCH_BASE_URL}/{sub_path.strip('/')}"
 
         try:
-            response = requests.get(url, timeout=self.timeout)
+            response = _get_with_retry(url, self.timeout)
             response.raise_for_status()
 
             # The API sometimes returns "null" as a string or an empty string with 200 OK
@@ -116,11 +169,7 @@ class MetabolomicsWorkbenchTool(BaseTool):
                 return {
                     "status": "success",
                     "data": [],
-                    "message": "No results found. RefMet requires exact metabolite names "
-                    "(e.g., 'Cholic acid' not 'bile acid', 'Cer 18:1;O2/16:0' -- RefMet's "
-                    "own space-delimited shorthand, not the 'Cer(d18:1/16:0)' isoform "
-                    "notation -- not 'ceramide'). "
-                    "Try a specific compound name or use ChEBI_search for class-level terms.",
+                    "message": self._nothing_found_advice(),
                 }
 
             try:
@@ -140,11 +189,7 @@ class MetabolomicsWorkbenchTool(BaseTool):
                     return {
                         "status": "success",
                         "data": [],
-                        "message": "No results found. RefMet requires exact metabolite names "
-                        "(e.g., 'Cholic acid' not 'bile acid', 'Cer 18:1;O2/16:0' -- RefMet's "
-                        "own space-delimited shorthand, not the 'Cer(d18:1/16:0)' isoform "
-                        "notation -- not 'ceramide'). "
-                        "Try a specific compound name or use ChEBI_search for class-level terms.",
+                        "message": self._nothing_found_advice(),
                     }
 
                 return {"status": "success", "data": data}
@@ -177,12 +222,17 @@ class MetabolomicsWorkbenchTool(BaseTool):
         """Parse a tab-separated response body into a list of row dicts.
 
         Returns None (caller falls back to the raw string) if the text
-        doesn't actually look like a tab-delimited table.
+        doesn't actually look like a tab-delimited table. A header row with
+        no data rows -- a moverz search with no matches sends back exactly
+        that (confirmed live: tolerance 0.0001 around m/z 180.0634) -- is
+        zero results, not "not a table", so it returns [] rather than None.
         """
         lines = [ln for ln in text.strip().split("\n") if ln]
-        if len(lines) < 2 or "\t" not in lines[0]:
+        if not lines or "\t" not in lines[0]:
             return None
         headers = lines[0].split("\t")
+        if len(lines) == 1:
+            return []
         rows = []
         for line in lines[1:]:
             values = line.split("\t")
@@ -299,9 +349,9 @@ class MetabolomicsWorkbenchTool(BaseTool):
         a record whose every field is the literal string "-", not with an error.
         """
         try:
-            response = requests.get(
+            response = _get_with_retry(
                 f"{MWBENCH_BASE_URL}/refmet/match/{quote(str(name), safe='')}/name/json",
-                timeout=self.timeout,
+                self.timeout,
             )
             response.raise_for_status()
             payload = response.json()
@@ -374,9 +424,7 @@ class MetabolomicsWorkbenchTool(BaseTool):
         # Reject upfront with actionable guidance instead of leaking that
         # HTML error page to the caller.
         bad_slots = [
-            name
-            for name, value in zip(self._METSTAT_SLOTS, slots)
-            if "/" in value
+            name for name, value in zip(self._METSTAT_SLOTS, slots) if "/" in value
         ]
         if bad_slots:
             return {
@@ -392,7 +440,137 @@ class MetabolomicsWorkbenchTool(BaseTool):
         # URL-encode each slot value (e.g. spaces) but keep the ';' separators literal.
         encoded = ";".join(quote(s, safe="") for s in slots)
         result = self._make_request(f"metstat/{encoded}")
-        return self._rows_to_list(result)
+        listed = self._rows_to_list(result)
+        if listed.get("status") == "success" and isinstance(listed.get("data"), str):
+            # METSTAT answers a filter combination it will not take with a
+            # plain sentence and HTTP 200 ("You must specify at least one of:
+            # ANALYSIS_TYPE;POLARITY;..."), which was passed through as the
+            # answer itself, under status success.
+            return {
+                "status": "error",
+                "error": (
+                    "Metabolomics Workbench refused this METSTAT filter: "
+                    + " ".join(listed["data"].split())
+                ),
+                "filters": {k: v for k, v in zip(self._METSTAT_SLOTS, slots) if v},
+            }
+        if listed.get("status") == "success" and not listed.get("data"):
+            return self._metstat_found_nothing(dict(zip(self._METSTAT_SLOTS, slots)))
+        return listed
+
+    # Measured 2026-12-27: /rest/metstat answers `[]` for every filter, the
+    # six examples on Metabolomics Workbench's own REST documentation page
+    # included (';;;Human;Blood;Diabetes', ';;;;;;C00632', ';;;;;;;Desmosterol',
+    # 'LCMS;POSITIVE;HILIC;Human;Blood;Diabetes', ';;;Mouse;Brain;Metabolic',
+    # ';;;Human;Blood;;;Tyrosine') and the widest query ';;;Human;;;;'. The
+    # service itself answers: /rest/study/study_title/diabetes/summary returns
+    # 41 studies. So an empty METSTAT answer is not news about the studies, and
+    # the title search is where an answer can still be had.
+    _TITLE_SLOTS = ("disease", "source", "refmet_name", "chromatography")
+
+    def _studies_by_title(self, word: str):
+        """Studies whose title holds `word`, read as JSON: ([studies], error).
+
+        Read through this endpoint's own JSON rather than `_make_request`'s
+        table parser: a many-study ``/summary`` body comes back as text whose
+        first line that parser takes for a header row, which turned
+        ST005405's title into the value of a field called ``study_id``.
+        """
+        url = f"{MWBENCH_BASE_URL}/study/study_title/{quote(word, safe='')}/summary"
+        try:
+            response = _get_with_retry(url, self.timeout)
+            response.raise_for_status()
+            body = response.text.strip()
+            if not body or body.lower() == "null":
+                return [], None
+            payload = response.json()
+        except requests.exceptions.RequestException as exc:
+            return None, f"The study-title search failed as well: {exc}."
+        except ValueError:
+            return None, "The study-title search did not answer with JSON."
+        if isinstance(payload, dict):
+            inner = [v for v in payload.values() if isinstance(v, dict)]
+            payload = inner or ([payload] if payload.get("study_id") else [])
+        return [s for s in payload if isinstance(s, dict)], None
+
+    def _metstat_found_nothing(self, filters: Dict[str, str]) -> Dict[str, Any]:
+        """METSTAT answered nothing: search study titles for the same word."""
+        word_key = next((k for k in self._TITLE_SLOTS if filters.get(k)), "")
+        word = filters.get(word_key, "")
+        evidence = (
+            "Metabolomics Workbench's METSTAT filter answered with no studies. "
+            "It answers that way for every filter, the examples on its own REST "
+            "documentation page included, measured 2026-12-27, so this is not "
+            "evidence that it holds no such study."
+        )
+        if not word:
+            return {
+                "status": "error",
+                "error": (
+                    evidence + " Nothing was left to search study titles with: "
+                    "give a disease, sample source or metabolite name."
+                ),
+                "filters": {k: v for k, v in filters.items() if v},
+            }
+
+        studies, error = self._studies_by_title(word)
+        if error:
+            return {"status": "error", "error": f"{evidence} {error}"}
+
+        species = filters.get("species")
+        wanted = find_species(species) if species else None
+        dropped = 0
+        if wanted:
+            kept = []
+            for study in studies:
+                name = str(study.get("species") or "").strip().lower()
+                if name in (wanted.scientific.lower(), wanted.common.lower()):
+                    kept.append(study)
+                else:
+                    dropped += 1
+            studies = kept
+
+        if not studies:
+            return {
+                "status": "error",
+                "error": (
+                    evidence
+                    + f" No study has '{word}' in its title either"
+                    + (f" for {species}" if wanted else "")
+                    + ", which is an answer about titles, not about the "
+                    "phenotype annotations METSTAT indexes."
+                ),
+                "filters": {k: v for k, v in filters.items() if v},
+            }
+        unapplied = [
+            key
+            for key, value in filters.items()
+            if value and key not in ("species", word_key)
+        ]
+        return {
+            "status": "success",
+            "data": studies,
+            "count": len(studies),
+            "matched_by": "study_title",
+            "searched_word": word,
+            "note": (
+                evidence + f" These {len(studies)} study(ies) have '{word}' in "
+                "their title instead"
+                + (
+                    f", of which {dropped + len(studies)} before keeping only {species}"
+                    if wanted
+                    else ""
+                )
+                + ". A title is not the curated phenotype annotation METSTAT "
+                "indexes"
+                + (
+                    f"; the filter(s) {', '.join(unapplied)} were not applied."
+                    if unapplied
+                    else "."
+                )
+            ),
+            "filters": {k: v for k, v in filters.items() if v},
+        }
 
     def _query_gene(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Look up a Metabolomics Workbench gene (MGP) record."""

@@ -14,14 +14,14 @@ def GEO_get_dataset_details(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get detailed metadata for a specific GEO dataset by its accession (GSE ID). Returns comprehensive...
 
     Parameters
     ----------
     geo_id : str
-        GEO dataset accession (numeric part only, e.g., '200291249' for GSE291249). G...
+        GEO accession as the search tools return it (e.g. 'GSE291249'; GSM, GPL and G...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def GEO_get_dataset_details(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

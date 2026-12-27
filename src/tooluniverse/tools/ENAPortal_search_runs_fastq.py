@@ -16,7 +16,7 @@ def ENAPortal_search_runs_fastq(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search the European Nucleotide Archive (ENA) for sequencing RUNS (read_run) by taxonomy and libra...
 
@@ -25,7 +25,7 @@ def ENAPortal_search_runs_fastq(
     query : str
         ENA read_run query. Examples: 'tax_eq(1280)' (S. aureus, exact), 'tax_tree(59...
     limit : int
-        Maximum runs to return (1-100, default 10).
+        Maximum runs to return (default 10). Use 0 to request every matching run, as ...
     fields : str
         Comma-separated ENA run fields. Default: 'run_accession,fastq_ftp,submitted_f...
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def ENAPortal_search_runs_fastq(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

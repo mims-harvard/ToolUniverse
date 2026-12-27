@@ -1,0 +1,162 @@
+[
+  {
+    "name": "BugSigDB_search_signatures",
+    "type": "BugSigDBTool",
+    "description": "Search BugSigDB for published microbial signatures (microbes increased or decreased in a host condition), filtered by condition, body site and/or taxon (at least one required; case-insensitive substring match). Direction is in 'Abundance in Group 1' ('increased'/'decreased'); 'taxa' lists member microbes. Example: condition='Colorectal cancer'. Reads the official full_dump.csv export; filtering is client-side.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "search_signatures",
+          "description": "Operation (fixed)."
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Host condition/disease to match, e.g. 'Colorectal cancer'. Use BugSigDB_list_conditions to discover valid names."
+        },
+        "body_site": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Body site to match, e.g. 'Feces', 'Oral cavity'."
+        },
+        "taxon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Microbial taxon name to match within a signature's member taxa, e.g. 'Fusobacterium'."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Max signatures to return (default 50)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array"
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "search_signatures",
+        "condition": "Colorectal cancer",
+        "body_site": "Feces"
+      }
+    ],
+    "fields": {
+      "operation": "search_signatures"
+    }
+  },
+  {
+    "name": "BugSigDB_list_conditions",
+    "type": "BugSigDBTool",
+    "description": "List the host conditions curated in BugSigDB with their signature counts, sorted by count. Optional 'search' filters by case-insensitive substring on the condition name. Use to discover valid condition names for BugSigDB_search_signatures. Example: search='cancer'.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "list_conditions",
+          "description": "Operation (fixed)."
+        },
+        "search": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional substring filter on condition name."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "array"
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "list_conditions",
+        "search": "cancer"
+      }
+    ],
+    "fields": {
+      "operation": "list_conditions"
+    }
+  }
+]

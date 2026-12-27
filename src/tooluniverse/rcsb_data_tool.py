@@ -124,7 +124,16 @@ class RCSBDataTool(BaseTool):
                 "polymer_entity_count": entry_info.get("polymer_entity_count"),
                 "nonpolymer_entity_count": entry_info.get("nonpolymer_entity_count"),
                 "deposited_atom_count": entry_info.get("deposited_atom_count"),
-                "deposited_model_count": entry_info.get(
+                # The number of deposited models (1 for X-ray, the ensemble
+                # size for NMR). Previously this key was populated from
+                # `deposited_modeled_polymer_monomer_count` -- the count of
+                # modeled residues, an entirely different quantity -- so a
+                # caller asking "how many models" got the monomer count
+                # instead (4HHB reported 574; it has 1 model, 574 modeled
+                # monomers). Read the correct field and surface the monomer
+                # count under its own name.
+                "deposited_model_count": entry_info.get("deposited_model_count"),
+                "deposited_modeled_polymer_monomer_count": entry_info.get(
                     "deposited_modeled_polymer_monomer_count"
                 ),
                 "molecular_weight": entry_info.get("molecular_weight"),
@@ -157,6 +166,11 @@ class RCSBDataTool(BaseTool):
                 "error": "pdb_id parameter is required (e.g., '4HHB', '1TUP')",
             }
 
+        operation_limit = min(max(1, int(arguments.get("operation_limit", 10))), 1000)
+        operation_offset = max(0, int(arguments.get("operation_offset", 0)))
+        evidence_limit = min(max(1, int(arguments.get("evidence_limit", 5))), 1000)
+        evidence_offset = max(0, int(arguments.get("evidence_offset", 0)))
+
         url = f"{RCSB_DATA_BASE_URL}/assembly/{pdb_id}/{assembly_id}"
         response = requests.get(url, timeout=self.timeout)
         response.raise_for_status()
@@ -167,9 +181,12 @@ class RCSBDataTool(BaseTool):
         oper_list = data.get("pdbx_struct_oper_list", [])
         auth_evidence = data.get("pdbx_struct_assembly_auth_evidence", [])
 
-        # Extract operations
+        # Extract a caller-selectable operations window.
         operations = []
-        for op in oper_list[:10]:
+        operation_page = oper_list[
+            operation_offset : operation_offset + operation_limit
+        ]
+        for op in operation_page:
             operations.append(
                 {
                     "id": op.get("id"),
@@ -178,15 +195,21 @@ class RCSBDataTool(BaseTool):
                 }
             )
 
-        # Extract evidence
+        # Extract a caller-selectable evidence window.
         evidence = []
-        for ev in auth_evidence[:5]:
+        evidence_page = auth_evidence[
+            evidence_offset : evidence_offset + evidence_limit
+        ]
+        for ev in evidence_page:
             evidence.append(
                 {
                     "experimental_support": ev.get("experimental_support"),
                     "details": ev.get("details"),
                 }
             )
+
+        operation_has_more = operation_offset + len(operations) < len(oper_list)
+        evidence_has_more = evidence_offset + len(evidence) < len(auth_evidence)
 
         return {
             "status": "success",
@@ -205,7 +228,29 @@ class RCSBDataTool(BaseTool):
                     "total_polymer_monomer_count"
                 ),
                 "operations": operations,
+                "operation_count": len(oper_list),
+                "operations_pagination": {
+                    "offset": operation_offset,
+                    "limit": operation_limit,
+                    "returned": len(operations),
+                    "has_more": operation_has_more,
+                    "next_offset": (
+                        operation_offset + len(operations)
+                        if operation_has_more
+                        else None
+                    ),
+                },
                 "evidence": evidence,
+                "evidence_count": len(auth_evidence),
+                "evidence_pagination": {
+                    "offset": evidence_offset,
+                    "limit": evidence_limit,
+                    "returned": len(evidence),
+                    "has_more": evidence_has_more,
+                    "next_offset": (
+                        evidence_offset + len(evidence) if evidence_has_more else None
+                    ),
+                },
             },
             "metadata": {
                 "source": "RCSB PDB Data API - Assembly",
@@ -232,12 +277,15 @@ class RCSBDataTool(BaseTool):
         entity_nonpoly = data.get("pdbx_entity_nonpoly", {})
         nonpoly_info = data.get("rcsb_nonpolymer_entity", {})
         container_ids = data.get("rcsb_nonpolymer_entity_container_identifiers", {})
-        data.get("nonpolymer_comp", {})
         drugbank = data.get("rcsb_nonpolymer_entity_annotation", [])
 
-        # Extract annotations
+        # Extract annotations. The annotation list is capped, so report the
+        # full count and whether it was truncated rather than cutting silently
+        # ("any DrugBank or other database annotations" in the description must
+        # not quietly become "the first 10").
+        annotation_limit = 10
         annotations = []
-        for ann in drugbank[:10]:
+        for ann in drugbank[:annotation_limit]:
             annotations.append(
                 {
                     "type": ann.get("type"),
@@ -255,9 +303,15 @@ class RCSBDataTool(BaseTool):
                 "name": entity_nonpoly.get("name"),
                 "comp_id": entity_nonpoly.get("comp_id"),
                 "formula_weight": nonpoly_info.get("formula_weight"),
+                # How many copies of this ligand/cofactor/ion are bound in the
+                # structure (4 heme groups in 4HHB, one per globin chain) --
+                # part of "what ligands are bound" and previously dropped.
+                "number_of_molecules": nonpoly_info.get("pdbx_number_of_molecules"),
                 "details": nonpoly_info.get("details"),
                 "auth_asym_ids": container_ids.get("auth_asym_ids", []),
                 "annotations": annotations,
+                "annotation_count": len(drugbank),
+                "annotations_truncated": len(drugbank) > annotation_limit,
             },
             "metadata": {
                 "source": "RCSB PDB Data API - Nonpolymer Entity",

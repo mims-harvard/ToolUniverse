@@ -1,7 +1,7 @@
 [
   {
     "name": "ImmPort_search_studies",
-    "description": "Search the ImmPort immunology database for studies by keyword, disease condition, assay method, or research focus. ImmPort is a NIAID-funded repository with 900+ open studies covering vaccine trials, flow cytometry, ELISPOT, RNA-seq, and clinical immunology data. Assay methods include: Flow Cytometry, ELISPOT, ELISA, RNA sequencing, Transcription profiling by array, Hemagglutination Inhibition, Luminex xMAP, Q-PCR, CyTOF, and more. Research focuses include: Vaccine Response, Infection Response, Immune Response, Transplantation, Autoimmune, Allergy, Preterm Birth. The species filter is applied server-side; condition_or_disease, assay_method, and research_focus filters are applied client-side.",
+    "description": "Search ImmPort studies by keyword with optional species and client-side substring filters. Results use the official raw-hit fromRecord pagination: pass metadata.next_from_record as from_record while metadata.has_more is true. This is especially important with client-side filters, because a window may contain fewer filtered studies than limit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -22,13 +22,22 @@
           "description": "Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Immune Response', 'Transplantation', 'Autoimmune'). Client-side substring match."
         },
         "species": {
-          "type": "string",
-          "description": "Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
           "description": "Maximum number of studies to return (1-100, default 10)",
           "default": 10
+        },
+        "from_record": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based ImmPort raw search-hit offset (official fromRecord parameter)."
         }
       },
       "required": ["query"]
@@ -50,19 +59,140 @@
           "study_accession": {"type": ["string", "null"]},
           "title": {"type": ["string", "null"]},
           "brief_description": {"type": ["string", "null"]},
-          "condition_or_disease": {"type": ["array", "null"]},
-          "research_focus": {"type": ["array", "null"]},
-          "species": {"type": ["array", "null"]},
-          "assay_methods": {"type": ["array", "null"]},
-          "assay_method_counts": {"type": ["array", "null"]},
-          "biosample_types": {"type": ["array", "null"]},
+          "condition_or_disease": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "research_focus": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "species": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "assay_methods": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "assay_method_counts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "biosample_types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "actual_enrollment": {"type": ["integer", "null"]},
           "age_range": {"type": ["string", "null"]},
+          "age_unit": {"type": ["string", "null"], "description": "Unit for age_range, e.g. 'Years'"},
           "gender_included": {"type": ["string", "null"]},
-          "pubmed_ids": {"type": ["array", "null"]},
+          "gender": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject sex distribution"
+          },
+          "race": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject race distribution"
+          },
+          "ethnicity": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Subject ethnicity distribution"
+          },
+          "arm_names": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Study arm/cohort names"
+          },
+          "arm_accessions": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "ImmPort arm accessions, the join key to arm-level data"
+          },
+          "controlled_study": {"type": ["string", "null"], "description": "Whether the study is a controlled study (Y/N)"},
+          "clinicaltrials_links": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Links to the study's ClinicalTrials.gov registration"
+          },
+          "has_lab_test": {"type": ["string", "null"], "description": "Whether the study holds lab-test data (Y/N)"},
+          "has_assessment": {"type": ["string", "null"], "description": "Whether the study holds assessment data (Y/N)"},
+          "analyte_preferred_counts": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Markers measured with per-marker counts, e.g. 'CD8 (15)'"
+          },
+          "pubmed_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "doi": {"type": ["string", "null"]},
-          "program_name": {"type": ["array", "null"]},
-          "study_pi": {"type": ["array", "null"]},
+          "program_name": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "contract_grant_names": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "Funding grant name(s) behind the study"
+          },
+          "contract_grant_external_ids": {
+            "type": ["array", "null"],
+            "items": {"type": "string"},
+            "description": "External grant id(s), e.g. an NIH award number"
+          },
+          "study_pi": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "clinical_trial": {"type": ["string", "null"]},
           "latest_data_release_date": {"type": ["string", "null"]}
         }

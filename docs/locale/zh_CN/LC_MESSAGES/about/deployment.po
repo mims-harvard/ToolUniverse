@@ -125,7 +125,7 @@ msgstr "``.readthedocs.yaml`` 文件指定："
 
 #: ../../about/deployment.rst:80 2b242fcb7e9e454e9f481fb0371ede10
 msgid "**Python version**: 3.8+"
-msgstr "**Python 版本**：3.8+"
+msgstr "**Python 版本**\\ ：3.8+"
 
 #: ../../about/deployment.rst:81 0ad39ed7451a49bbac9b6f6efc561be9
 msgid "**Requirements**: ``docs/requirements.txt``"
@@ -133,11 +133,11 @@ msgstr "**要求**: ``docs/requirements.txt``"
 
 #: ../../about/deployment.rst:82 ba7f975b30ac4b82a0ae9e7d5f2df1b6
 msgid "**Sphinx configuration**: ``docs/conf.py``"
-msgstr "**Sphinx 配置**：``docs/conf.py``"
+msgstr "**Sphinx 配置**\\ ：``docs/conf.py``"
 
 #: ../../about/deployment.rst:83 1d1f68cb8f2745349287e8eb6f6307d1
 msgid "**Output formats**: HTML, PDF"
-msgstr "**输出格式**：HTML、PDF"
+msgstr "**输出格式**\\ ：HTML、PDF"
 
 #: ../../about/deployment.rst:86 70aa6dc8ee1342179890083176c97b7f
 msgid "Local Development Server"
@@ -181,7 +181,7 @@ msgstr "Nginx 的 Dockerfile"
 
 #: ../../about/deployment.rst:140 01a3ffc7ed3245758b595ef008019c67
 msgid "Create ``Dockerfile`` in docs directory:"
-msgstr "在 docs 目录中创建 ``Dockerfile``："
+msgstr "在 docs 目录中创建 ``Dockerfile``\\ ："
 
 #: ../../about/deployment.rst:148 da95825dd4304c8ab520b93c66e7c38f
 msgid "Build and run:"
@@ -209,19 +209,19 @@ msgstr "``.github/workflows/docs.yml`` 工作流："
 
 #: ../../about/deployment.rst:184 d4b5b9b1a5d54c499eef549853b677fa
 msgid "**Triggers**: Push to main, pull requests"
-msgstr "**触发器**：推送到主分支，拉取请求"
+msgstr "**触发器**\\ ：推送到主分支，拉取请求"
 
 #: ../../about/deployment.rst:185 80ab8034f8944d8fa05732a540549556
 msgid "**Builds**: HTML and PDF documentation"
-msgstr "**构建**：HTML 和 PDF 文档"
+msgstr "**构建**\\ ：HTML 和 PDF 文档"
 
 #: ../../about/deployment.rst:186 904b6010420f4b1cacf24d5cc567e943
 msgid "**Deploys**: To GitHub Pages (on main branch)"
-msgstr "**部署**：部署到 GitHub Pages（主分支）"
+msgstr "**部署**\\ ：部署到 GitHub Pages（主分支）"
 
 #: ../../about/deployment.rst:187 b8602673c78d40248f9404c875af3838
 msgid "**Tests**: Link checking, validation"
-msgstr "**测试**：链接检查，验证"
+msgstr "**测试**\\ ：链接检查，验证"
 
 #: ../../about/deployment.rst:189 242e618a9cb246b7ac434b6c73266780
 msgid "View workflow status in repository **Actions** tab."
@@ -297,11 +297,11 @@ msgstr "分析功能"
 
 #: ../../about/deployment.rst:291 31d138d90770405faa656eb9b47a3e50
 msgid "Add Google Analytics to ``conf.py``:"
-msgstr "将 Google Analytics 添加到 ``conf.py``："
+msgstr "将 Google Analytics 添加到 ``conf.py``\\ ："
 
 #: ../../about/deployment.rst:299 ec44d5df756b4aafb6f571addb766d46
 msgid "Or add custom tracking code to ``_templates/layout.html``."
-msgstr "或者将自定义跟踪代码添加到 ``_templates/layout.html``。"
+msgstr "或者将自定义跟踪代码添加到 ``_templates/layout.html``\\ 。"
 
 #: ../../about/deployment.rst:302 c73fd7a6e3cd4d4089aacdc98ac96ae6
 msgid "Backup and Recovery"
@@ -313,15 +313,15 @@ msgstr "备份策略"
 
 #: ../../about/deployment.rst:307 258e7a68d1cc43789b7c2c84032c255b
 msgid "**Source control**: Documentation source in Git"
-msgstr "**版本控制**：文档源代码存储于 Git 中"
+msgstr "**版本控制**\\ ：文档源代码存储于 Git 中"
 
 #: ../../about/deployment.rst:308 7b1269b4dee54de7a27998dfd4e98293
 msgid "**Built artifacts**: Archive built documentation"
-msgstr "**构建产物**：归档已构建的文档"
+msgstr "**构建产物**\\ ：归档已构建的文档"
 
 #: ../../about/deployment.rst:309 e067ac6f3493442fa21f9195121e0d45
 msgid "**Dependencies**: Pin versions in requirements.txt"
-msgstr "**依赖项**：在 requirements.txt 中固定版本号"
+msgstr "**依赖项**\\ ：在 requirements.txt 中固定版本号"
 
 #: ../../about/deployment.rst:317 d8f090df214b4583aec06573902308e9
 msgid "Recovery"

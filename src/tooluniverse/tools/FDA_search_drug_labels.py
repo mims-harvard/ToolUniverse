@@ -1,7 +1,7 @@
 """
 FDA_search_drug_labels
 
-Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Dru...
+Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Pas...
 """
 
 from typing import Any, Optional, Callable
@@ -9,28 +9,34 @@ from ._shared_client import get_shared_client
 
 
 def FDA_search_drug_labels(
-    limit: int,
-    drug_name: Optional[str | Any] = None,
-    indication: Optional[str | Any] = None,
-    max_section_chars: Optional[int | Any] = None,
+    drug_name: Optional[str] = None,
+    indication: Optional[str] = None,
+    limit: Optional[int] = 5,
+    max_section_chars: Optional[int] = 2000,
+    route: Optional[str] = None,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Dru...
+    Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Pas...
 
     Parameters
     ----------
-    drug_name : str | Any
+    drug_name : str
         Brand or generic drug name to search (e.g., 'metformin', 'atorvastatin', 'lis...
-    indication : str | Any
+    indication : str
         Medical condition to search in indications sections (e.g., 'hypertension', 't...
     limit : int
         Maximum number of results to return (default: 5, max: 20)
-    max_section_chars : int | Any
+    max_section_chars : int
         Maximum characters returned per clinical section (default: 2000, 0 = no limit...
+    route : str
+        Optional route of administration of the product whose label you want, as open...
+    offset : int
+        Zero-based label offset. Continue with metadata.next_offset while metadata.ha...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +46,7 @@ def FDA_search_drug_labels(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +58,8 @@ def FDA_search_drug_labels(
             "indication": indication,
             "limit": limit,
             "max_section_chars": max_section_chars,
+            "route": route,
+            "offset": offset,
         }.items()
         if v is not None
     }

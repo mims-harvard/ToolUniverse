@@ -2,6 +2,7 @@ import re
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 
@@ -26,6 +27,7 @@ class ReMapRESTTool(BaseTool):
         # Optional operation hint from config (defaults to legacy ENCODE search).
         self.operation = fields.get("operation", "")
 
+    @species_params(taxid=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         # Dispatch: the region-peak operation queries the real ReMap catalog;
         # everything else preserves the legacy ENCODE experiment search so the
@@ -242,6 +244,15 @@ class ReMapRESTTool(BaseTool):
                 "dataset_name": d.get("dataset_name"),
                 "biotype": d.get("biotype_name"),
                 "biotype_modification": d.get("biotype_modification"),
+                # The target-side counterpart of biotype_modification: the TF's
+                # own modified state, e.g. ESR1 'Y537S'/'D538G' (endocrine-
+                # resistance mutations) or 'pS118' (phospho-Ser118). It is what
+                # makes two ESR1 datasets of one experiment different
+                # measurements rather than duplicates, exactly as
+                # biotype_modification does on the cell-line side, so dropping
+                # it merged mutant and wild-type datasets into rows that looked
+                # identical outside dataset_name.
+                "target_modification": d.get("target_modification") or None,
                 "source": d.get("dataset_source"),
                 "bed_url": d.get("bed_url"),
             }

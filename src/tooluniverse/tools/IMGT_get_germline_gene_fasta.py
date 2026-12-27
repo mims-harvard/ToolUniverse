@@ -9,16 +9,16 @@ from ._shared_client import get_shared_client
 
 
 def IMGT_get_germline_gene_fasta(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_germline_fasta",
     gene_type: Optional[str] = None,
     gene: Optional[str] = None,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     label: Optional[str] = "7.2",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Retrieve IMGT germline immunoglobulin (IG) / T-cell-receptor (TR) gene reference sequences in FAS...
 
@@ -30,8 +30,8 @@ def IMGT_get_germline_gene_fasta(
         IG/TR gene type/locus: IGHV, IGHD, IGHJ, IGKV, IGLV, TRAV, TRBV, TRBD, TRBJ, ...
     gene : str
         Alias for gene_type.
-    species : str
-        Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens'.
+    species : str | int
+        Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens...
     label : str
         IMGT GENElect label controlling the region set (default '7.2' = all V/D/J-REG...
     stream_callback : Callable, optional
@@ -43,7 +43,7 @@ def IMGT_get_germline_gene_fasta(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

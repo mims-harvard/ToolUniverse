@@ -10,7 +10,7 @@ Gather complete target intelligence by exploring 9 parallel research paths. Supp
 
 **KEY PRINCIPLES**:
 1. **Report-first approach** - Create report file FIRST, then populate progressively
-2. **Tool parameter verification** - Verify params via `get_tool_info` before calling unfamiliar tools
+2. **Tool parameter verification** - Use the inputs `find_tools` returned; check with `get_tool_info` only a tool whose inputs you have not seen
 3. **Evidence grading** - Grade all claims by evidence strength (T1-T4)
 4. **Citation requirements** - Every fact must have inline source attribution
 5. **Mandatory completeness** - All sections must exist with data minimums or explicit "No data" notes
@@ -64,17 +64,17 @@ A target with approved drugs may already be validated but competitive; a target 
 
 ## Phase 0: Tool Parameter Verification (CRITICAL)
 
-**BEFORE calling ANY tool for the first time**, verify its parameters:
+A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen and that is not listed below, look them up once (`tool_names` also takes a list):
 
 ```python
-tool_info = tu.tools.get_tool_info(tool_name="Reactome_map_uniprot_to_pathways")
-# Reveals: takes `id` not `uniprot_id`
+tool_info = tu.tools.get_tool_info(tool_names="Reactome_map_uniprot_to_pathways")
+# Reveals: takes `uniprot_id` (not `id`)
 ```
 
 Known parameter corrections:
-- `Reactome_map_uniprot_to_pathways`: param is `id` (not `uniprot_id`)
+- `Reactome_map_uniprot_to_pathways`: param is `uniprot_id` (not `id`)
 - `ensembl_get_xrefs`: param is `id` (not `gene_id`)
-- `GTEx_get_median_gene_expression`: requires `gencode_id` + `operation="median"`; try versioned Ensembl ID if empty
+- `GTEx_get_median_gene_expression`: takes `gencode_id` (or `gene_symbol`); `operation` defaults correctly, so omit it (`operation="median"` is rejected); try versioned Ensembl ID if empty
 - `OpenTargets_*`: param is `ensemblId` (camelCase, not `ensemblID`)
 - `STRING_get_protein_interactions`: takes `protein_ids` (list) + `species`
 - `intact_get_interactions`: takes `identifier` (UniProt accession, not gene symbol)
@@ -147,6 +147,7 @@ Run OpenTargets endpoints first to populate baseline data before specialized que
 - `OpenTargets_get_biological_mouse_models_by_ensemblID` → mouse KO phenotypes (Sections 8/10)
 - `OpenTargets_get_chemical_probes_by_target_ensemblID` → chemical probes (Section 9)
 - `OpenTargets_get_associated_drugs_by_target_ensemblID` → known drugs (Section 9)
+- Anything the dedicated tools above do not return (variants, GWAS credible sets, evidence by datasource, clinical reports ...): `OpenTargets_get_graphql_schema {}` lists the root queries, `OpenTargets_get_graphql_schema {"type_name": "Target"}` lists a type's fields, and `OpenTargets_query_graphql {"query": "{ target(ensemblId: \"ENSG00000141510\") { approvedSymbol biotype } }"}` runs any read-only query
 
 ---
 

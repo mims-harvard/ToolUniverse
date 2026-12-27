@@ -9,16 +9,16 @@ from ._shared_client import get_shared_client
 
 
 def L1000FWD_sig_search(
-    operation: str,
     up_genes: list[str],
     down_genes: list[str],
+    operation: Optional[str] = "sig_search",
     n_results: Optional[int] = 10,
     mode: Optional[str] = "similar",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Transcriptomic signature query against the LINCS L1000 Connectivity Map via the L1000FWD Firework...
 
@@ -31,7 +31,7 @@ def L1000FWD_sig_search(
     down_genes : list[str]
         List of down-regulated gene symbols (e.g., ['CDKN1A', 'RB1'])
     n_results : int
-        Number of top results to return (default 10)
+        Number of top results to return (default 10). The /result/topn endpoint caps ...
     mode : str
         Return signatures 'similar' to or 'opposite' of the query signature (default:...
     stream_callback : Callable, optional
@@ -43,7 +43,7 @@ def L1000FWD_sig_search(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

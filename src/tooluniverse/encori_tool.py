@@ -21,6 +21,7 @@ class with no extra registration.
 API: https://rnasysu.com/encori/api/  (public, no authentication)
 """
 
+import re
 from typing import Any, Dict, List
 
 import requests
@@ -53,6 +54,26 @@ def _to_num(value: Any) -> Any:
         return float(value)
     except (TypeError, ValueError):
         return value
+
+
+def _page_rows(
+    rows: List[Dict[str, Any]], arguments: Dict[str, Any], default_limit: int
+) -> tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Page a fully downloaded ENCORI result without losing later records."""
+    limit = max(
+        1, min(_to_int(arguments.get("limit", default_limit), default_limit), 500)
+    )
+    offset = max(0, _to_int(arguments.get("offset", 0), 0))
+    page = rows[offset : offset + limit]
+    next_offset = offset + len(page)
+    has_more = next_offset < len(rows)
+    return page, {
+        "total": len(rows),
+        "returned": len(page),
+        "offset": offset,
+        "has_more": has_more,
+        "next_offset": next_offset if has_more else None,
+    }
 
 
 @register_tool("ENCORITool")
@@ -96,8 +117,25 @@ class ENCORITool(BaseTool):
         header = lines[0].split("\t")
         # A single non-tabular line is ENCORI's way of reporting a bad request.
         if len(header) < 2:
+            first = lines[0].strip()
+            # Except when it is not a message at all. ENCORI sometimes answers
+            # with an HTML page, and echoing its first line gave the useless
+            # "ENCORI rejected the query: <br />".
+            if "<" in first and ">" in first:
+                stripped = re.sub(r"<[^>]+>", " ", "\n".join(lines[:40]))
+                stripped = re.sub(r"\s+", " ", stripped).strip()
+                detail = f" It said: {stripped[:200]}" if stripped else ""
+                return {
+                    "error": (
+                        "ENCORI returned an HTML page instead of the "
+                        "tab-separated data this endpoint documents, so the "
+                        "query could not be read as a result set. This is "
+                        "usually the endpoint being unavailable rather than a "
+                        f"problem with the query.{detail}"
+                    ),
+                }
             return {
-                "error": "ENCORI rejected the query: " + lines[0].strip(),
+                "error": "ENCORI rejected the query: " + first,
             }
 
         return {"header": header, "lines": lines}
@@ -145,8 +183,6 @@ class ENCORITool(BaseTool):
 
         clip_min = _to_int(arguments.get("clip_min", 1), 1)
         program_min = _to_int(arguments.get("program_min", 1), 1)
-        limit = max(1, min(_to_int(arguments.get("limit", 50), 50), 500))
-
         params = {
             "assembly": arguments.get("assembly", "hg38"),
             "geneType": "mRNA",
@@ -165,6 +201,12 @@ class ENCORITool(BaseTool):
             return {"status": "error", "error": parsed["error"]}
 
         idx = {h: i for i, h in enumerate(parsed["header"])}
+
+        def col(f: List[str], name: str) -> Any:
+            """Column value by header name, or None when absent/short."""
+            i = idx.get(name)
+            return f[i] if i is not None and i < len(f) else None
+
         rows = []
         for ln in parsed["lines"][1:]:
             f = ln.split("\t")
@@ -174,27 +216,57 @@ class ENCORITool(BaseTool):
             rows.append(
                 {
                     "mirna": f[idx["miRNAname"]],
+                    # ENCORI's stable miRBase accession (e.g. MIMAT0000076).
+                    # The miRNA name alone can be renamed/retired across miRBase
+                    # releases; the accession is the one durable identifier and
+                    # the only way to reconcile a row against miRBase.
+                    "mirna_id": col(f, "miRNAid"),
                     "gene": f[idx["geneName"]],
                     "gene_id": f[idx["geneID"]],
+                    "gene_type": col(f, "geneType"),
                     "clip_experiments": _to_int(f[idx["clipExpNum"]], 0),
+                    # Degradome-seq experiment support for the same site.
+                    "degradome_experiments": _to_int(col(f, "degraExpNum"), 0),
                     "predicted_by": programs,
                     "n_programs": len(programs),
                     "pan_cancer_num": _to_int(f[idx["pancancerNum"]], 0)
                     if "pancancerNum" in idx
                     else None,
+                    # Binding-site genomic coordinates. ENCORI answers these on
+                    # every miRNA-target row and the wrapper dropped all of
+                    # them, so a caller could not locate the predicted site on
+                    # the transcript -- even though the sibling RBPTarget
+                    # handler in this same file already surfaces exactly these
+                    # columns. Without a locus, two CLIP sites for the same
+                    # miRNA->gene pair in different cell lines collapse to
+                    # indistinguishable rows.
+                    "chromosome": col(f, "chromosome"),
+                    "strand": col(f, "strand"),
+                    "narrow_start": _to_num(col(f, "narrowStart")),
+                    "narrow_end": _to_num(col(f, "narrowEnd")),
+                    "broad_start": _to_num(col(f, "broadStart")),
+                    "broad_end": _to_num(col(f, "broadEnd")),
+                    # TDMD (target-directed miRNA degradation) score and phyloP
+                    # conservation of the site -- both real ENCORI metrics the
+                    # wrapper never surfaced.
+                    "tdmd_score": _to_num(col(f, "TDMDScore")),
+                    "phylop": _to_num(col(f, "phyloP")),
+                    # Cell line / tissue the CLIP evidence came from, as the
+                    # RBPTarget handler already reports for its rows.
+                    "cell_tissue": col(f, "cellline/tissue"),
                 }
             )
 
         rows.sort(key=lambda r: (r["clip_experiments"], r["n_programs"]), reverse=True)
+        page, pagination = _page_rows(rows, arguments, 50)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase)",
                 "query": mirna or gene,
                 "direction": "miRNA->targets" if mirna else "gene->miRNAs",
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "clip_experiments = number of CLIP-seq experiments supporting the "
                     "site (experimental evidence; higher = stronger). predicted_by lists "
@@ -218,8 +290,6 @@ class ENCORITool(BaseTool):
             }
 
         clip_min = _to_int(arguments.get("clip_min", 1), 1)
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
-
         params = {
             "assembly": arguments.get("assembly", "hg38"),
             "geneType": arguments.get("gene_type") or "mRNA",
@@ -259,15 +329,15 @@ class ENCORITool(BaseTool):
             key=lambda r: (r["total_clip_experiments"], r["total_clip_sites"]),
             reverse=True,
         )
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) RBPTarget",
                 "query": rbp or gene,
                 "direction": "RBP->targets" if rbp else "gene->RBPs",
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each row is a CLIP-seq-supported binding cluster. "
                     "total_clip_experiments / total_clip_sites quantify how many "
@@ -291,8 +361,6 @@ class ENCORITool(BaseTool):
                 "status": "error",
                 "error": "Provide 'gene' (e.g. 'PTEN') to get its ceRNA / miRNA-sponge partners.",
             }
-
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
 
         params = {
             "assembly": arguments.get("assembly", "hg38"),
@@ -323,14 +391,14 @@ class ENCORITool(BaseTool):
             )
 
         rows.sort(key=lambda r: r["shared_mirna_families"], reverse=True)
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) ceRNA",
                 "query": gene,
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each partner shares miRNA-binding families with the query gene, "
                     "making it a candidate competing-endogenous RNA (miRNA sponge). "
@@ -352,8 +420,6 @@ class ENCORITool(BaseTool):
                 "status": "error",
                 "error": "Provide 'rna' (e.g. 'MALAT1') to get its RNA-RNA duplex partners.",
             }
-
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
 
         params = {
             "assembly": arguments.get("assembly", "hg38"),
@@ -382,7 +448,17 @@ class ENCORITool(BaseTool):
                     "partner_type": d.get("pairGeneType"),
                     "interaction_num": _to_int(d.get("interactionNum"), 0),
                     "total_experiments": _to_int(d.get("totalExpNum"), 0),
+                    "total_seq_types": _to_int(d.get("totalSeqTypeNum"), 0),
                     "total_reads": _to_int(d.get("totalReadsNum"), 0),
+                    # The duplex itself. interactionLocus gives the genomic
+                    # coordinates of BOTH arms of the base-paired duplex
+                    # ("chr11:...:+|chr1:...:-") and alignment gives the actual
+                    # base-pairing string. For an RNA-RNA interaction record
+                    # these two columns ARE the interaction; the wrapper dropped
+                    # both, leaving a caller with partner names and support
+                    # counts but no evidence of where or how the two RNAs pair.
+                    "interaction_locus": d.get("interactionLocus"),
+                    "alignment": d.get("alignment"),
                     "free_energy": _to_num(d.get("FreeEnergy")),
                     "align_score": _to_num(d.get("AlignScore(Smith-Waterman)")),
                     "cell_tissue": d.get("CellLine/Tissue"),
@@ -392,14 +468,14 @@ class ENCORITool(BaseTool):
         rows.sort(
             key=lambda r: (r["total_experiments"], r["total_reads"]), reverse=True
         )
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) RNARNA",
                 "query": rna,
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each partner forms a base-pairing duplex with the query RNA, "
                     "detected by crosslinking (PARIS/LIGR/SPLASH). total_experiments / "
@@ -421,8 +497,6 @@ class ENCORITool(BaseTool):
                 "error": "Provide 'gene' (e.g. 'TP53') to get degradome-validated miRNA "
                 "cleavage of it, or 'mirna' for a specific miRNA's cleavage targets.",
             }
-
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
 
         params = {
             # hg38 degradome data is not built; hg19 is the supported assembly.
@@ -459,15 +533,15 @@ class ENCORITool(BaseTool):
             key=lambda r: (r["degradome_experiments"], r["cleave_event_num"]),
             reverse=True,
         )
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) degradomeRNA",
                 "query": mirna or gene,
                 "assembly": params["assembly"],
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each row is a degradome-seq (PARE)-validated slicer cleavage of "
                     "the target by the miRNA. cleave_event_num / degradome_experiments "
@@ -491,8 +565,6 @@ class ENCORITool(BaseTool):
                 "error": "Provide at least one of 'gene' (target, e.g. 'MYC'), 'rbp', "
                 "'tissue' (e.g. 'breast'), or 'disease' (e.g. 'carcinoma').",
             }
-
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
 
         params = {
             "assembly": arguments.get("assembly", "hg38"),
@@ -526,14 +598,14 @@ class ENCORITool(BaseTool):
             )
 
         rows.sort(key=lambda r: (r["cosmic_num"], r["sample_num"]), reverse=True)
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) RBPDisease",
                 "query": gene or rbp or disease or tissue,
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each row links an RBP binding site on a gene to somatic (COSMIC) "
                     "mutations in a tissue/disease. cosmic_num / sample_num quantify the "
@@ -556,8 +628,6 @@ class ENCORITool(BaseTool):
             }
 
         rank_limit = max(1, min(_to_int(arguments.get("rank_limit", 10), 10), 100))
-        limit = max(1, min(_to_int(arguments.get("limit", 100), 100), 500))
-
         params: Dict[str, Any] = {
             "assembly": arguments.get("assembly", "hg38"),
             "length": arguments.get("length") or "short",
@@ -589,18 +659,26 @@ class ENCORITool(BaseTool):
                     "region": d.get("Region"),
                     "cell_tissue": d.get("CellLine/Tissue"),
                     "main_accession": d.get("MainAccession"),
+                    # ENCORI answers these three on every row and the wrapper
+                    # dropped all of them. Without `properties` two rows can be
+                    # identical on everything returned and still be different
+                    # measurements: the UGCAUG scan comes back with MBNL2 in
+                    # brain twice, one hippocampus and one frontal cortex.
+                    "properties": d.get("Properties"),
+                    "sub_accession": d.get("SubAccession"),
+                    "citation": d.get("Citation"),
                 }
             )
 
         rows.sort(key=lambda r: r["target_peak_num"], reverse=True)
+        page, pagination = _page_rows(rows, arguments, 100)
         return {
             "status": "success",
-            "data": rows[:limit],
+            "data": page,
             "metadata": {
                 "source": "ENCORI (starBase) RBPMotifScan",
                 "query": motif or rbp,
-                "total": len(rows),
-                "returned": min(len(rows), limit),
+                **pagination,
                 "interpretation": (
                     "Each row is a sequence motif enriched in an RBP's CLIP peaks. "
                     "target_peak_num = number of peaks containing the motif; lower "

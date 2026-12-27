@@ -1,0 +1,53 @@
+{
+ "code": "CAHB_SURVEY_30",
+ "short_name": "Legal obligation for perinatal death audits exists",
+ "full_name": "Legal obligation to perform perinatal death audits in hospital exists",
+ "data_updated_on": "2018-05-02T16:17:54.597",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_RESPONSES",
+    "label": "number of responses"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "CAHB_SURVEY",
+   "full_name": "Status of child and adolescent health policies in Europe"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "SURVEY_RESPONSE"
+   },
+   "dimensions": {
+    "COUNTRY": "ALB",
+    "COUNTRY_GRP": "",
+    "YEAR": "2016",
+    "YES_NO": "DNP"
+   },
+   "value": {
+    "display": "1",
+    "numeric": 1.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "SURVEY_RESPONSE"
+   },
+   "dimensions": {
+    "COUNTRY": "KAZ",
+    "COUNTRY_GRP": "",
+    "YEAR": "2016",
+    "YES_NO": "YES"
+   },
+   "value": {
+    "display": "1",
+    "numeric": 1.0
+   }
+  }
+ ]
+}

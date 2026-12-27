@@ -4,8 +4,9 @@ The old zinc15 endpoints now serve a bot-verification HTML wall (HTTP 200 +
 HTML, no JSON). ZincTool now targets https://cartblanche22.docking.org:
 
 - get_compound / get_purchasable -> GET /substance/{id}.json
-- search_by_smiles -> async GET /smiles.json (multipart) -> poll
-  /search/result/{task} until status == SUCCESS
+- search_by_smiles -> SmallWorld, see
+  test_zinc_structure_search_answers_on_smallworld.py: CartBlanche's own
+  structure search answers SUCCESS with an empty hit list for every SMILES
 - search_compounds (name) / search_by_properties -> unsupported by CartBlanche,
   return a clean {status: error, ...}
 
@@ -64,40 +65,6 @@ _SUBSTANCE_BODY = {
             "url": "https://orderbb.emolecules.com/search/",
         },
     ],
-}
-
-# Real /search/result/{task} shapes for the async structure search.
-_SEARCH_PROGRESS = {"progress": 0.0, "result": [], "status": "PROGRESS"}
-_SEARCH_SUCCESS = {
-    "progress": 1.0,
-    "status": "SUCCESS",
-    "result": {
-        "hostname": "n-1-18.cluster.ucsf.bkslab.org",
-        "logs": 1,
-        "zinc22": [
-            {
-                "zinc_id": "ZINC6m0000002gSu",
-                "smiles": "c1ccccc1",
-                "matched_smiles": "c1ccccc1",
-                "mol_formula": "C6H6",
-                "db": "zinc22",
-                "rings": 1,
-                "hetero_atoms": 0,
-                "tranche_details": {
-                    "heavy_atoms": 6,
-                    "logp": 1.687,
-                    "mwt": 78.114,
-                    "inchi": "InChI=1S/C6H6/c1-2-4-6-5-3-1/h1-6H",
-                    "inchikey": "UHOVQNZJYSORNB-UHFFFAOYSA-N",
-                },
-                "catalogs": [
-                    {"catalog_name": "Enamine_M", "supplier_code": "Z57120059"},
-                    {"catalog_name": "coconut", "supplier_code": "CNP0140642.0"},
-                ],
-            }
-        ],
-        "zinc22_missing": [""],
-    },
 }
 
 
@@ -160,56 +127,6 @@ class TestZincCartBlanche(unittest.TestCase):
 
         self.assertEqual(out["status"], "error")
         self.assertIn("not found", out["error"].lower())
-
-    def test_search_by_smiles_parse(self):
-        tool = _tool()
-        tool.session = MagicMock()
-        # First .get is the submit (returns a task id); subsequent .get calls
-        # are result polls: one PROGRESS, then SUCCESS.
-        submit_resp = _json_response({"task": "abc-123"})
-        progress_resp = _json_response(_SEARCH_PROGRESS)
-        success_resp = _json_response(_SEARCH_SUCCESS)
-        tool.session.get.side_effect = [submit_resp, progress_resp, success_resp]
-
-        out = tool.run(
-            {
-                "operation": "search_by_smiles",
-                "smiles": "c1ccccc1",
-                "dist": 2,
-                "database": "zinc22",
-                "count": 5,
-            }
-        )
-
-        self.assertEqual(out["status"], "success")
-        self.assertEqual(out["count"], 1)
-        hit = out["data"][0]
-        self.assertEqual(hit["zinc_id"], "ZINC6m0000002gSu")
-        self.assertEqual(hit["smiles"], "c1ccccc1")
-        self.assertEqual(hit["matched_smiles"], "c1ccccc1")
-        self.assertEqual(hit["formula"], "C6H6")
-        self.assertEqual(hit["mwt"], 78.114)
-        self.assertEqual(hit["database"], "zinc22")
-        self.assertEqual(hit["n_catalogs"], 2)
-        # The submit call uses multipart form (files=) on /smiles.json.
-        submit_call = tool.session.get.call_args_list[0]
-        self.assertIn("smiles.json", submit_call[0][0])
-        self.assertIn("files", submit_call.kwargs)
-        self.assertIn("smiles", submit_call.kwargs["files"])
-
-    def test_search_by_smiles_failure_status(self):
-        tool = _tool()
-        tool.session = MagicMock()
-        submit_resp = _json_response({"task": "abc-123"})
-        failure_resp = _json_response(
-            {"progress": 1.0, "result": [], "status": "FAILURE"}
-        )
-        tool.session.get.side_effect = [submit_resp, failure_resp]
-
-        out = tool.run({"operation": "search_by_smiles", "smiles": "BAD"})
-
-        self.assertEqual(out["status"], "error")
-        self.assertIn("failed", out["error"].lower())
 
     def test_search_compounds_unsupported(self):
         tool = _tool()

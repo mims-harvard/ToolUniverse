@@ -1,0 +1,224 @@
+[
+  {
+    "name": "OpenCell_search_target",
+    "type": "OpenCellTool",
+    "description": "Fuzzy-search OpenCell (CZ Biohub proteome localization/interaction map of CRISPR-tagged HEK293T cells) by gene symbol. Returns matching targets with ENSG id, published_cell_line_id, protein/RNA abundance and status. Use the cell_line_id in get_cell_line / get_interactors. Example: gene_name='STX7'.",
+    "parameter": {
+      "type": "object",
+      "required": [
+        "gene_name"
+      ],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "search_target",
+          "description": "Operation (fixed: search_target)."
+        },
+        "gene_name": {
+          "type": "string",
+          "description": "HGNC gene symbol to search, e.g. 'STX7' or 'TP53'. Fuzzy; may return related genes."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "search_target",
+        "gene_name": "STX7"
+      },
+      {
+        "operation": "search_target",
+        "gene_name": "SEC61B"
+      }
+    ],
+    "fields": {
+      "operation": "search_target"
+    }
+  },
+  {
+    "name": "OpenCell_get_cell_line",
+    "type": "OpenCellTool",
+    "description": "Fetch the full OpenCell record for one endogenously tagged cell line by numeric cell_line_id: live-cell confocal localization annotation categories, quantitative protein copy number/concentration and RNA abundance, FACS, CRISPR editing/sequencing outcome, and UniProt metadata. Get cell_line_id from OpenCell_search_target. Example: cell_line_id=765 (STX7).",
+    "parameter": {
+      "type": "object",
+      "required": [
+        "cell_line_id"
+      ],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "get_cell_line",
+          "description": "Operation (fixed: get_cell_line)."
+        },
+        "cell_line_id": {
+          "type": "integer",
+          "description": "OpenCell numeric cell line id (e.g. 765). Obtain via OpenCell_search_target (published_cell_line_id)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "get_cell_line",
+        "cell_line_id": 765
+      },
+      {
+        "operation": "get_cell_line",
+        "cell_line_id": 1050
+      }
+    ],
+    "fields": {
+      "operation": "get_cell_line"
+    }
+  },
+  {
+    "name": "OpenCell_get_interactors",
+    "type": "OpenCellTool",
+    "description": "Return the IP-MS (immunoprecipitation mass-spec) interaction partners for an OpenCell target, with enrichment, p-value and interaction/abundance stoichiometry per hit. Provide cell_line_id (its best pulldown is resolved automatically) OR a pulldown_id directly. By default only significant_hits are listed and non-significant hits are counted; set include_nonsignificant=true to list them. Example: cell_line_id=765.",
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "const": "get_interactors",
+          "description": "Operation (fixed: get_interactors)."
+        },
+        "cell_line_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "OpenCell cell line id; its best pulldown is resolved automatically. Alternative to pulldown_id."
+        },
+        "pulldown_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "OpenCell pulldown id (from a cell line's best_pulldown.id). Alternative to cell_line_id."
+        },
+        "include_nonsignificant": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "If true, also return the full list of non-significant hits (can be thousands). Default false."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "operation": "get_interactors",
+        "cell_line_id": 765
+      },
+      {
+        "operation": "get_interactors",
+        "pulldown_id": 1986
+      }
+    ],
+    "fields": {
+      "operation": "get_interactors"
+    }
+  }
+]

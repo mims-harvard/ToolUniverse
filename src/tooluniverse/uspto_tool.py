@@ -1,16 +1,14 @@
 import requests
 import json
 import re
-import os
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
 from .tool_registry import register_tool
 from dotenv import load_dotenv, find_dotenv
+from .utils import error_payload, hoist_error
 
 load_dotenv(find_dotenv(usecwd=True))
-
-_API_KEY_FROM_ENV = object()
 
 
 @register_tool("USPTOOpenDataPortalTool")
@@ -23,7 +21,7 @@ class USPTOOpenDataPortalTool(BaseTool):
     def __init__(
         self,
         tool_config,
-        api_key=_API_KEY_FROM_ENV,
+        api_key=None,
         base_url="https://api.uspto.gov/api/v1",
     ):
         """
@@ -36,24 +34,31 @@ class USPTOOpenDataPortalTool(BaseTool):
         """
         super().__init__(tool_config)
         self.base_url = base_url
-        if api_key is _API_KEY_FROM_ENV:
-            # Resolve at construction time so a long-lived process or test can
-            # rotate provider credentials without re-importing this module.
-            api_key = os.environ.get("USPTO_API_KEY")
-        if api_key == "YOUR_API_KEY" or not api_key:
-            raise ValueError(
-                "You must set a USPTO API key via the USPTO_API_KEY environment variable."
-            )
-        self.headers = {"X-API-KEY": api_key, "Accept": "application/json"}
+        self._explicit_api_key = api_key
         self.session = requests.Session()
-        retry_strategy = Retry(
-            total=5,
+        retry_strategy = BoundedRetry(
+            total=4,
             status_forcelist=[429, 500, 502, 503, 504],
-            backoff_factor=5,  # first retry waits 5s, then 10s, 20s, …
+            # Repeats at once, then after 10, 20 and 40 s: longer than a limit per minute.
+            backoff_factor=5,
             raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
         self.session.mount("https://", adapter)
+
+    def _api_key(self):
+        return self.credential("USPTO_API_KEY") or self._explicit_api_key
+
+    def _headers(self):
+        api_key = self._api_key()
+        if api_key == "YOUR_API_KEY" or not api_key:
+            return None
+        return {"X-API-KEY": api_key, "Accept": "application/json"}
+
+    @property
+    def headers(self):
+        """Request headers for the active credential scope (``None`` without a key)."""
+        return self._headers()
 
     @staticmethod
     def _http_error_hint(status_code):
@@ -178,6 +183,13 @@ class USPTOOpenDataPortalTool(BaseTool):
         Returns
             The result of the API call, either as a dictionary (for JSON) or a string (for CSV).
         """
+        headers = self._headers()
+        if headers is None:
+            return {
+                "status": "error",
+                "error": "USPTO_API_KEY is required as a request credential or environment variable.",
+            }
+
         endpoint = self.tool_config.get("api_endpoint")
         if not endpoint:
             return {
@@ -222,10 +234,7 @@ class USPTOOpenDataPortalTool(BaseTool):
                 query_params["q"] = query_params["query"]
                 del query_params["query"]
             else:
-                return {
-                    "status": "error",
-                    "data": {"error": "Missing required parameter 'query'."},
-                }
+                return error_payload("Missing required parameter 'query'.")
 
             if query_params.get("exact_match", False):
                 query_params["q"] = f'"{query_params["q"]}"'
@@ -254,7 +263,7 @@ class USPTOOpenDataPortalTool(BaseTool):
 
             response = self.session.get(
                 f"{self.base_url}/{endpoint}",
-                headers=self.headers,
+                headers=headers,
                 params=query_params,
                 timeout=timeout,
             )
@@ -290,9 +299,6 @@ class USPTOOpenDataPortalTool(BaseTool):
             hint = self._http_error_hint(status_code)
             if hint:
                 error_data["hint"] = hint
-            return {"status": "error", "data": error_data}
+            return hoist_error(error_data)
         except requests.exceptions.RequestException as e:
-            return {
-                "status": "error",
-                "data": {"error": "API request failed", "details": str(e)},
-            }
+            return error_payload("API request failed", details=str(e))

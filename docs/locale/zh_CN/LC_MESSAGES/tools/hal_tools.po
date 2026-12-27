@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``hal_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
 msgstr ""
-"**配置文件**：``hal_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``hal_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/hal_tools.rst:8 644d5f63018f46c89c679de14317445a
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/hal_tools.rst:14 66d62747243c46f1b054dcdd35face9a
 msgid "**HAL_search_archive** (Type: HALTool)"
-msgstr "**HAL_search_archive**（类型：HALTool）"
+msgstr "**HAL_search_archive**\\ （类型：HALTool）"
 
 #: ../../tools/hal_tools.rst:16 9aa746a373884bb2a320b37dfd5a51fa
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/hal_tools.rst:22 24769e49f5874cb997b6423ef037787e
 msgid "**Name**: ``HAL_search_archive``"
-msgstr "**名称**：``HAL_search_archive``"
+msgstr "**名称**\\ ：``HAL_search_archive``"
 
 #: ../../tools/hal_tools.rst:23 e003ac92b646411f8934415f3b959812
 msgid "**Type**: ``HALTool``"
-msgstr "**类型**：``HALTool``"
+msgstr "**类型**\\ ：``HALTool``"
 
 #: ../../tools/hal_tools.rst:24 282b4d61bbbf4c259429595069417af5
 msgid ""
 "**Description**: Search the French HAL open archive via its public API. "
 "Returns documents with title, authors, year, DOI, URL, abstract, and "
 "source."
-msgstr "**描述**：通过其公共API搜索法国HAL开放档案。返回包含标题、作者、年份、DOI、URL、摘要及来源的文档。"
+msgstr "**描述**\\ ：通过其公共API搜索法国HAL开放档案。返回包含标题、作者、年份、DOI、URL、摘要及来源的文档。"
 
 #: ../../tools/hal_tools.rst:26 a5d0c605bcf14a3e853b4f71acb74def
 msgid "**Parameters:**"
@@ -84,14 +84,14 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for HAL archive. Supports "
 "Lucene syntax for advanced queries."
-msgstr "``query``（字符串）（必填）HAL档案的搜索查询。支持使用Lucene语法进行高级查询。"
+msgstr "``query``\\ （字符串）（必填）HAL档案的搜索查询。支持使用Lucene语法进行高级查询。"
 
 #: ../../tools/hal_tools.rst:31 cd0073cf871a46589b8e5ca59395b4ff
 #, fuzzy
 msgid ""
 "``max_results`` (integer) (required) Maximum number of documents to "
 "return. Default is 10, maximum is 100."
-msgstr "``max_results``（整数）（可选）返回的最大文档数量。默认值为10，最大值为100。"
+msgstr "``max_results``\\ （整数）（可选）返回的最大文档数量。默认值为10，最大值为100。"
 
 #: ../../tools/hal_tools.rst:34 40737f2dd3aa4651bc34b6a5102325c0
 msgid "**Example Usage:**"

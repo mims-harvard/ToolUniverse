@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CancerPrognosis_get_study_summary(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_study_summary",
     cancer: Optional[str] = None,
     cancer_type: Optional[str] = None,
     study_id: Optional[str] = None,
@@ -17,7 +17,7 @@ def CancerPrognosis_get_study_summary(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get summary information for a cancer study including available molecular profiles (mutations, exp...
 
@@ -40,7 +40,7 @@ def CancerPrognosis_get_study_summary(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

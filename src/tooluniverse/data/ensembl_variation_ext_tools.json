@@ -96,6 +96,11 @@
               },
               "description": "Allele frequency data across global populations"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -163,11 +168,26 @@
                 "null"
               ]
             },
+            "var_class": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Variant class (e.g., SNP, insertion, deletion)"
+            },
+            "ambiguity": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "IUPAC ambiguity code for the alleles"
+            },
             "ancestral_allele": {
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "description": "Inferred ancestral allele (taken from the variant's genomic mapping)"
             },
             "minor_allele": {
               "type": [
@@ -210,6 +230,18 @@
                   },
                   "assembly_name": {
                     "type": "string"
+                  },
+                  "coord_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ancestral_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -228,6 +260,11 @@
               },
               "description": "Clinical significance annotations"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

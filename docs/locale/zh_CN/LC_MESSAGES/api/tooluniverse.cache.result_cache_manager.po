@@ -67,7 +67,7 @@ msgstr "参数"
 #: tooluniverse.cache.result_cache_manager.ResultCacheManager.bulk_get:3
 msgid ""
 "Iterable of dicts containing ``namespace``, ``version`` and ``cache_key``."
-msgstr "包含 ``namespace``、``version`` 和 ``cache_key`` 的字典迭代对象。"
+msgstr "包含 ``namespace``\\ 、``version`` 和 ``cache_key`` 的字典迭代对象。"
 
 #: ../../api/tooluniverse.cache.result_cache_manager.rst
 #: f10670a1d541461c97adc78a11645b9f

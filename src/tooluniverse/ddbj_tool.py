@@ -25,6 +25,7 @@ No authentication required for public metadata.
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 DDBJ_BASE_URL = "https://ddbj.nig.ac.jp/search/entry"
@@ -73,6 +74,28 @@ def _as_list(value: Any) -> List[Any]:
     return value if isinstance(value, list) else [value]
 
 
+def _publications(value: Any) -> List[Dict[str, Any]]:
+    """DDBJ returns publications as a list of {id, title, date, reference, url}.
+
+    The id is a DOI or PubMed id and the url resolves it; this is the record's
+    literature provenance, and a get_entry answer that drops it leaves a
+    caller unable to cite the study.
+    """
+    out = []
+    for pub in _as_list(value):
+        if isinstance(pub, dict):
+            out.append(
+                {
+                    "id": pub.get("id"),
+                    "title": pub.get("title"),
+                    "date": pub.get("date"),
+                    "reference": pub.get("reference"),
+                    "url": pub.get("url"),
+                }
+            )
+    return out
+
+
 def _organizations(value: Any) -> List[str]:
     """DDBJ returns organization as a list of dicts; keep the names."""
     out = []
@@ -91,6 +114,50 @@ def _organism(value: Any) -> Dict[str, Any]:
     if isinstance(value, str):
         return {"name": value, "taxonomy_id": None}
     return {"name": None, "taxonomy_id": None}
+
+
+def _bioproject_organism(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """BioProject records leave the top-level organism null.
+
+    The organism sits in the submitted project XML instead, under
+    properties.Project.Project.ProjectType.<ProjectTypeSubmission>.Target.Organism
+    or, for umbrella projects, <ProjectTypeTopAdmin>.Organism, as
+    {taxID, OrganismName}. Multispecies projects carry none.
+    """
+    try:
+        project_type = raw["properties"]["Project"]["Project"]["ProjectType"]
+    except (KeyError, TypeError):
+        return {"name": None, "taxonomy_id": None}
+    for kind in project_type.values() if isinstance(project_type, dict) else []:
+        if not isinstance(kind, dict):
+            continue
+        target = kind.get("Target")
+        for holder in (target, kind):
+            organism = holder.get("Organism") if isinstance(holder, dict) else None
+            if isinstance(organism, dict) and organism.get("OrganismName"):
+                return {
+                    "name": organism["OrganismName"],
+                    "taxonomy_id": organism.get("taxID"),
+                }
+    return {"name": None, "taxonomy_id": None}
+
+
+def _record_organism(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Top-level organism when DDBJ fills it, else the BioProject XML's."""
+    organism = _organism(raw.get("organism"))
+    if organism["name"] is None:
+        return _bioproject_organism(raw)
+    return organism
+
+
+def _xref_type_counts(xrefs) -> dict:
+    """How many linked records of each type, e.g. {"biosample": 4, "run": 12}."""
+    counts: dict = {}
+    for xref in xrefs if isinstance(xrefs, list) else []:
+        if isinstance(xref, dict):
+            key = xref.get("type") or "unknown"
+            counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _summarize_xrefs(xrefs: Any, limit: int = 25) -> List[Dict[str, Any]]:
@@ -125,6 +192,7 @@ class DDBJTool(BaseTool):
         self.timeout = tool_config.get("timeout", 60)
         self.operation = tool_config.get("fields", {}).get("operation", "get_entry")
 
+    @species_params(organism_taxid=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the DDBJ API call."""
         try:
@@ -208,6 +276,7 @@ class DDBJTool(BaseTool):
 
         raw = fetched["raw"]
         entry_type = fetched["entry_type"]
+        organism = _record_organism(raw)
 
         return {
             "status": "success",
@@ -216,8 +285,8 @@ class DDBJTool(BaseTool):
                 "type": raw.get("type") or entry_type,
                 "title": raw.get("title"),
                 "description": raw.get("description"),
-                "organism": _organism(raw.get("organism"))["name"],
-                "taxonomy_id": _organism(raw.get("organism"))["taxonomy_id"],
+                "organism": organism["name"],
+                "taxonomy_id": organism["taxonomy_id"],
                 "organization": _organizations(raw.get("organization")),
                 "status_field": raw.get("status"),
                 "accessibility": raw.get("accessibility"),
@@ -226,10 +295,32 @@ class DDBJTool(BaseTool):
                 "date_published": raw.get("datePublished"),
                 "library_strategy": _as_list(raw.get("libraryStrategy")),
                 "library_source": _as_list(raw.get("librarySource")),
+                "library_selection": _as_list(raw.get("librarySelection")),
+                "library_layout": raw.get("libraryLayout"),
+                "library_name": raw.get("libraryName"),
+                "library_construction_protocol": raw.get(
+                    "libraryConstructionProtocol"
+                ),
                 "instrument_model": _as_list(raw.get("instrumentModel")),
                 "platform": _as_list(raw.get("platform")),
+                # Sample-defining descriptors (BioSample / DRA sample records).
+                "strain": raw.get("strain"),
+                "isolate": raw.get("isolate"),
+                "host": raw.get("host"),
+                "sample_model": _as_list(raw.get("model")),
+                "collection_date": raw.get("collectionDate"),
+                "geo_location": raw.get("geoLocName"),
+                "publication": _publications(raw.get("publication")),
                 "url": raw.get("url"),
                 "cross_reference_count": len(raw.get("dbXrefs") or []),
+                # A count on its own does not say what was counted. The types
+                # are short, so they are summarised here; the records
+                # themselves belong to the sibling tool, which is now named.
+                "cross_reference_types": _xref_type_counts(raw.get("dbXrefs")),
+                "cross_references_tool": (
+                    "DDBJ_get_cross_references returns the linked records "
+                    "themselves for this accession"
+                ),
             },
             "metadata": {
                 "accession": accession,
@@ -338,7 +429,7 @@ class DDBJTool(BaseTool):
                 "identifier": item.get("identifier"),
                 "title": item.get("title"),
                 "description": item.get("description"),
-                "organism": _organism(item.get("organism"))["name"],
+                "organism": _record_organism(item)["name"],
                 "accessibility": item.get("accessibility"),
                 "date_published": item.get("datePublished"),
             }
@@ -354,8 +445,7 @@ class DDBJTool(BaseTool):
                 "organism_taxid": organism or None,
                 "total_matching": (payload.get("pagination") or {}).get("total"),
                 "returned": len(rows),
-                "note": "identifier is what get_entry and "
-                "get_cross_references expect.",
+                "note": "identifier is what get_entry and get_cross_references expect.",
                 "source": "DNA Data Bank of Japan (DDBJ), INSDC member",
             },
         }

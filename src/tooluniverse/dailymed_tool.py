@@ -2,9 +2,10 @@
 
 import json
 import requests
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .http_utils import upstream_reason_suffix
 
 try:
     from lxml import etree
@@ -43,12 +44,43 @@ class SearchSPLTool(BaseTool):
         if arguments.get("published_date_eq"):
             params["published_date[eq]"] = arguments["published_date_eq"]
 
+        if not params:
+            return {
+                "status": "error",
+                "error": (
+                    "At least one of drug_name, ndc, rxcui, setid, "
+                    "published_date_gte, or published_date_eq is required"
+                ),
+            }
+
         # Fix-R33A-1: "limit" is the dominant pagination param name across
         # ToolUniverse (CPIC, ClinVar, GWAS, ...), so a caller guessing it
         # here instead of DailyMed's own "pagesize" was silently ignored --
         # confirmed live (limit=3 still returned all 44 isoniazid labels).
-        params["pagesize"] = arguments.get("pagesize") or arguments.get("limit") or 100
-        params["page"] = arguments.get("page", 1)
+        pagesize = arguments.get("pagesize")
+        if pagesize is None:
+            pagesize = arguments.get("limit")
+        if pagesize is None:
+            pagesize = 100
+        page = arguments.get("page", 1)
+        if (
+            isinstance(pagesize, bool)
+            or not isinstance(pagesize, int)
+            or not 1 <= pagesize <= 100
+        ):
+            return {
+                "status": "error",
+                "error": "pagesize (or limit) must be an integer between 1 and 100",
+                "parameter": "pagesize",
+            }
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            return {
+                "status": "error",
+                "error": "page must be an integer greater than or equal to 1",
+                "parameter": "page",
+            }
+        params["pagesize"] = pagesize
+        params["page"] = page
 
         try:
             resp = requests.get(self.endpoint, params=params, timeout=10)
@@ -83,11 +115,36 @@ class SearchSPLTool(BaseTool):
             k: (None if v == "null" else v)
             for k, v in result.get("metadata", {}).items()
         }
+        records = result.get("data", [])
+        if not isinstance(records, list):
+            records = []
+        total = metadata.get("total_elements")
+        total_is_exact = isinstance(total, int) and not isinstance(total, bool)
+        current_page = metadata.get("current_page", page)
+        effective_pagesize = metadata.get("elements_per_page", pagesize)
+        next_page = metadata.get("next_page")
+        has_more = isinstance(next_page, int) and not isinstance(next_page, bool)
+        metadata.update(
+            {
+                "returned": len(records),
+                "total_results": total if total_is_exact else None,
+                "total_results_is_exact": total_is_exact,
+                "page": current_page,
+                "pagesize": effective_pagesize,
+                "has_more": has_more,
+                "next_page": next_page if has_more else None,
+                "truncated": current_page > 1 or has_more,
+                "result_set_complete": bool(
+                    total_is_exact and current_page == 1 and len(records) == total
+                ),
+                "pagination_scope": "dailymed_exact_one_based_page",
+            }
+        )
 
         # Return with standard status envelope
         return {
             "status": "success",
-            "data": result.get("data", []),
+            "data": records,
             "metadata": metadata,
         }
 
@@ -110,6 +167,10 @@ class GetSPLBySetIDTool(BaseTool):
         self.resource = tool_config.get("fields", {}).get("resource")
 
     def run(self, arguments):
+        setid = arguments.get("setid")
+        if not setid or not str(setid).strip():
+            return {"status": "error", "error": "setid parameter is required"}
+
         if self.resource in ("media", "history"):
             return self._get_resource(arguments)
         return self._get_full_spl(arguments)
@@ -154,6 +215,12 @@ class GetSPLBySetIDTool(BaseTool):
                 "setid": data.get("setid", str(setid).strip()),
                 "title": data.get("title"),
                 "spl_version": data.get("spl_version"),
+                # The media resource's own data block carries the publish date
+                # of the SPL version these images belong to, and it was being
+                # dropped -- so a caller displaying a label's figures had no
+                # "as of" date for them without a second call to the history
+                # resource. DailyMed renders it as prose, e.g. "Dec 11, 2026".
+                "published_date": data.get("published_date"),
                 "media": data.get("media", []) or [],
             }
         else:  # history
@@ -205,7 +272,78 @@ class GetSPLBySetIDTool(BaseTool):
                 "detail": resp.text,
             }
 
-        return {"status": "success", "xml": resp.text, "data": {"xml": resp.text}}
+        refusal = spl_document_error(
+            resp.text, setid, url, resp.headers.get("content-type", "")
+        )
+        if refusal:
+            return refusal
+
+        # The label once: two copies passed the size limit and came back cut.
+        return {
+            "status": "success",
+            "xml": resp.text,
+            "data": {
+                "setid": setid,
+                "characters": len(resp.text),
+                "note": "The label is in xml, beside data.",
+            },
+        }
+
+
+def spl_document_error(
+    text: Any, setid: Any, url: str, content_type: str = ""
+) -> Optional[Dict[str, Any]]:
+    """Refuse an answer that is not an SPL document, before anything parses it.
+
+    DailyMed answers an outage, a maintenance notice or a bot check with an
+    HTML page under HTTP 200. The section parsers then find none of the LOINC
+    section codes they look for and report `status: success` with an empty list
+    and "No adverse reactions section found" -- a service failure worded as a
+    label that has no adverse reactions. `DailyMed_get_spl_by_setid` handed the
+    page itself back as `data.xml`.
+
+    An SPL is HL7 v3: the root element is `<document>` in the urn:hl7-org:v3
+    namespace. Returns an error dict when the body is not one, else None.
+    """
+    body = (text or "").strip()
+    head = body[:400].lower()
+    if not body:
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed returned an empty body for Set ID={setid}; no label "
+                "was read."
+            ),
+            "url": url,
+        }
+    looks_like_html = (
+        "text/html" in (content_type or "").lower()
+        or head.startswith("<!doctype html")
+        or head.startswith("<html")
+        or "<html" in head
+    )
+    if looks_like_html:
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed returned a web page, not the SPL document for Set "
+                f"ID={setid} -- the service is unavailable or redirected the "
+                "request. Nothing was parsed; this is not a label without that "
+                "section."
+            ),
+            "url": url,
+        }
+    if "<document" not in body[:4000].lower():
+        return {
+            "status": "error",
+            "error": (
+                f"DailyMed's answer for Set ID={setid} is not an SPL document "
+                f"(an SPL has an HL7 v3 <document> root; the answer begins "
+                f"{body[:80]!r}). Nothing was parsed."
+            ),
+            "url": url,
+        }
+    return None
 
 
 def _dedupe_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -252,7 +390,15 @@ class DailyMedSPLParserTool(BaseTool):
             operation = self.get_schema_const_operation()
         setid = arguments.get("setid")
 
-        # Auto-resolve drug_name to setid when only the name is provided
+        # Auto-resolve drug_name to setid when only the name is provided.
+        # The name search is fuzzy and a common drug name matches many SPLs
+        # (confirmed live: "aspirin" -> 1058, "ibuprofen" -> 1519 distinct
+        # manufacturer/version SPLs), so the chosen top hit is an arbitrary
+        # one of many. Capture the chosen SPL's title and the total match
+        # count so the caller can see which record was used -- a bare setid
+        # does not reveal that the selection was 1 of N same-named labels.
+        resolved_spl_title = None
+        resolved_match_count = None
         if not setid:
             drug_name = arguments.get("drug_name")
             if drug_name:
@@ -263,9 +409,14 @@ class DailyMedSPLParserTool(BaseTool):
                         timeout=10,
                     )
                     if resp.status_code == 200:
-                        items = resp.json().get("data", [])
+                        payload = resp.json()
+                        items = payload.get("data", [])
                         if items:
                             setid = items[0].get("setid")
+                            resolved_spl_title = items[0].get("title")
+                        resolved_match_count = payload.get("metadata", {}).get(
+                            "total_elements"
+                        )
                 except Exception:
                     pass
 
@@ -346,6 +497,13 @@ class DailyMedSPLParserTool(BaseTool):
                 "drug_name": drug_name,
                 "operation": operation,
             }
+            # When the setid was resolved from a fuzzy drug_name, disclose the
+            # chosen SPL's title and how many same-named SPLs matched, so the
+            # caller knows which of many records the result describes.
+            if resolved_spl_title is not None:
+                result["metadata"]["resolved_spl_title"] = resolved_spl_title
+            if resolved_match_count is not None:
+                result["metadata"]["drug_name_match_count"] = resolved_match_count
         return result
 
     def _with_data_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:
@@ -375,8 +533,14 @@ class DailyMedSPLParserTool(BaseTool):
         elif resp.status_code != 200:
             return {
                 "status": "error",
-                "error": f"HTTP {resp.status_code}: {resp.text[:200]}",
+                "error": f"HTTP {resp.status_code}{upstream_reason_suffix(resp)}",
             }
+
+        refusal = spl_document_error(
+            resp.text, setid, url, resp.headers.get("content-type", "")
+        )
+        if refusal:
+            return refusal
 
         return {"status": "success", "xml": resp.text}
 

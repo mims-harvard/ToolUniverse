@@ -14,8 +14,51 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .uniprot_pagination import pagination_metadata
 
 UNIREF_BASE_URL = "https://rest.uniprot.org/uniref"
+
+
+MEMBERS_PER_CLUSTER = 200
+
+
+def _go_terms(cluster: dict) -> list:
+    """The GO annotations UniRef assigns to the cluster.
+
+    Both endpoints answer `goTerms` and neither handler read it: a cluster's
+    GO terms are the functional summary of the group, and no UniRef tool
+    returned them anywhere. UniRef90_A5H1J3 carries GO:0003677 (GO Molecular
+    Function); clusters with no annotation answer null, which is a real
+    answer and not an omission.
+    """
+    rows = []
+    for term in cluster.get("goTerms") or []:
+        if not isinstance(term, dict):
+            continue
+        rows.append({"go_id": term.get("goId"), "aspect": term.get("aspect")})
+    return rows
+
+
+def _member(member: dict) -> dict:
+    """One member of a UniRef cluster, with the ids that reach it.
+
+    `accessions` is what joins a member to UniProtKB; `uniref50Id`,
+    `uniref100Id` and `uniparcId` are the same sequence at the other
+    thresholds. UniRef sends all of them per member and the cluster is its
+    membership.
+    """
+    return {
+        "member_id": member.get("memberId"),
+        "member_id_type": member.get("memberIdType"),
+        "accessions": member.get("accessions") or [],
+        "organism_name": member.get("organismName"),
+        "organism_tax_id": member.get("organismTaxId"),
+        "protein_name": member.get("proteinName"),
+        "sequence_length": member.get("sequenceLength"),
+        "uniref50_id": member.get("uniref50Id"),
+        "uniref100_id": member.get("uniref100Id"),
+        "uniparc_id": member.get("uniparcId"),
+    }
 
 
 @register_tool("UniRefTool")
@@ -92,6 +135,16 @@ class UniRefTool(BaseTool):
             "sequence_length": rep.get("sequenceLength"),
             "protein_name": rep.get("proteinName"),
             "accessions": rep.get("accessions", []),
+            # The same-sequence ids at the other identity thresholds, which
+            # every row of `members` carries through `_member`. The
+            # representative is the sequence the cluster is named for and is
+            # NOT repeated in the members list (UniRef90_P05067 lists 253
+            # members beside a 254th that is the representative), so without
+            # these its UniRef50/UniRef100/UniParc join keys had no path to
+            # the caller at all.
+            "uniref50_id": rep.get("uniref50Id"),
+            "uniref100_id": rep.get("uniref100Id"),
+            "uniparc_id": rep.get("uniparcId"),
         }
 
         # Sequence info
@@ -101,6 +154,13 @@ class UniRefTool(BaseTool):
 
         # Common taxon
         common_taxon = data.get("commonTaxon") or {}
+
+        raw_members = data.get("members") or []
+        members = [
+            _member(m)
+            for m in raw_members[:MEMBERS_PER_CLUSTER]
+            if isinstance(m, dict)
+        ]
 
         return {
             "status": "success",
@@ -115,7 +175,16 @@ class UniRefTool(BaseTool):
                     "scientific_name": common_taxon.get("scientificName"),
                     "taxon_id": common_taxon.get("taxonId"),
                 },
+                "go_terms": _go_terms(data),
                 "representative_member": representative,
+                # The cluster's other members. member_count said 254 for
+                # UniRef90_P05067 and only the representative was returned,
+                # so the 253 sequences the cluster groups -- the thing a
+                # cluster is -- had no path to the caller.
+                "members": members,
+                "members_returned": len(members),
+                "members_in_response": len(raw_members),
+                "members_truncated": len(raw_members) > len(members),
                 "sequence": sequence,
                 "sequence_length": sequence_length
                 or representative.get("sequence_length"),
@@ -136,25 +205,47 @@ class UniRefTool(BaseTool):
             }
 
         cluster_type = arguments.get("cluster_type") or "UniRef90"
-        size = min(arguments.get("size") or 10, 25)
-
-        # Build the search query with identity filter
-        # UniRef API uses decimal identity: 1.0 (UniRef100), 0.9 (UniRef90), 0.5 (UniRef50)
         identity_map = {
             "UniRef100": "1.0",
             "UniRef90": "0.9",
             "UniRef50": "0.5",
         }
-        search_query = query
-        identity_val = identity_map.get(cluster_type)
-        if identity_val:
-            search_query = f"{query} AND identity:{identity_val}"
+        if cluster_type not in identity_map:
+            return {
+                "status": "error",
+                "error": (
+                    "cluster_type must be one of UniRef100, UniRef90, or UniRef50; "
+                    "invalid values are not sent as an unfiltered search"
+                ),
+            }
+        raw_size = arguments.get("size")
+        raw_size = 10 if raw_size is None else raw_size
+        try:
+            if isinstance(raw_size, bool):
+                raise ValueError
+            size = int(raw_size)
+            if isinstance(raw_size, float) and not raw_size.is_integer():
+                raise ValueError
+            if not 1 <= size <= 500:
+                raise ValueError
+        except (TypeError, ValueError):
+            return {
+                "status": "error",
+                "error": "size must be an integer from 1 to 500",
+            }
+
+        # Build the search query with identity filter
+        # UniRef API uses decimal identity: 1.0 (UniRef100), 0.9 (UniRef90), 0.5 (UniRef50)
+        identity_val = identity_map[cluster_type]
+        search_query = f"{query} AND identity:{identity_val}"
 
         url = f"{UNIREF_BASE_URL}/search"
         params = {
             "query": search_query,
             "size": size,
         }
+        if arguments.get("cursor"):
+            params["cursor"] = arguments["cursor"]
 
         response = requests.get(
             url,
@@ -183,6 +274,16 @@ class UniRefTool(BaseTool):
                     "representative_protein": rep.get("proteinName"),
                     "representative_sequence_length": rep.get("sequenceLength"),
                     "common_taxon": common_taxon.get("scientificName"),
+                    # The name alone cannot be joined; the reply carries the
+                    # taxon id beside it (Amniota is 32524).
+                    "common_taxon_id": common_taxon.get("taxonId"),
+                    # Available on this endpoint and on the lookup, read by
+                    # neither until now.
+                    "go_terms": _go_terms(cluster),
+                    # member_count is the cluster's size; the members
+                    # themselves come from UniRef_get_cluster, which returns
+                    # them, so they are not duplicated into every search row.
+                    "members_from": "UniRef_get_cluster",
                 }
             )
 
@@ -193,6 +294,6 @@ class UniRefTool(BaseTool):
                 "source": "UniProt UniRef",
                 "query": query,
                 "cluster_type": cluster_type,
-                "returned": len(results),
+                **pagination_metadata(response, len(results)),
             },
         }

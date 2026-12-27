@@ -116,7 +116,11 @@ class SequenceAnalyzeTool(BaseTool):
         uniprot_id = arguments.get("uniprot_id")
 
         if seq:
-            return seq.strip()
+            # FASTA from Ensembl/NCBI/UniProt is wrapped at 60-80 characters.
+            # Drop all whitespace, not just the ends: an embedded newline made
+            # wrapped DNA fail the alphabet check (reported as "Protein"),
+            # entered the GC denominator, and shifted every 1-based position.
+            return "".join(seq.split())
         if uniprot_id:
             return _fetch_uniprot(uniprot_id.strip())
         raise ValueError("Provide either 'sequence' or 'uniprot_id'.")
@@ -135,6 +139,10 @@ class SequenceAnalyzeTool(BaseTool):
         count = seq_upper.count(residue_upper)
         fraction = count / len(seq_upper)
         positions = [i + 1 for i, c in enumerate(seq_upper) if c == residue_upper]
+        position_limit = min(max(int(arguments.get("position_limit") or 50), 1), 1000)
+        position_offset = max(int(arguments.get("position_offset") or 0), 0)
+        position_page = positions[position_offset : position_offset + position_limit]
+        positions_truncated = position_offset + len(position_page) < len(positions)
 
         data = {
             "sequence_length": len(seq_upper),
@@ -142,8 +150,15 @@ class SequenceAnalyzeTool(BaseTool):
             "count": count,
             "fraction": round(fraction, 4),
             "percent": round(fraction * 100, 2),
-            "positions_1based": positions[:50],
+            "positions_1based": position_page,
             "total_positions": len(positions),
+            "positions_returned": len(position_page),
+            "position_limit": position_limit,
+            "position_offset": position_offset,
+            "positions_truncated": positions_truncated,
+            "next_position_offset": (
+                position_offset + len(position_page) if positions_truncated else None
+            ),
         }
         if arguments.get("uniprot_id"):
             data["uniprot_id"] = arguments["uniprot_id"]
@@ -155,6 +170,18 @@ class SequenceAnalyzeTool(BaseTool):
         seq = self._resolve_sequence(arguments).upper()
         if not seq:
             return {"status": "error", "error": "Empty sequence."}
+
+        invalid = sorted(set(seq) - set("ATCGUN"))
+        if invalid:
+            # Without this a protein (e.g. TP53) returned "GC 8.71%" from its
+            # cysteines and glycines, with other residues in the denominator.
+            return {
+                "status": "error",
+                "error": (
+                    "Not a nucleotide sequence: GC content needs A/C/G/T/U/N, "
+                    f"found {', '.join(invalid[:10])}."
+                ),
+            }
 
         counts = {b: seq.count(b) for b in "ATCGUN"}
         gc = counts["G"] + counts["C"]

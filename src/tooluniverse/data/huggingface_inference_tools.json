@@ -66,6 +66,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -98,7 +103,10 @@
     ],
     "fields": {
       "operation": "classify_text"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_embed_text",
@@ -156,6 +164,11 @@
                 "type": "number"
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -188,7 +201,10 @@
     ],
     "fields": {
       "operation": "embed_text"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_fill_mask",
@@ -270,6 +286,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -303,7 +324,10 @@
     ],
     "fields": {
       "operation": "fill_mask"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_summarize",
@@ -363,6 +387,11 @@
             "summary_text": {
               "type": "string"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -392,7 +421,10 @@
     ],
     "fields": {
       "operation": "summarize"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_zero_shot_classify",
@@ -476,6 +508,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -509,7 +546,10 @@
     ],
     "fields": {
       "operation": "zero_shot_classify"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_ner",
@@ -593,6 +633,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -620,7 +665,10 @@
     ],
     "fields": {
       "operation": "ner"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_question_answering",
@@ -692,6 +740,11 @@
                 "null"
               ]
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -720,7 +773,10 @@
     ],
     "fields": {
       "operation": "question_answering"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_translate",
@@ -766,6 +822,11 @@
             "translation_text": {
               "type": "string"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -793,7 +854,10 @@
     ],
     "fields": {
       "operation": "translate"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_classify_image",
@@ -871,6 +935,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -898,7 +967,10 @@
     ],
     "fields": {
       "operation": "classify_image"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   },
   {
     "name": "HFInference_detect_objects",
@@ -1002,6 +1074,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -1029,6 +1106,9 @@
     ],
     "fields": {
       "operation": "detect_objects"
-    }
+    },
+    "required_api_keys": [
+      "HF_TOKEN"
+    ]
   }
 ]

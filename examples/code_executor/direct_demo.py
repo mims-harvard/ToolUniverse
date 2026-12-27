@@ -12,6 +12,10 @@ current_dir = Path(__file__).parent
 src_path = current_dir.parent.parent / "src"
 sys.path.insert(0, str(src_path))
 
+# The Python executors are disabled by default (they run caller-supplied code);
+# opt in before loading ToolUniverse. A value already in the environment wins.
+os.environ.setdefault("TOOLUNIVERSE_ENABLE_CODE_EXECUTOR", "1")
+
 from tooluniverse import ToolUniverse
 
 
@@ -38,7 +42,6 @@ print("包导入成功")
             "arguments": {
                 "script_path": script_path,
                 "dependencies": ["nonexistent_package_12345"],
-                "auto_install_dependencies": False,
                 "require_confirmation": True,
                 "timeout": 30
             }

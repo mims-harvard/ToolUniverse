@@ -1,7 +1,7 @@
 """
 metabolights_search_studies
 
-List MetaboLights study IDs. NOTE: The MetaboLights API does not support keyword filtering — the ...
+Keyword-search MetaboLights studies and return the matching study accessions (MTBLS###). Searches...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def metabolights_search_studies(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    List MetaboLights study IDs. NOTE: The MetaboLights API does not support keyword filtering — the ...
+    Keyword-search MetaboLights studies and return the matching study accessions (MTBLS###). Searches...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def metabolights_search_studies(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

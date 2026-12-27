@@ -2,7 +2,7 @@
   {
     "name": "RxClass_get_drug_classes",
     "type": "RxClassTool",
-    "description": "Get drug classification from NLM RxClass for a drug name or RXCUI. Returns ATC codes, EPC (Established Pharmacologic Class), MoA, VA drug classes, and more. No API key required. Example: 'metformin' -> ATC A10BA02 (biguanides); 'aspirin' -> ATC N02BA01, EPC 'Platelet Aggregation Inhibitor'.",
+    "description": "Get NLM RxClass classifications for a drug name or RXCUI across ATC, EPC, MoA, VA and other sources. Metadata reports exact total_count and recoverable offset pagination; continue with next_offset while has_more is true. Use rela_source='ALL' for the complete cross-source relation set.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -16,16 +16,28 @@
         },
         "rela_source": {
           "type": ["string", "null"],
-          "description": "Classification source. Options: 'ATC' (WHO Anatomical Therapeutic Chemical, default), 'FDASPL' (FDA pharmacologic classes including EPC/MoA/PE), 'MESH', 'VA', 'DAILYMED', 'ALL'. Default: 'ATC'."
+          "description": "Classification source. 'ATC' (default), 'FDASPL' (FDA Established Pharmacologic Class), 'DAILYMED' (EPC, mechanism of action, physiologic effect), 'MEDRT' (mechanism, effect, diseases treated or contraindicated), 'VA', 'ATCPROD', 'RXNORM' (controlled substance schedule), 'SNOMEDCT', or 'ALL'. 'EPC', 'MOA' and 'PE' are understood too; anything else is refused."
         },
         "limit": {
           "type": ["integer", "null"],
+          "minimum": 1,
           "description": "Maximum results to return (default 20)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based offset in the complete deduplicated drug-class relation list. Continue with metadata.next_offset."
         }
       },
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_drug_classes"
     },
     "return_schema": {
@@ -84,17 +96,17 @@
   {
     "name": "RxClass_get_class_members",
     "type": "RxClassTool",
-    "description": "List all drugs belonging to a specific drug class by class ID in NLM RxClass. Returns RXCUIs and drug names for all member ingredients. No API key required. Example: classId='M01AE' (propionic acid derivatives) returns ibuprofen, naproxen, ketoprofen, etc.",
+    "description": "List drugs belonging to a specific NLM RxClass class ID. Metadata reports the exact total_count and recoverable offset pagination; continue with next_offset while has_more is true. Example: broad ATC class J01 contains more than 150 ingredient members.",
     "parameter": {
       "type": "object",
       "properties": {
         "class_id": {
           "type": "string",
-          "description": "Drug class identifier. ATC class codes: 'M01AE' (propionic acid derivatives), 'N02BA' (salicylic acid derivatives), 'A10BA' (biguanides). FDA EPC IDs are long numeric strings."
+          "description": "Drug class identifier. ATC class codes: 'M01AE' (propionic acid derivatives), 'N02BA' (salicylic acid derivatives), 'A10BA' (biguanides). EPC, MoA and PE classes have ids like 'N0000175605' (Kinase Inhibitor). Find ids with RxClass_find_classes."
         },
         "rela_source": {
           "type": ["string", "null"],
-          "description": "Classification source system. Options: 'ATC' (default), 'FDASPL', 'MESH', 'VA', 'DAILYMED'."
+          "description": "Classification source system. 'ATC' (default), 'FDASPL', 'DAILYMED', 'MEDRT', 'VA'. If the class has no members there, the source its kind of class belongs to is used and named in metadata.rela_source."
         },
         "ttys": {
           "type": ["string", "null"],
@@ -102,7 +114,16 @@
         },
         "limit": {
           "type": ["integer", "null"],
+          "minimum": 1,
           "description": "Maximum number of drugs to return (default 50)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based offset in the complete class member list. Continue with metadata.next_offset."
         }
       },
       "required": ["class_id"]
@@ -125,6 +146,48 @@
               },
               "tty": {
                 "type": "string"
+              },
+              "relation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "DIRECT or INDIRECT. An INDIRECT member belongs to a descendant class, not to this one, and the two arrived indistinguishable."
+              },
+              "source_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The source vocabulary's own id for this member within the class, e.g. M01AE07 for suprofen under ATC M01AE"
+              },
+              "source_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "attributes": {
+                "type": "array",
+                "description": "Every node attribute RxClass sends for the member",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
               }
             }
           }
@@ -150,7 +213,7 @@
   {
     "name": "RxClass_find_classes",
     "type": "RxClassTool",
-    "description": "Search NLM RxClass drug classification database by keyword. Returns matching class IDs, names, and types (ATC, EPC, MoA, etc.). No API key required. Example: query='analgesic' returns pain-related drug classes; query='beta blocker' returns adrenergic receptor blocker classes.",
+    "description": "Search NLM RxClass class names by keyword across ATC, EPC, MoA, VA and other class types. Metadata reports exact total_count and recoverable offset pagination; continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -164,7 +227,16 @@
         },
         "limit": {
           "type": ["integer", "null"],
+          "minimum": 1,
           "description": "Maximum results to return (default 20)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Zero-based offset in the complete matching class list. Continue with metadata.next_offset."
         }
       },
       "required": ["query"]
@@ -187,6 +259,13 @@
               },
               "classType": {
                 "type": "string"
+              },
+              "classUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Link to the vocabulary that defines the class; 625 of the 22,667 classes carry one, e.g. http://snomed.info/id/1002243003"
               }
             }
           }
@@ -342,6 +421,9 @@
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_disease_relations"
     },
     "return_schema": {
@@ -373,7 +455,54 @@
                 "type": "string"
               },
               "tty": {
-                "type": "string"
+                "type": "string",
+                "description": "RxNorm term type of the related drug concept: IN ingredient, PIN precise ingredient, BN brand name. 'albuterol sulfate' is a PIN, not the IN 'albuterol'."
+              },
+              "relaSource": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which source asserts the relationship, e.g. MEDRT"
+              },
+              "relation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. DIRECT or INDIRECT membership in the disease class. An INDIRECT drug relates to a DESCENDANT disease class, not the one queried; both kinds otherwise arrive indistinguishable (5 of the 42 may_treat Asthma D001249 ingredients are INDIRECT)."
+              },
+              "source_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. The source vocabulary's own id for this member."
+              },
+              "source_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. The source vocabulary's own name for this member."
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "REVERSE lookups only. Resolvable URL for this member in the source vocabulary."
+              },
+              "attributes": {
+                "type": "array",
+                "description": "REVERSE lookups only. All nodeAttr name/value pairs for this member as returned by RxClass.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {"type": ["string", "null"]},
+                    "value": {"type": ["string", "null"]}
+                  }
+                }
               }
             }
           }

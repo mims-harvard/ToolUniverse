@@ -9,10 +9,13 @@ Broken HMDB API archived at: src/tooluniverse/data/broken_apis/hmdb_rest.json
 """
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 import requests
 from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
+from .ctd_tool import CTDTool, _first_nested_value
 from .tool_registry import register_tool
 
 PUBCHEM_API = "https://pubchem.ncbi.nlm.nih.gov/rest/pug"
@@ -50,6 +53,36 @@ def _cas_from_synonyms(synonyms: List[str]) -> Optional[str]:
     return None
 
 
+def _close_name(query: str, suggestion: str) -> bool:
+    """Whether a PubChem autocomplete suggestion plausibly means ``query``.
+
+    Autocomplete is fuzzy without limit: "zzznotachemical" suggests "EPA
+    Pesticide Chemical Code 081003", which is magnesium trichloroacetate. A name
+    that only contains the query ("propionyl-D5-L-carnitine HCl") is another one.
+    """
+    a, b = (re.sub(r"[^a-z0-9]", "", text.lower()) for text in (query, suggestion))
+    if not a or not b:
+        return False
+    return b.startswith(a) or SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
+def _pubchem_get(url: str, timeout: int) -> Optional[Dict[str, Any]]:
+    """GET a PubChem address; None when PubChem has no such record.
+
+    PubChem says "not found" with 404 (400 for a malformed name). Anything else,
+    503 "server busy" above all, is a failure and is raised, so that it is not
+    reported as an unknown compound.
+    """
+    response = requests.get(url, timeout=timeout)
+    if response.status_code == 200:
+        return response.json()
+    if response.status_code in (400, 404):
+        return None
+    raise requests.exceptions.HTTPError(
+        f"PubChem answered HTTP {response.status_code}; try again later"
+    )
+
+
 class CTDBackendUnavailable(RuntimeError):
     """The CTD mirror could not be reached or is no longer served.
 
@@ -70,6 +103,12 @@ class MetaboliteTool(BaseTool):
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         self.timeout: int = tool_config.get("timeout", 30)
+        self._ctd_label_resolver = CTDTool(
+            {
+                "name": "_metabolite_ctd_label_resolver",
+                "fields": {"timeout": self.timeout},
+            }
+        )
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation", "")
@@ -101,10 +140,14 @@ class MetaboliteTool(BaseTool):
         )
         return str(identifier) if identifier else ""
 
-    def _resolve_to_cid(self, identifier: str) -> Optional[int]:
+    def _resolve_to_cid(
+        self, identifier: str, details: Optional[Dict[str, Any]] = None
+    ) -> Optional[int]:
         """
         Resolve an HMDB ID, compound name, or PubChem CID string to a CID integer.
-        Returns None if resolution fails.
+        Returns None if there is no such compound. `details`, when given, receives
+        `matched_name` if the name was only approximately matched, or
+        `suggestions` if nothing was close enough.
         """
         if identifier.lstrip("-").isdigit():
             return int(identifier)
@@ -112,110 +155,173 @@ class MetaboliteTool(BaseTool):
         # HMDB ID → PubChem via RegistryID cross-reference
         if identifier.upper().startswith("HMDB"):
             hmdb_id = identifier.upper()
-            if not re.match(r"^HMDB\d+$", hmdb_id):
-                hmdb_id = f"HMDB{hmdb_id[4:].zfill(7)}"
-            resp = requests.get(
-                f"{PUBCHEM_API}/compound/xref/RegistryID/{hmdb_id}/JSON",
-                timeout=self.timeout,
+            # Papers before 2017 use five digits; HMDB00122 is now HMDB0000122.
+            hmdb_id = f"HMDB{hmdb_id[4:].strip(' :').zfill(7)}"
+            payload = _pubchem_get(
+                f"{PUBCHEM_API}/compound/xref/RegistryID/{hmdb_id}/cids/JSON",
+                self.timeout,
             )
-            if resp.status_code == 200:
-                compounds = resp.json().get("PC_Compounds", [])
-                if compounds:
-                    return compounds[0].get("id", {}).get("id", {}).get("cid")
-            return None
+            cids = ((payload or {}).get("IdentifierList") or {}).get("CID") or []
+            return cids[0] if cids else None
 
         # Compound name → PubChem CID (exact match first, then autocomplete fallback)
-        resp = requests.get(
-            f"{PUBCHEM_API}/compound/name/{requests.utils.quote(identifier)}/cids/JSON",
-            timeout=self.timeout,
-        )
-        if resp.status_code == 200:
-            cids = resp.json().get("IdentifierList", {}).get("CID", [])
+        cids = self._cids_for_name(identifier)
+        if cids is not None:
             return cids[0] if cids else None
         # Autocomplete fallback for lipid classes and inexact names
-        ac_resp = requests.get(
-            f"https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/{requests.utils.quote(identifier)}/json?limit=5",
-            timeout=self.timeout,
-        )
-        if ac_resp.status_code == 200:
-            suggestions = ac_resp.json().get("dictionary_terms", {}).get("compound", [])
-            for suggestion in suggestions[:3]:
-                cid_resp = requests.get(
-                    f"{PUBCHEM_API}/compound/name/{requests.utils.quote(suggestion)}/cids/JSON",
-                    timeout=self.timeout,
-                )
-                if cid_resp.status_code == 200:
-                    cids = cid_resp.json().get("IdentifierList", {}).get("CID", [])
-                    if cids:
-                        return cids[0]
+        suggestions = self._autocomplete(identifier, 5)
+        for suggestion in suggestions[:3]:
+            if not _close_name(identifier, suggestion):
+                continue
+            cids = self._cids_for_name(suggestion)
+            if cids:
+                if details is not None:
+                    details["matched_name"] = suggestion
+                return cids[0]
+        if details is not None:
+            details["suggestions"] = suggestions
         return None
+
+    def _cids_for_name(self, name: str) -> Optional[List[int]]:
+        """CIDs PubChem files under a name, or None when it does not know it."""
+        payload = _pubchem_get(
+            f"{PUBCHEM_API}/compound/name/{requests.utils.quote(name, safe='')}/cids/JSON",
+            self.timeout,
+        )
+        if payload is None:
+            return None
+        return payload.get("IdentifierList", {}).get("CID", [])
+
+    def _autocomplete(self, text: str, limit: int) -> List[str]:
+        """PubChem's compound name suggestions for a text."""
+        payload = _pubchem_get(
+            "https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/"
+            f"{requests.utils.quote(text, safe='')}/json?limit={limit}",
+            self.timeout,
+        )
+        return ((payload or {}).get("dictionary_terms") or {}).get("compound") or []
+
+    @staticmethod
+    def _match_note(identifier: str, details: Dict[str, Any]) -> Dict[str, Any]:
+        """Metadata saying that a name was matched only approximately."""
+        matched = details.get("matched_name")
+        if not matched:
+            return {}
+        return {
+            "matched_name": matched,
+            "note": (
+                f"PubChem has no compound named '{identifier}'; the closest name, "
+                f"'{matched}', was used. Check that it is the compound you mean."
+            ),
+        }
+
+    def _unresolved(self, identifier: str, details: Dict[str, Any]) -> Dict[str, Any]:
+        """The error for an identifier PubChem does not know."""
+        message = f"Could not resolve '{identifier}' to a PubChem compound."
+        if details.get("suggestions"):
+            message += " Closest PubChem names: " + "; ".join(details["suggestions"])
+        return {"status": "error", "error": message}
 
     def _get_properties(self, cid: int) -> Dict[str, Any]:
         """Fetch Title, IUPAC name, formula, weight, SMILES, InChIKey from PubChem."""
-        resp = requests.get(
+        payload = _pubchem_get(
             f"{PUBCHEM_API}/compound/cid/{cid}/property/"
             "Title,MolecularFormula,MolecularWeight,IsomericSMILES,InChIKey,IUPACName/JSON",
-            timeout=self.timeout,
+            self.timeout,
         )
-        if resp.status_code == 200:
-            props = resp.json().get("PropertyTable", {}).get("Properties", [])
-            return props[0] if props else {}
-        return {}
+        props = ((payload or {}).get("PropertyTable") or {}).get("Properties") or []
+        # An unknown CID is answered with a row holding nothing but the CID.
+        return props[0] if props and set(props[0]) != {"CID"} else {}
 
     def _get_synonyms(self, cid: int) -> List[str]:
         """Fetch all synonyms for a PubChem CID."""
-        resp = requests.get(
-            f"{PUBCHEM_API}/compound/cid/{cid}/synonyms/JSON",
-            timeout=self.timeout,
+        payload = _pubchem_get(
+            f"{PUBCHEM_API}/compound/cid/{cid}/synonyms/JSON", self.timeout
         )
-        if resp.status_code == 200:
-            info = resp.json().get("InformationList", {}).get("Information", [])
-            return info[0].get("Synonym", []) if info else []
-        return []
+        info = ((payload or {}).get("InformationList") or {}).get("Information") or []
+        return info[0].get("Synonym", []) if info else []
 
-    def _ctd_diseases(self, chemical_term: str) -> List[Dict[str, Any]]:
+    def _ctd_diseases(
+        self, chemical_term: str, filter_upstream: bool = True
+    ) -> List[Dict[str, Any]]:
         """Query mydisease.info's cached CTD chemical-disease curation.
 
-        CTD's native batchQuery.go is altcha-CAPTCHA-blocked since early
-        2026, and the RENCI Automat mirror this method used as a fallback
-        has since been fully decommissioned (its registry no longer lists a
-        'ctd' backend at all -- see ctd_tool.py for the full history). This
-        queries the BioThings mydisease.info API instead, which still serves
-        CTD's chemical-disease edges under `ctd.chemical_related_to_disease`
-        on each disease document -- see ctd_tool.py's `_chemical_to_diseases`
-        for the same approach applied to the standalone CTD_* tools.
+        CTD's own batchQuery.go answers again (see ctd_tool.py), and the
+        standalone CTD_* tools query it directly; this method still reads the
+        BioThings mydisease.info cache of the same chemical-disease curation,
+        which needs no term resolution against CTD's chemical vocabulary.
         """
         safe = chemical_term.replace('"', "").replace("\\", "")
         # `_resolve_ctd_term` tries a CAS Registry Number candidate (from
         # PubChem synonyms) alongside plain names -- match it against the
         # right nested field rather than always searching by name.
-        match_field = "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
-        try:
-            r = requests.get(
-                "https://mydisease.info/v1/query",
-                params={
-                    "q": f'ctd.chemical_related_to_disease.{match_field}:"{safe}"',
-                    "fields": "mondo.label,ctd.chemical_related_to_disease",
-                    "size": 200,
-                },
-                headers={"Accept": "application/json"},
-                timeout=self.timeout,
+        match_field = (
+            "cas_registry_number" if _CAS_RE.match(chemical_term) else "chemical_name"
+        )
+        # A disease document lists every chemical related to the disease, so the
+        # 76 documents that mention cholesterol weigh 3.7 MB; keeping only the
+        # entries for this chemical leaves 30 kB. JMESPath compares case
+        # exactly, hence the spellings, and the unfiltered retry below.
+        spellings = dict.fromkeys(
+            (
+                chemical_term,
+                chemical_term[:1].upper() + chemical_term[1:],
+                chemical_term.lower(),
+                chemical_term.title(),
+                chemical_term.upper(),
             )
-            r.raise_for_status()
-        except requests.RequestException as exc:
-            raise CTDBackendUnavailable(
-                f"mydisease.info is unavailable: {exc}"
-            ) from exc
-        try:
-            hits = r.json().get("hits") or []
-        except ValueError:
-            return []
+        )
+        literals = [t.replace("\\", "\\\\").replace("'", "\\'") for t in spellings]
+        # `[@][]` turns the single object of a disease with one chemical into a list.
+        jmespath = "ctd.chemical_related_to_disease|[@][]|[?{}]".format(
+            " || ".join(f"{match_field}=='{literal}'" for literal in literals)
+        )
+        hits = []
+        page_offset = 0
+        page_size = 200
+        while True:
+            try:
+                r = requests.get(
+                    "https://mydisease.info/v1/query",
+                    params={
+                        "q": f'ctd.chemical_related_to_disease.{match_field}:"{safe}"',
+                        "fields": (
+                            "mondo.label,umls.mesh.preferred,"
+                            "ctd.chemical_related_to_disease"
+                        ),
+                        "size": page_size,
+                        "from": page_offset,
+                        **({"jmespath": jmespath} if filter_upstream else {}),
+                    },
+                    headers={"Accept": "application/json"},
+                    timeout=self.timeout,
+                )
+                r.raise_for_status()
+            except requests.RequestException as exc:
+                raise CTDBackendUnavailable(
+                    f"mydisease.info is unavailable: {exc}"
+                ) from exc
+            try:
+                payload = r.json()
+            except ValueError as exc:
+                raise CTDBackendUnavailable(
+                    "mydisease.info answered with something other than JSON"
+                ) from exc
+            page_hits = payload.get("hits") or []
+            hits.extend(page_hits)
+            total_hits = int(payload.get("total", len(hits)))
+            page_offset += len(page_hits)
+            if not page_hits or page_offset >= total_hits:
+                break
 
         rows = []
         for hit in hits:
             disease_id = hit.get("_id")
-            mondo = hit.get("mondo")
-            disease_name = mondo.get("label") if isinstance(mondo, dict) else None
+            disease_name = _first_nested_value(hit, "mondo", "label")
+            disease_name_source = (
+                "mydisease.mondo.label" if disease_name else "unresolved"
+            )
+            mesh_id = _first_nested_value(hit, "umls", "mesh", "preferred")
             # BioThings occasionally merges more than one source record onto
             # the same disease document, in which case `ctd` itself is a
             # list of sub-documents instead of a single dict -- see
@@ -231,26 +337,88 @@ class MetaboliteTool(BaseTool):
             for entry in entries:
                 if not isinstance(entry, dict):
                     continue
-                if str(entry.get(match_field, "")).strip().lower() != chemical_term.strip().lower():
+                if (
+                    str(entry.get(match_field, "")).strip().lower()
+                    != chemical_term.strip().lower()
+                ):
                     continue
                 pubmed = entry.get("pubmed")
-                pubmed_ids = pubmed if isinstance(pubmed, list) else ([pubmed] if pubmed else [])
+                pubmed_ids = (
+                    pubmed if isinstance(pubmed, list) else ([pubmed] if pubmed else [])
+                )
                 rows.append(
                     {
                         "DiseaseName": disease_name,
+                        "DiseaseNameSource": disease_name_source,
+                        "_mesh_id": mesh_id,
                         "DiseaseID": disease_id,
                         "DirectEvidence": entry.get("direct_evidence"),
                         "PubMedIDs": [str(p) for p in pubmed_ids],
+                        # WHICH chemical the match landed on. The lookup tries
+                        # the title, a stereochemistry-stripped form, a CAS
+                        # number and up to ten synonyms in turn, and reported
+                        # only the term that worked -- not the CTD chemical it
+                        # resolved to. The edge names it, so a caller can
+                        # check that "GlcCer(d18:1/16:0)" really matched
+                        # glucosylceramide and not something adjacent.
+                        "ChemicalName": entry.get("chemical_name"),
+                        "MeshChemicalID": entry.get("mesh_chemical_id"),
+                        "CASRegistryNumber": entry.get("cas_registry_number"),
+                        # `source` is the CTD table the edge came from,
+                        # which is the closest thing these documents carry to
+                        # a curated-against-inferred distinction.
+                        "Source": entry.get("source"),
                     }
                 )
+        if hits and not rows and filter_upstream:
+            return self._ctd_diseases(chemical_term, filter_upstream=False)
         return rows
 
+    def _name_diseases(self, rows: List[Dict[str, Any]]) -> None:
+        """Fill in missing disease names, for the rows about to be returned only.
+
+        Each takes a lookup at MeSH or OLS. Doing it for every row found, one
+        after the other, made a request for one disease of cholesterol take
+        minutes.
+        """
+        unnamed = {
+            row["DiseaseID"]: row.get("_mesh_id")
+            for row in rows
+            if row.get("DiseaseID") and not row.get("DiseaseName")
+        }
+        if not unnamed:
+            return
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            names = dict(
+                zip(
+                    unnamed,
+                    pool.map(
+                        lambda item: self._ctd_label_resolver._resolve_ontology_label(
+                            item[0], mesh_fallback=item[1]
+                        ),
+                        unnamed.items(),
+                    ),
+                )
+            )
+        for row in rows:
+            if row.get("DiseaseID") in names:
+                row["DiseaseName"], row["DiseaseNameSource"] = names[row["DiseaseID"]]
+
     def _resolve_ctd_term(
-        self, title: str, synonyms: List[str]
+        self, title: str, synonyms: List[str], tried=None
     ) -> tuple[str, List[Dict[str, Any]]]:
         """
         Try multiple name variants to find a CTD match.
         Returns (term_used, disease_rows).
+
+        `tried`, when given a list, is filled with the variants actually
+        attempted, which the caller reports: the search is not a lookup -- it
+        walks the title, a stereochemistry-stripped form, a CAS number from
+        the PubChem synonyms and up to ten synonyms -- so an empty result
+        means all of them missed, which is a different statement from "this
+        metabolite has no disease associations". Returned through an argument
+        rather than a third tuple slot so the signature, and every test that
+        patches this method, keeps working.
         """
         candidates = [title]
         stripped = _strip_stereo(title)
@@ -264,7 +432,9 @@ class MetaboliteTool(BaseTool):
             if syn and syn not in candidates and len(syn) < 50 and not syn[0].isdigit():
                 candidates.append(syn)
 
-        for term in candidates:
+        for index, term in enumerate(candidates):
+            if tried is not None:
+                tried.append(term)
             rows = self._ctd_diseases(term)
             if rows:
                 return term, rows
@@ -286,13 +456,16 @@ class MetaboliteTool(BaseTool):
                 "error": "Provide hmdb_id, compound_name, or pubchem_cid.",
             }
         try:
-            cid = self._resolve_to_cid(identifier)
+            details: Dict[str, Any] = {}
+            cid = self._resolve_to_cid(identifier, details)
             if cid is None:
+                return self._unresolved(identifier, details)
+            props = self._get_properties(cid)
+            if not props:
                 return {
                     "status": "error",
-                    "error": f"Could not resolve '{identifier}' to a PubChem compound.",
+                    "error": f"PubChem has no compound with CID {cid}.",
                 }
-            props = self._get_properties(cid)
             return {
                 "status": "success",
                 "data": {
@@ -307,6 +480,7 @@ class MetaboliteTool(BaseTool):
                 "metadata": {
                     "source": "PubChem",
                     "pubchem_url": f"https://pubchem.ncbi.nlm.nih.gov/compound/{cid}",
+                    **self._match_note(identifier, details),
                 },
             }
         except requests.exceptions.RequestException as e:
@@ -315,82 +489,123 @@ class MetaboliteTool(BaseTool):
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Search for metabolites by name or molecular formula.
-        Returns up to 10 PubChem compounds with name, formula, weight, SMILES.
+        Returns a resumable PubChem result page with name, formula, weight, SMILES.
         """
         query = arguments.get("query", "")
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
 
         search_type = arguments.get("search_type", "name")
-        limit = max(1, min(int(arguments.get("limit", 10)), 50))
+        limit = arguments.get("limit", 10)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 50
+        ):
+            return {"status": "error", "error": "limit must be an integer from 1 to 50"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
         try:
+            total_results = 0
+            result_set_complete = True
+            selected_properties = None
+            matched_names: List[str] = []
             if search_type == "formula":
                 url = f"{PUBCHEM_API}/compound/fastformula/{requests.utils.quote(query)}/property/Title,MolecularFormula,MolecularWeight,CanonicalSMILES/JSON"
-                resp = requests.get(url, timeout=self.timeout)
-                cids_to_fetch: list[int] = []
-                if resp.status_code == 200:
-                    for p in (
-                        resp.json()
-                        .get("PropertyTable", {})
-                        .get("Properties", [])[:limit]
-                    ):
-                        cids_to_fetch.append(p.get("CID"))
+                payload = _pubchem_get(url, self.timeout)
+                all_properties = ((payload or {}).get("PropertyTable") or {}).get(
+                    "Properties"
+                ) or []
+                total_results = len(all_properties)
+                selected_properties = all_properties[offset : offset + limit]
+                cids_to_fetch = []
             else:
                 # Try exact name first; fall back to PubChem keyword search on miss
-                exact_url = f"{PUBCHEM_API}/compound/name/{requests.utils.quote(query)}/cids/JSON"
-                resp = requests.get(exact_url, timeout=self.timeout)
-                if resp.status_code == 200:
-                    cids_to_fetch = (
-                        resp.json().get("IdentifierList", {}).get("CID", [])[:limit]
-                    )
+                all_cids = self._cids_for_name(query)
+                if all_cids is not None:
+                    total_results = len(all_cids)
+                    cids_to_fetch = all_cids[offset : offset + limit]
                 else:
-                    # Keyword fallback via PubChem autocomplete → fastsimilarity is not
-                    # available without a structure; use the compound keyword search instead
-                    kw_url = f"https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/{requests.utils.quote(query)}/json?limit={limit}"
-                    kw_resp = requests.get(kw_url, timeout=self.timeout)
-                    cids_to_fetch = []
-                    if kw_resp.status_code == 200:
-                        suggestions = (
-                            kw_resp.json()
-                            .get("dictionary_terms", {})
-                            .get("compound", [])
+                    # Autocomplete does not expose an authoritative total, so label
+                    # this candidate set as incomplete instead of implying its end is
+                    # the end of all PubChem matches.
+                    candidate_cids = []
+                    for suggestion in self._autocomplete(
+                        query, min(max(offset + limit, 5), 100)
+                    ):
+                        if not _close_name(query, suggestion):
+                            continue
+                        matched_names.append(suggestion)
+                        candidate_cids.extend(
+                            (self._cids_for_name(suggestion) or [])[:2]
                         )
-                        for suggestion in suggestions[:5]:
-                            cid_resp = requests.get(
-                                f"{PUBCHEM_API}/compound/name/{requests.utils.quote(suggestion)}/cids/JSON",
-                                timeout=self.timeout,
-                            )
-                            if cid_resp.status_code == 200:
-                                cids = (
-                                    cid_resp.json()
-                                    .get("IdentifierList", {})
-                                    .get("CID", [])
-                                )
-                                cids_to_fetch.extend(cids[:2])
-                        cids_to_fetch = list(dict.fromkeys(cids_to_fetch))[:limit]
+                    candidate_cids = list(dict.fromkeys(candidate_cids))
+                    total_results = len(candidate_cids)
+                    cids_to_fetch = candidate_cids[offset : offset + limit]
+                    result_set_complete = False
 
             results = []
-            if cids_to_fetch:
+            if selected_properties is not None:
+                properties = selected_properties
+            elif cids_to_fetch:
                 cid_str = ",".join(str(c) for c in cids_to_fetch)
                 prop_url = f"{PUBCHEM_API}/compound/cid/{cid_str}/property/Title,MolecularFormula,MolecularWeight,IsomericSMILES/JSON"
-                prop_resp = requests.get(prop_url, timeout=self.timeout)
-                if prop_resp.status_code == 200:
-                    for p in (
-                        prop_resp.json().get("PropertyTable", {}).get("Properties", [])
-                    ):
-                        results.append(
-                            {
-                                "pubchem_cid": p.get("CID"),
-                                "name": p.get("Title"),
-                                "formula": p.get("MolecularFormula"),
-                                "molecular_weight": p.get("MolecularWeight"),
-                                "smiles": p.get("SMILES") or p.get("IsomericSMILES"),
-                            }
-                        )
+                payload = _pubchem_get(prop_url, self.timeout)
+                properties = ((payload or {}).get("PropertyTable") or {}).get(
+                    "Properties"
+                ) or []
+            else:
+                properties = []
+            for p in properties:
+                results.append(
+                    {
+                        "pubchem_cid": p.get("CID"),
+                        "name": p.get("Title"),
+                        "formula": p.get("MolecularFormula"),
+                        "molecular_weight": p.get("MolecularWeight"),
+                        "smiles": (
+                            p.get("SMILES")
+                            or p.get("IsomericSMILES")
+                            or p.get("ConnectivitySMILES")
+                            or p.get("CanonicalSMILES")
+                        ),
+                    }
+                )
+            has_more = offset + len(results) < total_results
             return {
                 "status": "success",
-                "data": {"query": query, "results": results, "count": len(results)},
-                "metadata": {"source": "PubChem"},
+                "data": {
+                    "query": query,
+                    "results": results,
+                    "count": len(results),
+                    "total_count": total_results,
+                },
+                "metadata": {
+                    "source": "PubChem",
+                    "offset": offset,
+                    "limit": limit,
+                    "returned": len(results),
+                    "total_results": total_results,
+                    "has_more": has_more,
+                    "next_offset": offset + len(results) if has_more else None,
+                    "result_set_complete": result_set_complete,
+                    **(
+                        {}
+                        if result_set_complete
+                        else {
+                            "matched_names": matched_names,
+                            "note": (
+                                f"PubChem has no compound named '{query}'"
+                                + (
+                                    "; these are compounds with similar names."
+                                    if matched_names
+                                    else " and no close name."
+                                )
+                            ),
+                        }
+                    ),
+                },
             }
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Request failed: {str(e)}"}
@@ -409,15 +624,18 @@ class MetaboliteTool(BaseTool):
                 "status": "error",
                 "error": "Provide hmdb_id, compound_name, or pubchem_cid.",
             }
-        limit = int(arguments.get("limit", 50))
+        limit = arguments.get("limit", 50)
+        offset = arguments.get("offset", 0)
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
 
         try:
-            cid = self._resolve_to_cid(identifier)
+            details: Dict[str, Any] = {}
+            cid = self._resolve_to_cid(identifier, details)
             if cid is None:
-                return {
-                    "status": "error",
-                    "error": f"Could not resolve '{identifier}' to a PubChem compound.",
-                }
+                return self._unresolved(identifier, details)
 
             props = self._get_properties(cid)
             title = props.get("Title") or props.get("IUPACName", identifier)
@@ -432,10 +650,14 @@ class MetaboliteTool(BaseTool):
                 and identifier != title
             ):
                 synonyms = [identifier] + list(synonyms)
-            term_used, rows = self._resolve_ctd_term(title, synonyms)
+            terms_tried: List[str] = []
+            term_used, rows = self._resolve_ctd_term(title, synonyms, terms_tried)
+            page = rows[offset : offset + limit]
+            self._name_diseases(page)
             diseases = [
                 {
                     "disease_name": r.get("DiseaseName"),
+                    "disease_name_source": r.get("DiseaseNameSource", "unresolved"),
                     "disease_id": r.get("DiseaseID"),
                     "disease_categories": r.get("DiseaseCategories"),
                     "direct_evidence": r.get("DirectEvidence"),
@@ -444,9 +666,23 @@ class MetaboliteTool(BaseTool):
                         if isinstance(r.get("PubMedIDs"), str)
                         else (r.get("PubMedIDs") or [])
                     ),
+                    # WHICH chemical the match landed on. The lookup tries the
+                    # title, a stereochemistry-stripped form, a CAS number and
+                    # up to ten synonyms in turn, and reported only the term
+                    # that worked -- not the CTD chemical it resolved to. A
+                    # caller could not check that "GlcCer(d18:1/16:0)" matched
+                    # glucosylceramide and not something adjacent.
+                    "chemical_name": r.get("ChemicalName"),
+                    "mesh_chemical_id": r.get("MeshChemicalID"),
+                    "cas_registry_number": r.get("CASRegistryNumber"),
+                    "source": r.get("Source"),
                 }
-                for r in rows
-            ][:limit]
+                for r in page
+            ]
+            has_more = offset + len(diseases) < len(rows)
+            unresolved_names = sum(
+                1 for disease in diseases if not disease.get("disease_name")
+            )
 
             return {
                 "status": "success",
@@ -455,12 +691,30 @@ class MetaboliteTool(BaseTool):
                     "compound_name": title,
                     "pubchem_cid": cid,
                     "ctd_query_term": term_used,
-                    "disease_count": len(diseases),
+                    "ctd_terms_tried": terms_tried,
+                    "disease_count": len(rows),
+                    "distinct_disease_count": len({r.get("DiseaseID") for r in rows}),
+                    "returned": len(diseases),
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": has_more,
+                    "next_offset": offset + len(diseases) if has_more else None,
+                    "result_set_complete": offset == 0 and not has_more,
+                    "unresolved_disease_name_count": unresolved_names,
                     "diseases": diseases,
                 },
                 "metadata": {
                     "source": "CTD (Comparative Toxicogenomics Database)",
                     "pubchem_url": f"https://pubchem.ncbi.nlm.nih.gov/compound/{cid}",
+                    **self._match_note(identifier, details),
+                    "total_results": len(rows),
+                    "returned": len(diseases),
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": has_more,
+                    "next_offset": offset + len(diseases) if has_more else None,
+                    "result_set_complete": offset == 0 and not has_more,
+                    "unresolved_disease_name_count": unresolved_names,
                 },
             }
         except CTDBackendUnavailable as e:

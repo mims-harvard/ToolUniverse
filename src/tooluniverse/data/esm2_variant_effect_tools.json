@@ -72,6 +72,11 @@
             "direction": {
               "type": "string"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -97,6 +102,9 @@
         "wild_type": "E",
         "mutant": "V"
       }
+    ],
+    "required_api_keys": [
+      "HF_TOKEN"
     ]
   }
 ]

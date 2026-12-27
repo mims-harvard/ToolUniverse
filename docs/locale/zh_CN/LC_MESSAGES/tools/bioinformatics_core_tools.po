@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``packages/bioinformatics_core_tools.json`` "
 "**Tool Type**: Local **Tools Count**: 37"
 msgstr ""
-"**配置文件**：``packages/bioinformatics_core_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：37"
+"**配置文件**\\ ：``packages/bioinformatics_core_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：37"
 
 #: ../../tools/bioinformatics_core_tools.rst:8 00acfa4090114779942ffdfa3009dbee
 msgid ""
@@ -47,7 +47,7 @@ msgstr "可用工具"
 #: ../../tools/bioinformatics_core_tools.rst:14
 #: 4cd0a13e71ac4cf8a2b52d4632f13a5d
 msgid "**get_arxiv_info** (Type: PackageTool)"
-msgstr "**get_arxiv_info**（类型：PackageTool）"
+msgstr "**get_arxiv_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:16
 #: 3cf7de37e55d4a14b28edfdb47243a34
@@ -122,7 +122,7 @@ msgstr "**工具信息：**"
 #: ../../tools/bioinformatics_core_tools.rst:22
 #: 8072eeb6a4b64b36aefa67a58576da61
 msgid "**Name**: ``get_arxiv_info``"
-msgstr "**名称**：``get_arxiv_info``"
+msgstr "**名称**\\ ：``get_arxiv_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:23
 #: ../../tools/bioinformatics_core_tools.rst:54
@@ -181,14 +181,14 @@ msgstr "**名称**：``get_arxiv_info``"
 #: f46e63251e914b8cac391d95f6e5935a f894f572b4894b2bb9c2998e745a2e65
 #: f99966e4e021413aaade007cf3d7ecaa
 msgid "**Type**: ``PackageTool``"
-msgstr "**类型**：``PackageTool``"
+msgstr "**类型**\\ ：``PackageTool``"
 
 #: ../../tools/bioinformatics_core_tools.rst:24
 #: ff187a62eb4c484684dc19aa2b9c02af
 msgid ""
 "**Description**: Get comprehensive information about arxiv – access to "
 "arXiv preprint repository"
-msgstr "**描述**：获取关于arxiv的全面信息——访问arXiv预印本存储库"
+msgstr "**描述**\\ ：获取关于arxiv的全面信息——访问arXiv预印本存储库"
 
 #: ../../tools/bioinformatics_core_tools.rst:26
 #: ../../tools/bioinformatics_core_tools.rst:57
@@ -268,7 +268,7 @@ msgstr "**参数：**"
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/bioinformatics_core_tools.rst:31
 #: ../../tools/bioinformatics_core_tools.rst:62
@@ -332,7 +332,7 @@ msgstr "**示例用法：**"
 #: ../../tools/bioinformatics_core_tools.rst:45
 #: a4673bd7ed074af7a7a71e132cc3d486
 msgid "**get_biopython_info** (Type: PackageTool)"
-msgstr "**get_biopython_info**（类型：PackageTool）"
+msgstr "**get_biopython_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:47
 #: a4c4d67e8b734a8aa6b91f171a401d2d
@@ -355,12 +355,12 @@ msgstr "**名称**: ``get_biopython_info``"
 msgid ""
 "**Description**: Get comprehensive information about Biopython – powerful"
 " tools for computational molecular biology and bioinformatics"
-msgstr "**描述**：获取关于 Biopython 的全面信息——专为计算分子生物学和生物信息学设计的强大工具"
+msgstr "**描述**\\ ：获取关于 Biopython 的全面信息——专为计算分子生物学和生物信息学设计的强大工具"
 
 #: ../../tools/bioinformatics_core_tools.rst:76
 #: 2b86522d113d42b99f9b5a93ab66415c
 msgid "**get_bioservices_info** (Type: PackageTool)"
-msgstr "**get_bioservices_info**（类型：PackageTool）"
+msgstr "**get_bioservices_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:78
 #: 653e9e7975bb41999d319c31c1e69292
@@ -381,7 +381,7 @@ msgstr "**名称**: ``get_bioservices_info``"
 msgid ""
 "**Description**: Get information about the bioservices package. Python "
 "package: bioservices"
-msgstr "**描述**：获取有关 bioservices 软件包的信息。Python 软件包：bioservices"
+msgstr "**描述**\\ ：获取有关 bioservices 软件包的信息。Python 软件包：bioservices"
 
 #: ../../tools/bioinformatics_core_tools.rst:90
 #: ../../tools/bioinformatics_core_tools.rst:181
@@ -394,7 +394,7 @@ msgstr "无需参数。"
 #: ../../tools/bioinformatics_core_tools.rst:105
 #: 07391552cc49470e91f4c3356e0fa67c
 msgid "**get_biotite_info** (Type: PackageTool)"
-msgstr "**get_biotite_info**（类型：PackageTool）"
+msgstr "**get_biotite_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:107
 #: 514d700790424efd88da0b30596e6341
@@ -417,12 +417,12 @@ msgstr "**名称**: ``get_biotite_info``"
 msgid ""
 "**Description**: Get comprehensive information about Biotite – "
 "comprehensive computational molecular biology library"
-msgstr "**描述**：获取有关Biotite的全面信息——一款功能全面的计算分子生物学库"
+msgstr "**描述**\\ ：获取有关Biotite的全面信息——一款功能全面的计算分子生物学库"
 
 #: ../../tools/bioinformatics_core_tools.rst:136
 #: 2b0beee0a6e64993bdce2dcbf2b03b40
 msgid "**get_cryosparc_tools_info** (Type: PackageTool)"
-msgstr "**get_cryosparc_tools_info**（类型：PackageTool）"
+msgstr "**get_cryosparc_tools_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:138
 #: 9a1c53243847400e8da263c5d6a1dce1
@@ -438,26 +438,26 @@ msgstr "get_cryosparc_tools_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:144
 #: fa10687a820948999aa788fd1f767b44
 msgid "**Name**: ``get_cryosparc_tools_info``"
-msgstr "**名称**：``get_cryosparc_tools_info``"
+msgstr "**名称**\\ ：``get_cryosparc_tools_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:146
 #: 8fd4e0b490cf4650a03552caa221b297
 msgid ""
 "**Description**: Get comprehensive information about cryosparc-tools – "
 "interface to CryoSPARC cryo-EM processing"
-msgstr "**描述**：获取关于 cryosparc-tools 的全面信息——CryoSPARC 冷冻电子显微镜处理的接口。"
+msgstr "**描述**\\ ：获取关于 cryosparc-tools 的全面信息——CryoSPARC 冷冻电子显微镜处理的接口。"
 
 #: ../../tools/bioinformatics_core_tools.rst:150
 #: 617792ffff1e4e7fbff732e83f0e2011
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "cryosparc-tools"
-msgstr "``info_type``（字符串）（必填）要检索的关于 cryosparc-tools 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 cryosparc-tools 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:167
 #: 4ec0695481ae4b8e90b801355842704b
 msgid "**get_dendropy_info** (Type: PackageTool)"
-msgstr "**get_dendropy_info**（类型：PackageTool）"
+msgstr "**get_dendropy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:169
 #: f0003703e46a4693ade4887817ab0f61
@@ -471,19 +471,19 @@ msgstr "get_dendropy_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:175
 #: 250d84fe919c4b9c8fbf81cb377e3e5f
 msgid "**Name**: ``get_dendropy_info``"
-msgstr "**名称**：``get_dendropy_info``"
+msgstr "**名称**\\ ：``get_dendropy_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:177
 #: 8a03fc041de04fbe941c1a85e88f44e9
 msgid ""
 "**Description**: Get information about the dendropy package. Python "
 "package: dendropy"
-msgstr "**描述**：获取有关 dendropy 包的信息。Python 包：dendropy"
+msgstr "**描述**\\ ：获取有关 dendropy 包的信息。Python 包：dendropy"
 
 #: ../../tools/bioinformatics_core_tools.rst:196
 #: 6fd116f8a4e7443ab67a0673046ada28
 msgid "**get_ete3_info** (Type: PackageTool)"
-msgstr "**get_ete3_info**（类型：PackageTool）"
+msgstr "**get_ete3_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:198
 #: 90fd3f0eb5d04b668cb980762cf76091
@@ -497,19 +497,19 @@ msgstr "get_ete3_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:204
 #: b81830d95748403a8ffb99beda3dba21
 msgid "**Name**: ``get_ete3_info``"
-msgstr "**名称**：``get_ete3_info``"
+msgstr "**名称**\\ ：``get_ete3_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:206
 #: ed8919b139ae44519b133daa7e998c9c
 msgid ""
 "**Description**: Get information about the ete3 package. Python package: "
 "ete3"
-msgstr "**描述**：获取有关 ete3 包的信息。Python 包：ete3"
+msgstr "**描述**\\ ：获取有关 ete3 包的信息。Python 包：ete3"
 
 #: ../../tools/bioinformatics_core_tools.rst:225
 #: 4b16a93f6b7b43b1ae2bace6e1e7ce18
 msgid "**get_fanc_info** (Type: PackageTool)"
-msgstr "**get_fanc_info**（类型：PackageTool）"
+msgstr "**get_fanc_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:227
 #: 8ab515ada599464ebb4d24842adf636b
@@ -525,26 +525,26 @@ msgstr "get_fanc_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:233
 #: 8e47ad794f1d44bb87de9cc63a0c3661
 msgid "**Name**: ``get_fanc_info``"
-msgstr "**名称**：``get_fanc_info``"
+msgstr "**名称**\\ ：``get_fanc_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:235
 #: 81f0c81f2c314812bbf82d232ef2a3bf
 msgid ""
 "**Description**: Get comprehensive information about FAN-C – framework "
 "for analyzing nuclear contacts"
-msgstr "**描述**：获取关于FAN-C——用于分析核接触的框架的全面信息"
+msgstr "**描述**\\ ：获取关于FAN-C——用于分析核接触的框架的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:239
 #: 2da8136b4bca4855b455a17536d07673
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "FAN-C"
-msgstr "``info_type``（字符串）（必填）要检索的关于FAN-C的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于FAN-C的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:256
 #: 77cfcac0ee3d40e5a49d0c75eff13515
 msgid "**get_flask_info** (Type: PackageTool)"
-msgstr "**get_flask_info**（类型：PackageTool）"
+msgstr "**get_flask_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:258
 #: bf3f032c4e684706be914641829ae0b9
@@ -560,19 +560,19 @@ msgstr "get_flask_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:264
 #: 7eb35062f86c4845ab1a0596a9813c9d
 msgid "**Name**: ``get_flask_info``"
-msgstr "**名称**：``get_flask_info``"
+msgstr "**名称**\\ ：``get_flask_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:266
 #: d4afd6f798fa4d5bb65ae2e6fc95ca5f
 msgid ""
 "**Description**: Get comprehensive information about Flask - a "
 "lightweight WSGI web application framework"
-msgstr "**描述**：获取关于 Flask —— 一款轻量级 WSGI Web 应用框架的全面信息"
+msgstr "**描述**\\ ：获取关于 Flask —— 一款轻量级 WSGI Web 应用框架的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:287
 #: 60717c16bc414370ac8024612e768988
 msgid "**get_flowio_info** (Type: PackageTool)"
-msgstr "**get_flowio_info**（类型：PackageTool）"
+msgstr "**get_flowio_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:289
 #: de382509ff014de9b829ab01d17456fe
@@ -588,26 +588,26 @@ msgstr "get_flowio_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:295
 #: ac403b34ba1e4e958a174497c45039e0
 msgid "**Name**: ``get_flowio_info``"
-msgstr "**名称**：``get_flowio_info``"
+msgstr "**名称**\\ ：``get_flowio_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:297
 #: 0d59f5f35bbe41e681edcdc6e6c85389
 msgid ""
 "**Description**: Get comprehensive information about FlowIO – FCS file "
 "I/O for flow cytometry"
-msgstr "**描述**：获取有关 FlowIO —— 流式细胞术的 FCS 文件输入/输出的全面信息"
+msgstr "**描述**\\ ：获取有关 FlowIO —— 流式细胞术的 FCS 文件输入/输出的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:301
 #: 3b2601a4be4843a083d65aa3455e36e7
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "FlowIO"
-msgstr "``info_type``（字符串）（必填）要检索的 FlowIO 信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的 FlowIO 信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:318
 #: d783633aeff447959455317dd00da4ec
 msgid "**get_flowkit_info** (Type: PackageTool)"
-msgstr "**get_flowkit_info**（类型：PackageTool）"
+msgstr "**get_flowkit_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:320
 #: ff368022cd654d068ca076c673a599e5
@@ -623,26 +623,26 @@ msgstr "get_flowkit_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:326
 #: fa538b95996e487fa5ddb658e203de52
 msgid "**Name**: ``get_flowkit_info``"
-msgstr "**名称**：``get_flowkit_info``"
+msgstr "**名称**\\ ：``get_flowkit_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:328
 #: 8cedf5ecf996465387d6b6834868fe55
 msgid ""
 "**Description**: Get comprehensive information about FlowKit – flow "
 "cytometry analysis toolkit"
-msgstr "**描述**：获取关于 FlowKit —— 流式细胞术分析工具包的全面信息"
+msgstr "**描述**\\ ：获取关于 FlowKit —— 流式细胞术分析工具包的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:332
 #: 6611e0a17bae4874b1474c12ea1def19
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "FlowKit"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 FlowKit 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 FlowKit 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:349
 #: bb2cd63c6cd64774a6179ad67e4d23f3
 msgid "**get_gget_info** (Type: PackageTool)"
-msgstr "**get_gget_info**（类型：PackageTool）"
+msgstr "**get_gget_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:351
 #: d91ed25acd59456b86b844a2ea4bd96a
@@ -658,19 +658,19 @@ msgstr "get_gget_info 工具规范"
 #: ../../tools/bioinformatics_core_tools.rst:357
 #: c501eef004ac42f78acb5f03d48b0887
 msgid "**Name**: ``get_gget_info``"
-msgstr "**名称**：``get_gget_info``"
+msgstr "**名称**\\ ：``get_gget_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:359
 #: 7acf7e340a2f4e8496a6456cb7b78375
 msgid ""
 "**Description**: Get comprehensive information about gget – genomics "
 "command-line tool and Python package"
-msgstr "**描述**：获取关于 gget —— 基因组学命令行工具及 Python 包的全面信息"
+msgstr "**描述**\\ ：获取关于 gget —— 基因组学命令行工具及 Python 包的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:380
 #: aa54a67023b94901bba94fe61a8d301c
 msgid "**get_googlesearch_python_info** (Type: PackageTool)"
-msgstr "**get_googlesearch_python_info**（类型：PackageTool）"
+msgstr "**get_googlesearch_python_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:382
 #: a10d244f63654474a64a7904bc49238b
@@ -686,26 +686,26 @@ msgstr "get_googlesearch_python_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:388
 #: e8b3b2020d8946669be2242f50d09cf9
 msgid "**Name**: ``get_googlesearch_python_info``"
-msgstr "**名称**：``get_googlesearch_python_info``"
+msgstr "**名称**\\ ：``get_googlesearch_python_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:390
 #: 1ab5667328544c2bbf4ebbccbb7f4e5a
 msgid ""
 "**Description**: Get comprehensive information about googlesearch-python "
 "– Google search automation"
-msgstr "**描述**：获取关于 googlesearch-python —— 谷歌搜索自动化的全面信息"
+msgstr "**描述**\\ ：获取关于 googlesearch-python —— 谷歌搜索自动化的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:394
 #: 48d0f723502b401c8031fe5a95f05483
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "googlesearch-python"
-msgstr "``info_type``（字符串）（必填）要检索的关于 googlesearch-python 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 googlesearch-python 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:411
 #: f766bceb70ea4a168a1f8ff6eae47177
 msgid "**get_khmer_info** (Type: PackageTool)"
-msgstr "**get_khmer_info**（类型：PackageTool）"
+msgstr "**get_khmer_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:413
 #: 545e12b8faa34677a9a451ce0080f8b9
@@ -721,26 +721,26 @@ msgstr "get_khmer_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:419
 #: f43d56369e994e12b5c8be1ac0292355
 msgid "**Name**: ``get_khmer_info``"
-msgstr "**名称**：``get_khmer_info``"
+msgstr "**名称**\\ ：``get_khmer_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:421
 #: 2282bd87bc814ac7a7ee63a5bbce0d68
 msgid ""
 "**Description**: Get comprehensive information about khmer – nucleotide "
 "sequence k-mer analysis"
-msgstr "**描述**：获取关于khmer——核苷酸序列k-mer分析的全面信息"
+msgstr "**描述**\\ ：获取关于khmer——核苷酸序列k-mer分析的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:425
 #: fad3c49cb8674f28b63a438eddd8384c
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "khmer"
-msgstr "``info_type``（字符串）（必填）要检索的关于高棉语的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于高棉语的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:442
 #: 336157a5aca642638d53414b3fb1a083
 msgid "**get_lifelines_info** (Type: PackageTool)"
-msgstr "**get_lifelines_info**（类型：PackageTool）"
+msgstr "**get_lifelines_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:444
 #: 9eba3aaadf2644e6af17a6e410fe9328
@@ -756,19 +756,19 @@ msgstr "get_lifelines_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:450
 #: ccce5384d8f448ab863c3b4627f578fd
 msgid "**Name**: ``get_lifelines_info``"
-msgstr "**名称**：``get_lifelines_info``"
+msgstr "**名称**\\ ：``get_lifelines_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:452
 #: 7ff2ba20a1c94420bb97328dde882249
 msgid ""
 "**Description**: Get comprehensive information about lifelines – survival"
 " analysis in Python"
-msgstr "**描述**：获取关于 lifelines —— Python 中生存分析的全面信息"
+msgstr "**描述**\\ ：获取关于 lifelines —— Python 中生存分析的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:473
 #: 40c68b7841b84cdd8f09052498b92cf3
 msgid "**get_loompy_info** (Type: PackageTool)"
-msgstr "**get_loompy_info**（类型：PackageTool）"
+msgstr "**get_loompy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:475
 #: a2b12f8980404a10a1a814f850a86c77
@@ -784,26 +784,26 @@ msgstr "get_loompy_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:481
 #: d5121b0a270a400d93c064be351c9f44
 msgid "**Name**: ``get_loompy_info``"
-msgstr "**名称**：``get_loompy_info``"
+msgstr "**名称**\\ ：``get_loompy_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:483
 #: 16d26658159d4c73a85ec77668ce8341
 msgid ""
 "**Description**: Get comprehensive information about loompy – efficient "
 "storage for large omics datasets"
-msgstr "**描述**：获取关于 loompy 的全面信息——用于大型组学数据集的高效存储方案"
+msgstr "**描述**\\ ：获取关于 loompy 的全面信息——用于大型组学数据集的高效存储方案"
 
 #: ../../tools/bioinformatics_core_tools.rst:487
 #: 30f821838e1f4705985f6547103e10ea
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "loompy"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 loompy 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 loompy 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:504
 #: a6f4cf45c552499388e7c8e43ced28b7
 msgid "**get_mageck_info** (Type: PackageTool)"
-msgstr "**get_mageck_info**（类型：PackageTool）"
+msgstr "**get_mageck_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:506
 #: 523302b1e61441d3b1072ec8cd5f8f51
@@ -819,26 +819,26 @@ msgstr "get_mageck_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:512
 #: d023f7cb128f4cdc9738a6f9773df7fb
 msgid "**Name**: ``get_mageck_info``"
-msgstr "**名称**：``get_mageck_info``"
+msgstr "**名称**\\ ：``get_mageck_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:514
 #: 1f1cc940514b40518c0a76f40de053ad
 msgid ""
 "**Description**: Get comprehensive information about MAGeCK – CRISPR "
 "screen analysis toolkit"
-msgstr "**描述**：获取关于MAGeCK——CRISPR筛选分析工具包的全面信息"
+msgstr "**描述**\\ ：获取关于MAGeCK——CRISPR筛选分析工具包的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:518
 #: a1f2dd2588724f1394d640c38c2eb190
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "MAGeCK"
-msgstr "``info_type``（字符串）（必填） 要检索的有关 MAGeCK 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的有关 MAGeCK 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:535
 #: 8530a40ad3fe47259e4dfb57e28bdeb5
 msgid "**get_msprime_info** (Type: PackageTool)"
-msgstr "**get_msprime_info**（类型：PackageTool）"
+msgstr "**get_msprime_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:537
 #: 1d95b5680b5d4940b180fa922ad35cfb
@@ -854,19 +854,19 @@ msgstr "get_msprime_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:543
 #: 6465decf2efd462a97921c6d98dc3cc5
 msgid "**Name**: ``get_msprime_info``"
-msgstr "**名称**：``get_msprime_info``"
+msgstr "**名称**\\ ：``get_msprime_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:545
 #: 0684d3b964df4c198529c170a49fcbb9
 msgid ""
 "**Description**: Get comprehensive information about msprime – coalescent"
 " simulation framework"
-msgstr "**描述**：获取关于 msprime —— 共祖模拟框架的全面信息"
+msgstr "**描述**\\ ：获取关于 msprime —— 共祖模拟框架的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:566
 #: 80a49ec69c5a4d89b96c4c79627cfdbb
 msgid "**get_networkx_info** (Type: PackageTool)"
-msgstr "**get_networkx_info**（类型：PackageTool）"
+msgstr "**get_networkx_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:568
 #: 551c19f061d945dd8e14633f093c3e7d
@@ -880,26 +880,26 @@ msgstr "get_networkx_info 工具规范"
 #: ../../tools/bioinformatics_core_tools.rst:574
 #: da66a61f93df4cac9f9a0135daf80c74
 msgid "**Name**: ``get_networkx_info``"
-msgstr "**名称**：``get_networkx_info``"
+msgstr "**名称**\\ ：``get_networkx_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:576
 #: 3dcafae8d57245419d3aac295fff2919
 msgid ""
 "**Description**: Get comprehensive information about NetworkX – network "
 "analysis library"
-msgstr "**描述**：获取关于 NetworkX —— 网络分析库的全面信息"
+msgstr "**描述**\\ ：获取关于 NetworkX —— 网络分析库的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:580
 #: bbb2a7a7a68d441597bb39bce1c6086f
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "NetworkX"
-msgstr "``info_type``（字符串）（必填）要检索的关于 NetworkX 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 NetworkX 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:597
 #: 2b079f1fa4fc4b57946558c9690fb27b
 msgid "**get_numba_info** (Type: PackageTool)"
-msgstr "**get_numba_info**（类型：PackageTool）"
+msgstr "**get_numba_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:599
 #: d306788abf6142bc9049021e0104990c
@@ -913,26 +913,26 @@ msgstr "get_numba_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:605
 #: 9d40c940f3d444ae9d1497b038c7d964
 msgid "**Name**: ``get_numba_info``"
-msgstr "**名称**：``get_numba_info``"
+msgstr "**名称**\\ ：``get_numba_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:607
 #: e59efe121bc44df683da6c10017fb4e6
 msgid ""
 "**Description**: Get comprehensive information about Numba – JIT compiler"
 " for Python"
-msgstr "**描述**：获取关于 Numba —— Python 的即时编译器（JIT 编译器）的全面信息"
+msgstr "**描述**\\ ：获取关于 Numba —— Python 的即时编译器（JIT 编译器）的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:611
 #: 396bc1808f064d629362d42d28f29ac2
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "Numba"
-msgstr "``info_type``（字符串）（必填） 要检索的关于 Numba 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填） 要检索的关于 Numba 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:628
 #: 622fb1557b3542b2862a0cae56cdf85a
 msgid "**get_pdbfixer_info** (Type: PackageTool)"
-msgstr "**get_pdbfixer_info**（类型：PackageTool）"
+msgstr "**get_pdbfixer_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:630
 #: b31408390de64a5d9b64ffcb5a481f6b
@@ -948,26 +948,26 @@ msgstr "get_pdbfixer_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:636
 #: 2941817e69e049fabe518123bd6cd8fa
 msgid "**Name**: ``get_pdbfixer_info``"
-msgstr "**名称**：``get_pdbfixer_info``"
+msgstr "**名称**\\ ：``get_pdbfixer_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:638
 #: 8000a5b5f2b443dc9116e96b25633df8
 msgid ""
 "**Description**: Get comprehensive information about PDBFixer – protein "
 "structure preparation tool"
-msgstr "**描述**：获取关于PDBFixer——蛋白质结构准备工具的全面信息"
+msgstr "**描述**\\ ：获取关于PDBFixer——蛋白质结构准备工具的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:642
 #: 5152cf9d8a4c44f2b76ce1f8471ee9df
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PDBFixer"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PDBFixer 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PDBFixer 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:659
 #: 9156cf4581624d77ac424d08651eb648
 msgid "**get_plip_info** (Type: PackageTool)"
-msgstr "**get_plip_info**（类型：PackageTool）"
+msgstr "**get_plip_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:661
 #: 15759d8c4def4e4e9f9ef8855229bf82
@@ -983,26 +983,26 @@ msgstr "get_plip_info 工具规格说明"
 #: ../../tools/bioinformatics_core_tools.rst:667
 #: b1f2198ba3c64a7982775b07fb0d893f
 msgid "**Name**: ``get_plip_info``"
-msgstr "**名称**：``get_plip_info``"
+msgstr "**名称**\\ ：``get_plip_info``"
 
 #: ../../tools/bioinformatics_core_tools.rst:669
 #: ba44f82b034a4e8c819147fdbb347430
 msgid ""
 "**Description**: Get comprehensive information about PLIP – protein-"
 "ligand interaction profiler"
-msgstr "**描述**：获取有关 PLIP（蛋白质-配体相互作用分析器）的全面信息"
+msgstr "**描述**\\ ：获取有关 PLIP（蛋白质-配体相互作用分析器）的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:673
 #: ed0dca5428954deca142031736eee872
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PLIP"
-msgstr "``info_type``（字符串）（必需）关于 PLIP 的信息类型"
+msgstr "``info_type``\\ （字符串）（必需）关于 PLIP 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:690
 #: 65d82285fe6d4281ab80f0ff19efe812
 msgid "**get_poliastro_info** (Type: PackageTool)"
-msgstr "**get_poliastro_info**（类型：PackageTool）"
+msgstr "**get_poliastro_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:692
 #: 56f98796af5d4dc19d9d09f06432e19b
@@ -1023,19 +1023,19 @@ msgstr "**名称**: ``get_poliastro_info``"
 msgid ""
 "**Description**: Get comprehensive information about poliastro – "
 "astrodynamics library"
-msgstr "**描述**：获取有关poliastro——航天动力学库的全面信息"
+msgstr "**描述**\\ ：获取有关poliastro——航天动力学库的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:704
 #: 6fe70b10c0254854a63611ed6c6437ab
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "poliastro"
-msgstr "``info_type``（字符串）（必填）要检索的有关poliastro的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关poliastro的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:721
 #: e6595b74ce564eb5918da980a4627b44
 msgid "**get_prody_info** (Type: PackageTool)"
-msgstr "**get_prody_info**（类型：PackageTool）"
+msgstr "**get_prody_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:723
 #: bbdca015bc744261956e85c3cc14e90d
@@ -1056,19 +1056,19 @@ msgstr "**名称**: ``get_prody_info``"
 msgid ""
 "**Description**: Get comprehensive information about ProDy – protein "
 "dynamics analysis"
-msgstr "**描述**：获取有关 ProDy（蛋白质动力学分析）的全面信息"
+msgstr "**描述**\\ ：获取有关 ProDy（蛋白质动力学分析）的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:735
 #: 5c7a41583f3b4e82a569d4e541bc09ba
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "ProDy"
-msgstr "``info_type``（字符串）（必填）要检索的关于 ProDy 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 ProDy 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:752
 #: b6a64cd7f7d7456284afd4eaebba60dd
 msgid "**get_pybigwig_info** (Type: PackageTool)"
-msgstr "**get_pybigwig_info**（类型：PackageTool）"
+msgstr "**get_pybigwig_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:754
 #: 86bd94154ffe4c1fac69bc5c2a982115
@@ -1091,19 +1091,19 @@ msgstr "**名称**: ``get_pybigwig_info``"
 msgid ""
 "**Description**: Get comprehensive information about pyBigWig – BigWig "
 "file access in Python"
-msgstr "**描述**：获取有关 pyBigWig 的全面信息——在 Python 中访问 BigWig 文件"
+msgstr "**描述**\\ ：获取有关 pyBigWig 的全面信息——在 Python 中访问 BigWig 文件"
 
 #: ../../tools/bioinformatics_core_tools.rst:766
 #: 1781491ec2924034abed5c29951c6fc5
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "pyBigWig"
-msgstr "``info_type``（字符串）（必填）要检索的关于 pyBigWig 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 pyBigWig 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:783
 #: 4dee1d7de4934922a362e85e722d672c
 msgid "**get_pykalman_info** (Type: PackageTool)"
-msgstr "**get_pykalman_info**（类型：PackageTool）"
+msgstr "**get_pykalman_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:785
 #: f7d875cb1e2e42b9929383ac9a92bc85
@@ -1126,19 +1126,19 @@ msgstr "**名称**: ``get_pykalman_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyKalman – Kalman "
 "filtering and smoothing"
-msgstr "**描述**：获取有关 PyKalman 的全面信息——卡尔曼滤波与平滑"
+msgstr "**描述**\\ ：获取有关 PyKalman 的全面信息——卡尔曼滤波与平滑"
 
 #: ../../tools/bioinformatics_core_tools.rst:797
 #: c162f1bf06cd44408a03c9ee14fe1ded
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyKalman"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PyKalman 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PyKalman 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:814
 #: 387486e9aa7643dea330150b62316ffd
 msgid "**get_pymassspec_info** (Type: PackageTool)"
-msgstr "**get_pymassspec_info**（类型：PackageTool）"
+msgstr "**get_pymassspec_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:816
 #: 412a898917134fea8ecec997aa6be65e
@@ -1161,19 +1161,19 @@ msgstr "**名称**: ``get_pymassspec_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyMassSpec – mass "
 "spectrometry data analysis"
-msgstr "**描述**：获取关于 PyMassSpec 的全面信息——质谱数据分析"
+msgstr "**描述**\\ ：获取关于 PyMassSpec 的全面信息——质谱数据分析"
 
 #: ../../tools/bioinformatics_core_tools.rst:828
 #: 4e8036fce85e48cd8db9ec0b51d702c2
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyMassSpec"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PyMassSpec 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PyMassSpec 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:845
 #: 03f1291d6af24681abe01e7e7b13a6aa
 msgid "**get_pymed_info** (Type: PackageTool)"
-msgstr "**get_pymed_info**（类型：PackageTool）"
+msgstr "**get_pymed_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:847
 #: 88e91c27afb1434b9ba0ed4de3db24bb
@@ -1194,12 +1194,12 @@ msgstr "**名称**: ``get_pymed_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyMed – PubMed "
 "access in Python"
-msgstr "**描述**：获取有关 PyMed 的全面信息——在 Python 中访问 PubMed"
+msgstr "**描述**\\ ：获取有关 PyMed 的全面信息——在 Python 中访问 PubMed"
 
 #: ../../tools/bioinformatics_core_tools.rst:876
 #: 5e0a55a0146c4704aab9fa6216af2c63
 msgid "**get_pypdf2_info** (Type: PackageTool)"
-msgstr "**get_pypdf2_info**（类型：PackageTool）"
+msgstr "**get_pypdf2_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:878
 #: ff7aadb9fa804c1fb92b5378d7081f77
@@ -1220,19 +1220,19 @@ msgstr "**名称**: ``get_pypdf2_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyPDF2 – PDF "
 "manipulation library"
-msgstr "**描述**：获取有关 PyPDF2——PDF 操作库的全面信息"
+msgstr "**描述**\\ ：获取有关 PyPDF2——PDF 操作库的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:890
 #: f5a7fdc968e843cc8e25b3d91abec506
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyPDF2"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PyPDF2 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PyPDF2 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:907
 #: 2f18b00ca07d4b71af940f4b48d591ce
 msgid "**get_pyscreener_info** (Type: PackageTool)"
-msgstr "**get_pyscreener_info**（类型：PackageTool）"
+msgstr "**get_pyscreener_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:909
 #: d7d3c72be2bb48eaabf65e0ad582397a
@@ -1255,19 +1255,19 @@ msgstr "**名称**: ``get_pyscreener_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyScreener – high-"
 "throughput virtual screening in Python"
-msgstr "**描述**：获取有关 PyScreener 的全面信息——基于 Python 的高通量虚拟筛选"
+msgstr "**描述**\\ ：获取有关 PyScreener 的全面信息——基于 Python 的高通量虚拟筛选"
 
 #: ../../tools/bioinformatics_core_tools.rst:921
 #: 68a83ba793c44433b65cf39109479c66
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyScreener"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PyScreener 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PyScreener 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:938
 #: d93d9f10d95049579d54e8a62b808b60
 msgid "**get_pytdc_info** (Type: PackageTool)"
-msgstr "**get_pytdc_info**（类型：PackageTool）"
+msgstr "**get_pytdc_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:940
 #: 1fbd64d4a191418ba43e9ea40185b414
@@ -1290,19 +1290,19 @@ msgstr "**名称**: ``get_pytdc_info``"
 msgid ""
 "**Description**: Get comprehensive information about PyTDC – Therapeutics"
 " Data Commons in Python"
-msgstr "**描述**：获取有关 PyTDC – 基于 Python 的治疗数据共享平台的全面信息"
+msgstr "**描述**\\ ：获取有关 PyTDC – 基于 Python 的治疗数据共享平台的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:952
 #: 38666000e2f74336978506f50cbcef2f
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "PyTDC"
-msgstr "``info_type``（字符串）（必填）要检索的有关 PyTDC 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 PyTDC 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:969
 #: 0d7cf693697845f699019e4575b4567e
 msgid "**get_requests_info** (Type: PackageTool)"
-msgstr "**get_requests_info**（类型：PackageTool）"
+msgstr "**get_requests_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:971
 #: b24bf9a1ab4045838469039f37f2bcd1
@@ -1325,12 +1325,12 @@ msgstr "**名称**: ``get_requests_info``"
 msgid ""
 "**Description**: Get comprehensive information about Requests - Python "
 "HTTP library for humans"
-msgstr "**描述**：获取关于 Requests 的全面信息——为人类设计的 Python HTTP 库"
+msgstr "**描述**\\ ：获取关于 Requests 的全面信息——为人类设计的 Python HTTP 库"
 
 #: ../../tools/bioinformatics_core_tools.rst:1000
 #: 3ab056d85f044169ae43eaf922a8e7c1
 msgid "**get_ruptures_info** (Type: PackageTool)"
-msgstr "**get_ruptures_info**（类型：PackageTool）"
+msgstr "**get_ruptures_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:1002
 #: 5dc915670c4b444c86599e7d55008416
@@ -1353,19 +1353,19 @@ msgstr "**名称**: ``get_ruptures_info``"
 msgid ""
 "**Description**: Get comprehensive information about ruptures – change "
 "point detection library"
-msgstr "**描述**：获取有关 ruptures（变点检测库）的全面信息"
+msgstr "**描述**\\ ：获取有关 ruptures（变点检测库）的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:1014
 #: a879d703e37047ef94acc54f9096d7e7
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "ruptures"
-msgstr "``info_type``（字符串）（必填）要检索的断裂相关信息的类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的断裂相关信息的类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:1031
 #: f74da0b23b3f4dcb9a168fd78c838bf8
 msgid "**get_scholarly_info** (Type: PackageTool)"
-msgstr "**get_scholarly_info**（类型：PackageTool）"
+msgstr "**get_scholarly_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:1033
 #: ec78f304c85a435d96160e67ec5ebd25
@@ -1388,19 +1388,19 @@ msgstr "**名称**: ``get_scholarly_info``"
 msgid ""
 "**Description**: Get comprehensive information about scholarly – Google "
 "Scholar data retrieval"
-msgstr "**描述**：获取有关学术信息的全面数据 —— Google Scholar 数据检索"
+msgstr "**描述**\\ ：获取有关学术信息的全面数据 —— Google Scholar 数据检索"
 
 #: ../../tools/bioinformatics_core_tools.rst:1045
 #: 5e702b560f0b4bf7af348243815c64d4
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "scholarly"
-msgstr "``info_type``（字符串）（必填）要检索的学术信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的学术信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:1062
 #: 15b5a8a0fa934d1aa8bb5c29c5fc1898
 msgid "**get_scikit_bio_info** (Type: PackageTool)"
-msgstr "**get_scikit_bio_info**（类型：PackageTool）"
+msgstr "**get_scikit_bio_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:1064
 #: c628ec9647084644b1a1b411d1057c2e
@@ -1423,12 +1423,12 @@ msgstr "**名称**: ``get_scikit_bio_info``"
 msgid ""
 "**Description**: Get comprehensive information about scikit-bio – "
 "bioinformatics library built on scientific Python stack"
-msgstr "**描述**：获取关于 scikit-bio 的全面信息——一个基于科学 Python 技术栈构建的生物信息学库"
+msgstr "**描述**\\ ：获取关于 scikit-bio 的全面信息——一个基于科学 Python 技术栈构建的生物信息学库"
 
 #: ../../tools/bioinformatics_core_tools.rst:1093
 #: 5cf4877049ee40cca3f9cf07b0767f42
 msgid "**get_trackpy_info** (Type: PackageTool)"
-msgstr "**get_trackpy_info**（类型：PackageTool）"
+msgstr "**get_trackpy_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:1095
 #: 35ba705a7cd4480f81ab169cff9604bc
@@ -1451,19 +1451,19 @@ msgstr "**名称**: ``get_trackpy_info``"
 msgid ""
 "**Description**: Get comprehensive information about trackpy – particle "
 "tracking toolkit for Python"
-msgstr "**描述**：获取关于 trackpy 的全面信息——用于 Python 的粒子跟踪工具包"
+msgstr "**描述**\\ ：获取关于 trackpy 的全面信息——用于 Python 的粒子跟踪工具包"
 
 #: ../../tools/bioinformatics_core_tools.rst:1107
 #: 8829e0bad8904f0ab9944897ef42f316
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "trackpy"
-msgstr "``info_type``（字符串）（必填）要检索的有关 trackpy 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 trackpy 的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:1124
 #: 0f179f1839eb42319e155f1ae668f168
 msgid "**get_tskit_info** (Type: PackageTool)"
-msgstr "**get_tskit_info**（类型：PackageTool）"
+msgstr "**get_tskit_info**\\ （类型：PackageTool）"
 
 #: ../../tools/bioinformatics_core_tools.rst:1126
 #: 1cd0554728614a8482056c356f7d47d2
@@ -1486,14 +1486,14 @@ msgstr "**名称**: ``get_tskit_info``"
 msgid ""
 "**Description**: Get comprehensive information about tskit – tree "
 "sequence toolkit for population genetics"
-msgstr "**描述**：获取有关 tskit（用于群体遗传学的树序列工具包）的全面信息"
+msgstr "**描述**\\ ：获取有关 tskit（用于群体遗传学的树序列工具包）的全面信息"
 
 #: ../../tools/bioinformatics_core_tools.rst:1138
 #: 2dd1c63fb3a24675a7409589b2ce8254
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "tskit"
-msgstr "``info_type``（字符串）（必填）关于 tskit 要检索的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）关于 tskit 要检索的信息类型"
 
 #: ../../tools/bioinformatics_core_tools.rst:1155
 #: 26a9a51c38b943b2bbf92074218fed45

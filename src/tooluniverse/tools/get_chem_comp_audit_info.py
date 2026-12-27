@@ -1,7 +1,7 @@
 """
 get_chem_comp_audit_info
 
-Fetch audit history for a chemical component: action type, date, details, ordinal, and processing...
+Fetch the audit history (action type, date, details, ordinal) of a chemical component, or of ever...
 """
 
 from typing import Any, Optional, Callable
@@ -16,12 +16,12 @@ def get_chem_comp_audit_info(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Fetch audit history for a chemical component: action type, date, details, ordinal, and processing...
+    Fetch the audit history (action type, date, details, ordinal) of a chemical component, or of ever...
 
     Parameters
     ----------
     pdb_id : str
-        Chemical component ID to retrieve audit info for
+        RCSB PDB ID, such as '1HSG', for every ligand in that entry; or a chemical co...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

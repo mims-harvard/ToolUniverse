@@ -20,7 +20,7 @@
         },
         "embedding_model": {
           "type": "string",
-          "description": "Optional: embedding encoder to use for this search. 'default' = the fine-tuned ToolRAG-T1 (1.5B); 'gte-qwen2-7b' and 'e5-mistral-7b' are larger open encoders with higher accuracy (downloaded on first use, GPU recommended); 'openai-3-large'/'openai-3-small' use hosted OpenAI embeddings (require OpenAI/Azure credentials). Defaults to 'default'.",
+          "description": "Optional: embedding encoder to use for this search. 'default' = the fine-tuned ToolRAG-T1 (1.5B); 'gte-qwen2-7b' and 'e5-mistral-7b' are larger open encoders with higher accuracy (used only if already in the local model cache unless TOOLUNIVERSE_ALLOW_ENCODER_DOWNLOAD=1; GPU recommended); 'openai-3-large'/'openai-3-small' use hosted OpenAI embeddings (require OpenAI/Azure credentials). Defaults to 'default'.",
           "enum": [
             "default",
             "gte-qwen2-7b",
@@ -55,9 +55,74 @@
       }
     ],
     "return_schema": {
-      "type": "object",
-      "description": "Output of the tool execution.",
-      "properties": {}
+      "description": "What the caller receives. find_tools has exactly two returns, and which one you get depends on `return_call_result`. Note that the list is NOT a formatted string: prepare_tool_prompts returns a list of trimmed tool configs, which the find_tools docstring still calls \"a formatted string\".",
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "return_call_result absent or false: the matching tools' specifications, already cut to `limit` and with the finders themselves and the Finish/CallAgent markers filtered out by configs.exclude_tools. Empty when nothing matched.",
+          "items": {
+            "type": "object",
+            "description": "One tool's specification, cut by prepare_tool_prompts(mode='prompt') to the keys an agent needs to call it.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameter": {
+                "type": "object",
+                "description": "The tool's JSON Schema for its arguments."
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "array",
+          "description": "return_call_result=true: a two-element pair of the same specifications and the bare tool names, in that order. It is a Python tuple, which serialises as this array.",
+          "prefixItems": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "One tool's specification, cut by prepare_tool_prompts(mode='prompt') to the keys an agent needs to call it.",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "parameter": {
+                    "type": "object",
+                    "description": "The tool's JSON Schema for its arguments."
+                  },
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
     }
   },
   {
@@ -99,7 +164,7 @@
         },
         "embedding_model": {
           "type": "string",
-          "description": "Optional: embedding encoder to use for this search. 'default' = the fine-tuned ToolRAG-T1 (1.5B); 'gte-qwen2-7b' and 'e5-mistral-7b' are larger open encoders with higher accuracy (downloaded on first use, GPU recommended); 'openai-3-large'/'openai-3-small' use hosted OpenAI embeddings (require OpenAI/Azure credentials). Defaults to 'default'.",
+          "description": "Optional: embedding encoder to use for this search. 'default' = the fine-tuned ToolRAG-T1 (1.5B); 'gte-qwen2-7b' and 'e5-mistral-7b' are larger open encoders with higher accuracy (used only if already in the local model cache unless TOOLUNIVERSE_ALLOW_ENCODER_DOWNLOAD=1; GPU recommended); 'openai-3-large'/'openai-3-small' use hosted OpenAI embeddings (require OpenAI/Azure credentials). Defaults to 'default'.",
           "enum": [
             "default",
             "gte-qwen2-7b",
@@ -137,9 +202,74 @@
       }
     ],
     "return_schema": {
-      "type": "object",
-      "description": "Output of the tool execution.",
-      "properties": {}
+      "description": "What the caller receives. find_tools has exactly two returns, and which one you get depends on `return_call_result`. Note that the list is NOT a formatted string: prepare_tool_prompts returns a list of trimmed tool configs, which the find_tools docstring still calls \"a formatted string\".",
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "return_call_result absent or false: the matching tools' specifications, already cut to `limit` and with the finders themselves and the Finish/CallAgent markers filtered out by configs.exclude_tools. Empty when nothing matched.",
+          "items": {
+            "type": "object",
+            "description": "One tool's specification, cut by prepare_tool_prompts(mode='prompt') to the keys an agent needs to call it.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameter": {
+                "type": "object",
+                "description": "The tool's JSON Schema for its arguments."
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "array",
+          "description": "return_call_result=true: a two-element pair of the same specifications and the bare tool names, in that order. It is a Python tuple, which serialises as this array.",
+          "prefixItems": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "One tool's specification, cut by prepare_tool_prompts(mode='prompt') to the keys an agent needs to call it.",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "parameter": {
+                    "type": "object",
+                    "description": "The tool's JSON Schema for its arguments."
+                  },
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
     }
   },
   {
@@ -202,9 +332,52 @@
       }
     ],
     "return_schema": {
-      "type": "object",
-      "description": "Output of the tool execution.",
-      "properties": {}
+      "description": "What the caller receives. ToolFinderLLM asks a model to pick the tools, so unlike the embedding finders it has a failure return of its own.",
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "The model picked tools: their specifications, cut to `limit`. With return_list_only=true this is the list of specifications; empty when the model picked nothing. Empty also when no tool was available to pick from.",
+          "items": {
+            "type": "object",
+            "description": "One tool's specification, cut by prepare_tool_prompts(mode='prompt') to the keys an agent needs to call it.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameter": {
+                "type": "object",
+                "description": "The tool's JSON Schema for its arguments."
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "The selection failed: no tools available, none in the requested categories, the model's reply was not valid JSON, or the call raised.",
+          "properties": {
+            "success": {
+              "const": false
+            },
+            "error": {
+              "type": "string",
+              "description": "Why the selection failed."
+            }
+          },
+          "required": [
+            "success",
+            "error"
+          ]
+        }
+      ]
     }
   },
   {
@@ -267,10 +440,199 @@
       }
     ],
     "return_schema": {
-      "type": "array",
-      "description": "List of matching tools (name, description, parameter schema), ranked by keyword relevance.",
-      "items": {
-        "type": "object"
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "List of matching tools (name, description, parameter schema), ranked by keyword relevance.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The tool's name, which is what must be passed to run it."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the tool does."
+              },
+              "parameter": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Its parameter schema, so the call can be constructed without a second lookup."
+              },
+              "label": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "The tool's labels.",
+                "items": {
+                  "type": "string",
+                  "description": "One label."
+                }
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The tool's implementation type."
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "ToolFinderJev",
+    "name": "Tool_Finder_Jev",
+    "description": "Tool finder that retrieves a wide BM25 shortlist and grades every candidate with a hosted decision model, for higher accuracy than embedding search without a GPU. Requires TYPESAFE_API_KEY. Grading sends the search text and the descriptions of the retrieved tools to TypeSafe's hosted service at https://api.typesafe.ai/v1/systemone, so do not submit sensitive or patient-identifying information. If grading is unavailable the BM25 retrieval order is returned instead, flagged with graded=false.",
+    "required_api_keys": [
+      "TYPESAFE_API_KEY"
+    ],
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "The description of the tool capability required."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of tools to retrieve (default: 10)"
+        },
+        "picked_tool_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Pre-selected tool names to process. If provided, retrieval and grading are skipped."
+        },
+        "return_call_result": {
+          "type": "boolean",
+          "description": "Whether to return both prompts and tool names. If false, returns only tool prompts."
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional list of tool categories to filter by"
+        }
+      },
+      "required": [
+        "description"
+      ]
+    },
+    "required": [
+      "description"
+    ],
+    "configs": {
+      "candidate_depth": 100,
+      "description_chars": 400,
+      "model": "jev-latest",
+      "rm3": {
+        "feedback_documents": 10,
+        "feedback_terms": 30,
+        "query_weight": 3
+      },
+      "exclude_tools": [
+        "Tool_RAG",
+        "Tool_Finder",
+        "Finish",
+        "CallAgent",
+        "Tool_Finder_LLM",
+        "Tool_Finder_Keyword",
+        "Tool_Finder_Jev"
+      ]
+    },
+    "test_examples": [
+      {
+        "description": "predict the three-dimensional structure of a protein from its amino-acid sequence",
+        "limit": 3,
+        "return_call_result": true
+      },
+      {
+        "description": "look up which drugs target a given gene in an oncology knowledge base",
+        "limit": 5,
+        "return_call_result": true
+      }
+    ],
+    "api_key_info": {
+      "TYPESAFE_API_KEY": {
+        "domain": "Tool Discovery",
+        "type": "secret",
+        "register_url": "https://typesafe.ai/",
+        "purpose": "Grade retrieved tool candidates for relevance so Tool_Finder_Jev can rank them.",
+        "without": "Tool_Finder_Jev is not loaded; the other tool finders are unaffected."
+      }
+    },
+    "return_schema": {
+      "type": "object",
+      "description": "Ranked tools plus how they were ranked. On failure only 'error' is set.",
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tool names, best first."
+        },
+        "tool_prompts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Tool specifications for the returned names."
+        },
+        "candidate_depth": {
+          "type": "integer",
+          "description": "How many candidates BM25 retrieved before grading."
+        },
+        "seconds": {
+          "type": "number",
+          "description": "Wall clock for the search."
+        },
+        "graded": {
+          "type": "boolean",
+          "description": "True when the hosted model graded the shortlist. False means grading was unavailable and the BM25 retrieval order is returned."
+        },
+        "grading_error": {
+          "type": "string",
+          "description": "Why grading was unavailable. Present only when graded is false."
+        },
+        "note": {
+          "type": "string",
+          "description": "Plain-language statement of the degraded ranking, when graded is false."
+        },
+        "provider_notice": {
+          "type": "string",
+          "description": "Disclosure that the search reached TypeSafe's hosted service."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the search could not run at all."
+        }
       }
     }
   }

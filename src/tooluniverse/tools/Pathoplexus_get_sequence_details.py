@@ -19,7 +19,7 @@ def Pathoplexus_get_sequence_details(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     List the individual sequence records (not aggregated counts) behind a Pathoplexus organism, from ...
 
@@ -36,7 +36,7 @@ def Pathoplexus_get_sequence_details(
     limit : int
         Max sequence rows (default 50, max 1000).
     offset : int
-        Row offset for pagination (default 0).
+        Zero-based row offset for pagination (default 0). Continue with metadata.next...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -46,7 +46,7 @@ def Pathoplexus_get_sequence_details(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

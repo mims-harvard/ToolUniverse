@@ -1,7 +1,7 @@
 """
 cBioPortal_get_gene_panels
 
-Get all gene panels used in cBioPortal studies. Gene panels define which genes were sequenced in ...
+Get gene panels used in cBioPortal studies. Gene panels define which genes were sequenced in a st...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def cBioPortal_get_gene_panels(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Get all gene panels used in cBioPortal studies. Gene panels define which genes were sequenced in ...
+    Get gene panels used in cBioPortal studies. Gene panels define which genes were sequenced in a st...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def cBioPortal_get_gene_panels(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

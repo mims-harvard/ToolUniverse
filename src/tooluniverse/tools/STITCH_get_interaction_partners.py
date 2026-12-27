@@ -9,20 +9,20 @@ from ._shared_client import get_shared_client
 
 
 def STITCH_get_interaction_partners(
-    identifiers: list[str],
+    identifiers: list[str] | str,
     species: Optional[int] = 9606,
     limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get all interaction partners (chemicals and proteins) for a given identifier. Returns network of ...
 
     Parameters
     ----------
-    identifiers : list[str]
+    identifiers : list[str] | str
         Chemical or protein identifiers to query.
     species : int
         NCBI taxonomy ID.
@@ -37,7 +37,7 @@ def STITCH_get_interaction_partners(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

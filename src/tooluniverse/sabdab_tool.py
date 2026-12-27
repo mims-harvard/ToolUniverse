@@ -12,10 +12,79 @@ import io
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # SAbDab base URL
 SABDAB_BASE_URL = "https://opig.stats.ox.ac.uk/webapps/sabdab-sabpred/sabdab"
+# SAbDab 2 serves JSON here. The site itself answers 200 text/html for every
+# path, including ones that look like data routes, which is why this tool used
+# to report "SAbDab appears to have migrated ... with no public summary-data
+# API currently reachable" -- the API is reachable, just not where it looked.
+# `GET {SABDAB_API_URL}/` returns {"message": "Welcome to the SAbDab API!"} and
+# {SABDAB_API_URL}/openapi.json identifies it as SAbDab 2.1.4.
+#
+# NEVER append a trailing slash to an API path. That is the whole reason this
+# API was written off as unreachable, and it is reproducible:
+#   /api/pdb/pdb_00003hfm   -> 200 JSON
+#   /api/pdb/pdb_00003hfm/  -> 307 http://backend:8000/pdb/pdb_00003hfm
+# The redirect target is an internal hostname that does not resolve off the
+# cluster, so the slash form fails DNS rather than returning data -- which is
+# exactly what tests/unit/test_sabdab_spa_migration_detection.py recorded as
+# "307-redirects to an internal-only hostname, not publicly resolvable".
+SABDAB_API_URL = f"{SABDAB_BASE_URL}/api"
+
+# `sabdab_chain_type` vocabulary, tallied over 286 chains in 40 structures:
+# H heavy (98), N non-antibody (92), K kappa light (50), L lambda light (42),
+# M single-chain construct such as scFv16 (4). Light chains are K *or* L, so
+# testing for "L" alone drops every kappa chain -- and classifying antigen as
+# "not H or L" then files those kappa chains, and scFvs, as antigen. 3hfm is
+# the case that showed it: its light chain is K on auth_asym_id "L".
+SABDAB_HEAVY_TYPES = frozenset({"H"})
+SABDAB_LIGHT_TYPES = frozenset({"K", "L"})
+SABDAB_SINGLE_CHAIN_TYPES = frozenset({"M"})
+SABDAB_ANTIGEN_TYPES = frozenset({"N"})
+
+# /api/antibody-instances filters, as its openapi.json (SAbDab 2.1.5) declares
+# them. `binds_to_antigen` is a case-insensitive substring of the antigen's
+# name as deposited in the PDB, and the API rejects it above 25 characters
+# (HTTP 422), so a full UniProt name such as "Receptor tyrosine-protein kinase
+# erbB-2" cannot be sent; "erbB-2" matches 31 instances. A gene symbol or
+# shorthand usually matches nothing: "HER2" and "PD-1" both return 0, while
+# "cell death protein 1" returns 51.
+SABDAB_ANTIGEN_QUERY_MAX = 25
+SABDAB_SEARCH_LIMIT_MAX = 100
+SABDAB_EXPERIMENTAL_METHODS = (
+    "X-ray diffraction",
+    "electron microscopy",
+    "electron crystallography",
+    "solution NMR",
+    "solid-state NMR",
+    "neutron diffraction",
+    "fiber diffraction",
+    "powder diffraction",
+    "solution scattering",
+    "fluorescence transfer",
+    "infrared spectroscopy",
+    "EPR",
+    "theoretical model",
+)
+SABDAB_ANTIGEN_KINDS = (
+    "PROTEIN",
+    "PEPTIDE",
+    "DNA",
+    "RNA",
+    "NUCLEOTIDE",
+    "PEPTIDE_NUCLEIC_ACID",
+    "SUGAR",
+    "HAPTEN",
+    "ION",
+    "CHEMICAL_ELEMENT",
+    "WATER",
+    "UNKNOWN",
+    "OTHER",
+)
+SABDAB_ANTIBODY_KINDS = ("FV", "FAB", "FAB+FC", "FV*", "SD-H", "SD-L", "VNAR")
 
 
 @register_tool("SAbDabTool")
@@ -37,12 +106,131 @@ class SAbDabTool(BaseTool):
         self.timeout: int = tool_config.get("timeout", 60)
         self.parameter = tool_config.get("parameter", {})
 
+    @staticmethod
+    def _extended_pdb_id(pdb_id: str) -> str:
+        """SAbDab 2 keys entries by the extended PDB ID, not the 4-char code.
+
+        `/api/pdb/3hfm` answers 404 "No PDB entry found with pdb_id='3hfm'" --
+        a real route rejecting a real structure, which is what made the old
+        code look like the API was gone. `/api/pdb/pdb_00003hfm` returns it.
+        An id that is already extended is passed through unchanged.
+        """
+        code = (pdb_id or "").strip().lower()
+        if code.startswith("pdb_"):
+            return code
+        return f"pdb_0000{code}"
+
+    def _api_get(self, path: str, params=None):
+        """GET one API path. Returns (payload, error_dict); exactly one is None."""
+        url = f"{SABDAB_API_URL}{path}"
+        try:
+            response = requests.get(
+                url,
+                params=params or {},
+                timeout=self.timeout,
+                headers={
+                    "Accept": "application/json",
+                    "User-Agent": "ToolUniverse/SAbDab",
+                },
+            )
+        except requests.exceptions.RequestException as exc:
+            return None, {
+                "status": "error",
+                "error": f"SAbDab request failed: {exc}",
+                "url": url,
+            }
+        if response.status_code == 404:
+            return None, {"status": "not_found", "url": url}
+        if response.status_code != 200:
+            return None, {
+                "status": "error",
+                "error": f"SAbDab API returned HTTP {response.status_code}",
+                "url": url,
+            }
+        try:
+            return response.json(), None
+        except ValueError:
+            # The surrounding site answers 200 text/html for unknown paths, so
+            # a non-JSON 200 means the path is not an API route.
+            return None, {
+                "status": "error",
+                "error": (
+                    "SAbDab returned a 200 that is not JSON, so this path is "
+                    "not an API route"
+                ),
+                "url": url,
+            }
+
+    def _chain_rows(self, entry: dict) -> list:
+        """Chain inventory: type, organism and sequence, per polymer instance."""
+        rows = []
+        for chain in entry.get("polymer_instances") or []:
+            rows.append(
+                {
+                    "chain": chain.get("sabdab_auth_asym_id")
+                    or chain.get("pdb_auth_asym_id"),
+                    "chain_type": chain.get("sabdab_chain_type"),
+                    "name": chain.get("name"),
+                    "entity_type": chain.get("entity_type"),
+                    "organism_scientific": chain.get("organism_scientific"),
+                    "organism_common": chain.get("organism_common"),
+                    "sequence": chain.get("sequence"),
+                    "resolved_sequence": chain.get("resolved_sequence"),
+                }
+            )
+        return rows
+
+    @staticmethod
+    def _antibody_rows(entry: dict) -> list:
+        """One row per paired antibody found in the structure."""
+        rows = []
+        for instance in entry.get("antibody_instances") or []:
+            rows.append(
+                {
+                    "id": instance.get("id"),
+                    "antibody_id": instance.get("antibody_id"),
+                    "type": instance.get("type"),
+                    "pairing_distance": instance.get("pairing_distance"),
+                    "any_cdr_coords_resolved": instance.get("any_cdr_coords_resolved"),
+                    "all_cdr_coords_resolved": instance.get("all_cdr_coords_resolved"),
+                }
+            )
+        return rows
+
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute SAbDab query based on operation type."""
         operation = arguments.get("operation", "")
         # Auto-fill operation from tool config const if not provided by user
         if not operation:
             operation = self.get_schema_const_operation()
+
+        allowed_arguments = {
+            "search_structures": {
+                "operation",
+                "query",
+                "antigen",
+                "species",
+                "method",
+                "resolution_max",
+                "antigen_type",
+                "antibody_type",
+                "pdb_id",
+                "limit",
+                "offset",
+            },
+            "get_structure": {"operation", "pdb_id", "pdb_code"},
+            "get_structure_summary": {"operation", "pdb_id", "pdb_code", "pdb"},
+            # pdb/pdb_id were accepted here historically; keep them harmless.
+            "get_summary": {"operation", "pdb", "pdb_id"},
+        }
+        if operation in allowed_arguments:
+            unknown = sorted(set(arguments) - allowed_arguments[operation])
+            if unknown:
+                return {
+                    "status": "error",
+                    "error": f"Unknown parameter(s) for {operation}: {', '.join(unknown)}",
+                }
 
         if operation == "search_structures":
             return self._search_structures(arguments)
@@ -58,220 +246,241 @@ class SAbDabTool(BaseTool):
                 "error": f"Unknown operation: {operation}. Supported: search_structures, get_structure, get_structure_summary, get_summary",
             }
 
+    @staticmethod
+    def _choice(value, choices, name):
+        """Match `value` to one of `choices` ignoring case; (choice, error)."""
+        if value in (None, ""):
+            return None, None
+        by_key = {choice.lower(): choice for choice in choices}
+        choice = by_key.get(str(value).strip().lower())
+        if choice is None:
+            return None, f"{name} must be one of: {', '.join(choices)}"
+        return choice, None
+
+    @staticmethod
+    def _segment_row(segment: dict) -> dict:
+        """The CDRs and germline of one chain, without the residue numbering."""
+        return {
+            "chain": segment.get("sabdab_auth_asym_id"),
+            "chain_type": segment.get("type"),
+            "cdr1": segment.get("cdr1"),
+            "cdr2": segment.get("cdr2"),
+            "cdr3": segment.get("cdr3"),
+            "v_gene": segment.get("v_gene"),
+            "j_gene": segment.get("j_gene"),
+        }
+
+    def _instance_row(self, instance: dict) -> dict:
+        """One antibody instance, compact: a full record carries the residue
+        numbering of both chains, so a 500-row page is 3.4 MB."""
+        entry = instance.get("pdb_entry") or {}
+        heavy = instance.get("heavy_like_segment")
+        light = instance.get("light_like_segment")
+        extended = entry.get("id") or ""
+        return {
+            "instance_id": instance.get("id"),
+            "pdb_id": extended[len("pdb_0000") :]
+            if extended.startswith("pdb_0000")
+            else extended,
+            "structure_name": entry.get("name"),
+            "antibody_id": instance.get("antibody_id"),
+            "antibody_type": instance.get("type"),
+            "resolution": entry.get("resolution"),
+            "structure_method": entry.get("structure_method"),
+            "release_date": entry.get("release_date"),
+            "heavy": self._segment_row(heavy) if isinstance(heavy, dict) else None,
+            "light": self._segment_row(light) if isinstance(light, dict) else None,
+            "antigen_instance_ids": [
+                binding.get("antigen_instance_id")
+                for binding in instance.get("antigen_bindings") or []
+            ],
+        }
+
     def _search_structures(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Search antibody instances through /api/antibody-instances.
+
+        #701 found no search route because it looked on /api/pdb, where every
+        filter is accepted and ignored. /api/antibody-instances does filter:
+        on 2026-10-23 no filter gave `total` 22671, `binds_to_antigen=lysozyme`
+        123, "spike glycoprotein" 2008 and a made-up name 0.
         """
-        Search SAbDab for antibody structures.
-
-        Args:
-            arguments: Dict containing:
-                - query: Search query (antigen name, species, etc.)
-                - limit: Maximum results
-        """
-        query = arguments.get("query") or arguments.get("antigen", "")
-        limit = arguments.get("limit", 50)
-
-        try:
-            # SAbDab search endpoint
-            response = requests.get(
-                f"{SABDAB_BASE_URL}/search/",
-                params={"q": query, "limit": limit},
-                timeout=self.timeout,
-                headers={
-                    "User-Agent": "ToolUniverse/SAbDab",
-                    "Accept": "application/json",
-                },
-            )
-
-            # SAbDab search endpoint returns HTML, not JSON — return browse URL
-            if "json" in response.headers.get("Content-Type", ""):
-                data = response.json()
-                structures = data if isinstance(data, list) else data.get("results", [])
-                return {
-                    "status": "success",
-                    "data": {
-                        "structures": structures,
-                        "count": len(structures),
-                        "query": query,
-                    },
-                    "metadata": {"source": "SAbDab"},
-                }
-
-            browse_url = f"https://opig.stats.ox.ac.uk/webapps/sabdab-sabpred/sabdab/search/?q={query}"
+        query = (arguments.get("query") or arguments.get("antigen") or "").strip()
+        if len(query) > SABDAB_ANTIGEN_QUERY_MAX:
             return {
-                "status": "success",
-                "data": {
-                    "query": query,
-                    "browse_url": browse_url,
-                    "note": (
-                        "SAbDab search does not expose a JSON API. "
-                        "Open browse_url to view matching antibody structures, "
-                        "or use SAbDab_get_structure with a known PDB ID for structured data."
-                    ),
-                },
-                "metadata": {"source": "SAbDab"},
+                "status": "error",
+                "error": (
+                    f"query is {len(query)} characters; SAbDab matches antigen "
+                    f"names on at most {SABDAB_ANTIGEN_QUERY_MAX}. Send a "
+                    "distinctive part of the name instead, e.g. 'erbB-2' for "
+                    "Receptor tyrosine-protein kinase erbB-2, or 'cell death "
+                    "protein 1' for PD-1."
+                ),
+                "parameter": "query",
             }
 
-        except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
-        except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+        limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= SABDAB_SEARCH_LIMIT_MAX
+        ):
+            return {
+                "status": "error",
+                "error": f"limit must be an integer from 1 to {SABDAB_SEARCH_LIMIT_MAX}",
+                "parameter": "limit",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+                "parameter": "offset",
+            }
+
+        resolution = arguments.get("resolution_max")
+        if resolution is not None and (
+            isinstance(resolution, bool)
+            or not isinstance(resolution, (int, float))
+            or resolution <= 0
+        ):
+            return {
+                "status": "error",
+                "error": "resolution_max must be a positive number of angstroms",
+                "parameter": "resolution_max",
+            }
+
+        filters = {}
+        for name, key, choices in (
+            ("method", "experimental_method", SABDAB_EXPERIMENTAL_METHODS),
+            ("antigen_type", "antigen_type", SABDAB_ANTIGEN_KINDS),
+            ("antibody_type", "antibody_type", SABDAB_ANTIBODY_KINDS),
+        ):
+            choice, error = self._choice(arguments.get(name), choices, name)
+            if error:
+                return {"status": "error", "error": error, "parameter": name}
+            if choice:
+                filters[key] = choice
+        if query:
+            filters["binds_to_antigen"] = query
+        species = (arguments.get("species") or "").strip()
+        if species:
+            filters["organism_scientific"] = species
+        if resolution is not None:
+            filters["resolution"] = resolution
+        pdb_id = (arguments.get("pdb_id") or "").strip()
+        if pdb_id:
+            filters["pdb_entry"] = self._extended_pdb_id(pdb_id)
+
+        payload, failure = self._api_get(
+            "/antibody-instances", params={**filters, "limit": limit, "offset": offset}
+        )
+        if failure is not None:
+            return failure
+        results = payload.get("results") if isinstance(payload, dict) else None
+        total = payload.get("total") if isinstance(payload, dict) else None
+        if (
+            not isinstance(results, list)
+            or isinstance(total, bool)
+            or not isinstance(total, int)
+        ):
+            return {
+                "status": "error",
+                "error": "SAbDab returned a search response without results and total",
+                "url": f"{SABDAB_API_URL}/antibody-instances",
+            }
+
+        rows = [self._instance_row(item) for item in results if isinstance(item, dict)]
+        next_offset = offset + len(rows)
+        has_more = next_offset < total
+        data = {
+            "query": query,
+            "filters_applied": filters,
+            "structures": rows,
+            "count": len(rows),
+            "total_matches": total,
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": next_offset if has_more else None,
+            "result_set_complete": offset == 0 and not has_more,
+        }
+        if total == 0 and query:
+            data["note"] = (
+                f"No antibody binds an antigen whose name contains {query!r}. "
+                "SAbDab matches the antigen's name as deposited in the PDB, so "
+                "gene symbols and shorthand often miss: 'HER2' finds nothing "
+                "where 'erbB-2' finds 31. Try a distinctive part of the full "
+                "protein name."
+            )
+        return {
+            "status": "success",
+            "data": data,
+            "metadata": {
+                "source": "SAbDab 2 API",
+                "url": f"{SABDAB_API_URL}/antibody-instances",
+                "details": "SAbDab_get_structure_summary takes a pdb_id from these rows",
+            },
+        }
 
     def _get_structure(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get antibody structure details by PDB ID.
+        """Structure-level antibody record: chains, pairings, organisms.
 
-        Args:
-            arguments: Dict containing:
-                - pdb_id: 4-character PDB ID
+        The description has always promised "CDR annotations, chain
+        information, and antigen binding data", but the implementation fetched
+        {SABDAB_BASE_URL}/pdb/{id}/ and expected a coordinate file, so it
+        reported "got non-PDB content, likely an HTML page". SAbDab 2 has no
+        coordinate route at all -- /structure, /file, /download and
+        /{id}.pdb all 404 under /api -- and coordinates were never what this
+        tool said it returned. RCSB serves those, and ToolUniverse covers it
+        through the rcsb_pdb tools.
         """
         pdb_id = arguments.get("pdb_id") or arguments.get("pdb_code") or ""
         if not pdb_id:
             return {"status": "error", "error": "Missing required parameter: pdb_id"}
 
-        # SAbDab API requires lowercase PDB IDs
-        pdb_id_lower = pdb_id.lower()
-
-        try:
-            # Use direct PDB download endpoint (Chothia numbering)
-            pdb_url = f"{SABDAB_BASE_URL}/pdb/{pdb_id_lower}/"
-            response = requests.get(
-                pdb_url,
-                timeout=self.timeout,
-                headers={"User-Agent": "ToolUniverse/SAbDab"},
-            )
-
-            if response.status_code == 404:
-                return {
-                    "status": "error",
-                    "error": f"Structure not found: {pdb_id}. Note: SAbDab may not have all PDB structures.",
-                }
-
-            response.raise_for_status()
-
-            # Fix-R17D-2: SAbDab migrated to a new frontend ("SAbDab2", a
-            # React SPA) and its old download URL now redirects to an
-            # internal-only backend hostname (confirmed live: the new
-            # domain's /api/pdb/{id}/ route 307-redirects to
-            # "http://sabdab-backend:8000/...", not publicly resolvable) --
-            # so this request lands on the SPA shell instead of real PDB
-            # coordinate data, and used to be reported as a successful
-            # download of that HTML. Detect and report it honestly instead.
-            pdb_content = response.text
-            # SAbDab migrated to a React SPA that serves the same generic
-            # HTML app shell for every route including this download
-            # endpoint (confirmed live: /pdb/<id>/ 200s with
-            # "<!doctype html>..." instead of PDB coordinate records) --
-            # detect that before claiming success, rather than reporting
-            # the HTML page's byte count/preview as if it were structure
-            # data. A positive check against known PDB record prefixes
-            # (rather than an HTML-only negative check) also catches any
-            # other non-PDB content the endpoint might return.
-            first_line = pdb_content.lstrip().splitlines()[0] if pdb_content else ""
-            looks_like_pdb = first_line[:6].strip() in (
-                "HEADER",
-                "ATOM",
-                "HETATM",
-                "TITLE",
-                "REMARK",
-                "COMPND",
-            )
-            if not looks_like_pdb:
+        extended = self._extended_pdb_id(pdb_id)
+        entry, failure = self._api_get(f"/pdb/{extended}")
+        if failure is not None:
+            if failure.get("status") == "not_found":
                 return {
                     "status": "error",
                     "error": (
-                        f"SAbDab did not return PDB structure data for {pdb_id} "
-                        "(got non-PDB content, likely an HTML page from "
-                        "SAbDab's current site). The structure/site layout "
-                        "may have changed; try downloading directly from "
-                        f"{pdb_url}."
+                        f"SAbDab has no entry for '{pdb_id}'. It holds antibody "
+                        "and nanobody structures only, so a PDB entry without "
+                        "one is absent rather than missing."
                     ),
+                    "url": failure["url"],
                 }
+            return failure
 
-            metadata = {"pdb_id": pdb_id}
-
-            # Parse REMARK 5 lines which contain SAbDab annotations
-            remarks = []
-            for line in pdb_content.split("\n"):
-                if line.startswith("REMARK   5 PAIRED_"):
-                    for part in line.split():
-                        if "=" in part:
-                            key, val = part.split("=")
-                            metadata[key.lower()] = val
-                elif line.startswith("REMARK   5 "):
-                    remark = line[15:].strip()
-                    if remark and remark not in str(remarks):
-                        remarks.append(remark)
-            if remarks:
-                metadata["remarks"] = remarks
-
-            return {
-                "status": "success",
-                "data": {
-                    "pdb_id": pdb_id,
-                    "download_url": pdb_url,
-                    "structure_url": f"{SABDAB_BASE_URL}/structureviewer/?pdb={pdb_id}",
-                    "search_url": f"{SABDAB_BASE_URL}/search/?pdb={pdb_id}",
-                    "metadata": metadata,
-                    "pdb_size_bytes": len(pdb_content),
-                    "pdb_preview": pdb_content[:500]
-                    if len(pdb_content) > 500
-                    else pdb_content,
-                },
-                "metadata": {
-                    "source": "SAbDab",
-                    "note": "PDB file with Chothia numbering available at download_url",
-                },
-            }
-
-        except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
-        except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
-
-    @staticmethod
-    def _looks_like_html(text: str) -> bool:
-        """True when the response body is an HTML page (the SAbDab2 SPA shell)
-        rather than the expected PDB/TSV data."""
-        return text.lstrip()[:20].lower().startswith(("<!doctype html", "<html"))
-
-    @staticmethod
-    def _coerce(value: str):
-        """Convert SAbDab TSV string cells to typed values.
-
-        SAbDab writes the literal strings 'None'/'NA'/'' for missing fields and
-        'True'/'False' for boolean flags. Numeric fields (resolution, r_free)
-        come back as decimal strings.
-        """
-        if value is None:
-            return None
-        stripped = value.strip()
-        if stripped in ("", "None", "NA", "na", "N/A"):
-            return None
-        if stripped == "True":
-            return True
-        if stripped == "False":
-            return False
-        # Try numeric conversion (resolution, r_free, r_factor, delta_g, ...)
-        try:
-            if "." in stripped or "e" in stripped.lower():
-                return float(stripped)
-            return int(stripped)
-        except ValueError:
-            return stripped
+        return {
+            "status": "success",
+            "data": {
+                "pdb_id": entry.get("id"),
+                "query_pdb_id": pdb_id,
+                "name": entry.get("name"),
+                "head": entry.get("head"),
+                "resolution": entry.get("resolution"),
+                "structure_method": entry.get("structure_method"),
+                "chains": self._chain_rows(entry),
+                "antibodies": self._antibody_rows(entry),
+                "coordinates": (
+                    "SAbDab serves no coordinate files; use the rcsb_pdb tools "
+                    f"or https://files.rcsb.org/download/{pdb_id.upper()}.pdb"
+                ),
+            },
+            "metadata": {
+                "source": "SAbDab 2 API",
+                "url": f"{SABDAB_API_URL}/pdb/{extended}",
+            },
+        }
 
     def _get_structure_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get per-structure curated antibody annotations for a PDB ID.
+        """The curated per-structure fields, the way the summary TSV read.
 
-        Returns the SAbDab summary TSV row(s) for the structure: antigen
-        name/type/species, heavy/light chain species and subclass, resolution,
-        experimental method, R-free / R-factor, scFv and engineered flags, and
-        (when curated) binding affinity Kd, delta_G, affinity method,
-        temperature and PMID.
-
-        Args:
-            arguments: Dict containing:
-                - pdb_id: 4-character PDB ID (alias: pdb_code, pdb)
+        Same API entry as _get_structure, projected differently: this is the
+        one-row view (method, resolution, dates, antibody type, chain species),
+        while _get_structure returns the full chain and pairing inventory.
         """
         pdb_id = (
             arguments.get("pdb_id")
@@ -280,171 +489,143 @@ class SAbDabTool(BaseTool):
             or ""
         )
         if not pdb_id:
-            return {
-                "status": "error",
-                "error": "Missing required parameter: pdb_id",
-            }
+            return {"status": "error", "error": "Missing required parameter: pdb_id"}
 
-        pdb_id_lower = pdb_id.strip().lower()
-
-        try:
-            response = requests.get(
-                f"{SABDAB_BASE_URL}/summary/{pdb_id_lower}/",
-                timeout=self.timeout,
-                headers={
-                    "User-Agent": "ToolUniverse/SAbDab",
-                    "Accept": "text/tab-separated-values",
-                },
-            )
-
-            if response.status_code == 404:
+        extended = self._extended_pdb_id(pdb_id)
+        entry, failure = self._api_get(f"/pdb/{extended}")
+        if failure is not None:
+            if failure.get("status") == "not_found":
                 return {
                     "status": "error",
                     "error": (
-                        f"Structure not found in SAbDab: {pdb_id}. "
-                        "SAbDab only annotates PDB entries containing antibody structures."
+                        f"SAbDab has no entry for '{pdb_id}'. It holds antibody "
+                        "and nanobody structures only."
                     ),
+                    "url": failure["url"],
                 }
+            return failure
 
-            response.raise_for_status()
+        chains = self._chain_rows(entry)
+        heavy = [c for c in chains if c.get("chain_type") in SABDAB_HEAVY_TYPES]
+        light = [c for c in chains if c.get("chain_type") in SABDAB_LIGHT_TYPES]
+        single = [c for c in chains if c.get("chain_type") in SABDAB_SINGLE_CHAIN_TYPES]
+        # Only N is the antigen side. Treating "not heavy or light" as antigen
+        # files kappa chains and scFv constructs as antigen, and a chain type
+        # SAbDab adds later would silently join them.
+        antigen = [c for c in chains if c.get("chain_type") in SABDAB_ANTIGEN_TYPES]
+        unclassified = [
+            c
+            for c in chains
+            if c.get("chain_type")
+            not in SABDAB_HEAVY_TYPES
+            | SABDAB_LIGHT_TYPES
+            | SABDAB_SINGLE_CHAIN_TYPES
+            | SABDAB_ANTIGEN_TYPES
+        ]
+        antibodies = self._antibody_rows(entry)
 
-            text = response.text
-            content_type = response.headers.get("Content-Type", "")
-
-            # Expect a TSV with a header row + one row per antibody chain pairing.
-            if "tab-separated" not in content_type and "\t" not in text:
-                # Fix-R17D-3: see the matching detection in _get_structure
-                # -- SAbDab's new site returns its SPA shell HTML instead
-                # of TSV data at this URL now, which the old message here
-                # ("may not be an antibody complex") misleadingly blamed on
-                # the structure itself rather than the actual cause
-                # (upstream site migration), confirmed live even for
-                # verified real antibody-antigen complexes.
-                if self._looks_like_html(text):
-                    return {
-                        "status": "error",
-                        "error": (
-                            "SAbDab appears to have migrated to a new site "
-                            "(SAbDab2) with no public summary-data API "
-                            "currently reachable at this URL -- got an "
-                            "HTML page instead of TSV data. This is an "
-                            "upstream issue, not a query problem."
-                        ),
+        return {
+            "status": "success",
+            "data": {
+                "pdb_id": entry.get("id"),
+                "query_pdb_id": pdb_id,
+                "name": entry.get("name"),
+                "resolution": entry.get("resolution"),
+                "structure_method": entry.get("structure_method"),
+                "r_work": entry.get("r_work"),
+                "r_free": entry.get("r_free"),
+                "deposition_date": entry.get("deposition_date"),
+                "release_date": entry.get("release_date"),
+                "journal_references": entry.get("journal_references"),
+                "antibody_type": sorted(
+                    {a["type"] for a in antibodies if a.get("type")}
+                ),
+                "antibody_count": len(antibodies),
+                "heavy_chains": [c["chain"] for c in heavy],
+                "light_chains": [c["chain"] for c in light],
+                "single_chain_constructs": [c["chain"] for c in single],
+                "heavy_chain_species": sorted(
+                    {
+                        c["organism_scientific"]
+                        for c in heavy
+                        if c.get("organism_scientific")
                     }
-                return {
-                    "status": "error",
-                    "error": (
-                        f"SAbDab did not return tabular data for {pdb_id} "
-                        "(got non-tabular content, likely an HTML page from "
-                        "SAbDab's current site, rather than 'structure may "
-                        "not be an antibody complex' -- confirmed live this "
-                        "now happens even for known antibody structures)."
-                    ),
-                }
-
-            reader = csv.DictReader(io.StringIO(text.strip()), delimiter="\t")
-            rows = []
-            for raw in reader:
-                rows.append({k: self._coerce(v) for k, v in raw.items()})
-
-            if not rows:
-                return {
-                    "status": "error",
-                    "error": f"No SAbDab annotation rows found for {pdb_id}.",
-                }
-
-            first = rows[0]
-            return {
-                "status": "success",
-                "data": {
-                    "pdb_id": pdb_id_lower,
-                    "antigen_name": first.get("antigen_name"),
-                    "antigen_type": first.get("antigen_type"),
-                    "antigen_species": first.get("antigen_species"),
-                    "heavy_species": first.get("heavy_species"),
-                    "light_species": first.get("light_species"),
-                    "resolution": first.get("resolution"),
-                    "method": first.get("method"),
-                    "r_free": first.get("r_free"),
-                    "r_factor": first.get("r_factor"),
-                    "heavy_subclass": first.get("heavy_subclass"),
-                    "light_subclass": first.get("light_subclass"),
-                    "light_ctype": first.get("light_ctype"),
-                    "scfv": first.get("scfv"),
-                    "engineered": first.get("engineered"),
-                    "affinity": first.get("affinity"),
-                    "delta_g": first.get("delta_g"),
-                    "affinity_method": first.get("affinity_method"),
-                    "temperature": first.get("temperature"),
-                    "pmid": first.get("pmid"),
-                    "chains": rows,
-                    "count": len(rows),
-                },
-                "metadata": {
-                    "source": "SAbDab",
-                    "summary_url": f"{SABDAB_BASE_URL}/summary/{pdb_id_lower}/",
-                    "note": (
-                        "'chains' lists one row per antibody chain pairing in the "
-                        "structure; top-level fields are taken from the first pairing."
-                    ),
-                },
-            }
-
-        except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
-        except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+                ),
+                "light_chain_species": sorted(
+                    {
+                        c["organism_scientific"]
+                        for c in light
+                        if c.get("organism_scientific")
+                    }
+                ),
+                "antigen_chains": [
+                    {
+                        "chain": c["chain"],
+                        "name": c["name"],
+                        "organism_scientific": c["organism_scientific"],
+                    }
+                    for c in antigen
+                ],
+                # Reported rather than folded into antigen, so a chain type
+                # added upstream is visible instead of mislabelled.
+                "unclassified_chains": [
+                    {"chain": c["chain"], "chain_type": c["chain_type"]}
+                    for c in unclassified
+                ],
+                "all_cdr_coords_resolved": all(
+                    a.get("all_cdr_coords_resolved") for a in antibodies
+                )
+                if antibodies
+                else None,
+            },
+            "metadata": {
+                "source": "SAbDab 2 API",
+                "url": f"{SABDAB_API_URL}/pdb/{extended}",
+                "note": (
+                    "Derived from the SAbDab 2 JSON entry. The summary TSV this "
+                    "used to parse is no longer served, and four of its columns "
+                    "have no counterpart anywhere in the JSON entry: IMGT "
+                    "heavy/light V-gene subclass, affinity, the engineered "
+                    "flag, and the PMID. They are absent rather than guessed. "
+                    "`journal_references` is the only citation the API carries, "
+                    "as free text. Whether an antibody is a single-chain "
+                    "construct is readable from `antibody_type` and "
+                    "`single_chain_constructs` instead of the old scfv flag."
+                ),
+            },
+        }
 
     def _get_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Get SAbDab database summary statistics.
+        """Database-level counts, read from the API rather than hardcoded.
 
-        Args:
-            arguments: Dict (no required parameters)
+        This used to return a fixed blurb -- a description string and a list of
+        features -- with status "success" and no request made at all. It could
+        not go out of date because it was never live, and it could not tell a
+        caller anything they did not already know.
         """
-        # Redirect hint if user passed a PDB ID (Feature-125B-003)
-        pdb = arguments.get("pdb") or arguments.get("pdb_id")
-        if pdb:
-            return {
-                "status": "error",
-                "error": (
-                    f"SAbDab_get_summary returns database-wide statistics, not per-structure data. "
-                    f"To retrieve structure '{pdb}', use SAbDab_get_structure instead."
+        structures, failure = self._api_get("/pdb", params={"limit": 1})
+        if failure is not None:
+            return failure
+        antibodies, failure = self._api_get("/antibodies", params={"limit": 1})
+        if failure is not None:
+            return failure
+
+        return {
+            "status": "success",
+            "data": {
+                "description": "SAbDab 2 - the Structural Antibody Database",
+                "structures": structures.get("total"),
+                "unique_antibodies": antibodies.get("total"),
+                "web_url": SABDAB_BASE_URL,
+                "api_url": SABDAB_API_URL,
+                "note": (
+                    "`structures` counts PDB entries SAbDab holds; "
+                    "`unique_antibodies` counts distinct heavy/light pairings "
+                    "across them, so it is the smaller number."
                 ),
-            }
-        try:
-            response = requests.get(
-                f"{SABDAB_BASE_URL}/stats/",
-                timeout=self.timeout,
-                headers={
-                    "User-Agent": "ToolUniverse/SAbDab",
-                    "Accept": "application/json",
-                },
-            )
-
-            if "json" in response.headers.get("Content-Type", ""):
-                data = response.json()
-            else:
-                # Return static info about SAbDab
-                data = {
-                    "description": "SAbDab - Structural Antibody Database",
-                    "content": "All antibody structures from PDB with annotations",
-                    "features": [
-                        "CDR sequence annotations",
-                        "Heavy/light chain pairing",
-                        "Antigen information",
-                        "Species classification",
-                    ],
-                    "url": SABDAB_BASE_URL,
-                }
-
-            return {
-                "status": "success",
-                "data": data,
-                "metadata": {
-                    "source": "SAbDab",
-                },
-            }
-
-        except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            },
+            "metadata": {
+                "source": "SAbDab 2 API",
+                "url": f"{SABDAB_API_URL}/pdb",
+            },
+        }

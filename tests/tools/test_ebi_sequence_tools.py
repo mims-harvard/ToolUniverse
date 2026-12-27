@@ -6,6 +6,8 @@ Assertions check biological correctness where the answer is well known
 Globin domain), because a parser can return schema-valid nonsense.
 """
 
+import os
+
 import pytest
 from tooluniverse import ToolUniverse
 
@@ -19,6 +21,11 @@ EXPECTED_TOOLS = [
 ]
 
 TRANSIENT = ("timed out", "Failed to connect", "did not finish", "HTTP 5")
+
+# EBI jobs are polled for up to 150 s (50 x 3 s in ebi_alignment_tool). The
+# global 60 s pytest timeout killed a queued job before the tool could report
+# "did not finish", which the skip above already handles.
+pytestmark = pytest.mark.timeout(240)
 
 # Bovine rhodopsin (P02699): the canonical seven-transmembrane receptor.
 RHODOPSIN = (
@@ -56,6 +63,8 @@ def data_of(result):
     """Return result['data'], skipping on a transient job failure."""
     if result.get("status") == "error":
         error = str(result.get("error", ""))
+        if not os.environ.get("EBI_EMAIL"):
+            pytest.skip("EBI jobs need the tester's own address in EBI_EMAIL")
         if any(t in error for t in TRANSIENT):
             pytest.skip(f"EBI job did not complete: {error[:90]}")
         pytest.fail(f"unexpected error response: {error[:200]}")

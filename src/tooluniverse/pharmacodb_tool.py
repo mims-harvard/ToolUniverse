@@ -58,6 +58,7 @@ class PharmacoDBTool(BaseTool):
     CCLE, CTRPv2, FIMM, GDSC1, GDSC2, GRAY, NCI60, PRISM, UHNBreast, gCSI.
 
     Provides access to:
+
     - Compound/drug information with annotations and targets
     - Cell line information with tissue classification
     - Drug sensitivity experiments with dose-response curves
@@ -473,8 +474,17 @@ class PharmacoDBTool(BaseTool):
                     name
                 }
                 estimate
+                lower_analytic
+                upper_analytic
+                lower_permutation
+                upper_permutation
                 pvalue_analytic
+                pvalue_permutation
                 fdr_analytic
+                fdr_permutation
+                significant_permutation
+                permutation_done
+                df
                 sens_stat
                 mDataType
                 n
@@ -506,6 +516,7 @@ class PharmacoDBTool(BaseTool):
         """Query PharmacoDB drug-target relationships.
 
         Supports three directions:
+
         - gene -> targets (single_gene_target) via gene_name/gene_id
         - compound -> targets (single_compound_target) via compound_name/compound_id
         - full cross-database drug-target table (all_compound_targets) when no
@@ -535,9 +546,21 @@ class PharmacoDBTool(BaseTool):
                 single_gene_target(%s) {
                     gene_id
                     gene_name
+                    gene_annotation {
+                        gene_id
+                        symbol
+                        gene_seq_start
+                        gene_seq_end
+                        chr
+                        strand
+                    }
                     targets {
                         target_id
                         target_name
+                        compounds {
+                            id
+                            name
+                        }
                     }
                 }
             }
@@ -559,6 +582,7 @@ class PharmacoDBTool(BaseTool):
                     "direction": "single_gene_target",
                     "gene_id": gene_data.get("gene_id"),
                     "gene_name": gene_data.get("gene_name"),
+                    "gene_annotation": gene_data.get("gene_annotation"),
                     "targets": targets,
                     "num_targets": len(targets),
                 },
@@ -583,9 +607,14 @@ class PharmacoDBTool(BaseTool):
                 single_compound_target(%s) {
                     compound_id
                     compound_name
+                    compound_uid
                     targets {
                         target_id
                         target_name
+                        genes {
+                            id
+                            name
+                        }
                     }
                 }
             }
@@ -607,6 +636,7 @@ class PharmacoDBTool(BaseTool):
                     "direction": "single_compound_target",
                     "compound_id": comp_data.get("compound_id"),
                     "compound_name": comp_data.get("compound_name"),
+                    "compound_uid": comp_data.get("compound_uid"),
                     "targets": targets,
                     "num_targets": len(targets),
                 },
@@ -631,9 +661,14 @@ class PharmacoDBTool(BaseTool):
             all_compound_targets {
                 compound_id
                 compound_name
+                compound_uid
                 targets {
                     target_id
                     target_name
+                    genes {
+                        id
+                        name
+                    }
                 }
             }
         }

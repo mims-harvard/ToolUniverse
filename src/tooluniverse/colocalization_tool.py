@@ -71,10 +71,20 @@ class ColocalizationTool(BaseTool):
             return arrays
         beta1, se1, beta2, se2 = arrays
 
-        sd_prior = float(args.get("sd_prior") or 0.15)
-        p1 = float(args.get("p1") or 1e-4)
-        p2 = float(args.get("p2") or 1e-4)
-        p12 = float(args.get("p12") or 1e-5)
+        priors = {"sd_prior": 0.15, "p1": 1e-4, "p2": 1e-4, "p12": 1e-5}
+        for name, default in priors.items():
+            value = args.get(name)
+            try:
+                value = default if value is None else float(value)
+            except (TypeError, ValueError):
+                return self._err(f"{name} must be a number.")
+            if not (value > 0 and math.isfinite(value)) or (
+                name != "sd_prior" and value >= 1
+            ):
+                limit = "positive" if name == "sd_prior" else "between 0 and 1"
+                return self._err(f"{name} must be {limit} (got {value:g}).")
+            priors[name] = value
+        sd_prior, p1, p2, p12 = (priors[k] for k in ("sd_prior", "p1", "p2", "p12"))
 
         labf1 = self._log_abf(beta1, se1, sd_prior)
         labf2 = self._log_abf(beta2, se2, sd_prior)
@@ -108,7 +118,7 @@ class ColocalizationTool(BaseTool):
                     if isinstance(snps, (list, tuple)) and best < len(snps)
                     else best
                 ),
-                "interpretation": self._interpret(float(post[4]), float(post[3])),
+                "interpretation": self._interpret([float(p) for p in post]),
             },
             "metadata": {
                 "method": "coloc.abf (Giambartolomei 2014)",
@@ -129,16 +139,24 @@ class ColocalizationTool(BaseTool):
         w = sd_prior**2
         r = w / (w + v)
         z2 = (beta / se) ** 2
-        return 0.5 * np.log(1.0 - r) + 0.5 * r * z2
+        # log(1 - r), written so that it survives se much smaller than sd_prior.
+        return 0.5 * np.log(v / (w + v)) + 0.5 * r * z2
 
     @staticmethod
-    def _interpret(pp4: float, pp3: float) -> str:
+    def _interpret(post: List[float]) -> str:
+        pp0, pp1, pp2, pp3, pp4 = post
         if pp4 >= 0.8:
             return "strong colocalization (shared causal variant)"
         if pp3 >= 0.8:
             return "distinct causal variants (both associated, not shared)"
         if pp4 >= 0.5:
             return "suggestive colocalization"
+        if pp0 >= 0.8:
+            return "no association with either trait in this region"
+        if pp1 >= 0.8:
+            return "association with trait 1 only"
+        if pp2 >= 0.8:
+            return "association with trait 2 only"
         return "inconclusive (insufficient evidence to distinguish hypotheses)"
 
     def _validate(self, args: Dict[str, Any]):
@@ -157,6 +175,12 @@ class ColocalizationTool(BaseTool):
             return self._err("beta1, se1, beta2, se2 must all have the same length.")
         if n < 2:
             return self._err("At least 2 SNPs are required.")
+        for k, c in zip(keys, cols):
+            if not np.all(np.isfinite(c)):
+                return self._err(
+                    f"{k} contains a missing or infinite value; drop that SNP from "
+                    "all four lists."
+                )
         if np.any(cols[1] <= 0) or np.any(cols[3] <= 0):
             return self._err("Standard errors (se1, se2) must be positive.")
         return cols[0], cols[1], cols[2], cols[3]

@@ -114,7 +114,7 @@ msgid ""
 "**After**: `\"Provides detailed information about the active ingredients in "
 "drug products, including their properties and quantities, as found in "
 "various formulations and brands.\"`"
-msgstr "**之后**：`\"提供有关药品活性成分的详细信息，包括其特性和含量，这些信息适用于各种配方和品牌。\"`"
+msgstr "**之后**\\ ：`\"提供有关药品活性成分的详细信息，包括其特性和含量，这些信息适用于各种配方和品牌。\"`"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:49
 #: b20249c9b9194cc885a453c75431903e
@@ -142,25 +142,25 @@ msgstr "核心功能"
 msgid ""
 "**Test Case Generation**: Creates diverse test scenarios for comprehensive "
 "analysis"
-msgstr "**测试用例生成**：创建多样化的测试场景以进行全面分析"
+msgstr "**测试用例生成**\\ ：创建多样化的测试场景以进行全面分析"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:55
 #: 83198001aec24a2981a07b0349021874
 msgid ""
 "**Multi-Round Optimization**: Iteratively improves through feedback-driven "
 "enhancement"
-msgstr "**多轮优化**：通过反馈驱动的增强过程进行迭代改进"
+msgstr "**多轮优化**\\ ：通过反馈驱动的增强过程进行迭代改进"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:56
 #: ac8f89648a6947bb95d8a93220816504
 msgid ""
 "**Quality Assessment**: Evaluates 6 key criteria with objective scoring"
-msgstr "**质量评估**：根据6项关键标准进行客观评分"
+msgstr "**质量评估**\\ ：根据6项关键标准进行客观评分"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:57
 #: 9d0eb9b530b44036bca971a5f43132fa
 msgid "**Comprehensive Reporting**: Documents the entire optimization process"
-msgstr "**全面报告**：记录整个优化过程"
+msgstr "**全面报告**\\ ：记录整个优化过程"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:59
 #: 6088d4b767094cdc9b054053361fb1af
@@ -170,23 +170,23 @@ msgstr "优化内容"
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:60
 #: ae3db6252a1f46d399027e43d489c40c
 msgid "**Tool Description**: Overall purpose and high-level functionality"
-msgstr "**工具描述**：整体用途和高层功能"
+msgstr "**工具描述**\\ ：整体用途和高层功能"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:61
 #: 66b84cbbf77e433ba9e0b2e4e2e97c4f
 msgid ""
 "**Parameter Descriptions**: Input requirements, constraints, and examples"
-msgstr "**参数说明**：输入要求、约束条件和示例"
+msgstr "**参数说明**\\ ：输入要求、约束条件和示例"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:62
 #: cf6a0f7ee4474632aa2713176c0c1f29
 msgid "**Language Quality**: Clarity, conciseness, and user-friendliness"
-msgstr "**语言质量**：清晰、简洁、用户友好"
+msgstr "**语言质量**\\ ：清晰、简洁、用户友好"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:63
 #: 39c8faf3e7214883a4d5add005600260
 msgid "**Accuracy**: Alignment with actual tool behavior"
-msgstr "**准确性**：与实际工具行为保持一致"
+msgstr "**准确性**\\ ：与实际工具行为保持一致"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:65
 #: f3536d31f9e24be9884934e9b952a726
@@ -228,32 +228,32 @@ msgstr "多标准评分（0-10 分制）："
 #: 94d441ffffb64fcb8920bca1ce577f02
 msgid ""
 "**Clarity & Understandability**: How easy descriptions are to understand"
-msgstr "**清晰度与可理解性**：描述内容的易懂程度"
+msgstr "**清晰度与可理解性**\\ ：描述内容的易懂程度"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:75
 #: 94b18c9698634253b7464a4d4213c277
 msgid "**Accuracy**: How well descriptions match actual behavior"
-msgstr "**准确性**：描述与实际行为的匹配程度"
+msgstr "**准确性**\\ ：描述与实际行为的匹配程度"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:76
 #: 8f416192c13d461987c05a9ca86e5569
 msgid "**Completeness**: Whether all necessary information is included"
-msgstr "**完整性**：是否包含所有必要的信息"
+msgstr "**完整性**\\ ：是否包含所有必要的信息"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:77
 #: 07f744dddc784419a66bf8118574b8f0
 msgid "**Conciseness**: Absence of redundancy and filler language"
-msgstr "**简洁性**：避免冗余和填充语言"
+msgstr "**简洁性**\\ ：避免冗余和填充语言"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:78
 #: e854dcf58bcb4eb085c9d3a2b0e610f6
 msgid "**User Friendliness**: How helpful descriptions are for users"
-msgstr "**用户友好性**：描述对用户的帮助程度"
+msgstr "**用户友好性**\\ ：描述对用户的帮助程度"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:79
 #: 53f8c03c052f4ca8ad3e4e3fddd5c28a
 msgid "**Redundancy Avoidance**: Proper separation of concerns"
-msgstr "**冗余避免**：合理划分关注点"
+msgstr "**冗余避免**\\ ：合理划分关注点"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:81
 #: ba4087a9416f46e4b35b137bfe92cddf
@@ -419,29 +419,29 @@ msgstr "优化报告结构"
 #: c315318389bf47ee87cdd89c88042b8e
 msgid ""
 "**Final Optimized Descriptions**: Improved tool and parameter descriptions"
-msgstr "**最终优化描述**：改进的工具和参数描述"
+msgstr "**最终优化描述**\\ ：改进的工具和参数描述"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:113
 #: 9cc6321533f24dbc9954d71bd7889f9b
 msgid ""
 "**Optimization History**: Round-by-round progression with scores and "
 "feedback"
-msgstr "**优化历史**：逐轮进展及评分与反馈"
+msgstr "**优化历史**\\ ：逐轮进展及评分与反馈"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:114
 #: 4bd6b5f8158a47a1ae67f6a99607316e
 msgid "**Detailed Rationale**: Explanations for each change made"
-msgstr "**详细理由**：对每项更改的解释说明"
+msgstr "**详细理由**\\ ：对每项更改的解释说明"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:115
 #: 6f2d4a7c3db843ec816aaf2bdf7cb04c
 msgid "**Test Results**: Actual tool execution data used for analysis"
-msgstr "**测试结果**：用于分析的实际工具执行数据"
+msgstr "**测试结果**\\ ：用于分析的实际工具执行数据"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:116
 #: 8eadcba901c44377b5310e7864ffb927
 msgid "**Complete Configurations**: Before and after JSON configurations"
-msgstr "**完整配置**：JSON 配置的前后对比"
+msgstr "**完整配置**\\ ：JSON 配置的前后对比"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:118
 #: a1a88f27bd91437c801ba340848d839f
@@ -451,22 +451,22 @@ msgstr "读取质量分数"
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:119
 #: 28d99cbc41ed4b99802a447531e176fa
 msgid "**7.0-7.9**: Good improvement, suitable for development"
-msgstr "**7.0-7.9**：良好改进，适合开发使用"
+msgstr "**7.0-7.9**\\ ：良好改进，适合开发使用"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:120
 #: b5936801fd9e490182760321757748e2
 msgid "**8.0-8.4**: High quality, ready for production use"
-msgstr "**8.0-8.4**：高质量，适合生产环境使用"
+msgstr "**8.0-8.4**\\ ：高质量，适合生产环境使用"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:121
 #: 2be63087d339471ca5821a96d8a3b4fd
 msgid "**8.5-9.0**: Excellent quality, meets strict standards"
-msgstr "**8.5-9.0**：优异品质，符合严格标准"
+msgstr "**8.5-9.0**\\ ：优异品质，符合严格标准"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:122
 #: 859a640783574980a1cc98e154a46283
 msgid "**9.0+**: Outstanding quality, rarely achieved"
-msgstr "**9.0+**：卓越品质，罕见达成"
+msgstr "**9.0+**\\ ：卓越品质，罕见达成"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:124
 #: 92a391a2d07a448698112ca1a47dc5a2
@@ -481,7 +481,7 @@ msgstr "逐步流程"
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:128
 #: accfca08ca2642f3a0ea43dac4d7a060
 msgid "**Original Description**:"
-msgstr "**原始描述**："
+msgstr "**原始描述**\\ ："
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:133
 #: a376d19b161e44e78828e5597f3a93aa
@@ -489,24 +489,24 @@ msgid ""
 "**Round 1**: Optimizer identifies description is too simplistic based on "
 "test results showing detailed ingredient information with quantities and "
 "properties."
-msgstr "**第一轮**：优化器根据测试结果识别出描述过于简化，测试结果显示了包含数量和属性的详细成分信息。"
+msgstr "**第一轮**\\ ：优化器根据测试结果识别出描述过于简化，测试结果显示了包含数量和属性的详细成分信息。"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:135
 #: 3236f14043404dc7ab8a429e535247b8
 msgid ""
 "**Round 2**: Adds detail about quantities and properties, but feedback "
 "indicates redundancy with parameter descriptions."
-msgstr "**第二轮**：增加了关于数量和属性的详细信息，但反馈指出与参数描述存在冗余。"
+msgstr "**第二轮**\\ ：增加了关于数量和属性的详细信息，但反馈指出与参数描述存在冗余。"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:137
 #: bd3fb347c2614cd5a2bb2ae360fadd4c
 msgid "**Round 3**: Eliminates redundancy and focuses on core functionality."
-msgstr "**第三轮**：消除冗余，聚焦核心功能。"
+msgstr "**第三轮**\\ ：消除冗余，聚焦核心功能。"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:139
 #: 40338dbf45b14a6b9412b808e261cfee
 msgid "**Final Result**:"
-msgstr "**最终结果**："
+msgstr "**最终结果**\\ ："
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:144
 #: aa6f842aba514dd383f778512f413765
@@ -552,14 +552,14 @@ msgstr "1. 工具选择策略"
 #: e6a0e7ff688b44b1b7fd74f8d2b2898a
 msgid ""
 "**Prioritize**: Complex tools, frequently used tools, unclear descriptions"
-msgstr "**优先考虑**：复杂工具、常用工具、不明确的描述"
+msgstr "**优先考虑**\\ ：复杂工具、常用工具、不明确的描述"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:155
 #: 08878836cfa441e0b3eff8224e0fa99c
 msgid ""
 "**Avoid**: Simple tools, recently optimized tools, domain-specific jargon-"
 "heavy tools"
-msgstr "**避免使用**：简单工具、近期优化的工具、充满领域专业术语的工具"
+msgstr "**避免使用**\\ ：简单工具、近期优化的工具、充满领域专业术语的工具"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:157
 #: 0d389d03d7e0496fb62711c521c19a9d
@@ -859,22 +859,22 @@ msgstr "维护策略"
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:232
 #: 2ea3e1725d494ab29621029471aaed70
 msgid "**Regular audits**: Quarterly review of tool descriptions"
-msgstr "**定期审计**：每季度审核工具描述"
+msgstr "**定期审计**\\ ：每季度审核工具描述"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:233
 #: ec508ba321b94c1581840336e189dbc2
 msgid "**Update triggers**: When tool functionality changes"
-msgstr "**更新触发器**：当工具功能发生变化时"
+msgstr "**更新触发器**\\ ：当工具功能发生变化时"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:234
 #: 5bb827456d5449bd966068275f3e5119
 msgid "**User feedback**: Incorporate real user confusion reports"
-msgstr "**用户反馈**：整合真实用户的困惑报告"
+msgstr "**用户反馈**\\ ：整合真实用户的困惑报告"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:235
 #: c008983e5732495fab3c6cc8a606f3eb
 msgid "**Version control**: Track optimization history for rollbacks"
-msgstr "**版本控制**：跟踪优化历史以便回滚"
+msgstr "**版本控制**\\ ：跟踪优化历史以便回滚"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:237
 #: 6cb464b9a65c45829ccd9700bcf5ce2c
@@ -913,29 +913,29 @@ msgstr "ToolDescriptionOptimizer 提供基于人工智能的自动化工具文�
 msgid ""
 "**🎯 Precision**: Matches descriptions to actual tool behavior through "
 "testing"
-msgstr "**🎯 精确度**：通过测试将描述与工具的实际行为相匹配"
+msgstr "**🎯 精确度**\\ ：通过测试将描述与工具的实际行为相匹配"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:423
 #: 1c1bb2e0004248e8a3a0c4d6c585aa3c
 msgid ""
 "**🔄 Iteration**: Multi-round improvement with feedback-driven enhancement"
-msgstr "**🔄 迭代**：基于反馈驱动的多轮改进"
+msgstr "**🔄 迭代**\\ ：基于反馈驱动的多轮改进"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:424
 #: eea5e95a8e6a41728293998b47beaadd
 msgid "**📊 Measurement**: Objective quality scoring across 6 key criteria"
-msgstr "**📊 测量**：基于六项关键标准的客观质量评分"
+msgstr "**📊 测量**\\ ：基于六项关键标准的客观质量评分"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:425
 #: 7e52f3832c594f4b8a98fbf4ab87ae6d
 msgid ""
 "**🛠️ Flexibility**: Configurable for different quality targets and use cases"
-msgstr "**🛠️ 灵活性**：可根据不同的质量目标和使用场景进行配置"
+msgstr "**🛠️ 灵活性**\\ ：可根据不同的质量目标和使用场景进行配置"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:426
 #: d3cfe4f19f504a61a6ae403810af4af7
 msgid "**📝 Documentation**: Comprehensive reporting of optimization process"
-msgstr "**📝 文档**：优化过程的全面报告"
+msgstr "**📝 文档**\\ ：优化过程的全面报告"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:428
 #: 0957ae56382a4e91853dcc3765f9cd44
@@ -950,12 +950,12 @@ msgstr "**开发**: `max_iterations=2, satisfaction_threshold=7.5`"
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:430
 #: 3bed5dbf5247463a99d6d1e10292e75e
 msgid "**Production**: `max_iterations=3, satisfaction_threshold=8.0`"
-msgstr "**生产**：`max_iterations=3, satisfaction_threshold=8.0`"
+msgstr "**生产**\\ ：`max_iterations=3, satisfaction_threshold=8.0`"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:431
 #: e3eab3cb4d5545e4aecb606662c9eff3
 msgid "**Critical**: `max_iterations=5, satisfaction_threshold=8.5`"
-msgstr "**重要**：`max_iterations=5, satisfaction_threshold=8.5`"
+msgstr "**重要**\\ ：`max_iterations=5, satisfaction_threshold=8.5`"
 
 #: ../../tutorials/optimization/Tool_Description_Optimizer_Tutorial.md:433
 #: 60c8030f5a9b43ca9688a67db67686b3

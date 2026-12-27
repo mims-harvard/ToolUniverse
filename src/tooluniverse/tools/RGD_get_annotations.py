@@ -1,7 +1,7 @@
 """
 RGD_get_annotations
 
-Get disease, phenotype, pathway, and GO annotations for a rat gene from RGD. Returns curated anno...
+Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with li...
 """
 
 from typing import Any, Optional, Callable
@@ -11,20 +11,26 @@ from ._shared_client import get_shared_client
 def RGD_get_annotations(
     rgd_id: str,
     aspect: Optional[str] = "",
+    limit: Optional[int] = 50,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Get disease, phenotype, pathway, and GO annotations for a rat gene from RGD. Returns curated anno...
+    Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with li...
 
     Parameters
     ----------
     rgd_id : str
         RGD gene ID (e.g., '2218' for Brca1)
     aspect : str
-        Filter by annotation type: 'D' (Disease), 'P' (Pathway), 'W' (Phenotype), 'F'...
+        Filter by annotation type: 'D' (Disease), 'W' (Pathway), 'N' (Mammalian Pheno...
+    limit : int
+        Maximum number of filtered annotations to return in this page.
+    offset : int
+        Zero-based offset after aspect filtering. Use metadata.next_offset for the ne...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,13 +40,20 @@ def RGD_get_annotations(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"rgd_id": rgd_id, "aspect": aspect}.items() if v is not None
+        k: v
+        for k, v in {
+            "rgd_id": rgd_id,
+            "aspect": aspect,
+            "limit": limit,
+            "offset": offset,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

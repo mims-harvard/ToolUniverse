@@ -76,14 +76,14 @@ msgstr ""
 msgid ""
 "**Perfect for**: Text analysis, research synthesis, creative writing, code "
 "review, hypothesis generation"
-msgstr "**适用于**：文本分析、研究综述、创意写作、代码审查、假设生成"
+msgstr "**适用于**\\ ：文本分析、研究综述、创意写作、代码审查、假设生成"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:25
 #: 58300c69908f4b9a9c579a5fe9694909
 msgid ""
 "**Not suitable for**: Mathematical calculations, API calls, file processing,"
 " deterministic algorithms"
-msgstr "**不适用于**：数学计算、API 调用、文件处理、确定性算法"
+msgstr "**不适用于**\\ ：数学计算、API 调用、文件处理、确定性算法"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:28
 #: 1eb8a9d2bc6744be8b491779d7b0d30b
@@ -246,8 +246,8 @@ msgid ""
 "**Key Tips**: - Use descriptive placeholders: ``{text}``, "
 "``{summary_length}`` - Give specific output instructions"
 msgstr ""
-"**关键提示**：  \n"
-"- 使用描述性占位符：``{text}``、``{summary_length}``  \n"
+"**关键提示**\\ ：  \n"
+"- 使用描述性占位符：``{text}``\\ 、``{summary_length}``  \n"
 "- 提供具体的输出指令"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:113
@@ -283,7 +283,7 @@ msgstr "设置 AI 模型参数："
 #: ../../tutorials/agentic_tools_tutorial.rst:171
 #: 0c939625835d46e980662c6e56375bc0
 msgid "**Configuration Options**:"
-msgstr "**配置选项**："
+msgstr "**配置选项**\\ ："
 
 #: ../../tutorials/agentic_tools_tutorial.rst:173
 #: dd338c4d8dbe4434a25a05ae0da81bf5
@@ -293,22 +293,22 @@ msgstr "``api_type``: \"CHATGPT\" 或 \"GEMINI\""
 #: ../../tutorials/agentic_tools_tutorial.rst:174
 #: 63e45fa79eb74340b4c885e063994221
 msgid "``model_id``: Choose your model (see Step 2)"
-msgstr "``model_id``：选择您的模型（参见步骤2）"
+msgstr "``model_id``\\ ：选择您的模型（参见步骤2）"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:175
 #: e0aa4315f1044ff99e65cf126bcf109c
 msgid "``temperature``: 0.0-2.0 (higher = more creative)"
-msgstr "``temperature``：0.0-2.0（数值越高，创意越丰富）"
+msgstr "``temperature``\\ ：0.0-2.0（数值越高，创意越丰富）"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:176
 #: a9c8729211f84bf6bae0e9e874857104
 msgid "``max_new_tokens``: Response length limit (1024-8192 typical)"
-msgstr "``max_new_tokens``：响应长度限制（典型范围为1024-8192）"
+msgstr "``max_new_tokens``\\ ：响应长度限制（典型范围为1024-8192）"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:177
 #: f2f96dbc91164b128bc7a152db767ed4
 msgid "``return_json``: true for structured data, false for text"
-msgstr "``return_json``：为结构化数据时为 true，文本时为 false"
+msgstr "``return_json``\\ ：为结构化数据时为 true，文本时为 false"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:180
 #: b0b8413e6300409ea72f99523d78eb52
@@ -340,7 +340,7 @@ msgstr "将您的工具配置保存为 `.json` 文件："
 msgid ""
 "Then create `scientific_summarizer.json` and paste your complete tool "
 "configuration from Step 3.7:"
-msgstr "然后创建 `scientific_summarizer.json`，并粘贴第3.7步中完整的工具配置："
+msgstr "然后创建 `scientific_summarizer.json`\\ ，并粘贴第3.7步中完整的工具配置："
 
 #: ../../tutorials/agentic_tools_tutorial.rst:249
 #: 82314e35aa244f4fa39c123e74e78536
@@ -352,7 +352,7 @@ msgstr "4.2 重要说明"
 msgid ""
 "**Key Point**: When loading from custom config files, you need to specify "
 "which tools to actually load using `include_tools` parameter."
-msgstr "**要点**：从自定义配置文件加载时，需要使用 `include_tools` 参数指定实际要加载的工具。"
+msgstr "**要点**\\ ：从自定义配置文件加载时，需要使用 `include_tools` 参数指定实际要加载的工具。"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:253
 #: b7e0a8008d0c45e8b89021d31dc0b5c7
@@ -364,7 +364,7 @@ msgstr "配置文件仅使工具*可用*——您仍需告诉 ToolUniverse 从�
 #: ../../tutorials/agentic_tools_tutorial.rst:256
 #: 83d5d1c17f8c41e8b4b5486089fc36cc
 msgid "**Alternative**: Add to Built-in Collection"
-msgstr "**替代方案**：添加到内置集合"
+msgstr "**替代方案**\\ ：添加到内置集合"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:258
 #: c72ed6b65a204fad8a0c86d9231ce883
@@ -462,7 +462,7 @@ msgstr "创建一个返回结构化数据的工具："
 #: 46a251e5544e40c6a499ba431a298368
 msgid ""
 "**Key difference**: Set ``\"return_json\": true`` for structured responses."
-msgstr "**关键区别**：设置 ``\"return_json\": true`` 以获取结构化响应。"
+msgstr "**关键区别**\\ ：设置 ``\"return_json\": true`` 以获取结构化响应。"
 
 #: ../../tutorials/agentic_tools_tutorial.rst:426
 #: d463a59caf91426e9488fcebd2a0f26c

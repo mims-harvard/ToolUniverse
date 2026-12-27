@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``wikidata_sparql_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 1"
 msgstr ""
-"**配置文件**：``wikidata_sparql_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``wikidata_sparql_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/wikidata_sparql_tools.rst:8 49a18d733f6d435fb7a15611654df2ed
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/wikidata_sparql_tools.rst:14 54666341d47c44df9030cf44bb9967b3
 msgid "**Wikidata_SPARQL_query** (Type: WikidataSPARQLTool)"
-msgstr "**Wikidata_SPARQL查询**（类型：WikidataSPARQL工具）"
+msgstr "**Wikidata_SPARQL查询**\\ （类型：WikidataSPARQL工具）"
 
 #: ../../tools/wikidata_sparql_tools.rst:16 64081f15504c4348b544568e0e25c642
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/wikidata_sparql_tools.rst:22 9274c86dc3524a76a76e81efb08441f3
 msgid "**Name**: ``Wikidata_SPARQL_query``"
-msgstr "**名称**：``Wikidata_SPARQL_查询``"
+msgstr "**名称**\\ ：``Wikidata_SPARQL_查询``"
 
 #: ../../tools/wikidata_sparql_tools.rst:23 6aacaebb37c14f19ad64bd7546b0c47c
 msgid "**Type**: ``WikidataSPARQLTool``"
-msgstr "**类型**：``WikidataSPARQLTool``"
+msgstr "**类型**\\ ：``WikidataSPARQLTool``"
 
 #: ../../tools/wikidata_sparql_tools.rst:24 50839a5eb18b45c78871d070cd85bbc1
 msgid ""
 "**Description**: Execute SPARQL queries against Wikidata to retrieve "
 "structured data. This tool powers Scholia-style visualizations and can "
 "query academic topics, authors, institutions, and research relationships."
-msgstr "**描述**：针对Wikidata执行SPARQL查询以检索结构化数据。该工具支持Scholia风格的可视化展示，能够查询学术主题、作者、机构及研究关系。"
+msgstr "**描述**\\ ：针对Wikidata执行SPARQL查询以检索结构化数据。该工具支持Scholia风格的可视化展示，能够查询学术主题、作者、机构及研究关系。"
 
 #: ../../tools/wikidata_sparql_tools.rst:26 f2da7ee2ac2a4ccfb13adb0b37062ab9
 msgid "**Parameters:**"
@@ -85,7 +85,7 @@ msgid ""
 "``sparql`` (string) (required) SPARQL query string to execute against "
 "Wikidata. Use SPARQL syntax to query academic entities, relationships, "
 "and properties."
-msgstr "``sparql``（字符串）（必填）用于对Wikidata执行的SPARQL查询字符串。使用SPARQL语法查询学术实体、关系和属性。"
+msgstr "``sparql``\\ （字符串）（必填）用于对Wikidata执行的SPARQL查询字符串。使用SPARQL语法查询学术实体、关系和属性。"
 
 #: ../../tools/wikidata_sparql_tools.rst:31 01ce6b99888740b7a6428ed8c64a7828
 #, fuzzy
@@ -93,7 +93,7 @@ msgid ""
 "``max_results`` (integer) (required) Optional result limit override. If "
 "not specified, uses the LIMIT clause in the SPARQL query or returns all "
 "results."
-msgstr "``max_results``（整数）（可选） 可选的结果数量限制覆盖。如果未指定，则使用SPARQL查询中的LIMIT子句，或返回所有结果。"
+msgstr "``max_results``\\ （整数）（可选） 可选的结果数量限制覆盖。如果未指定，则使用SPARQL查询中的LIMIT子句，或返回所有结果。"
 
 #: ../../tools/wikidata_sparql_tools.rst:34 282c8a09d8d64edf91ed8a4c9428ab87
 msgid "**Example Usage:**"

@@ -1,0 +1,164 @@
+[
+  {
+    "name": "MetaNetX_map_metabolite",
+    "type": "MetaNetXTool",
+    "description": "Reconcile a metabolite identifier across databases via MetaNetX/MNXref. Accepts an MNXref id (MNXM...) or a prefixed foreign id such as 'chebi:15422', 'kegg.compound:C00031', 'bigg.metabolite:glc__D', 'hmdb:HMDB0000122', 'metacyc.compound:GLC', or 'seed.compound:cpd00027'. Returns the canonical MNXref entry (mnx_id, name, SMILES, InChI, InChIKey) and 'xrefs': every equivalent id in all namespaces. Use to translate a compound id from one resource to another. found=false means the id matched no MNXref entry.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A single metabolite id. MNXref form (e.g. 'MNXM3' = ATP) or a prefixed foreign id (e.g. 'chebi:15422', 'kegg.compound:C00031', 'bigg.metabolite:glc__D', 'hmdb:HMDB0000122')."
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {"operation": "map_metabolite"},
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string", "description": "The identifier that was submitted, echoed back."},
+            "found": {"type": "boolean", "description": "True when the id resolved to an MNXref metabolite; false when nothing matched."},
+            "data": {
+              "type": "object",
+              "description": "The MNXref metabolite entry, empty object when found=false.",
+              "properties": {
+                "mnx_id": {"type": ["string", "null"], "description": "Canonical MNXref metabolite id, e.g. 'MNXM3'."},
+                "name": {"type": ["string", "null"], "description": "Preferred metabolite name, e.g. 'ATP'."},
+                "reference": {"type": ["string", "null"], "description": "Primary source id MNXref anchors this entry on, e.g. 'chebi:30616'."},
+                "SMILES": {"type": ["string", "null"], "description": "SMILES structure string."},
+                "InChI": {"type": ["string", "null"], "description": "Full InChI string."},
+                "InChIkey": {"type": ["string", "null"], "description": "InChIKey hash."},
+                "xrefs": {"type": "array", "items": {"type": "string"}, "description": "All equivalent identifiers across namespaces (chebi, kegg.compound, bigg.metabolite, hmdb, metacyc.compound, seed.compound, sabiork.compound, ...)."}
+              },
+              "additionalProperties": true
+            }
+          },
+          "required": ["status", "query", "found", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"query": "MNXM3"},
+      {"query": "kegg.compound:C00031"},
+      {"query": "chebi:15422"}
+    ]
+  },
+  {
+    "name": "MetaNetX_map_reaction",
+    "type": "MetaNetXTool",
+    "description": "Reconcile a biochemical reaction identifier across databases via MetaNetX/MNXref. Accepts an MNXref id (MNXR...) or a prefixed foreign id such as 'bigg.reaction:PFK', 'kegg.reaction:R00200', 'rhea:15969', 'metacyc.reaction:PGLUCISOM-RXN', or 'seed.reaction:rxn00001'. Returns the canonical MNXref reaction (mnx_id, 'name' = the MNXref equation with MNXM metabolite ids) and 'xrefs': every equivalent reaction id in all namespaces. Use to translate a reaction id from one resource to another. found=false means the id matched no MNXref reaction.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A single reaction id. MNXref form (e.g. 'MNXR145952') or a prefixed foreign id (e.g. 'bigg.reaction:PFK', 'kegg.reaction:R00200', 'rhea:15969')."
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {"operation": "map_reaction"},
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string", "description": "The identifier that was submitted, echoed back."},
+            "found": {"type": "boolean", "description": "True when the id resolved to an MNXref reaction; false when nothing matched."},
+            "data": {
+              "type": "object",
+              "description": "The MNXref reaction entry, empty object when found=false.",
+              "properties": {
+                "mnx_id": {"type": ["string", "null"], "description": "Canonical MNXref reaction id, e.g. 'MNXR145952'."},
+                "name": {"type": ["string", "null"], "description": "The balanced MNXref reaction equation, written with MNXM metabolite ids and MNXD compartment tags, e.g. '1 MNXM3@MNXD1 + 1 ... = ...'."},
+                "reference": {"type": ["string", "null"], "description": "Primary source id MNXref anchors this reaction on, e.g. 'rhea:12345'."},
+                "xrefs": {"type": "array", "items": {"type": "string"}, "description": "All equivalent reaction identifiers across namespaces (bigg.reaction, kegg.reaction, rhea, metacyc.reaction, seed.reaction, ...)."}
+              },
+              "additionalProperties": true
+            }
+          },
+          "required": ["status", "query", "found", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"query": "bigg.reaction:PFK"},
+      {"query": "rhea:15969"},
+      {"query": "MNXR145952"}
+    ]
+  },
+  {
+    "name": "MetaNetX_map_compartment",
+    "type": "MetaNetXTool",
+    "description": "Reconcile a subcellular compartment identifier across databases via MetaNetX/MNXref. Accepts an MNXref id (MNXC... / MNXD...) or a prefixed foreign id such as 'bigg.compartment:c', 'go:0005737', or 'seedC:Cytosol'. Returns the canonical MNXref compartment (mnx_id, name) and 'xrefs': every equivalent compartment id in all namespaces. Useful when reconciling compartmentalized genome-scale metabolic models. found=false means the id matched no MNXref compartment.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A single compartment id. MNXref form (e.g. 'MNXC3' = cytoplasm) or a prefixed foreign id (e.g. 'bigg.compartment:c', 'go:0005737')."
+        }
+      },
+      "required": ["query"]
+    },
+    "fields": {"operation": "map_compartment"},
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string", "description": "The identifier that was submitted, echoed back."},
+            "found": {"type": "boolean", "description": "True when the id resolved to an MNXref compartment; false when nothing matched."},
+            "data": {
+              "type": "object",
+              "description": "The MNXref compartment entry, empty object when found=false.",
+              "properties": {
+                "mnx_id": {"type": ["string", "null"], "description": "Canonical MNXref compartment id, e.g. 'MNXC3'."},
+                "name": {"type": ["string", "null"], "description": "Compartment name, e.g. 'cytoplasm'."},
+                "reference": {"type": ["string", "null"], "description": "Primary source id MNXref anchors this compartment on, e.g. 'go:0005737'."},
+                "xrefs": {"type": "array", "items": {"type": "string"}, "description": "All equivalent compartment identifiers across namespaces (bigg.compartment, go, seedC, ...)."}
+              },
+              "additionalProperties": true
+            }
+          },
+          "required": ["status", "query", "found", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"query": "bigg.compartment:c"},
+      {"query": "MNXC3"},
+      {"query": "go:0005737"}
+    ]
+  }
+]

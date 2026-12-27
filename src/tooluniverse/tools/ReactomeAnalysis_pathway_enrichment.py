@@ -9,28 +9,31 @@ from ._shared_client import get_shared_client
 
 
 def ReactomeAnalysis_pathway_enrichment(
-    identifiers: str,
-    page_size: Optional[int | Any] = None,
-    include_disease: Optional[bool | Any] = None,
-    projection: Optional[bool | Any] = None,
+    identifiers: str | list[Any],
+    page_size: Optional[int] = 20,
+    include_disease: Optional[bool] = None,
+    projection: Optional[bool] = None,
+    page: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Perform pathway overrepresentation (enrichment) analysis using the Reactome Analysis Service. Sub...
 
     Parameters
     ----------
-    identifiers : str
+    identifiers : str | list[Any]
         Newline-separated list of gene/protein identifiers. Supports gene symbols (TP...
-    page_size : int | Any
+    page_size : int
         Number of pathways to return (default 20, max 50).
-    include_disease : bool | Any
+    include_disease : bool
         Include disease pathways in results (default true).
-    projection : bool | Any
+    projection : bool
         Project identifiers to human Reactome pathways for cross-species analysis (de...
+    page : int
+        One-based pathway result page. Continue with data.next_page while data.has_mo...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +43,7 @@ def ReactomeAnalysis_pathway_enrichment(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +55,7 @@ def ReactomeAnalysis_pathway_enrichment(
             "page_size": page_size,
             "include_disease": include_disease,
             "projection": projection,
+            "page": page,
         }.items()
         if v is not None
     }

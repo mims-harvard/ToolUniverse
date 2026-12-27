@@ -108,6 +108,31 @@ class RGDStrainTool(BaseTool):
         return data
 
     @staticmethod
+    def _availability_detail(rec: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """The structured obtainability flags RGD keeps in ``lastStatusObject``.
+
+        ``availability`` is null on every one of the 4,752 ``/strains/all``
+        records, so the string ``last_status`` ("Live", "Cryopreserved",
+        "Unknown") was the only obtainability signal reaching the caller. RGD
+        carries the detail -- whether live animals, cryopreserved embryos or
+        sperm are available, and whether cryorecovery is offered -- in
+        ``lastStatusObject`` (populated on 2,233 strains), and that is the
+        field that actually answers "can I get this animal, and in what form".
+        """
+        obj = rec.get("lastStatusObject")
+        if not isinstance(obj, dict) or not obj:
+            return None
+        detail = {
+            "live_animals": obj.get("liveAnimals"),
+            "cryopreserved_embryo": obj.get("cryopreservedEmbryo"),
+            "cryopreserved_sperm": obj.get("cryopreservedSperm"),
+            "cryorecovery": obj.get("cryorecovery"),
+        }
+        if all(v is None for v in detail.values()):
+            return None
+        return detail
+
+    @staticmethod
     def _slim_strain(rec: Dict[str, Any]) -> Dict[str, Any]:
         """Project a raw strain record onto the documented schema fields."""
         return {
@@ -118,11 +143,38 @@ class RGDStrainTool(BaseTool):
             "substrain": rec.get("substrain"),
             "strain_type": rec.get("strainTypeName"),
             "genetics": rec.get("genetics"),
+            # How the strain was derived and what it carries. RGD records these
+            # on a large share of the catalog and they are the substance of a
+            # strain record: the zygosity of the alteration (779 strains), the
+            # engineering method that made a mutant (1,234, e.g. "CRISPR/Cas9"),
+            # the chromosome carrying the congenic/introgressed segment (1,573),
+            # the inbreeding generation (874, e.g. "F70 (NIH 1989)") and the
+            # coat colour (1,163). Dropping them left a strain-model lookup
+            # unable to say how the model was built or what distinguishes it.
+            "genetic_status": rec.get("geneticStatus"),
+            "modification_method": rec.get("modificationMethod"),
+            "chromosome_altered": rec.get("chrAltered"),
+            "inbred_generation": rec.get("inbredGen"),
+            "coat_color": rec.get("color"),
+            "notes": rec.get("notes"),
             "origin": rec.get("origin"),
             "source": rec.get("source"),
+            # The originating lab/institution (populated on 4,219 of 4,752),
+            # distinct from the free-text ``origin`` history. Without it a
+            # strain record names its breeding history but not who to obtain it
+            # from.
+            "origination": rec.get("origination"),
             "background_strain_rgd_id": rec.get("backgroundStrainRgdId"),
             "research_use": rec.get("researchUse"),
             "description": rec.get("description"),
+            # Whether the strain still exists. RGD records a status on all
+            # 4,749 of them -- live, cryopreserved, or no longer available --
+            # and a strain search that cannot say which is answering about
+            # animals a caller may not be able to obtain.
+            "last_status": rec.get("lastStatus"),
+            "availability": rec.get("availability"),
+            "availability_detail": RGDStrainTool._availability_detail(rec),
+            "nomenclature_source": rec.get("nomenSource"),
         }
 
     # ------------------------------------------------------------------ #
@@ -137,6 +189,10 @@ class RGDStrainTool(BaseTool):
         except (TypeError, ValueError):
             limit = 25
         limit = max(1, min(limit, 200))
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
 
         if not query and not strain_type:
             return {
@@ -158,14 +214,20 @@ class RGDStrainTool(BaseTool):
                     continue
             matches.append(self._slim_strain(rec))
 
+        page = matches[offset : offset + limit]
+        next_offset = offset + len(page)
+        has_more = next_offset < len(matches)
         return {
             "status": "success",
-            "data": matches[:limit],
+            "data": page,
             "metadata": {
                 "query": arguments.get("query"),
                 "strain_type": arguments.get("strain_type"),
                 "total_matches": len(matches),
-                "returned": min(len(matches), limit),
+                "returned": len(page),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "source": "RGD /strains/all",
             },
         }
@@ -245,6 +307,18 @@ class RGDStrainTool(BaseTool):
                     "evidence": a.get("evidence"),
                     "data_source": a.get("dataSrc"),
                     "ref_rgd_id": a.get("refRgdId"),
+                    # Which strain the annotation is on, by name. The row
+                    # carried the term and the reference id and left the
+                    # object unnamed.
+                    "object_symbol": a.get("objectSymbol"),
+                    "object_name": a.get("objectName"),
+                    "annotated_object_rgd_id": a.get("annotatedObjectRgdId"),
+                    "notes": a.get("notes"),
+                    "with_from": a.get("withInfo") or a.get("associatedWith"),
+                    # When the annotation was made and last touched, as the
+                    # gene annotations already report.
+                    "created_date": a.get("createdDate"),
+                    "last_modified_date": a.get("lastModifiedDate"),
                 }
             )
 

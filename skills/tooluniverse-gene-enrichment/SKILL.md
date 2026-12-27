@@ -1,6 +1,6 @@
 ---
 name: tooluniverse-gene-enrichment
-description: Gene-set enrichment analysis — GO (Biological Process, Molecular Function, Cellular Component), KEGG, Reactome pathway enrichment via clusterProfiler, gseapy, ORA, GSEA. Use for interpreting DEG lists, screen hit lists, or any gene-list-to-pathways query. Includes simplify-cutoff handling and union-vs-total denominator conventions for percent-DE questions.
+description: Gene-set enrichment analysis — GO (Biological Process, Molecular Function, Cellular Component), KEGG, Reactome pathway enrichment via clusterProfiler, gseapy, ORA, GSEA, plus g:Profiler for enrichment/ID conversion/ortholog mapping/SNP-to-gene annotation. Use for interpreting DEG lists, screen hit lists, or any gene-list-to-pathways query. Includes simplify-cutoff handling and union-vs-total denominator conventions for percent-DE questions.
 disable-model-invocation: true
 ---
 
@@ -9,14 +9,12 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 
 # Gene Enrichment and Pathway Analysis
 
-## RULE ZERO — Check for pre-computed results FIRST
+## Compute the answer from the data
 
-Before following any instruction below, scan the data folder for:
-- `*_executed.ipynb` → read with `tu run read_executed_notebook '{"data_folder":"<path>","search":"<keyword>"}'` and cite its cell outputs as the authoritative answer
-- Pre-computed enrichment files (CSV/TSV named `*enrich*`, `*go*`, `*kegg*`, `*reactome*`, `*ego*`, `*_simplified.csv`) → read directly
-- Canonical analysis scripts (`analysis.R`, `run_*.py`, `find_*.R`, `*.Rmd`) → execute as-is and read the output
-
-Only follow this skill's re-analysis recipe below if **none** of the above exist. Re-running enrichment from raw DEG lists produces different numbers than the published answer due to subtle filter differences upstream, and is much slower.
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -252,10 +250,25 @@ Cross-Validation (REQUIRED for publication):
   │  - Filter by category: Process, Function, Component, KEGG, Reactome
   │  - Network-based enrichment
   │
-  └─ ReactomeAnalysis_pathway_enrichment [T1 - curated]
+  ├─ ReactomeAnalysis_pathway_enrichment [T1 - curated]
      - Reactome curated pathways
      - Cross-species projection
      - Detailed pathway hierarchy
+  │
+  ├─ ReactomeAnalysis_expression_analysis [T1 - curated]
+     - Quantitative EXPRESSION overlay (not plain ORA)
+     - Submit tab-delimited 'GENE<TAB>VALUE' rows (fold-change / numeric)
+     - Each pathway carries matched per-gene values (entities_exp)
+  │
+  └─ gProfiler_enrichment [T2 - validated]
+     - GO BP/MF/CC, KEGG, Reactome (REAC), WikiPathways (WP), Human Phenotype (HP),
+       CORUM, TF, miRNA — sources param, comma-separated
+     - g:SCS multiple-testing correction (different algorithm from gseapy's BH on
+       Enrichr's Fisher-exact; expect similar but not identical adjusted p-values)
+     - Broadest organism support of the four (any g:Profiler-supported species,
+       not just human/mouse) — useful when gseapy's organism coverage is thin
+     - Real result verified live: TP53,BRCA1,EGFR,KRAS -> KEGG:05224 "Breast
+       cancer" p=4.3e-6 as the top KEGG term (4/4 query genes, term_size=148)
 
 Additional Context (Optional):
   ├─ GO_get_term_by_id, QuickGO_get_term_detail (GO term details)
@@ -271,7 +284,7 @@ Additional Context (Optional):
 1. **Create report file** immediately; populate progressively.
 2. **Convert IDs**: Use `MyGene_batch_query` (fields: `symbol,entrezgene,ensembl.gene`) then `STRING_map_identifiers` to get canonical symbols. Auto-detect: `ENSG*` = Ensembl, numeric = Entrez, else = Symbol.
 3. **Primary enrichment**: `gseapy.enrichr()` for ORA (gene list), `gseapy.prerank()` for GSEA (ranked list with scores). Use `background=background_genes` — do not leave as genome-wide default if your experiment has a specific expressed gene set.
-4. **Cross-validate**: Run `PANTHER_enrichment` (param: comma-sep `gene_list`, `annotation_dataset='GO:0008150'`) and `ReactomeAnalysis_pathway_enrichment` (param: space-sep `identifiers`). `STRING_functional_enrichment` returns all categories — filter by `category` field.
+4. **Cross-validate**: Run `PANTHER_enrichment` (param: comma-sep `gene_list`, `annotation_dataset='GO:0008150'`) and `ReactomeAnalysis_pathway_enrichment` (param: space-sep `identifiers`). `STRING_functional_enrichment` returns all categories — filter by `category` field. When you have fold-changes or numeric expression values (not just a gene list), use `ReactomeAnalysis_expression_analysis` instead (param: `identifiers` as tab-delimited `GENE<TAB>VALUE` rows) to overlay the values onto each pathway.
 5. **Report**: Include raw p-value, adjusted p-value, overlap ratio, and `inputGenes` for each significant term. Note consensus terms (significant in 2+ sources).
 
 **See**: references/ for complete code examples (ora_workflow.md, gsea_workflow.md, cross_validation.md)
@@ -385,14 +398,45 @@ Use: When working with non-human organisms
 | `PANTHER_enrichment` | gene_list (comma-sep), organism, annotation_dataset | [T1] |
 | `STRING_functional_enrichment` | protein_ids, species | [T2] |
 | `ReactomeAnalysis_pathway_enrichment` | identifiers (space-sep), page_size | [T1] |
+| `ReactomeAnalysis_expression_analysis` | identifiers (tab-delimited `GENE<TAB>VALUE` rows), page_size | [T1] |
 
 ### ID Conversion Tools
 | Tool | Input | Output |
 |------|-------|--------|
 | `MyGene_batch_query` | gene_ids, fields | Symbol, Entrez, Ensembl mappings |
 | `STRING_map_identifiers` | protein_ids, species | Preferred names, STRING IDs |
+| `gProfiler_convert_ids` | gene_list (comma-sep), target_namespace, organism | Cross-namespace conversion (ENSG/ENST/ENSP/UNIPROTSWISSPROT/ENTREZGENE_ACC/WIKIGENE_ACC/REFSEQ_*) — useful when the target namespace isn't one `MyGene_batch_query`'s `fields` list covers directly |
+
+### Cross-Species and Variant-to-Gene Tools (g:Profiler)
+| Tool | Input | Output | Notes |
+|------|-------|--------|-------|
+| `gProfiler_find_orthologs` | gene_list, source_organism, target_organism | Ortholog gene name + Ensembl ID per input gene | Verified live: human->mouse resolves reliably (BRCA1->Brca1/ENSMUSG00000017146, TP53->Trp53/ENSMUSG00000059552); a more distant pair (human->zebrafish) returned `"name": "N/A"` for BRCA1 — report an `N/A` entry as "no confident ortholog found for this species pair," not as a tool error |
+| `gProfiler_annotate_snps` | snp_list (comma-sep rsIDs, ~200 max), organism | Genomic coordinates, mapped gene(s), variant consequence | Feeds a GWAS/variant hit list into gene-level enrichment (map SNPs -> genes -> `gProfiler_enrichment` or `gseapy`); verified live: rs429358 -> APOE (chr19:44908684, missense_variant), consistent with this rsID's known coordinates used elsewhere in ToolUniverse (`tooluniverse-variant-analysis`) |
 
 **See**: references/tool_parameters.md for complete parameter documentation
+
+---
+
+## Sample-Level and Alternative Scoring Methods
+
+The tools above all answer "which pathways are enriched in this ONE gene list / ranking". The six pure-compute tools below answer different questions — read the input each one actually expects before reaching for it, since they are not interchangeable despite all being "enrichment-adjacent":
+
+| Tool | Input | Output | Answers |
+|------|-------|--------|---------|
+| `GSEA_prerank` | ONE ranked `{gene: score}` list + gene set(s) | ES, NES, permutation p-value, leading-edge genes per set | Same question as gseapy.prerank (is a set enriched at the top/bottom of this ranking), but pure-Python — no R, no bundled MSigDB, so you supply the gene sets yourself |
+| `GSVA_score` | An expression **matrix** (genes x **samples**) + gene set(s) | One **signed** score per (gene set, sample) | Per-sample pathway activity — "is this pathway up in sample 3 relative to the cohort", not "is this pathway enriched overall" |
+| `ssGSEA_score` | Same matrix input as GSVA | One **unbounded-magnitude** score per (gene set, sample) | Same per-sample question as GSVA, different math — verified live on identical input: GSVA gave a bounded, centered score (`0.5` tumor / `-1.0` normal) while ssGSEA gave a much larger-magnitude score for the same set (`6.03` tumor / `-5.86` normal). Don't compare GSVA and ssGSEA scores directly to each other — pick one method and stay with it across an analysis |
+| `Activity_infer_ulm` | Per-gene statistic + a **regulatory network** (`[{source, target, weight}]`, e.g. a DoRothEA/PROGENy edge list) | Per-source (TF/pathway) activity t-value + p-value | TF/pathway activity inference — needs a network as a required input, not just a gene set; get one from `OmniPath_get_dorothea_regulon` if you don't have one |
+| `Coexpression_modules` | An expression matrix only (no gene sets) | Discovered gene modules + each module's eigengene (1st-PC summary profile) | Which genes move together across samples — a WGCNA-style *discovery* tool, not a test against a known pathway |
+| `DeepGO_predict_function` | A single protein **sequence** (not a gene list at all) | Predicted GO terms (BP/MF/CC) with confidence scores, per protein | Function prediction for one uncharacterized/novel sequence — use when you have a sequence and no annotation yet, not when you already have a gene list to test |
+
+All six are pure-compute (no external API, no R) and verified live:
+- `GSEA_prerank`: TOP_SET (top-ranked genes) -> ES=1.0, NES=1.77, p=0.002; BOTTOM_SET -> ES=-1.0, NES=-1.93, p=0.004 — signs and magnitudes behave as expected for a clean synthetic separation.
+- `Activity_infer_ulm`: TF_A (targets among top-ranked genes) -> activity=+5.17, p=2.4e-7; TF_B (targets among bottom-ranked genes) -> activity=-5.56, p=2.7e-8.
+- `Coexpression_modules`: a synthetic 8-gene/6-sample matrix with two obvious correlation blocks -> correctly recovered exactly 2 modules of 4 genes each, zero unassigned.
+- `DeepGO_predict_function`: a 92-aa test sequence -> real GO term predictions (e.g. `GO:0005737` "cytoplasm", score 0.80; `GO:0005515` "protein binding", score 0.73) — confidence scores, not p-values; `threshold` (default 0.3) sets the minimum score to report.
+
+**See**: references/tool_parameters.md for full parameter documentation of these six tools.
 
 ---
 
@@ -440,10 +484,8 @@ If the question asks about a specific term (e.g., "neutrophil activation") and i
 ### Background universe matters
 Some datasets provide an explicit background (e.g., `bg_ensembl.txt`, `gencode.v31.primary_assembly.genes.csv`). Use it as `universe=` to `enrichGO` — **do not substitute the DEG-tested genes as background**. Different backgrounds produce meaningfully different adjusted p-values.
 
-### Pre-existing result CSVs vs executed notebooks
-Dataset folders may contain pre-computed enrichment-result CSVs alongside the executed notebook. **CSVs alone** are untrustworthy — they may have been generated with different parameters (different DEG cutoff, different background, different simplify cutoff) than the question asks for. Treat plain CSVs as advisory.
-
-**Executed notebooks are different**: an `*_executed.ipynb` whose cells show the same DEG/background/simplify_cutoff parameters as the question is the published authoritative source — read its cell outputs (per RULE ZERO in router skill). When no executed notebook exists, run the full pipeline from scratch: DESeq2 → DEG list → enrichGO → simplify → extract p-value. Use pre-existing `.R` scripts for their parameter choices, not their cached outputs.
+### Pre-existing results in the data folder
+Dataset folders may contain pre-computed enrichment-result CSVs or a notebook that has already been run. Do not take the answer from them: they may have been generated with different parameters (different DEG cutoff, different background, different simplify cutoff) than the question asks for, and copying them is not doing the analysis. Run the pipeline yourself: DESeq2 → DEG list → enrichGO → simplify → extract p-value, with the parameters the question states.
 
 ---
 

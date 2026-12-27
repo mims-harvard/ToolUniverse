@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def MetaboAnalyst_pathway_enrichment(
     metabolites: list[str],
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Perform metabolite pathway enrichment analysis (over-representation analysis) using hypergeometri...
 
@@ -23,7 +23,7 @@ def MetaboAnalyst_pathway_enrichment(
     ----------
     metabolites : list[str]
         List of metabolite names to test for pathway enrichment. Example: ['glucose',...
-    organism : str
+    organism : str | int
         KEGG organism code. Default 'hsa' (human). Common: hsa=human, mmu=mouse, rno=...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def MetaboAnalyst_pathway_enrichment(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

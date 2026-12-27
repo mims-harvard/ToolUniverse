@@ -132,7 +132,7 @@ msgid ""
 "tool is properly exposed and importable. This step is critical and often "
 "overlooked by contributors."
 msgstr ""
-"**重要说明**：在添加新工具时，您必须在 ``src/tooluniverse/__init__.py`` "
+"**重要说明**\\ ：在添加新工具时，您必须在 ``src/tooluniverse/__init__.py`` "
 "文件中的四个特定位置进行修改，以确保该工具能够正确暴露并可被导入。这一步至关重要，且经常被贡献者忽视。"
 
 #: ../../contributing.rst:66 888bcc8ee9414315a15d6f3e823c5bfd
@@ -143,31 +143,31 @@ msgstr "必需的 __init__.py 修改"
 msgid ""
 "For every new tool class you add, you must update "
 "``src/tooluniverse/__init__.py`` in these four locations:"
-msgstr "对于每新增一个工具类，您必须在以下四个位置更新 ``src/tooluniverse/__init__.py``："
+msgstr "对于每新增一个工具类，您必须在以下四个位置更新 ``src/tooluniverse/__init__.py``\\ ："
 
 #: ../../contributing.rst:70 a8fd4ed8f6574d1eb3a9ddb688f7aa9f
 msgid ""
 "**Add tool class declarations** (around lines 105-165): Add type annotations"
 " for your tool class"
-msgstr "**添加工具类声明**（大约在第105-165行）：为您的工具类添加类型注解"
+msgstr "**添加工具类声明**\\ （大约在第105-165行）：为您的工具类添加类型注解"
 
 #: ../../contributing.rst:71 b4cbd5b39ce246f9988f01682e4e24ba
 msgid ""
 "**Add import statements** (around lines 173-258): Import your tool class in "
 "the non-lazy loading section"
-msgstr "**添加导入语句**（大约在第173-258行）：在非惰性加载部分导入您的工具类"
+msgstr "**添加导入语句**\\ （大约在第173-258行）：在非惰性加载部分导入您的工具类"
 
 #: ../../contributing.rst:72 1930c3fb721f4fdcb208fbbeb530b349
 msgid ""
 "**Add lazy import proxies** (around lines 260-360): Create lazy import proxy"
 " for your tool class"
-msgstr "**添加惰性导入代理**（约第260-360行）：为您的工具类创建惰性导入代理"
+msgstr "**添加惰性导入代理**\\ （约第260-360行）：为您的工具类创建惰性导入代理"
 
 #: ../../contributing.rst:73 3266c033c27f472cae7d0acca936111c
 msgid ""
 "**Add tool names to __all__ list** (around lines 362-449): Add your tool "
 "class name to the ``__all__`` list"
-msgstr "**将工具名称添加到 __all__ 列表**（大约在第 362-449 行）：将您的工具类名称添加到 ``__all__`` 列表中"
+msgstr "**将工具名称添加到 __all__ 列表**\\ （大约在第 362-449 行）：将您的工具类名称添加到 ``__all__`` 列表中"
 
 #: ../../contributing.rst:75 ba0aafab30c64372aea06d05faf76635
 msgid "Example: Adding a new tool called ``MyNewTool``"
@@ -177,7 +177,7 @@ msgstr "示例：添加一个名为 ``MyNewTool`` 的新工具"
 msgid ""
 "**Validation Steps**: After making these changes, verify your tool is "
 "properly exposed by testing:"
-msgstr "**验证步骤**：完成这些更改后，通过测试验证您的工具是否已正确启用。"
+msgstr "**验证步骤**\\ ：完成这些更改后，通过测试验证您的工具是否已正确启用。"
 
 #: ../../contributing.rst:102 8e22dfb6fe254b2289f8de036a221bd6
 msgid "Local Tool Example"
@@ -210,7 +210,7 @@ msgid ""
 "**Create your tool file** in ``src/tooluniverse/tools/`` (e.g., "
 "``my_new_tool.py``)"
 msgstr ""
-"**创建您的工具文件**，放置在``src/tooluniverse/tools/``目录中（例如，``my_new_tool.py``）。"
+"**创建您的工具文件**\\ ，放置在``src/tooluniverse/tools/``\\ 目录中（例如，``my_new_tool.py``\\ ）。"
 
 #: ../../contributing.rst:229 30ec0b5fe9174765b8c4c04780e84ddc
 msgid "**Implement your tool class** following the BaseTool interface"
@@ -220,16 +220,16 @@ msgstr "**按照 BaseTool 接口实现您的工具类**"
 msgid ""
 "**Modify __init__.py** (critical step - see Required __init__.py "
 "Modifications above)"
-msgstr "**修改 __init__.py**（关键步骤 - 请参阅上方的“必需的 __init__.py 修改”）"
+msgstr "**修改 __init__.py**\\ （关键步骤 - 请参阅上方的“必需的 __init__.py 修改”）"
 
 #: ../../contributing.rst:231 dc64e2013888468b8d871bc765a90a08
 msgid ""
 "**Create comprehensive tests** in ``tests/unit/`` or ``tests/integration/``"
-msgstr "**在``tests/unit/``或``tests/integration/``中创建全面的测试**"
+msgstr "**在``tests/unit/``\\ 或``tests/integration/``\\ 中创建全面的测试**"
 
 #: ../../contributing.rst:232 2153efc001a3429eaf0e4e85ee96d7bb
 msgid "**Add documentation** in ``docs/tools/``"
-msgstr "**在``docs/tools/``中添加文档**"
+msgstr "**在``docs/tools/``\\ 中添加文档**"
 
 #: ../../contributing.rst:233 b06efae6a32b49868953689d93345aa8
 msgid "**Update tool registry** if using custom registration"
@@ -238,7 +238,7 @@ msgstr "**如果使用自定义注册，请更新工具注册表**"
 #: ../../contributing.rst:234 e211402908994aa19fb919209eebf86a
 msgid ""
 "**Test the complete integration** to ensure your tool is properly exposed"
-msgstr "**测试完整的集成**以确保您的工具已正确公开"
+msgstr "**测试完整的集成**\\ 以确保您的工具已正确公开"
 
 #: ../../contributing.rst:236 e8d1580e7c1d4e19848c70c2ea66f713
 msgid "**Step-by-step __init__.py modification checklist**:"
@@ -251,7 +251,7 @@ msgid ""
 "Incorrect module name in the lazy import proxy - Missing quotes around the "
 "tool name in the __all__ list - Not testing the import after making changes"
 msgstr ""
-"**常见错误避免**：  \n"
+"**常见错误避免**\\ ：  \n"
 "- 忘记将工具添加到所有四个位置  \n"
 "- 在错误的部分添加导入（懒加载 vs 非懒加载）  \n"
 "- 在懒加载代理中使用了错误的模块名称  \n"
@@ -328,19 +328,19 @@ msgstr "所有贡献都要经过："
 
 #: ../../contributing.rst:359 c96f4a4b90224cefac9eed11c59d6093
 msgid "**Automated Checks**: CI runs tests, linting, and type checking"
-msgstr "**自动化检查**：CI运行测试、代码检查和类型检查"
+msgstr "**自动化检查**\\ ：CI运行测试、代码检查和类型检查"
 
 #: ../../contributing.rst:360 9c57f8e14e0b4019b4138477bb1a2e98
 msgid "**Manual Review**: Maintainers review code quality and design"
-msgstr "**手动审查**：维护者审查代码质量和设计"
+msgstr "**手动审查**\\ ：维护者审查代码质量和设计"
 
 #: ../../contributing.rst:361 806982e1c12449f38b231cecf915b0de
 msgid "**Documentation Review**: Ensure docs are clear and complete"
-msgstr "**文档审查**：确保文档清晰完整"
+msgstr "**文档审查**\\ ：确保文档清晰完整"
 
 #: ../../contributing.rst:362 c89af139e127407fae4995370b312fb1
 msgid "**Testing**: Verify functionality works as expected"
-msgstr "**测试**：验证功能按预期工作"
+msgstr "**测试**\\ ：验证功能按预期工作"
 
 #: ../../contributing.rst:365 755d8151523e491fa65ab03c4b1eec16
 msgid "Troubleshooting Tool Integration"
@@ -358,7 +358,7 @@ msgid ""
 "import statement matches your file name - Ensure the class name matches "
 "exactly (case-sensitive)"
 msgstr ""
-"**ImportError: 无法导入名称 'MyTool'** - 请确认您已将工具添加到``__init__.py``中的所有四个位置 - "
+"**ImportError: 无法导入名称 'MyTool'** - 请确认您已将工具添加到``__init__.py``\\ 中的所有四个位置 - "
 "检查导入语句中的模块名称是否与文件名一致 - 确保类名完全匹配（区分大小写）"
 
 #: ../../contributing.rst:374 f87b83064ad148f19ad653ca6f90519b
@@ -380,7 +380,7 @@ msgid ""
 msgstr ""
 "**LazyImportProxy 问题** - 请确认 ``_LazyImportProxy(\"module_name\", "
 "\"ClassName\")`` 中的模块名称与您的文件名一致 - 检查代理中的类名是否与实际类名匹配 - "
-"确保模块位于正确的位置（``src/tooluniverse/tools/``）"
+"确保模块位于正确的位置（``src/tooluniverse/tools/``\\ ）"
 
 #: ../../contributing.rst:384 e30c1c01bfb2483bb0c44be835495089
 #, fuzzy
@@ -393,15 +393,15 @@ msgstr "获取帮助"
 
 #: ../../contributing.rst:403 b2b8ac408bfa4c47b946b154829ec367
 msgid "**GitHub Issues**: Bug reports and feature requests"
-msgstr "**GitHub Issues**：错误报告和功能请求"
+msgstr "**GitHub Issues**\\ ：错误报告和功能请求"
 
 #: ../../contributing.rst:404 4cfc3beb1216446e8c0e46544b8ad24e
 msgid "**GitHub Discussions**: General questions and ideas"
-msgstr "**GitHub Discussions**：一般问题和想法"
+msgstr "**GitHub Discussions**\\ ：一般问题和想法"
 
 #: ../../contributing.rst:405 b3898adb0fc34570b7e50915c1a51513
 msgid "**Email**: shanghuagao@gmail.com"
-msgstr "**邮箱**：shanghuagao@gmail.com"
+msgstr "**邮箱**\\ ：shanghuagao@gmail.com"
 
 #: ../../contributing.rst:408 6828db4640f54f0d84eb925267d75dc4
 msgid "Types of Contributions"

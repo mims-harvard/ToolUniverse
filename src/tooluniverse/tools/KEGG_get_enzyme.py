@@ -12,11 +12,12 @@ def KEGG_get_enzyme(
     ec_number: Optional[str] = None,
     enzyme_id: Optional[str] = None,
     id: Optional[str] = None,
+    compact: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Retrieve a KEGG ENZYME entry by EC number. Returns all NAMEs (accepted name plus synonyms), the C...
 
@@ -28,6 +29,8 @@ def KEGG_get_enzyme(
         Alias for ec_number.
     id : str
         Alias for ec_number.
+    compact : bool
+        true sends the record once and short: without raw_data (KEGG's original text)...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,14 +40,19 @@ def KEGG_get_enzyme(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"ec_number": ec_number, "enzyme_id": enzyme_id, "id": id}.items()
+        for k, v in {
+            "ec_number": ec_number,
+            "enzyme_id": enzyme_id,
+            "id": id,
+            "compact": compact,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

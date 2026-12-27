@@ -4,16 +4,12 @@ import requests
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from datetime import date
 from .base_tool import BaseTool
+from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 @register_tool("ArXivTool")
@@ -25,7 +21,7 @@ class ArXivTool(BaseTool):
     def __init__(
         self,
         tool_config,
-        base_url="http://export.arxiv.org/api/query",
+        base_url="https://export.arxiv.org/api/query",
     ):
         super().__init__(tool_config)
         self.base_url = base_url
@@ -39,21 +35,52 @@ class ArXivTool(BaseTool):
 
     def run(self, arguments):
         query = arguments.get("query")
-        limit = int(arguments.get("limit", 10))
+        limit = arguments.get("limit", 10)
         # sort_by: relevance | lastUpdatedDate | submittedDate
         sort_by = arguments.get("sort_by", "relevance")
         # sort_order: ascending | descending
         sort_order = arguments.get("sort_order", "descending")
         date_from = arguments.get("date_from")
         date_to = arguments.get("date_to")
+        start = arguments.get("start", 0)
 
         if not query:
             return {"status": "error", "error": "`query` parameter is required."}
 
-        if limit <= 0:
-            return []
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer from 1 to 200",
+            }
+        if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+            return {"status": "error", "error": "start must be a non-negative integer"}
+        if sort_order not in {"ascending", "descending"}:
+            return {
+                "status": "error",
+                "error": "sort_order must be 'ascending' or 'descending'",
+            }
+        parsed_dates = {}
+        for key, value in (("date_from", date_from), ("date_to", date_to)):
+            if value is None:
+                continue
+            try:
+                parsed_dates[key] = date.fromisoformat(value)
+            except (TypeError, ValueError):
+                return {"status": "error", "error": f"{key} must use YYYY-MM-DD"}
+        if (
+            parsed_dates.get("date_from")
+            and parsed_dates.get("date_to")
+            and parsed_dates["date_from"] > parsed_dates["date_to"]
+        ):
+            return {"status": "error", "error": "date_from must not exceed date_to"}
 
-        return self._search(query, limit, sort_by, sort_order, date_from, date_to)
+        return self._search(
+            query, limit, sort_by, sort_order, date_from, date_to, start=start
+        )
 
     _VALID_SORT_BY = {"relevance", "lastUpdatedDate", "submittedDate"}
 
@@ -104,7 +131,16 @@ class ArXivTool(BaseTool):
             return f"all:{query}"
         return " AND ".join(f"all:{t}" for t in tokens)
 
-    def _search(self, query, limit, sort_by, sort_order, date_from=None, date_to=None):
+    def _search(
+        self,
+        query,
+        limit,
+        sort_by,
+        sort_order,
+        date_from=None,
+        date_to=None,
+        start=0,
+    ):
         if sort_by not in self._VALID_SORT_BY:
             return {
                 "status": "error",
@@ -119,14 +155,14 @@ class ArXivTool(BaseTool):
             # missing date_from defaults to 19910101 (arXiv launch),
             # missing date_to defaults to 29991231 (far future).
             # arXiv submittedDate expects YYYYMMDDHHMMSS (14-char) timestamps
-            start = (date_from or "1991-01-01").replace("-", "") + "000000"
-            end = (date_to or "2999-12-31").replace("-", "") + "235959"
-            date_clause = f"submittedDate:[{start} TO {end}]"
+            date_start = (date_from or "1991-01-01").replace("-", "") + "000000"
+            date_end = (date_to or "2999-12-31").replace("-", "") + "235959"
+            date_clause = f"submittedDate:[{date_start} TO {date_end}]"
             search_query = f"{search_query} AND {date_clause}"
 
         params = {
             "search_query": search_query,
-            "start": 0,
+            "start": start,
             "max_results": max(1, min(limit, 200)),
             "sortBy": sort_by,
             "sortOrder": sort_order,
@@ -167,7 +203,11 @@ class ArXivTool(BaseTool):
                 "reason": str(e),
             }
 
-        ns = {"atom": "http://www.w3.org/2005/Atom"}
+        ns = {
+            "atom": "http://www.w3.org/2005/Atom",
+            "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
+            "arxiv": "http://arxiv.org/schemas/atom",
+        }
         entries = []
         for entry in root.findall("atom:entry", ns):
             title_text = entry.findtext(
@@ -198,6 +238,46 @@ class ArXivTool(BaseTool):
             if cat_el is not None:
                 primary_category = cat_el.get("term", "")
 
+            # Every subject category, not only the primary one. A paper
+            # cross-listed under q-bio and cs.LG was reported as one subject.
+            categories = [
+                c.get("term")
+                for c in entry.findall("atom:category", ns)
+                if c.get("term")
+            ]
+
+            # The arXiv identifier (with version) is the record's own key; the
+            # Atom <id> carries it only as a URL, so `url` was the sole handle
+            # on a paper and a caller had to string-parse it.
+            raw_id = (
+                entry.findtext("atom:id", default="", namespaces=ns) or ""
+            ).strip()
+            arxiv_id = (
+                raw_id.rsplit("/abs/", 1)[-1] if "/abs/" in raw_id else (raw_id or None)
+            )
+
+            # The published-version metadata arXiv keeps in its own schema
+            # namespace and the Atom core elements do not: the DOI the preprint
+            # was later assigned (the cross-database join key), the journal
+            # reference (whether and where it was published), and the author
+            # comment (page/figure counts, "in press", conference acceptance).
+            # All three were dropped, so a published paper was indistinguishable
+            # from an unpublished preprint in the result.
+            doi = (
+                entry.findtext("arxiv:doi", default="", namespaces=ns) or ""
+            ).strip() or None
+            journal_ref = (
+                entry.findtext("arxiv:journal_ref", default="", namespaces=ns) or ""
+            ).strip() or None
+            comment = (
+                entry.findtext("arxiv:comment", default="", namespaces=ns) or ""
+            ).strip() or None
+
+            # The direct PDF link, which the companion ArXiv_get_pdf_snippets
+            # tool needs; only the text/html abstract page was kept in `url`.
+            pdf_el = entry.find("atom:link[@type='application/pdf']", ns)
+            pdf_url = pdf_el.get("href") if pdf_el is not None else None
+
             entries.append(
                 {
                     "title": title,
@@ -206,11 +286,57 @@ class ArXivTool(BaseTool):
                     "published": published,
                     "updated": updated,
                     "category": primary_category,
+                    "categories": categories,
+                    "arxiv_id": arxiv_id,
+                    "doi": doi,
+                    "journal_ref": journal_ref,
+                    "comment": comment,
                     "url": link,
+                    "pdf_url": pdf_url,
                 }
             )
 
-        return entries
+        def integer_value(path, default=None):
+            try:
+                return int(root.findtext(path, namespaces=ns))
+            except (TypeError, ValueError):
+                return default
+
+        total = integer_value("opensearch:totalResults")
+        response_start = integer_value("opensearch:startIndex", start)
+        items_per_page = integer_value("opensearch:itemsPerPage", limit)
+        returned = len(entries)
+        total_is_exact = isinstance(total, int)
+        next_start = response_start + returned
+        stalled = bool(total_is_exact and not entries and response_start < total)
+        has_more = bool(total_is_exact and entries and next_start < total)
+        return {
+            "status": "success",
+            "data": entries,
+            # Compatibility for older direct callers that consumed
+            # ``result`` while ToolUniverse's schema layer unwraps ``data``.
+            "result": entries,
+            "metadata": {
+                "returned": returned,
+                "total_results": total if total_is_exact else None,
+                "total_results_is_exact": total_is_exact,
+                "start": response_start,
+                "requested_limit": limit,
+                "upstream_items_per_page": items_per_page,
+                "has_more": has_more,
+                "next_start": next_start if has_more else None,
+                "truncated": response_start > 0 or has_more,
+                "result_set_complete": bool(
+                    total_is_exact and response_start == 0 and returned == total
+                ),
+                "pagination_stalled": stalled,
+                "warning": (
+                    "arXiv reported additional results but returned an empty page at this start offset."
+                    if stalled
+                    else None
+                ),
+            },
+        }
 
     def _respect_rate_limit(self):
         """arXiv asks clients to avoid rapid-fire requests; keep a 3s gap."""
@@ -277,8 +403,8 @@ class ArXivPDFSnippetsTool(BaseTool):
             return {
                 "status": "error",
                 "error": (
-                    "markitdown library not available. Install with: "
-                    "pip install 'markitdown[audio-transcription,az-doc-intel,docx,outlook,pdf,pptx,xls,xlsx,youtube-transcription]'"
+                    f"markitdown is required to extract text from this PDF. "
+                    f"{install_hint('documents')}"
                 ),
                 "retryable": False,
             }

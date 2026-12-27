@@ -127,7 +127,7 @@ When the variant is available as a GRCh38 genomic coordinate, `FAVOR_annotate_va
 
 `ProtVar_get_function(accession, position)` returns conservation scores, domain membership, PTM sites, and functional impact annotations.
 
-`ProtVar_get_population(accession, position)` returns gnomAD allele frequencies per ancestry from ProtVar's aggregation.
+`ProtVar_get_population(accession, position)` returns `colocated_variants`: one row per known amino-acid change at that position, with consequence, `clinical_significance`, population `frequencies` (gnomAD / ClinVar MAF), SIFT/PolyPhen `predictions` and associated `diseases` (e.g. P04637 175 lists R175H, R175C, R175G ... all Pathogenic).
 
 **Key fields to reason over**: `active_site` / `binding_site` flags are high-priority signals; `conservation_score` quantifies evolutionary constraint at this position; `domain` membership places the variant in biological context; `secondary_structure` (loop variants are typically less constrained than helix/sheet).
 
@@ -144,6 +144,8 @@ Absence from gnomAD is noteworthy but does not independently establish pathogeni
 ## Phase 3: Deleteriousness Scores (CADD)
 
 `CADD_get_variant_score` takes `chrom` (without "chr" prefix), `pos`, `ref`, `alt`, `genome` (default "GRCh38"). CADD PHRED ≥ 30 is top 0.1% most deleterious; ≥ 20 is top 1-10%. Use `OpenCRAVAT_annotate_variant` with `annotators="cadd_exome"` as fallback if CADD is unavailable.
+
+To run **many predictors in one call** and read their agreement, use `predict_variant_effect`: give the variant in whatever form you have (HGVS, chrom/pos/ref/alt, rsID, `gene + protein change` like `"TP53 R175H"`, or a raw sequence + position) and it resolves coordinates and scores with **one named model or all ~21 at once**. Concordance across models is itself evidence — broad agreement on "damaging" strengthens the computational signal (PP3); a split vote is a reason to lean on experimental/clinical evidence rather than pick a favourite. This complements the single-score `CADD`/OpenCRAVAT calls above; report the per-model scores, not just a consensus label.
 
 ---
 

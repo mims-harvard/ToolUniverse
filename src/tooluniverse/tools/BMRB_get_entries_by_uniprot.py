@@ -14,14 +14,14 @@ def BMRB_get_entries_by_uniprot(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Find BMRB NMR entries for a protein using its UniProt accession. Returns NMR data entries associa...
 
     Parameters
     ----------
     uniprot_id : str
-        UniProt accession (e.g., 'P62988' for ubiquitin, 'P0DTD1' for SARS-CoV-2 poly...
+        UniProt accession (e.g., 'P04637' for human p53, 'P00533' for EGFR; an access...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def BMRB_get_entries_by_uniprot(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

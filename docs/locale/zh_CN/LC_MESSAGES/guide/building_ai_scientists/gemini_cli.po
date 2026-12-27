@@ -50,39 +50,39 @@ msgstr ""
 #: ../../guide/building_ai_scientists/gemini_cli.rst:29
 #: 2457316d4dac4748b97c7c39888fb5ed
 msgid "**Benefits of Gemini CLI Integration**:"
-msgstr "**Gemini CLI 集成的优势**："
+msgstr "**Gemini CLI 集成的优势**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:31
 #: 6da40a8ba2ec46fba92926eda29ddab1
 msgid ""
 "**Command-Line Efficiency**: Fast, scriptable scientific research workflows"
-msgstr "**命令行效率**：快速且可脚本化的科学研究工作流程"
+msgstr "**命令行效率**\\ ：快速且可脚本化的科学研究工作流程"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:32
 #: 1b6172684f184ff1b2744c4989d6d31c
 msgid ""
 "**Advanced Reasoning**: Gemini's sophisticated reasoning for complex "
 "scientific problems"
-msgstr "**高级推理**：Gemini 针对复杂科学问题的高级推理能力"
+msgstr "**高级推理**\\ ：Gemini 针对复杂科学问题的高级推理能力"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:33
 #: cc677d2c7c454e7ba311d9b5e5b14eef
 msgid ""
 "**Comprehensive Tools**: Access to 1000+ scientific tools across multiple "
 "domains"
-msgstr "**综合工具**：可访问涵盖多个领域的600多种科学工具"
+msgstr "**综合工具**\\ ：可访问涵盖多个领域的600多种科学工具"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:34
 #: f329ceef294c4c60a5a6e49039c8019f
 msgid ""
 "**Automated Execution**: Direct tool execution through natural language "
 "commands"
-msgstr "**自动执行**：通过自然语言命令直接执行工具"
+msgstr "**自动执行**\\ ：通过自然语言命令直接执行工具"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:35
 #: a437356736c9488ba3b9af6d2dd59fc9
 msgid "**Batch Processing**: Handle multiple research tasks efficiently"
-msgstr "**批量处理**：高效处理多个研究任务"
+msgstr "**批量处理**\\ ：高效处理多个研究任务"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:38
 #: 96e7387077c3441287ea835b2f2e7fe6
@@ -97,29 +97,29 @@ msgstr "在设置 Gemini CLI 集成之前，请确保您已具备以下条件：
 #: ../../guide/building_ai_scientists/gemini_cli.rst:42
 #: 9be7a204a162402e88d3fdb4f251e270
 msgid "**Gemini CLI**: Installed and running on your system"
-msgstr "**Gemini CLI**：已安装并在您的系统上运行"
+msgstr "**Gemini CLI**\\ ：已安装并在您的系统上运行"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:43
 #: 112d9d4ab93447d1a94a482763b66f94
 msgid "**ToolUniverse**: Installed"
-msgstr "**ToolUniverse**：已安装"
+msgstr "**ToolUniverse**\\ ：已安装"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:44
 #: 96d10ddb6259445284fc76b9d4d4ec2c
 msgid "**UV Package Manager**: For running the MCP server"
-msgstr "**UV 包管理器**：用于运行 MCP 服务器"
+msgstr "**UV 包管理器**\\ ：用于运行 MCP 服务器"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:45
 #: ee7c6f9ae7e047fc91436a2cbe01ea82
 msgid "**System Requirements**: macOS, Windows, or Linux with Python 3.10+"
-msgstr "**系统要求**：macOS、Windows 或 Linux，需安装 Python 3.10 及以上版本"
+msgstr "**系统要求**\\ ：macOS、Windows 或 Linux，需安装 Python 3.10 及以上版本"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:46
 #: a8a1f048ab1f422fb0f32de482a3cbc8
 msgid ""
 "**API Keys**: Valid API keys for external services (if required by specific "
 "tools)"
-msgstr "**API 密钥**：外部服务的有效 API 密钥（如果特定工具需要）"
+msgstr "**API 密钥**\\ ：外部服务的有效 API 密钥（如果特定工具需要）"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:49
 #: 5bc03a20e5b54fa6bc6c124a79168ad9
@@ -167,12 +167,12 @@ msgstr "Gemini CLI 使用配置文件来管理 MCP 服务器。您可以配置�
 #: ../../guide/building_ai_scientists/gemini_cli.rst:87
 #: 8ca2600909914a3f942320b68ce3217d
 msgid "**Globally**: In the `~/.gemini/settings.json` file"
-msgstr "**全局**：在 `~/.gemini/settings.json` 文件中"
+msgstr "**全局**\\ ：在 `~/.gemini/settings.json` 文件中"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:88
 #: 512345df5af8454d87b9080f4f794ded
 msgid "**Per project**: In your project's `.gemini/settings.json` file"
-msgstr "**每个项目**：在您项目的 `.gemini/settings.json` 文件中"
+msgstr "**每个项目**\\ ：在您项目的 `.gemini/settings.json` 文件中"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:90
 #: 81ee34c424e54df89641d6df97dba2bc
@@ -209,14 +209,14 @@ msgstr "**配置优势：**"
 msgid ""
 "``--exclude-tool-types PackageTool``: Removes package management tools to "
 "save context window space if you don't have coding needs"
-msgstr "``--exclude-tool-types PackageTool``：移除包管理工具，以节省上下文窗口空间（如果您没有编码需求）。"
+msgstr "``--exclude-tool-types PackageTool``\\ ：移除包管理工具，以节省上下文窗口空间（如果您没有编码需求）。"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:154
 #: 778b6090fd074901ab14e9c3d4794a8d
 msgid ""
 "``--hook-type SummarizationHook``: Provides summary of the output that is "
 "too long to fit in the context window"
-msgstr "``--hook-type SummarizationHook``：提供输出内容的摘要，用于处理超出上下文窗口长度的内容"
+msgstr "``--hook-type SummarizationHook``\\ ：提供输出内容的摘要，用于处理超出上下文窗口长度的内容"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:155
 #: a1f4304d02b944d58962a64dae39b3e9
@@ -224,7 +224,7 @@ msgid ""
 "``AZURE_OPENAI_API_KEY`` and ``AZURE_OPENAI_ENDPOINT``: Required for "
 "SummarizationHook functionality"
 msgstr ""
-"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``：SummarizationHook 功能所需"
+"``AZURE_OPENAI_API_KEY`` 和 ``AZURE_OPENAI_ENDPOINT``\\ ：SummarizationHook 功能所需"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:157
 #: 00157f2b23fa4fd5818375ad7695be64
@@ -273,7 +273,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/gemini_cli.rst:186
 #: 2781f7b36bbb4147b44a705a8bd62497
 msgid "**Create GEMINI.md file** in your project root: .. code-block:: bash"
-msgstr "在项目根目录中**创建 GEMINI.md 文件**： .. code-block:: bash"
+msgstr "在项目根目录中**创建 GEMINI.md 文件**\\ ： .. code-block:: bash"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:189
 #: 435b9ff51c2242f79b72d9ea784bdbad
@@ -284,7 +284,7 @@ msgstr ""
 #: f7d638ac6f99475ea10d860857a0451c
 msgid "**Add ToolUniverse-specific context**: .. code-block:: markdown"
 msgstr ""
-"**添加 ToolUniverse 特定上下文**： .. code-block:: markdown\n"
+"**添加 ToolUniverse 特定上下文**\\ ： .. code-block:: markdown\n"
 "\n"
 "上下文：文档"
 
@@ -326,7 +326,7 @@ msgstr "使用恰当的科学术语"
 #: ../../guide/building_ai_scientists/gemini_cli.rst:203
 #: d5b4a4940f444f569b012ad0459ec855
 msgid "**Verify context loading**: .. code-block:: bash"
-msgstr "**验证上下文加载**：.. code-block:: bash"
+msgstr "**验证上下文加载**\\ ：.. code-block:: bash"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:206
 #: 08ca084bd10b4849bf29ff62ac32006d
@@ -361,7 +361,7 @@ msgstr "双子座"
 #: ../../guide/building_ai_scientists/gemini_cli.rst:220
 #: 5c2b438a58e74fe9b995c44486770c1f
 msgid "**Verify MCP Server Connection**: .. code-block:: bash"
-msgstr "**验证 MCP 服务器连接**： .. code-block:: bash"
+msgstr "**验证 MCP 服务器连接**\\ ： .. code-block:: bash"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:223
 #: 64f90113c5c141e7bdc16c44e2c24215
@@ -376,7 +376,7 @@ msgid ""
 " connection errors"
 msgstr ""
 "这将显示：  \n"
-"- 服务器连接状态（`CONNECTED` 或 `DISCONNECTED`）  \n"
+"- 服务器连接状态（`CONNECTED` 或 `DISCONNECTED`\\ ）  \n"
 "- 可用的 ToolUniverse 工具  \n"
 "- 配置详情  \n"
 "- 任何连接错误"
@@ -395,19 +395,19 @@ msgstr "通过向 Gemini 提出以下请求来测试集成："
 #: aca71b95b58b4985bf2c1674c91dde1d
 #, fuzzy
 msgid "**List available tools**: .. code-block::"
-msgstr "**列出可用工具**：.. code-block:: text"
+msgstr "**列出可用工具**\\ ：.. code-block:: text"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:241
 #: 8bffe22f16224b829ac61ad02cea518e
 #, fuzzy
 msgid "**Execute a simple tool**: .. code-block::"
-msgstr "**执行一个简单工具**： .. code-block:: text"
+msgstr "**执行一个简单工具**\\ ： .. code-block:: text"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:246
 #: abf2d59dcabe4ac3a2ff4dec38909c9c
 #, fuzzy
 msgid "**Perform complex research**: .. code-block::"
-msgstr "**执行复杂研究**：.. code-block:: text"
+msgstr "**执行复杂研究**\\ ：.. code-block:: text"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:252
 #: d7a99e8dda9c4eb3aba15306a3474362
@@ -431,7 +431,7 @@ msgid ""
 "**Target Identification**: - Disease analysis and EFO ID lookup - Target "
 "discovery and validation - Literature-based target assessment"
 msgstr ""
-"**靶点识别**：  \n"
+"**靶点识别**\\ ：  \n"
 "- 疾病分析及EFO ID查询  \n"
 "- 靶点发现与验证  \n"
 "- 基于文献的靶点评估"
@@ -443,7 +443,7 @@ msgid ""
 "Safety profile analysis - Drug interaction checking - Clinical trial data "
 "access"
 msgstr ""
-"**药物分析**：  \n"
+"**药物分析**\\ ：  \n"
 "- 从多个数据库检索药物信息  \n"
 "- 安全性分析  \n"
 "- 药物相互作用检查  \n"
@@ -456,7 +456,7 @@ msgstr ""
 #: 18ab9d1d8ee74fed92f46bb1a554e262 24a8f34cb42c4fa2bcbdc835895edefc
 #: 65da39a659a943cb87f064ea3f6bea09 b30e4816ac3f4d48a3fd764dde28b5ae
 msgid "**Example Workflow**:"
-msgstr "**示例工作流程**："
+msgstr "**示例工作流程**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:283
 #: b776fbba3bdf4f0fb6da54e7a592bf9f
@@ -474,7 +474,7 @@ msgid ""
 "**Gene Analysis**: - Gene information from UniProt - Protein structure "
 "analysis - Expression pattern analysis - Pathway involvement"
 msgstr ""
-"**基因分析**：  \n"
+"**基因分析**\\ ：  \n"
 "- 来自UniProt的基因信息  \n"
 "- 蛋白质结构分析  \n"
 "- 表达模式分析  \n"
@@ -486,7 +486,7 @@ msgid ""
 "**Molecular Interactions**: - Protein-protein interactions - Drug-target "
 "interactions - Pathway analysis - Functional annotation"
 msgstr ""
-"**分子相互作用**：  \n"
+"**分子相互作用**\\ ：  \n"
 "- 蛋白质-蛋白质相互作用  \n"
 "- 药物-靶点相互作用  \n"
 "- 通路分析  \n"
@@ -508,7 +508,7 @@ msgid ""
 "**Literature Search**: - PubMed searches - Semantic Scholar integration - "
 "Europe PMC access - Citation analysis"
 msgstr ""
-"**文献检索**：  \n"
+"**文献检索**\\ ：  \n"
 "- PubMed 检索  \n"
 "- Semantic Scholar 集成  \n"
 "- Europe PMC 访问  \n"
@@ -520,7 +520,7 @@ msgid ""
 "**Content Analysis**: - Abstract summarization - Key finding extraction - "
 "Trend analysis - Gap identification"
 msgstr ""
-"**内容分析**：  \n"
+"**内容分析**\\ ：  \n"
 "- 摘要总结  \n"
 "- 关键发现提取  \n"
 "- 趋势分析  \n"
@@ -542,7 +542,7 @@ msgid ""
 "**Clinical Trials**: - ClinicalTrials.gov searches - Trial status and "
 "results - Patient population analysis - Outcome assessment"
 msgstr ""
-"**临床试验**：  \n"
+"**临床试验**\\ ：  \n"
 "- ClinicalTrials.gov 查询  \n"
 "- 试验状态及结果  \n"
 "- 患者群体分析  \n"
@@ -554,7 +554,7 @@ msgid ""
 "**Regulatory Information**: - FDA drug approvals - Safety warnings - "
 "Labeling information - Adverse event reports"
 msgstr ""
-"**法规信息**：  \n"
+"**法规信息**\\ ：  \n"
 "- FDA 药品批准  \n"
 "- 安全警示  \n"
 "- 标签信息  \n"
@@ -576,7 +576,7 @@ msgid ""
 "**Hypothesis-Driven Research**: 1. Formulate research hypothesis 2. Design "
 "experimental approach 3. Gather supporting evidence 4. Validate findings 5. "
 "Generate conclusions"
-msgstr "**假设驱动的研究**：1. 制定研究假设 2. 设计实验方案 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
+msgstr "**假设驱动的研究**\\ ：1. 制定研究假设 2. 设计实验方案 3. 收集支持证据 4. 验证研究结果 5. 得出结论"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:384
 #: c9f2fde2dbba46c2a6aa3ba58341b715
@@ -584,12 +584,12 @@ msgid ""
 "**Comparative Analysis**: 1. Identify comparison targets 2. Gather data for "
 "each target 3. Perform comparative analysis 4. Identify differences and "
 "similarities 5. Draw conclusions"
-msgstr "**比较分析**：1. 确定比较对象 2. 收集各对象的数据 3. 进行比较分析 4. 识别差异与相似点 5. 得出结论"
+msgstr "**比较分析**\\ ：1. 确定比较对象 2. 收集各对象的数据 3. 进行比较分析 4. 识别差异与相似点 5. 得出结论"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:391
 #: 5b10d838ed144ef3bdb5d848460b2e0e
 msgid "**Example Multi-Step Workflow**:"
-msgstr "**示例多步骤工作流程**："
+msgstr "**示例多步骤工作流程**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:408
 #: 04cdd3210fdc4cee871764afef9b55fa
@@ -608,7 +608,7 @@ msgid ""
 "results - Focus on promising directions - Validate findings with additional "
 "tools"
 msgstr ""
-"**自适应研究**：  \n"
+"**自适应研究**\\ ：  \n"
 "- 从广泛搜索开始  \n"
 "- 根据初步结果进行优化  \n"
 "- 聚焦有前景的方向  \n"
@@ -617,7 +617,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/gemini_cli.rst:418
 #: 45f5e02f103c45a79e96f55fc0e1600c
 msgid "**Example Iterative Workflow**:"
-msgstr "**示例迭代工作流程**："
+msgstr "**示例迭代工作流程**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:432
 #: a232446ceca547e497ef6163b9060d88
@@ -636,7 +636,7 @@ msgid ""
 "Generate comprehensive reports - Export results in various formats - "
 "Schedule recurring research tasks"
 msgstr ""
-"**自动化工作流程**：  \n"
+"**自动化工作流程**\\ ：  \n"
 "- 同时处理多个查询  \n"
 "- 生成综合报告  \n"
 "- 以多种格式导出结果  \n"
@@ -645,7 +645,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/gemini_cli.rst:442
 #: 251a0b6b3ef1494caebfa5d70a8f6e8d
 msgid "**Example Batch Processing**:"
-msgstr "**示例批处理**："
+msgstr "**示例批处理**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:455
 #: efd7afbb6388459d9fd1f06585f40af1
@@ -668,7 +668,7 @@ msgid ""
 "**Selective Tool Loading**: - Load only relevant tools for specific research"
 " domains - Reduce context window usage - Improve response times"
 msgstr ""
-"**选择性工具加载**：  \n"
+"**选择性工具加载**\\ ：  \n"
 "- 仅加载特定研究领域相关的工具  \n"
 "- 减少上下文窗口的使用  \n"
 "- 提升响应速度"
@@ -676,7 +676,7 @@ msgstr ""
 #: ../../guide/building_ai_scientists/gemini_cli.rst:467
 #: b4b0931aeca14876b4ee6391a8f08e55
 msgid "**Example Tool Selection**:"
-msgstr "**示例工具选择**："
+msgstr "**示例工具选择**\\ ："
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:491
 #: fe1516672e9044a8a791046bb52fe012
@@ -715,7 +715,7 @@ msgid ""
 "UV package manager installation - Ensure proper JSON syntax in configuration"
 " - Check Gemini CLI logs for errors"
 msgstr ""
-"**MCP 服务器未加载**：  \n"
+"**MCP 服务器未加载**\\ ：  \n"
 "- 验证 ToolUniverse 安装路径  \n"
 "- 检查 UV 包管理器安装情况  \n"
 "- 确保配置中的 JSON 语法正确  \n"
@@ -729,7 +729,7 @@ msgid ""
 "Ensure all ToolUniverse dependencies are installed - Review your "
 "ToolUniverse installation and configuration"
 msgstr ""
-"**未发现工具**：  \n"
+"**未发现工具**\\ ：  \n"
 "- 验证 ToolUniverse MCP 服务器是否正常运行  \n"
 "- 检查您的 `includeTools` 或 `excludeTools` 过滤器是否过于严格  \n"
 "- 确保已安装所有 ToolUniverse 依赖项  \n"
@@ -743,7 +743,7 @@ msgid ""
 "`timeout` value in your configuration - Review parameter validation errors "
 "in the CLI output"
 msgstr ""
-"**工具未执行**：  \n"
+"**工具未执行**\\ ：  \n"
 "- 检查您的 `env` 配置中的 API 密钥  \n"
 "- 验证与所需科学 API 的网络连接  \n"
 "- 增加配置中的 `timeout` 值  \n"
@@ -757,7 +757,7 @@ msgid ""
 "connectivity and latency to external APIs - Be mindful of potential rate "
 "limits for external services"
 msgstr ""
-"**性能问题**：  \n"
+"**性能问题**\\ ：  \n"
 "- 在配置中增加 `timeout` 值  \n"
 "- 使用 `includeTools` 仅加载必要的工具  \n"
 "- 检查与外部 API 的网络连接和延迟  \n"
@@ -794,20 +794,20 @@ msgstr "提示"
 msgid ""
 "**Tool Selection**: Use `includeTools` to load only the tools you need for a"
 " specific task."
-msgstr "**工具选择**：使用 `includeTools` 仅加载特定任务所需的工具。"
+msgstr "**工具选择**\\ ：使用 `includeTools` 仅加载特定任务所需的工具。"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:612
 #: 4ad0aece5f824709b499aa48c182bb8e
 msgid ""
 "**Status Check**: Use `/mcp` to monitor server status and available tools."
-msgstr "**状态检查**：使用 `/mcp` 监控服务器状态及可用工具。"
+msgstr "**状态检查**\\ ：使用 `/mcp` 监控服务器状态及可用工具。"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:614
 #: cddc58d8717648f4aa543d15e585c167
 msgid ""
 "**Debug Mode**: Use the `--debug` flag for verbose troubleshooting "
 "information."
-msgstr "**调试模式**：使用 `--debug` 标志以获取详细的故障排除信息。"
+msgstr "**调试模式**\\ ：使用 `--debug` 标志以获取详细的故障排除信息。"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:617
 #: fa1fe3b5457745039f324d2394c73484
@@ -816,7 +816,7 @@ msgid ""
 "research questions to understand the integration, then progress to complex "
 "multi-step workflows as you become more familiar with the capabilities."
 msgstr ""
-"**从简单查询开始**：先从基础工具的探索和简单的研究问题入手，以了解集成方式，然后随着对功能的熟悉程度提高，逐步过渡到复杂的多步骤工作流程。"
+"**从简单查询开始**\\ ：先从基础工具的探索和简单的研究问题入手，以了解集成方式，然后随着对功能的熟悉程度提高，逐步过渡到复杂的多步骤工作流程。"
 
 #: ../../guide/building_ai_scientists/gemini_cli.rst:620
 #: 7b4f0012ea87483ba1b4a64114ccc247
@@ -824,7 +824,7 @@ msgid ""
 "**Command-Line Efficiency**: Gemini CLI provides a powerful command-line "
 "interface for scientific research, enabling both interactive exploration and"
 " automated batch processing of research tasks."
-msgstr "**命令行效率**：Gemini CLI 提供了一个功能强大的命令行界面，用于科学研究，既支持交互式探索，也支持研究任务的自动批处理。"
+msgstr "**命令行效率**\\ ：Gemini CLI 提供了一个功能强大的命令行界面，用于科学研究，既支持交互式探索，也支持研究任务的自动批处理。"
 
 #~ msgid "What scientific tools are available?"
 #~ msgstr "有哪些可用的科学工具？"

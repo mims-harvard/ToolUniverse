@@ -1,7 +1,7 @@
 """
 enrichr_gene_enrichment_analysis
 
-Perform gene enrichment analysis using Enrichr to find biological pathways, processes, and molecu...
+Gene set enrichment with Enrichr: which pathways, processes and functions are over-represented in...
 """
 
 from typing import Any, Optional, Callable
@@ -11,20 +11,23 @@ from ._shared_client import get_shared_client
 def enrichr_gene_enrichment_analysis(
     gene_list: list[str],
     libs: Optional[list[str]] = None,
+    top_terms: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> str:
+) -> Optional[dict[str, Any]]:
     """
-    Perform gene enrichment analysis using Enrichr to find biological pathways, processes, and molecu...
+    Gene set enrichment with Enrichr: which pathways, processes and functions are over-represented in...
 
     Parameters
     ----------
     gene_list : list[str]
         List of gene names or symbols to analyze. At least 2 genes are required for p...
     libs : list[str]
-        List of enrichment libraries to use for analysis.
+        List of Enrichr enrichment libraries to query (e.g. 'KEGG_2021_Human', 'GO_Bi...
+    top_terms : int
+        Terms to return per library in enriched_terms.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +37,7 @@ def enrichr_gene_enrichment_analysis(
 
     Returns
     -------
-    str
+    Optional[dict[str, Any]]
     """
     # Handle mutable defaults to avoid B006 linting error
     if libs is None:
@@ -47,7 +50,13 @@ def enrichr_gene_enrichment_analysis(
         ]
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"gene_list": gene_list, "libs": libs}.items() if v is not None
+        k: v
+        for k, v in {
+            "gene_list": gene_list,
+            "libs": libs,
+            "top_terms": top_terms,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``remote_tools/immune_compass_tools.json`` **Tool"
 " Type**: Remote **Tools Count**: 1"
 msgstr ""
-"**配置文件**：``remote_tools/immune_compass_tools.json``  \n"
-"**工具类型**：远程  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``remote_tools/immune_compass_tools.json``  \n"
+"**工具类型**\\ ：远程  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/immune_compass_tools.rst:8 11d46b4c47af417091c5a1714e51458e
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/immune_compass_tools.rst:14 de71fcd61a804ccaa0fd9c210c361744
 msgid "**run_compass_prediction** (Type: RemoteTool)"
-msgstr "**run_compass_prediction**（类型：RemoteTool）"
+msgstr "**run_compass_prediction**\\ （类型：RemoteTool）"
 
 #: ../../tools/immune_compass_tools.rst:16 d1fc079cc46b4b1995319161d4043340
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/immune_compass_tools.rst:22 54367b5232034739b6b06bcad41ea63b
 msgid "**Name**: ``run_compass_prediction``"
-msgstr "**名称**：``run_compass_prediction``"
+msgstr "**名称**\\ ：``run_compass_prediction``"
 
 #: ../../tools/immune_compass_tools.rst:23 bce39992675b4f8d90160fb7134a2cc2
 msgid "**Type**: ``RemoteTool``"
-msgstr "**类型**：``RemoteTool``"
+msgstr "**类型**\\ ：``RemoteTool``"
 
 #: ../../tools/immune_compass_tools.rst:24 0febfdd08096491e80157c0f5fe8830e
 msgid ""
@@ -77,7 +77,7 @@ msgid ""
 "inhibitor therapy. The COMPASS model leverages immune cell concept "
 "analysis to provide both a binary prediction and interpretable insights "
 "into the immune microenvironment factors driving the prediction."
-msgstr "**描述**：使用COMPASS模型预测免疫检查点抑制剂（ICI）的响应情况。本工具通过分析单样本肿瘤基因表达数据，预测患者对免疫检查点抑制剂疗法的反应。COMPASS模型利用免疫细胞概念分析，提供二元预测结果，并提供对驱动预测的免疫微环境因素的可解释性见解。"
+msgstr "**描述**\\ ：使用COMPASS模型预测免疫检查点抑制剂（ICI）的响应情况。本工具通过分析单样本肿瘤基因表达数据，预测患者对免疫检查点抑制剂疗法的反应。COMPASS模型利用免疫细胞概念分析，提供二元预测结果，并提供对驱动预测的免疫微环境因素的可解释性见解。"
 
 #: ../../tools/immune_compass_tools.rst:26 88b05b4fc4ce4a9696860840325fb74b
 msgid "**Parameters:**"
@@ -90,7 +90,7 @@ msgid ""
 "'CD274', 'PDCD1', 'CTLA4'). Values should be normalized expression in TPM"
 " (Transcripts Per Million). Minimum ~100 genes recommended for reliable "
 "predictions."
-msgstr "``gene_expression_data_path``（字符串）（必填）TPM表达数据文件的路径。键应为标准基因符号（例如：'CD274'、'PDCD1'、'CTLA4'）。值应为以TPM（每百万转录本数）为单位的归一化表达值。建议至少包含约100个基因以确保预测结果的可靠性。"
+msgstr "``gene_expression_data_path``\\ （字符串）（必填）TPM表达数据文件的路径。键应为标准基因符号（例如：'CD274'、'PDCD1'、'CTLA4'）。值应为以TPM（每百万转录本数）为单位的归一化表达值。建议至少包含约100个基因以确保预测结果的可靠性。"
 
 #: ../../tools/immune_compass_tools.rst:31 543f2562b1a8476895e566075a63f977
 #, fuzzy
@@ -100,7 +100,7 @@ msgid ""
 "responder. Default 0.5 provides balanced sensitivity/specificity. "
 "Consider lower thresholds (~0.3) for higher sensitivity."
 msgstr ""
-"``threshold``（数字）（可选）用于响应者分类的概率阈值（0.0-1.0）。值 ≥ 阈值时，将样本分类为可能的响应者。默认值为 "
+"``threshold``\\ （数字）（可选）用于响应者分类的概率阈值（0.0-1.0）。值 ≥ 阈值时，将样本分类为可能的响应者。默认值为 "
 "0.5，可在灵敏度和特异性之间提供平衡。若需更高的灵敏度，可考虑使用较低的阈值（约 0.3）。"
 
 #: ../../tools/immune_compass_tools.rst:34 5f8a342af4c7436391136ce43ed44675
@@ -109,7 +109,7 @@ msgid ""
 "``root_path`` (string) (required) Path to the directory containing model "
 "checkpoints. If None, uses COMPASS_MODEL_PATH/immune-compass/checkpoint."
 msgstr ""
-"``root_path``（字符串）（可选）模型检查点所在目录的路径。如果为 None，则使用 COMPASS_MODEL_PATH"
+"``root_path``\\ （字符串）（可选）模型检查点所在目录的路径。如果为 None，则使用 COMPASS_MODEL_PATH"
 "/immune-compass/checkpoint。"
 
 #: ../../tools/immune_compass_tools.rst:37 6e8b40d6ee4e4209a4a5eb22fc2d6b3c

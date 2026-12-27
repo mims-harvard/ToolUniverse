@@ -1,0 +1,46 @@
+[
+  {
+    "name": "NIEHS_ICE_search_chemical",
+    "type": "NIEHSICETool",
+    "description": "Search NIEHS ICE (Integrated Chemical Environment, NTP/NICEATM) for curated per-assay toxicology and bioactivity records of one chemical. Resolve by CASRN, DTXSID, InChIKey, or SMILES via 'chemid'. Covers in vitro HTS (ToxCast/Tox21/invitroDB), endocrine (AR/ER/thyroid), acute oral toxicity, DART, skin/eye, ADME, and QSAR properties. A record is a dict with assay, endpoint, value, unit, species, route, dtxsid, casrn, reference, pubMedId. Responses are large; use 'assay' (substring filter on assay/endpoint) and/or 'limit'. 'total_endpoints'/'matched_endpoints'/'truncated' disclose filtering. Example: chemid='58-18-4', assay='AR Binding'.",
+    "fields": {"operation": "search_chemical"},
+    "parameter": {
+      "type": "object",
+      "required": ["chemid"],
+      "properties": {
+        "chemid": {"type": "string", "description": "Chemical identifier: CASRN (e.g. '58-18-4'), DTXSID, InChIKey, or SMILES."},
+        "assay": {"type": ["string", "null"], "description": "Optional case-insensitive substring filter applied to each record's assay/endpoint text (e.g. 'AR Binding', 'Acute')."},
+        "limit": {"type": ["integer", "null"], "description": "Optional cap on the number of returned endpoint records; omit for all matches."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "chemid": {"type": "string"},
+            "assay_filter": {"type": ["string", "null"]},
+            "total_endpoints": {"type": "integer"},
+            "matched_endpoints": {"type": "integer"},
+            "returned": {"type": "integer"},
+            "truncated": {"type": "boolean"},
+            "data": {"type": "array", "items": {"type": "object"}}
+          },
+          "required": ["status", "data", "total_endpoints", "returned"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"chemid": "58-18-4", "assay": "AR Binding", "limit": 25}
+    ]
+  }
+]

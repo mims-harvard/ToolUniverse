@@ -121,7 +121,30 @@ class L1000FWDTool(BaseTool):
             }
 
         results_data = get_resp.json()
-        hits: List[Dict] = results_data.get(mode, [])[:n_results]
+        full_direction: List[Dict] = results_data.get(mode, [])
+        hits: List[Dict] = full_direction[:n_results]
+        other_mode = "opposite" if mode == "similar" else "similar"
+
+        # The /result/topn endpoint exposes only the top-ranked signatures per
+        # direction (50 in practice), so a caller requesting more than that
+        # silently received a short list with no indication that the ceiling,
+        # not the data, cut it off. Disclose the row axis explicitly.
+        available_in_direction = len(full_direction)
+        truncated = n_results > available_in_direction
+        metadata: Dict[str, Any] = {
+            "requested": n_results,
+            "returned": len(hits),
+            "available_in_direction": available_in_direction,
+            "truncated": truncated,
+            "opposite_direction_available": len(results_data.get(other_mode, [])),
+        }
+        if truncated:
+            metadata["note"] = (
+                "L1000FWD /result/topn returns only the top "
+                f"{available_in_direction} ranked signatures per direction; the "
+                f"requested n_results={n_results} exceeds this ceiling, so no "
+                "further hits are available through this endpoint."
+            )
 
         return {
             "status": "success",
@@ -129,4 +152,5 @@ class L1000FWDTool(BaseTool):
             "result_id": result_id,
             "mode": mode,
             "n_results": len(hits),
+            "metadata": metadata,
         }

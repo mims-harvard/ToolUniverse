@@ -10,10 +10,9 @@
           "description": "Search query - gene symbol (e.g., 'BRCA1', 'TP53') or disease name (e.g., 'epilepsy', 'cardiomyopathy', 'cancer')"
         },
         "page": {
-          "type": [
-            "integer",
-            "null"
-          ],
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
           "description": "Page number for pagination (default 1)"
         }
       },
@@ -22,7 +21,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/gene2phenotype/api/search/"
+      "endpoint": "https://www.ebi.ac.uk/gene2phenotype/api/search/",
+      "pagination": "drf_page",
+      "page_size": 20
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -93,6 +94,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -189,7 +195,10 @@
               "description": "Inheritance pattern"
             },
             "variant_consequence": {
-              "type": "array",
+              "type": [
+                "array",
+                "string"
+              ],
               "description": "Variant consequences with Sequence Ontology terms"
             },
             "molecular_mechanism": {
@@ -207,7 +216,54 @@
             "publications": {
               "type": "array",
               "description": "Supporting publications with PubMed IDs"
+            },
+            "phenotypes": {
+              "type": [
+                "array",
+                "string"
+              ],
+              "description": "Semicolon-separated HP phenotype terms"
+            },
+            "last_updated": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the record last changed, 'YYYY-MM-DD', e.g. '2022-12-07'."
+            },
+            "mined_publications": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Publications found by TEXT MINING rather than curation, each {pmid, year, title, ...}. These have NOT been through G2P's curation and do not count toward the confidence assertion in `summary`."
+            },
+            "panels": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "The G2P panels the record belongs to, each {name, description}, e.g. {'name': 'Cancer', 'description': 'Cancer disorders'}. Panels are curated independently, so which one an entry sits on says who reviewed it."
+            },
+            "summary": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "G2P's own one-sentence verdict on the record, e.g. 'BRCA1-related cancer has a confidence assertion of definitive based on 17 curated publications'. The confidence level and the evidence count in one place."
+            },
+            "under_review": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the record is currently being re-reviewed, e.g. false. A record under review may change."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -292,6 +348,11 @@
             "last_updated": {
               "type": "string"
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -381,6 +442,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -399,13 +465,50 @@
   },
   {
     "name": "G2P_download_panel",
-    "description": "Download the FULL content of a Gene2Phenotype (G2P) clinical panel as structured gene-disease records. Unlike G2P_get_panel (which returns only summary counts), this returns EVERY curated gene-disease entry in the panel with: G2P stable id, gene symbol, HGNC id, gene MIM, disease name, disease MIM, disease MONDO id, allelic requirement (inheritance), confidence (definitive/strong/moderate/limited), variant consequence, variant types, molecular mechanism, phenotypes (HPA/HP terms), supporting publications (PubMed IDs), panels, and review dates. Use this to enumerate all genes in a panel or to build clinical gene lists. Panels: DD (developmental disorders, ~2856 records), Cancer (~125 records), Skeletal, Eye, Cardiac, Ear, Skin, Hearing loss, Mitochondrial.",
+    "description": "List the curated gene-disease records of a Gene2Phenotype (G2P) clinical panel, with filters and paging. G2P_get_panel gives only counts; this returns each record: G2P stable id, gene symbol, HGNC id, gene MIM, disease name, disease MIM and MONDO id, allelic requirement (inheritance), confidence, variant consequence, variant types, molecular mechanism, phenotypes (HP terms), publications (PubMed IDs), panels and review date. metadata.genes lists the genes of ALL matching records, whatever the page, so a panel's gene list takes one call. Data come from the newest monthly G2P release (its date is in metadata.release_date). Panels: DD (developmental disorders, about 2,880 records), Cancer, Skeletal, Eye, Cardiac, Ear, Skin.",
     "parameter": {
       "type": "object",
       "properties": {
         "panel": {
           "type": "string",
-          "description": "Panel name (case-insensitive). Examples: 'Cancer', 'DD' (developmental disorders), 'Skeletal', 'Eye', 'Cardiac', 'Ear', 'Skin'."
+          "description": "Panel name (case-insensitive): 'DD' (developmental disorders), 'Cancer', 'Skeletal', 'Eye', 'Cardiac', 'Ear', 'Skin', or 'all' for every panel together."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "definitive",
+            "strong",
+            "moderate",
+            "limited",
+            "disputed",
+            "refuted"
+          ],
+          "description": "Keep only records with this confidence (optional)."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Keep only records of this gene (optional), e.g. 'SCN1A'."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "description": "Maximum number of records to return (default 100; about 1 KB each)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset for the next page."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "release",
+            "live"
+          ],
+          "default": "release",
+          "description": "'release' (default) reads the monthly file. 'live' asks the G2P database for today's state, which G2P sends at about 4 records a second: minutes for Eye or Skin, over 10 minutes for DD."
         }
       },
       "required": [
@@ -416,16 +519,20 @@
       "endpoint": "https://www.ebi.ac.uk/gene2phenotype/api/panel/{panel}/download/",
       "parse_csv": true
     },
-    "type": "BaseRESTTool",
+    "type": "G2PPanelTool",
     "test_examples": [
       {
-        "panel": "Cancer"
+        "panel": "Cancer",
+        "limit": 5
       },
       {
-        "panel": "DD"
+        "panel": "DD",
+        "gene_symbol": "SCN1A"
       },
       {
-        "panel": "Eye"
+        "panel": "Eye",
+        "confidence": "definitive",
+        "limit": 5
       }
     ],
     "return_schema": {
@@ -477,6 +584,90 @@
               },
               "panel": {
                 "type": "string"
+              },
+              "additional mined publications": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "PMIDs found by text mining rather than curation, as a '; '-delimited string. Measured on 86 of 125 rows. Mined references are unreviewed and should not be cited as curated evidence."
+              },
+              "comments": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The curator's free-text note, e.g. 'Regulatory element for MSH2'. Measured on 2 of 125 rows."
+              },
+              "cross cutting modifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Qualifiers on the entry, e.g. 'potential secondary finding; restricted mutation set'. Measured on 6 of 125 rows. 'restricted mutation set' means the gene-disease pair holds only for particular variants, not for any LOF."
+              },
+              "date of last review": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the entry was last reviewed, e.g. '2025-01-28 23:03:26+00:00'. A gene-disease assertion ages, and this is the only field that says how recently it was checked."
+              },
+              "disease mim": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "OMIM number for the DISEASE, e.g. '609054'. Measured on 83 of 125 rows; absent where the disease has no OMIM entry."
+              },
+              "gene mim": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "OMIM number for the GENE, e.g. '605882'. NOTE the SPACE in the property name - G2P's CSV headers are used verbatim as keys, so every key here must be quoted."
+              },
+              "molecular mechanism categorisation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A finer category for the mechanism, e.g. 'destabilising LOF:evidence'. Measured on 1 of 125 rows."
+              },
+              "molecular mechanism evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The evidence behind the mechanism, e.g. '32350270 -> function: biochemical, protein expression'. Measured on 3 of 125 rows; a PMID with the assay type that supports it."
+              },
+              "molecular mechanism support": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Whether the mechanism is 'inferred' or backed by evidence. 'inferred' on all 125 measured rows - so a panel read without this field presents inferred mechanisms as established ones."
+              },
+              "previous gene symbols": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Symbols the gene was formerly known by, as a '; '-delimited STRING, e.g. 'BACH1; FANCJ; OF'. Measured on 121 of 125 rows, and what lets an older report's symbol be matched."
+              },
+              "review": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The review field itself. Measured NULL on all 125 rows, so it is a documented always-empty field rather than a dropped one."
+              },
+              "variant types": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which variant classes the entry covers, as a '; '-delimited string, e.g. 'inframe_deletion; inframe_insertion; missense_variant'. Measured on 14 of 125 rows. An entry restricted to inframe indels does not support a missense call."
               }
             }
           }

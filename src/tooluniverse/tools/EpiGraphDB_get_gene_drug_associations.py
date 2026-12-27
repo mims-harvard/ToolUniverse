@@ -16,7 +16,7 @@ def EpiGraphDB_get_gene_drug_associations(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get pharmacogenomics drug-gene associations from CPIC and PharmGKB databases via EpiGraphDB. Retu...
 
@@ -27,7 +27,7 @@ def EpiGraphDB_get_gene_drug_associations(
     gene_symbol : str
         Alias for gene_name. Gene symbol (e.g., 'CYP2D6', 'BRCA1').
     pval_threshold : float
-        P-value threshold (default 0.05).
+        Accepted for compatibility but not applied: these associations carry evidence...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def EpiGraphDB_get_gene_drug_associations(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

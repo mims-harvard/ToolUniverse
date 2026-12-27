@@ -133,7 +133,15 @@ class CellPaintingTool(BaseTool):
 
         plates_raw = result["data"].get("data", [])
         plates = [
-            {"plate_id": p.get("@id"), "name": p.get("Name", "")} for p in plates_raw
+            {
+                "plate_id": p.get("@id"),
+                "name": p.get("Name", ""),
+                # Plate geometry (e.g. 16 x 24 = 384-well): tells the caller
+                # how many wells to expect before paging get_well_data.
+                "rows": p.get("Rows"),
+                "columns": p.get("Columns"),
+            }
+            for p in plates_raw
         ]
 
         return {
@@ -151,19 +159,42 @@ class CellPaintingTool(BaseTool):
         if plate_id is None:
             return {"status": "error", "error": "Missing required parameter: plate_id"}
 
-        limit = arguments.get("limit", 20)
+        limit = max(1, min(int(arguments.get("limit", 20)), 1000))
+        offset = max(0, int(arguments.get("offset", 0)))
 
-        result = self._make_request(f"plates/{plate_id}/wells/", {"limit": limit})
+        result = self._make_request(
+            f"plates/{plate_id}/wells/", {"limit": limit, "offset": offset}
+        )
         if not result["ok"]:
             return {"status": "error", "error": result["error"]}
 
-        wells_raw = result["data"].get("data", [])
+        response_data = result["data"]
+        wells_raw = response_data.get("data", [])
+        response_meta = response_data.get("meta", {})
+        total_count = response_meta.get("totalCount")
         output = []
         for well in wells_raw:
             well_samples = well.get("WellSamples", [])
-            image_url = None
-            if well_samples:
-                image_url = well_samples[0].get("Image", {}).get("url:image")
+            # A Cell Painting well is imaged at several fields of view, each a
+            # separate WellSample / image. The tool returned only
+            # well_samples[0], silently dropping the rest -- six image links
+            # per well on a typical plate, five of them lost. Every field is
+            # now listed with its image id (needed to fetch pixels/thumbnails),
+            # name and acquisition date; image_url stays as the first field's
+            # link for backward compatibility.
+            images = []
+            for sample in well_samples:
+                image = sample.get("Image", {}) or {}
+                images.append(
+                    {
+                        "image_id": image.get("@id"),
+                        "url": image.get("url:image"),
+                        "name": image.get("Name"),
+                        "acquisition_date": image.get("AcquisitionDate"),
+                        "well_sample_id": sample.get("@id"),
+                    }
+                )
+            image_url = images[0]["url"] if images else None
 
             output.append(
                 {
@@ -172,6 +203,8 @@ class CellPaintingTool(BaseTool):
                     "row": well.get("Row"),
                     "url": well.get("url:well", ""),
                     "image_url": image_url,
+                    "images": images,
+                    "n_images": len(images),
                 }
             )
 
@@ -179,4 +212,24 @@ class CellPaintingTool(BaseTool):
             "status": "success",
             "data": output,
             "num_results": len(output),
+            "pagination": {
+                "total_count": total_count,
+                "returned": len(output),
+                "limit": limit,
+                "offset": offset,
+                "has_more": (
+                    offset + len(output) < total_count
+                    if isinstance(total_count, int)
+                    else len(output) == limit
+                ),
+                "next_offset": (
+                    offset + len(output)
+                    if (
+                        offset + len(output) < total_count
+                        if isinstance(total_count, int)
+                        else len(output) == limit
+                    )
+                    else None
+                ),
+            },
         }

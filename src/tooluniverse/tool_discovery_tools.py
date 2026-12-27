@@ -6,6 +6,7 @@ These tools provide efficient ways to discover, list, and explore tools
 while minimizing context window usage through progressive disclosure.
 
 Key Features:
+
 - Progressive disclosure: Start with minimal info (names), get details
   when needed
 - Agent-friendly: Simple text search (no regex required), natural
@@ -14,26 +15,34 @@ Key Features:
 - Reduced tool calls: Combined search+detail tools minimize overhead
 
 Tool Categories:
-1. Listing Tools: list_tools (unified tool with multiple modes)
+
+1. Listing Tools: ``list_tools`` (unified tool with multiple modes)
+
    - Use for initial exploration and overview
    - Modes: names, basic, categories, by_category, summary, custom
-2. Search Tools: grep_tools, find_tools
+
+2. Search Tools: ``grep_tools``, ``find_tools``
+
    - Use for finding relevant tools
-3. Definition Tools: get_tool_info
+
+3. Definition Tools: ``get_tool_info``
+
    - Use for getting detailed information about specific tools
    - Supports description or full definition, single or batch
 
 Recommended Workflow:
-1. Start with list_tools(mode="names") or list_tools(mode="categories")
-2. Use find_tools (for natural language) or grep_tools
-   (for keywords) to find relevant tools
-3. Use get_tool_info to get full details
-4. Execute tools using execute_tool
+
+1. Use ``find_tools`` (natural language); its reply holds each tool's inputs
+2. Execute a tool directly using ``execute_tool``
+
+Use ``get_tool_info`` only for a name that came from ``list_tools`` or
+``grep_tools``, or when the shape of the answer is needed.
 """
 
 import json
 import re
-from .base_tool import BaseTool, null_result_error
+from .base_tool import BaseTool, null_result_error, undeclared_arguments
+from .tool_record import is_filled, peek
 from .tool_registry import register_tool
 
 
@@ -86,6 +95,7 @@ class GrepToolsTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - pattern (str): Search pattern (text or regex)
                 - field (str, optional): Field to search in: "name",
                   "description", "type", "category" (default: "name")
@@ -121,7 +131,16 @@ class GrepToolsTool(BaseTool):
             # Search in specified field
             search_text = ""
             if field == "name":
+                # 96 of the shipped tools have a registered name longer than
+                # MAX_TOOL_NAME_LENGTH and are keyed here by an abbreviated
+                # form with the middle segments clipped. Their documented name
+                # is the full one, so searching only ``name`` returned nothing
+                # for the spelling users actually have in front of them, while
+                # ``execute_tool`` accepted it. Search both spellings.
                 search_text = tool.get("name", "")
+                original = tool.get("original_name", "")
+                if original and original != search_text:
+                    search_text = f"{search_text} {original}"
             elif field == "description":
                 search_text = tool.get("description", "")
             elif field == "type":
@@ -241,6 +260,7 @@ class ListToolsTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - mode (str, optional, default="names"): Output mode
                   - "names": Return only tool names (default, recommended for large tool sets)
                   - "basic": Return name + description (warning: can return very large payloads)
@@ -552,7 +572,7 @@ class ListToolsTool(BaseTool):
                             "name": tool_name,
                             "description": description,
                             "type": tool.get("type", "Unknown"),
-                            "has_parameters": bool(tool.get("parameter")),
+                            "has_parameters": is_filled(tool, "parameter"),
                         }
                         tools_info.append(tool_info)
 
@@ -651,37 +671,36 @@ class ListToolsTool(BaseTool):
                         "error": ("fields parameter is required for mode='custom'"),
                     }
 
-                tools_info = []
-                # Feature-22A-09: track which fields are actually found in at least one tool
-                _field_found_count = {
-                    field: 0 for field in fields if field != "category"
-                }
-                for tool_name, tool in tools:
-                    if tool_name:
-                        tool_info = {}
-                        for field in fields:
-                            if field == "category":
-                                # Special handling for category field
-                                tool_info[field] = _get_tool_category(
-                                    tool, tool_name, self.tooluniverse
-                                )
-                            elif field in tool:
-                                tool_info[field] = tool[field]
-                                _field_found_count[field] += 1
-                        tools_info.append(tool_info)
-                # Feature-22A-09: fields with zero occurrences across all tools are unknown
+                tools = [(name, tool) for name, tool in tools if name]
+                # Feature-22A-09: fields that no tool has are unknown
                 _unknown_fields = [
-                    f for f, cnt in _field_found_count.items() if cnt == 0
+                    field
+                    for field in dict.fromkeys(fields)
+                    if field != "category"
+                    and not any(field in tool for _, tool in tools)
                 ]
 
                 # Apply pagination
-                total_count = len(tools_info)
+                total_count = len(tools)
                 if offset > 0 or limit is not None:
-                    tools_info = (
-                        tools_info[offset : offset + limit]
+                    tools = (
+                        tools[offset : offset + limit]
                         if limit is not None
-                        else tools_info[offset:]
+                        else tools[offset:]
                     )
+
+                tools_info = []
+                for tool_name, tool in tools:
+                    tool_info = {}
+                    for field in fields:
+                        if field == "category":
+                            # Special handling for category field
+                            tool_info[field] = _get_tool_category(
+                                tool, tool_name, self.tooluniverse
+                            )
+                        elif field in tool:
+                            tool_info[field] = peek(tool, field)
+                    tools_info.append(tool_info)
 
                 _has_more_custom = (
                     total_count > offset
@@ -714,6 +733,20 @@ class ListToolsTool(BaseTool):
             }
 
 
+def _without_server_details(tool):
+    """Copy a tool definition without what a caller cannot use.
+
+    ``source_file`` is the absolute path of a file on this server and can hold a user's name.
+    ``original_name`` is kept where it says something: for the tools with a shortened name.
+    """
+    return {
+        key: value
+        for key, value in tool.items()
+        if key != "source_file"
+        and not (key == "original_name" and value == tool.get("name"))
+    }
+
+
 @register_tool("GetToolInfo")
 class GetToolInfoTool(BaseTool):
     """Get tool information with configurable detail level. Supports single or batch tool queries."""
@@ -721,6 +754,30 @@ class GetToolInfoTool(BaseTool):
     def __init__(self, tool_config, tooluniverse=None):
         super().__init__(tool_config)
         self.tooluniverse = tooluniverse
+
+    def _registered_name(self, name: str) -> str:
+        """Return the key a tool is registered under, for either spelling.
+
+        96 shipped tools have a registered name longer than
+        ``MAX_TOOL_NAME_LENGTH``. The MCP layer keys those by an abbreviated
+        form, with the middle segments clipped, while their documentation, the
+        website and the Python SDK all use the full name. ``execute_tool``
+        resolves both spellings, so this tool reporting "not found" for a name
+        the runner accepts was a contradiction users hit by pasting a
+        documented name. Falls back to the input when nothing resolves, so a
+        genuinely unknown name still reports not found.
+        """
+        tu = self.tooluniverse
+        if not tu or name in getattr(tu, "all_tool_dict", {}):
+            return name
+        resolver = getattr(tu, "_resolve_tool_name", None)
+        if resolver is None:
+            return name
+        try:
+            resolved = resolver(name)
+        except Exception:  # noqa: BLE001 - resolution is best effort
+            return name
+        return resolved if resolved in tu.all_tool_dict else name
 
     def _not_found_error(self, tool_name: str) -> str:
         """Fix-R13D-1: a tool with unmet required_api_keys is dropped from
@@ -748,6 +805,7 @@ class GetToolInfoTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - tool_names (str | list): Single tool name (string) or list of tool names
                 - detail_level (str, optional): "description" or "full". Default: "full"
                   - "description": Returns only the description field (complete, not truncated)
@@ -787,6 +845,10 @@ class GetToolInfoTool(BaseTool):
             is_single = False
         else:
             return {"status": "error", "error": "tool_names must be a string or list"}
+
+        # Accept either spelling of a shortened tool's name (see
+        # ``_registered_name``) before any lookup runs.
+        tool_names = [self._registered_name(name) for name in tool_names]
 
         try:
             if detail_level == "description":
@@ -846,7 +908,7 @@ class GetToolInfoTool(BaseTool):
                             "status": "error",
                             "error": error,
                         }
-                    return tool_config
+                    return _without_server_details(tool_config)
                 else:
                     # Batch: use get_tool_specification_by_names
                     tools_definitions = (
@@ -864,7 +926,9 @@ class GetToolInfoTool(BaseTool):
                     ]
 
                     # Combine found and missing tools
-                    all_tools = tools_definitions + missing_tools
+                    all_tools = [
+                        _without_server_details(tool) for tool in tools_definitions
+                    ] + missing_tools
 
                     return {
                         "total_requested": len(tool_names),
@@ -909,9 +973,11 @@ class ExecuteToolTool(BaseTool):
 
         Args:
             arguments (dict): Dictionary containing:
+
                 - tool_name (str): Name of the tool to execute
                 - arguments (dict|str): Arguments to pass to the tool.
                   Accepts:
+
                   1) JSON object/dict: {"param1": "value1", "param2": 5}
                   2) JSON string that parses to object:
                      "{\"param1\": \"value1\", \"param2\": 5}"
@@ -1009,7 +1075,41 @@ class ExecuteToolTool(BaseTool):
                 result = json.loads(result)
             except (json.JSONDecodeError, ValueError):
                 # If it's not valid JSON, return as string wrapped in dict
-                return {"result": result}
+                result = {"result": result}
 
         # Return as dict (FastMCP will serialize if needed)
-        return result if isinstance(result, dict) else {"result": result}
+        result = result if isinstance(result, dict) else {"result": result}
+        return self._warn_about_undeclared(tool_name, parsed_args, result)
+
+    def _warn_about_undeclared(self, tool_name, arguments, result):
+        """Say which inputs the tool does not declare, on an answer that succeeded.
+
+        USGS_query_earthquakes was refused for an unknown "region" by its
+        service, but most tools ran without the input: a mistyped filter gave
+        unfiltered data marked as a success. A warning and not a refusal,
+        because some tools do read inputs that their schema leaves out.
+        """
+        if result.get("status") == "error" or (
+            "status" not in result and result.get("error")
+        ):
+            return result
+        resolve = getattr(self.tooluniverse, "_resolve_tool_name", None)
+        name = resolve(tool_name) if callable(resolve) else tool_name
+        config = (getattr(self.tooluniverse, "all_tool_dict", None) or {}).get(name)
+        unknown = undeclared_arguments(config, arguments)
+        if not unknown:
+            return result
+        accepted = ", ".join(config["parameter"].get("properties") or {})
+        warning = (
+            f"{tool_name} does not declare the input(s) {', '.join(unknown)}, so they "
+            "were probably not applied and the answer may be broader than asked. "
+            f"It takes: {accepted}."
+        )
+        earlier = result.get("warnings")
+        if earlier is not None and not isinstance(earlier, list):
+            earlier = [earlier]
+        # First, so that it survives a cut-off answer.
+        return {
+            "warnings": [warning, *(earlier or [])],
+            **{key: value for key, value in result.items() if key != "warnings"},
+        }

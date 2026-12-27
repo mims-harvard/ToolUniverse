@@ -2,10 +2,17 @@ from .graphql_tool import GraphQLTool, remove_none_and_empty_values
 import re
 import requests
 import copy
-from .exceptions import ToolValidationError
+from .exceptions import ToolServerError, ToolValidationError
 from .tool_registry import register_tool
 
 _UNDERSCORE_CURIE_RE = re.compile(r"^([A-Za-z]+)_(\d+)$")
+
+# Connect and read budget for every request made through this module. It had
+# none: a host that accepts a connection and then says nothing held every
+# Monarch, HPO and ClinicalTrials.gov tool built on this function for ever.
+# Split so that a host refusing connections costs 5 s rather than the full
+# read budget.
+REQUEST_TIMEOUT = (5, 60)
 
 
 def _normalize_curie(value):
@@ -127,7 +134,7 @@ def execute_RESTful_query_detailed(endpoint_url, variables=None):
     Network-level exceptions propagate, as they always have, so callers that
     rely on `requests` raising keep doing so.
     """
-    response = requests.get(endpoint_url, params=variables)
+    response = requests.get(endpoint_url, params=variables, timeout=REQUEST_TIMEOUT)
 
     try:
         result = response.json()
@@ -255,13 +262,35 @@ class MonarchTool(RESTfulTool):
             if requested_limit > _MONARCH_MAX_LIMIT or requested_limit < 1:
                 return _limit_error(requested_limit)
             query_schema_runtime["limit"] = min(requested_limit * 3, _MONARCH_MAX_LIMIT)
-        response = execute_RESTful_query(
+        response, failure_reason = execute_RESTful_query_detailed(
             endpoint_url=formatted_endpoint_url, variables=query_schema_runtime
         )
+        # A failed request used to arrive here as the bare `False` the
+        # backwards-compatible wrapper returns, and the next line crashed with
+        # "argument of type 'bool' is not iterable" -- so a Monarch outage
+        # (HTTP 502 HTML, a non-JSON body) left the tool raising instead of
+        # returning an error value, and the upstream diagnosis was printed to
+        # stdout where no caller could read it.
+        if failure_reason is not None or not isinstance(response, dict):
+            return _tool_error(
+                ToolServerError(
+                    f"Monarch request failed: {failure_reason or 'unexpected response shape'}",
+                    details={"url": formatted_endpoint_url},
+                )
+            )
         if "facet_fields" in response:
             del response["facet_fields"]
 
+        had_items = isinstance(response, dict) and isinstance(
+            response.get("items"), list
+        )
         response = remove_none_and_empty_values(response)
+        # The shared cleaner drops every empty list, which took "items" with
+        # it on a zero-hit search: the page came back as {limit, offset,
+        # total} and a caller reading data["items"] got a KeyError only when
+        # nothing matched. An empty result keeps the shape of a full one.
+        if had_items and isinstance(response, dict):
+            response.setdefault("items", [])
         # Fix-R16A-2: Monarch's search endpoint has no server-side namespace
         # filter (confirmed live: a "prefix" query param is silently
         # ignored) and its "category" filter (e.g. biolink:PhenotypicFeature)
@@ -302,6 +331,10 @@ class MonarchTool(RESTfulTool):
                     )
                 filtered = filtered[:requested_limit]
             response["items"] = filtered
+            # Monarch echoes the over-fetched page size it was sent; report
+            # the limit the caller asked for instead.
+            if isinstance(requested_limit, int) and "limit" in response:
+                response["limit"] = requested_limit
         validation_detail = _validation_error_detail(response)
         if validation_detail:
             error = ToolValidationError(
@@ -336,8 +369,12 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
             if (key != "HPO_ID_list") and (key in arguments):
                 query_schema_runtime[key] = arguments[key]
         all_diseases = []
+        # Across every leg, not per leg: an intersected key is in all of them,
+        # but relying on that to find its label would be correct by accident.
+        label_by_key = {}
         uninformative_ids = []
         truncated_ids = []
+        failed_ids = []
         running = None
         # 'offset' skips entries in the returned differential. The per-leg
         # pager below drives its own offset, so leaving the caller's value in
@@ -357,30 +394,66 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
             # secondary cataplexy. Page through instead, and say so when the
             # budget still runs out rather than returning a short list that
             # looks definitive.
+            # Keyed by the disease's MONDO curie where Monarch sends one, and
+            # by its label where it does not. The intersection used to be over
+            # labels, which is wrong twice: two MONDO diseases that share a
+            # label merge into one, and one disease whose label differs
+            # between two legs drops out of a differential it belongs in.
+            # `subject` is on every one of the 5,331 associations of
+            # HP:0001250 and was never read.
             each_output_names = []
+            each_output_keys = []
             offset, total = 0, None
+            leg_failure = None
             for _ in range(_MONARCH_MAX_PAGES):
                 each_query_schema_runtime["limit"] = _MONARCH_MAX_LIMIT
                 each_query_schema_runtime["offset"] = offset
-                page = execute_RESTful_query(
+                page, leg_failure = execute_RESTful_query_detailed(
                     endpoint_url=self.endpoint_url,
                     variables=each_query_schema_runtime,
                 )
-                if not isinstance(page, dict):
+                if leg_failure is not None or not isinstance(page, dict):
+                    # A failed request is not the same answer as "this
+                    # phenotype has no diseases": the leg used to break out of
+                    # the pager and then be counted as uninformative, so a
+                    # Monarch outage came back as an empty differential under
+                    # status success.
+                    leg_failure = leg_failure or "unexpected response shape"
                     break
                 items = page.get("items") or []
-                each_output_names.extend(
-                    disease["subject_label"]
-                    for disease in items
-                    if isinstance(disease, dict) and disease.get("subject_label")
-                )
+                for disease in items:
+                    if not isinstance(disease, dict):
+                        continue
+                    label = disease.get("subject_label")
+                    if not label:
+                        continue
+                    key = disease.get("subject") or label
+                    each_output_names.append(label)
+                    each_output_keys.append(key)
+                    label_by_key.setdefault(key, label)
                 total = page.get("total", total)
                 offset += _MONARCH_MAX_LIMIT
                 if len(items) < _MONARCH_MAX_LIMIT or (
                     isinstance(total, int) and offset >= total
                 ):
                     break
-            if isinstance(total, int) and len(each_output_names) < total:
+            if leg_failure is not None and not each_output_keys:
+                # Unknown, not empty: leave it out of both the intersection
+                # and the "no associations" list.
+                failed_ids.append(f"{HPOID} ({leg_failure})")
+                continue
+            if leg_failure is not None:
+                # A leg whose LATER page failed is partly read, so it is in
+                # the intersection: the diseases listed do carry this
+                # phenotype, and the ones on the unread pages are missing.
+                # That is truncation, not exclusion, and saying both at once
+                # contradicted itself in a tool used for differentials.
+                seen_so_far = len(each_output_names)
+                of_total = f" of {total}" if isinstance(total, int) else ""
+                truncated_ids.append(
+                    f"{HPOID} ({seen_so_far}{of_total}; stopped at {leg_failure})"
+                )
+            elif isinstance(total, int) and len(each_output_names) < total:
                 truncated_ids.append(f"{HPOID} ({len(each_output_names)} of {total})")
             # Fix-R8B-9: A single unrecognized/obsolete HPO ID (typo, stale ID)
             # returns zero diseases from Monarch. Previously that empty set
@@ -391,19 +464,30 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
             # still-useful differential. Track zero-hit IDs separately and
             # exclude them from the intersection instead of letting them
             # veto every other (valid) phenotype in the panel.
-            if each_output_names:
-                all_diseases.append(each_output_names)
+            if each_output_keys:
+                all_diseases.append(each_output_keys)
                 # Once the running intersection is empty no later phenotype can
                 # refill it, and each extra leg costs up to _MONARCH_MAX_PAGES
                 # upstream requests. Stop paging phenotypes we cannot use.
-                names = set(each_output_names)
-                running = names if running is None else running & names
+                keys = set(each_output_keys)
+                running = keys if running is None else running & keys
                 if not running:
                     break
             else:
                 uninformative_ids.append(HPOID)
 
         if not all_diseases:
+            if failed_ids:
+                # Every leg that could have carried diseases failed upstream.
+                # An empty differential here would read as "no disease has
+                # these phenotypes", which is not what was measured.
+                return _tool_error(
+                    ToolServerError(
+                        "Monarch could not be queried for HPO ID(s) "
+                        f"{failed_ids}, so no intersection was computed.",
+                        details={"failed_hpo_ids": failed_ids},
+                    )
+                )
             # Every HPO ID returned zero diseases -- genuinely no data,
             # not a single bad ID nuking a good intersection.
             return []
@@ -416,11 +500,11 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
         other_sets = [set(element) for element in all_diseases[1:]]
         seen = set()
         intersection = []
-        for name in all_diseases[0]:
-            if name in seen or not all(name in other for other in other_sets):
+        for key in all_diseases[0]:
+            if key in seen or not all(key in other for other in other_sets):
                 continue
-            seen.add(name)
-            intersection.append(name)
+            seen.add(key)
+            intersection.append(label_by_key.get(key, key))
         matched_total = len(intersection)
         limit = query_schema_runtime.get("limit")
         end = result_offset + limit if isinstance(limit, int) else None
@@ -435,6 +519,13 @@ class MonarchDiseasesForMultiplePhenoTool(MonarchTool):
                 "intersection below, which is based only on the "
                 f"remaining {len(all_diseases)} of "
                 f"{len(arguments['HPO_ID_list'])} input HPO ID(s)."
+            )
+        if failed_ids:
+            warnings.append(
+                f"Monarch could not be queried for HPO ID(s) {failed_ids}; "
+                "they were left out of the intersection, so diseases listed "
+                "below are not known to carry those phenotypes. Retry before "
+                "using this as a differential."
             )
         if truncated_ids:
             warnings.append(

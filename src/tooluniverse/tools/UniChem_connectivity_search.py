@@ -16,7 +16,7 @@ def UniChem_connectivity_search(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Connectivity (cross-source) search in UniChem: find all compounds across the 40+ source databases...
 
@@ -25,7 +25,7 @@ def UniChem_connectivity_search(
     compound : str
         The compound identifier to search. Typically a (full or connectivity-layer) I...
     type_ : str
-        Type of the compound identifier. One of: 'inchikey', 'sourceID', 'uci'. Defau...
+        Type of compound representation. sourceID requires the numeric sourceID field.
     sourceID : int
         Required when type='sourceID'. The source database ID (e.g., 1=ChEMBL, 2=Drug...
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def UniChem_connectivity_search(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

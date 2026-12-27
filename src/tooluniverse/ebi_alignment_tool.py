@@ -19,10 +19,32 @@ import requests
 from typing import Dict, Any, List, Optional, Tuple
 
 from .base_tool import BaseTool
+from .credentials import get_credential
 from .tool_registry import register_tool
 
 _EBI_BASE = "https://www.ebi.ac.uk/Tools/services/rest"
-_DEFAULT_EMAIL = "tooluniverse@example.com"
+MISSING_EMAIL = (
+    "EMBL-EBI requires the email address of the person running the job, and none "
+    "is set. Set the EBI_EMAIL environment variable, or pass the user's own address "
+    "as 'email'. Do not make one up: EMBL-EBI blocks addresses that send too many "
+    "jobs, and an address shared by many users gets all of them blocked."
+)
+
+
+def _contact_email(explicit: Optional[str] = None) -> str:
+    """The address EBI's fair-use rules ask for, or "" when the user gave none.
+
+    An ``email`` passed with the call wins over ``EBI_EMAIL`` from the
+    environment or request credentials. There is no default: every install used
+    to send the same placeholder, and EBI blocked that address for everyone.
+    ``get_credential`` is called without a fallback on purpose: a fallback would
+    take precedence over the environment variable outside a request context, so
+    the env var would never be read.
+    """
+    if explicit and str(explicit).strip():
+        return str(explicit).strip()
+    return (get_credential("EBI_EMAIL") or "").strip()
+
 
 # Per-method service config. EBI MSA services do not share a parameter schema:
 # the output-format parameter is "outfmt" for Clustal Omega but "format" for the
@@ -44,13 +66,33 @@ def _submit(
     service: str, params: Dict[str, Any], timeout: int
 ) -> Tuple[Optional[str], Optional[str]]:
     """POST a job to an EBI service. Returns (job_id, error)."""
+    if not params.get("email"):
+        return None, MISSING_EMAIL
     resp = requests.post(f"{_EBI_BASE}/{service}/run", data=params, timeout=timeout)
     if resp.status_code != 200:
-        return (
-            None,
-            f"{service} submission failed (HTTP {resp.status_code}): {resp.text[:200]}",
-        )
+        return None, _submission_error(service, resp.status_code, resp.text)
     return resp.text.strip(), None
+
+
+def _submission_error(service: str, status_code: int, body: str) -> str:
+    """The reason EBI gave, not the first 200 characters of its XML.
+
+    The body is `<error><description>...</description></error>`, and slicing it
+    left only the XML declaration -- every failure read the same. On
+    2026-10-05 07:44 UTC all Job Dispatcher services answered HTTP 400 for
+    half a minute with a description naming a missing file on EBI's own disk,
+    `/nfs/public/.../<job>.params (No such file or directory)`. A 400 says
+    "your request", so that is named as EBI failing on its side.
+    """
+    match = re.search(r"<description>(.*?)</description>", body or "", re.DOTALL)
+    reason = (match.group(1) if match else body or "").strip()
+    if "No such file or directory" in reason or reason.startswith("/nfs/"):
+        return (
+            f"{service} submission failed on EBI's side (HTTP {status_code}): "
+            "the Job Dispatcher could not read its own job file, which is a "
+            "server fault rather than a problem with this request. Retry later."
+        )
+    return f"{service} submission failed (HTTP {status_code}): {reason[:300]}"
 
 
 def _poll(
@@ -158,7 +200,7 @@ class EBIMSATool(BaseTool):
             }
 
         params = {
-            "email": arguments.get("email", _DEFAULT_EMAIL),
+            "email": _contact_email(arguments.get("email")),
             "sequence": sequences,
             cfg["format_param"]: cfg["fasta_value"],
         }
@@ -256,7 +298,7 @@ class EBIPhylogenyTool(BaseTool):
             }
 
         params = {
-            "email": arguments.get("email", _DEFAULT_EMAIL),
+            "email": _contact_email(arguments.get("email")),
             "sequence": aligned,
             "tree": "phylip",
             "clustering": clustering,

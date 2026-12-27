@@ -9,19 +9,19 @@ from ._shared_client import get_shared_client
 
 
 def ChEBI_get_ontology_parents(
-    chebi_id: int,
+    chebi_id: int | str,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get the ontology parents (is-a / has-role ancestors) of a ChEBI compound, navigating UPWARD in th...
 
     Parameters
     ----------
-    chebi_id : int
-        ChEBI numeric identifier (without 'CHEBI:' prefix). Examples: 15377 (water), ...
+    chebi_id : int | str
+        ChEBI numeric identifier (with or without the 'CHEBI:' prefix). Examples: 153...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def ChEBI_get_ontology_parents(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

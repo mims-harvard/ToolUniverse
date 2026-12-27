@@ -12,11 +12,12 @@ def EBI_msa_align(
     sequences: str,
     method: Optional[str] = "clustalo",
     sequence_type: Optional[str] = "protein",
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Multiple sequence alignment (MSA) of user-provided sequences via EMBL-EBI Job Dispatcher. Unlike ...
 
@@ -28,6 +29,8 @@ def EBI_msa_align(
         Alignment program: 'clustalo' (Clustal Omega, default, scales to many sequenc...
     sequence_type : str
         Sequence molecule type: 'protein' (default), 'dna', or 'rna'. Ignored by musc...
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +40,7 @@ def EBI_msa_align(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -48,6 +51,7 @@ def EBI_msa_align(
             "sequences": sequences,
             "method": method,
             "sequence_type": sequence_type,
+            "email": email,
         }.items()
         if v is not None
     }

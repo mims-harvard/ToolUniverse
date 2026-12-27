@@ -12,6 +12,104 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 
 default_tool_files = {
     "special_tools": os.path.join(current_dir, "data", "special_tools.json"),
+    # neuPrint - Janelia FlyEM EM connectome datasets, neuron search, connectivity
+    "neuprint": os.path.join(current_dir, "data", "neuprint_tools.json"),
+    # BioGRID-ORCS - CRISPR loss-of-function screens (hits, scores)
+    "biogridorcs": os.path.join(current_dir, "data", "biogridorcs_tools.json"),
+    # EMA Medicines - European Medicines Agency centrally authorised EPAR catalog
+    "ema_medicines": os.path.join(current_dir, "data", "ema_medicines_tools.json"),
+    # Cell Atlas Approximations - cross-species single-cell reference atlases (~30 organisms)
+    "cell_atlas_approx": os.path.join(
+        current_dir, "data", "cell_atlas_approx_tools.json"
+    ),
+    # mSigPortal - NCI/DCEG mutational-signature reference data (COSMIC SBS/DBS/ID/CN/SV)
+    "msigportal": os.path.join(current_dir, "data", "msigportal_tools.json"),
+    # PED - Protein Ensemble Database (conformational ensembles of IDPs)
+    "ped": os.path.join(current_dir, "data", "ped_tools.json"),
+    # ESM Metagenomic Atlas - ESMFold-predicted metagenomic structures
+    "esm_atlas": os.path.join(current_dir, "data", "esm_atlas_tools.json"),
+    # CTS-Lite - batch chemical/metabolite identifier reconciliation (Fiehn Lab)
+    "cts_lite": os.path.join(current_dir, "data", "cts_lite_tools.json"),
+    # AIRR Data Commons - immune receptor repertoire repositories (iReceptor/VDJServer)
+    "airr_adc": os.path.join(current_dir, "data", "airr_adc_tools.json"),
+    # JensenLab DISEASES - per-channel gene-disease evidence (text-mining z-score, knowledge, GWAS)
+    "jensenlab_diseases": os.path.join(
+        current_dir, "data", "jensenlab_diseases_tools.json"
+    ),
+    # MoNA (MassBank of North America) - aggregated MS/MS spectra with spring-filter search
+    "mona": os.path.join(current_dir, "data", "mona_tools.json"),
+    # eggNOG - orthologous groups (COG/KOG/arCOG) with per-OG GO/KEGG/Pfam annotation
+    "eggnog": os.path.join(current_dir, "data", "eggnog_tools.json"),
+    # GA4GH refget - reference sequence retrieval by MD5 checksum (ENA refget server)
+    "refget": os.path.join(current_dir, "data", "refget_tools.json"),
+    # PHI-base - curated pathogen-host interaction / virulence genes (cached CSV)
+    "phibase": os.path.join(current_dir, "data", "phibase_tools.json"),
+    # CoV-Spectrum (open LAPIS) - SARS-CoV-2 lineage prevalence and mutations
+    "cov_spectrum": os.path.join(current_dir, "data", "cov_spectrum_tools.json"),
+    # IDC - NCI Imaging Data Commons (cancer-imaging catalogue, metadata only)
+    "idc": os.path.join(current_dir, "data", "idc_tools.json"),
+    # Cell Model Passports - Sanger donor/tumour annotation + omics datafile inventory
+    "cell_model_passports": os.path.join(
+        current_dir, "data", "cell_model_passports_tools.json"
+    ),
+    # dbPTM - experimentally verified PTM sites with literature references
+    "dbptm": os.path.join(current_dir, "data", "dbptm_tools.json"),
+    # Open Reaction Database - organic-synthesis reaction datasets and compound search
+    "ord_reactions": os.path.join(current_dir, "data", "ord_reactions_tools.json"),
+    # UNICEF Data Warehouse (SDMX) - global child/maternal health statistics
+    "unicef_sdmx": os.path.join(current_dir, "data", "unicef_sdmx_tools.json"),
+    # L1000FWD lookup - signature gene content and drug->pert_id resolution
+    "l1000fwd_lookup": os.path.join(current_dir, "data", "l1000fwd_lookup_tools.json"),
+    # CORUM - curated experimental mammalian protein complexes
+    "corum": os.path.join(current_dir, "data", "corum_tools.json"),
+    # hu.MAP 3.0 - proteome-wide predicted human protein complexes
+    "humap3": os.path.join(current_dir, "data", "humap3_tools.json"),
+    # LncBook 2.0 - human lncRNA knowledgebase (NGDC/CNCB)
+    "lncbook": os.path.join(current_dir, "data", "lncbook_tools.json"),
+    # EBRAINS Human Brain Atlas (siibra-api) - parcellations and brain regions
+    "ebrains_atlas": os.path.join(current_dir, "data", "ebrains_atlas_tools.json"),
+    # Global Names Verifier - scientific name reconciliation across 100+ sources
+    "globalnames": os.path.join(current_dir, "data", "globalnames_tools.json"),
+    # BRCA Exchange - curated germline BRCA1/2 variants with ENIGMA classification
+    "brca_exchange": os.path.join(current_dir, "data", "brca_exchange_tools.json"),
+    # HAGR - Human Ageing Genomic Resources (AnAge, CellAge, DrugAge)
+    "hagr": os.path.join(current_dir, "data", "hagr_tools.json"),
+    # RxNav nomenclature - approximate/fuzzy drug-name match + spelling suggestions
+    "rxnav_nomenclature": os.path.join(
+        current_dir, "data", "rxnav_nomenclature_tools.json"
+    ),
+    # ModelArchive - computed/theoretical macromolecular structure models
+    "modelarchive": os.path.join(current_dir, "data", "modelarchive_tools.json"),
+    # NCBI Pathogen Detection AMR - MicroBIGG-E elements + AMRFinderPlus reference catalog
+    "ncbi_pathogen_amr": os.path.join(
+        current_dir, "data", "ncbi_pathogen_amr_tools.json"
+    ),
+    # AFND - Allele Frequency Net Database (HLA allele frequencies by population)
+    "afnd": os.path.join(current_dir, "data", "afnd_tools.json"),
+    # Gramene - plant comparative genomics (genes, species across ~130 genomes)
+    "gramene": os.path.join(current_dir, "data", "gramene_tools.json"),
+    # MetaNetX / MNXref - metabolite/reaction/compartment ID reconciliation
+    "metanetx": os.path.join(current_dir, "data", "metanetx_tools.json"),
+    # FactorBook - ENCODE TF ChIP-seq peaks, datasets and de-novo motifs
+    "factorbook": os.path.join(current_dir, "data", "factorbook_tools.json"),
+    # EPA SRS - US EPA Substance Registry Services
+    "epa_srs": os.path.join(current_dir, "data", "epa_srs_tools.json"),
+    # NIEHS ICE - Integrated Chemical Environment curated toxicology/bioactivity
+    "niehs_ice": os.path.join(current_dir, "data", "niehs_ice_tools.json"),
+    # PanelApp Australia - Australian Genomics gene panels (separate instance)
+    "panelapp_australia": os.path.join(
+        current_dir, "data", "panelapp_australia_tools.json"
+    ),
+    # Disbiome - curated microbe-disease abundance associations
+    "disbiome": os.path.join(current_dir, "data", "disbiome_tools.json"),
+    # BugSigDB - published differential microbial-abundance signatures
+    "bugsigdb": os.path.join(current_dir, "data", "bugsigdb_tools.json"),
+    # ThaleMine - TAIR-curated Arabidopsis gene knowledge (InterMine)
+    "thalemine": os.path.join(current_dir, "data", "thalemine_tools.json"),
+    # OpenCell - proteome-scale localization + IP-MS interactome (CZ Biohub)
+    "opencell": os.path.join(current_dir, "data", "opencell_tools.json"),
+    # COCONUT - COlleCtion of Open NatUral producTs (open NP structures)
+    "coconut": os.path.join(current_dir, "data", "coconut_tools.json"),
     "tooluniverse_page": os.path.join(
         current_dir, "data", "tooluniverse_page_tools.json"
     ),
@@ -34,6 +132,7 @@ default_tool_files = {
     "semantic_scholar": os.path.join(
         current_dir, "data", "semantic_scholar_tools.json"
     ),
+    "consensus": os.path.join(current_dir, "data", "consensus_tools.json"),
     "pubtator": os.path.join(current_dir, "data", "pubtator_tools.json"),
     "EFO": os.path.join(current_dir, "data", "efo_tools.json"),
     "Enrichr": os.path.join(current_dir, "data", "enrichr_tools.json"),
@@ -93,6 +192,8 @@ default_tool_files = {
     ),
     "dataset": os.path.join(current_dir, "data", "dataset_tools.json"),
     "datagov": os.path.join(current_dir, "data", "datagov_tools.json"),
+    # Verified Source Directory - explicit, allowlisted public JSON sources
+    "vsd": os.path.join(current_dir, "data", "vsd_tools.json"),
     # 'mcp_clients': os.path.join(current_dir, 'data', 'mcp_client_tools_example.json'),
     "mcp_auto_loader_txagent": os.path.join(
         current_dir, "data", "txagent_client_tools.json"
@@ -229,6 +330,17 @@ default_tool_files = {
     "replicate": os.path.join(current_dir, "data", "replicate_tools.json"),
     # DTU protein predictors (DeepTMHMM / SignalP via biolib)
     "dtu_protein": os.path.join(current_dir, "data", "dtu_protein_tools.json"),
+    "protein_pka": os.path.join(current_dir, "data", "protein_pka_tools.json"),
+    "protein_pkai": os.path.join(current_dir, "data", "protein_pkai_tools.json"),
+    "protein_ph_linkage": os.path.join(
+        current_dir, "data", "protein_ph_linkage_tools.json"
+    ),
+    "protein_design_context": os.path.join(
+        current_dir, "data", "protein_design_context_tools.json"
+    ),
+    "protein_similarity_local": os.path.join(
+        current_dir, "data", "protein_similarity_local_tools.json"
+    ),
     # Cellpose deep-learning cell/nucleus segmentation (local, cellpose pkg)
     "cellpose": os.path.join(current_dir, "data", "cellpose_tools.json"),
     # DeepSpot-M spatial gene expression from an H&E tile (local, deepspotm pkg)
@@ -323,12 +435,13 @@ default_tool_files = {
     "variant_fraction": os.path.join(
         current_dir, "data", "variant_fraction_tools.json"
     ),
-    # Executed notebook reader — surface authoritative analysis outputs
+    # Notebook reader — review a notebook the user names (not a source of answers)
     "executed_notebook": os.path.join(
         current_dir, "data", "executed_notebook_tools.json"
     ),
     # DESeq2 — R-based differential expression + enrichGO
     "deseq2": os.path.join(current_dir, "data", "deseq2_tools.json"),
+    "geant4": os.path.join(current_dir, "data", "geant4_tools.json"),
     # Compound tools — multi-database queries in a single call
     "compound_gene_disease": os.path.join(
         current_dir, "data", "compound_gene_disease_tools.json"
@@ -339,6 +452,15 @@ default_tool_files = {
     "compound_disease": os.path.join(
         current_dir, "data", "compound_disease_tools.json"
     ),
+    "compound_identifier": os.path.join(
+        current_dir, "data", "compound_identifier_tools.json"
+    ),
+    "compound_drug_profile": os.path.join(
+        current_dir, "data", "compound_drug_profile_tools.json"
+    ),
+    "compound_target_profile": os.path.join(
+        current_dir, "data", "compound_target_profile_tools.json"
+    ),
     "python_executor": os.path.join(current_dir, "data", "python_executor_tools.json"),
     "idmap": os.path.join(current_dir, "data", "idmap_tools.json"),
     "disease_target_score": os.path.join(
@@ -348,11 +470,23 @@ default_tool_files = {
         current_dir, "data", "uspto_downloader_tools.json"
     ),
     "uspto": os.path.join(current_dir, "data", "uspto_tools.json"),
+    # protocols.io - public repository of peer-reviewed/community lab protocols.
+    "protocolsio": os.path.join(current_dir, "data", "protocolsio_tools.json"),
+    # Carbon-A's published benchmark genomes and their NCBI reference annotations.
+    "carbon_a_benchmark": os.path.join(
+        current_dir, "data", "carbon_a_benchmark_tools.json"
+    ),
     "xml": os.path.join(current_dir, "data", "xml_tools.json"),
     "mcp_auto_loader_boltz": os.path.join(
         current_dir, "data", "boltz_mcp_loader_tools.json"
     ),
     "boltz_api": os.path.join(current_dir, "data", "boltz_api_tools.json"),
+    "mcp_auto_loader_rfdiffusion2": os.path.join(
+        current_dir, "data", "rfdiffusion2_mcp_loader_tools.json"
+    ),
+    "mcp_auto_loader_carbon_a": os.path.join(
+        current_dir, "data", "carbon_a_mcp_loader_tools.json"
+    ),
     "mcp_auto_loader_esm": os.path.join(
         current_dir, "data", "mcp_auto_loader_esm.json"
     ),
@@ -363,6 +497,18 @@ default_tool_files = {
     "mcp_auto_loader_noodle": os.path.join(
         current_dir, "data", "mcp_auto_loader_noodle.json"
     ),
+    "mcp_auto_loader_exa": os.path.join(
+        current_dir, "data", "mcp_auto_loader_exa.json"
+    ),
+    "mcp_auto_loader_agingresearch": os.path.join(
+        current_dir, "data", "mcp_auto_loader_agingresearch.json"
+    ),
+    "mcp_auto_loader_deepdna": os.path.join(
+        current_dir, "data", "mcp_auto_loader_deepdna.json"
+    ),
+    "mcp_auto_loader_aimosti": os.path.join(
+        current_dir, "data", "mcp_auto_loader_aimosti.json"
+    ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
     "structure_annotation": os.path.join(
@@ -371,6 +517,7 @@ default_tool_files = {
     "url": os.path.join(current_dir, "data", "url_fetch_tools.json"),
     "file_download": os.path.join(current_dir, "data", "file_download_tools.json"),
     # 'langchain': os.path.join(current_dir, 'data', 'langchain_tools.json'),
+    "protein_msa": os.path.join(current_dir, "data", "protein_msa_tools.json"),
     "rcsb_pdb": os.path.join(current_dir, "data", "rcsb_pdb_tools.json"),
     "rcsb_search": os.path.join(current_dir, "data", "rcsb_search_tools.json"),
     "tool_composition": os.path.join(
@@ -390,6 +537,8 @@ default_tool_files = {
     ),
     "odphp": os.path.join(current_dir, "data", "odphp_tools.json"),
     "who_gho": os.path.join(current_dir, "data", "who_gho_tools.json"),
+    # WHO/Europe Data Warehouse - indicators and registered deaths, WHO European Region
+    "who_europe": os.path.join(current_dir, "data", "who_europe_tools.json"),
     # Marine Regions - VLIZ geographic authority file for oceans, seas, and marine regions worldwide
     "marine_regions": os.path.join(current_dir, "data", "marine_regions_tools.json"),
     # ERDDAP - NOAA CoastWatch ocean/atmospheric dataset search and metadata (SST, chlorophyll, currents)
@@ -405,6 +554,12 @@ default_tool_files = {
     # Clinical guidelines - MAGICapp, NCI R4R, NCI Drug Dict extended, DailyMed drug classes
     "clinical_guidelines": os.path.join(
         current_dir, "data", "clinical_guidelines_tools.json"
+    ),
+    # NCBI Bookshelf references from a local index built once by
+    # `python -m tooluniverse.ncbi_bookshelf_index build`: StatPearls search,
+    # sections and condition management; LactMed and LiverTox drug records
+    "ncbi_bookshelf_reference": os.path.join(
+        current_dir, "data", "ncbi_bookshelf_reference_tools.json"
     ),
     # FDA drug labels - official prescribing information with clinical recommendations
     "openfda_labels": os.path.join(current_dir, "data", "openfda_label_tools.json"),
@@ -568,6 +723,11 @@ default_tool_files = {
     ),
     # ProteinsPlus - Protein-ligand docking and binding site analysis
     "proteinsplus": os.path.join(current_dir, "data", "proteinsplus_tools.json"),
+    "pdb_inventory": os.path.join(current_dir, "data", "pdb_inventory_tools.json"),
+    "pdb_stereochemistry": os.path.join(
+        current_dir, "data", "pdb_stereochemistry_tools.json"
+    ),
+    "pdb_link_audit": os.path.join(current_dir, "data", "pdb_link_audit_tools.json"),
     # SwissDock - Molecular docking with AutoDock Vina and Attracting Cavities
     "swissdock": os.path.join(current_dir, "data", "swissdock_tools.json"),
     # LIPID MAPS - Lipid Structure Database (lipidomics)
@@ -616,6 +776,14 @@ default_tool_files = {
     "ddbj": os.path.join(current_dir, "data", "ddbj_tools.json"),
     # BacDive - DSMZ bacterial strain phenotype and growth conditions
     "bacdive": os.path.join(current_dir, "data", "bacdive_tools.json"),
+    # Health Canada Drug Product Database - drugs authorized for sale in Canada
+    "health_canada_dpd": os.path.join(
+        current_dir, "data", "health_canada_dpd_tools.json"
+    ),
+    # PubMLST - MLST/cgMLST schemes, sequence-type profiles and sequence typing
+    "pubmlst": os.path.join(current_dir, "data", "pubmlst_tools.json"),
+    # BGSU RNA 3D Hub - representative RNA 3D structure sets and the RNA 3D Motif Atlas
+    "rna3dhub": os.path.join(current_dir, "data", "rna3dhub_tools.json"),
     # Orphadata - Orphanet rare disease cross-references, epidemiology, phenotypes
     "orphadata": os.path.join(current_dir, "data", "orphadata_tools.json"),
     # SCXA - EBI Single Cell Expression Atlas (scRNA-seq experiments, gene expression)
@@ -806,9 +974,7 @@ default_tool_files = {
     # MyDisease.info - BioThings disease annotation aggregator (MONDO, DO, CTD, HPO, DisGeNET)
     "mydisease": os.path.join(current_dir, "data", "mydisease_tools.json"),
     # EBI OxO - Ontology cross-reference mappings across biomedical databases
-    # Archived at: src/tooluniverse/data/broken_apis/oxo_tools.json
-    # EBI retired the OxO service (all endpoints hang); use OLS (ols_* tools) instead.
-    # "oxo": os.path.join(current_dir, "data", "oxo_tools.json"),
+    "oxo": os.path.join(current_dir, "data", "oxo_tools.json"),
     # InterPro Domain Architecture - Protein domain positions, structure mapping, clan members
     "interpro_domain_arch": os.path.join(
         current_dir, "data", "interpro_domain_arch_tools.json"
@@ -942,6 +1108,9 @@ default_tool_files = {
     ),
     # TCIA - The Cancer Imaging Archive (medical imaging datasets)
     "tcia": os.path.join(current_dir, "data", "tcia_tools.json"),
+    # EPA CompTox/CCTE - chemical identity, hazard, and ToxCast/Tox21
+    # high-throughput bioactivity screening data.
+    "comptox": os.path.join(current_dir, "data", "comptox_tools.json"),
     # OpenNeuro - Neuroimaging data repository (BIDS datasets)
     "openneuro": os.path.join(current_dir, "data", "openneuro_tools.json"),
     # ModelDB - Computational neuroscience model repository (Yale/SenseLab)
@@ -1058,19 +1227,34 @@ default_tool_files = {
     "biorxiv_ext": os.path.join(current_dir, "data", "biorxiv_ext_tools.json"),
     # World Bank - World Development Indicators (GDP, population, health, education, 200+ countries)
     "worldbank": os.path.join(current_dir, "data", "worldbank_tools.json"),
+    # PubMed ID conversion (PMC ID Converter) and citation lookup (ECitMatch)
+    "pubmed_utils": os.path.join(current_dir, "data", "pubmed_utils_tools.json"),
+    # Synapse.org (Sage Bionetworks) public search / entity metadata
+    "synapse": os.path.join(current_dir, "data", "synapse_tools.json"),
+    # Open Targets Platform free-form GraphQL query + schema
+    "opentargets_graphql": os.path.join(
+        current_dir, "data", "opentargets_graphql_tools.json"
+    ),
     # IMF - World Economic Outlook macroeconomic data (GDP growth, inflation, unemployment, debt)
     # Open-Meteo - Free weather forecast, historical climate, air quality, and geocoding
     "open_meteo": os.path.join(current_dir, "data", "open_meteo_tools.json"),
     # EVA - European Variation Archive (EBI) for population variant data
     "eva": os.path.join(current_dir, "data", "eva_tools.json"),
     # eQTL Catalogue - Expression quantitative trait loci associations
-    "eqtl": os.path.join(current_dir, "data", "eqtl_tools.json"),
+    # Archived at: src/tooluniverse/data/broken_apis/eqtl_tools.json
+    # EBI retired the REST API: every path and version answers 410 Gone. The data
+    # moved to FTP/HDF5/Tabix (ftp.ebi.ac.uk/pub/databases/spot/eQTL/), so there is
+    # no endpoint to repoint at; use OpenTargets for eQTL evidence per gene/variant.
+    # "eqtl": os.path.join(current_dir, "data", "eqtl_tools.json"),
     # OSDR - NASA Open Science Data Repository (space biology studies).
     # Re-added: the domain from the prior attempt (genelab-data.ndc.nasa.gov)
     # is dead, but OSDR has since migrated to osdr.nasa.gov, verified live.
     "nasa_osdr": os.path.join(current_dir, "data", "nasa_osdr_tools.json"),
     # EWAS Catalog - epigenome-wide association study results (MRC-IEU)
     "ewas_catalog": os.path.join(current_dir, "data", "ewas_catalog_tools.json"),
+    # EWAS Atlas - curated EWAS knowledgebase (NGDC/CNCB); independent of the
+    # EWAS Catalog, which answered HTTP 503 site-wide from 2026-10-05
+    "ewas_atlas": os.path.join(current_dir, "data", "ewas_atlas_tools.json"),
     # NIH DSLD - Dietary Supplement Label Database, a regulatory category
     # separate from FDA drug labels with no prior coverage
     "nih_dsld": os.path.join(current_dir, "data", "nih_dsld_tools.json"),
@@ -1086,9 +1270,7 @@ default_tool_files = {
     "nih_reporter": os.path.join(current_dir, "data", "nih_reporter_tools.json"),
     # SciCrunch RRID resolver - any RRID prefix beyond the existing
     # antibody-specific AntibodyRegistry tool
-    "scicrunch_rrid": os.path.join(
-        current_dir, "data", "scicrunch_rrid_tools.json"
-    ),
+    "scicrunch_rrid": os.path.join(current_dir, "data", "scicrunch_rrid_tools.json"),
     # CMS Open Payments - drug/device manufacturer payments to physicians,
     # a health-economics/conflict-of-interest layer with no prior coverage
     "cms_open_payments": os.path.join(
@@ -1107,9 +1289,7 @@ default_tool_files = {
     "nci_evs": os.path.join(current_dir, "data", "nci_evs_tools.json"),
     # openFDA device - recalls and MAUDE adverse events, the device side of
     # openFDA (existing tools cover only drug/label, drug/event, drugsfda)
-    "openfda_device": os.path.join(
-        current_dir, "data", "openfda_device_tools.json"
-    ),
+    "openfda_device": os.path.join(current_dir, "data", "openfda_device_tools.json"),
     # FHIR Terminology Service - SNOMED CT code lookup and hierarchy
     # expansion (LOINC/RxNorm/ICD-10-CM already have dedicated tools)
     "fhir_terminology": os.path.join(
@@ -1164,6 +1344,8 @@ default_tool_files = {
     # Space - ISS position/crew tracker and sunrise/sunset times (Open Notify API)
     # COD - Crystallography Open Database for 500K+ crystal structures
     "cod_crystal": os.path.join(current_dir, "data", "cod_crystal_tools.json"),
+    # AFLOW - DFT-computed inorganic materials properties (aflowlib.org)
+    "aflow": os.path.join(current_dir, "data", "aflow_tools.json"),
     # HuggingFace Hub - ML model/dataset search and metadata (500K+ models)
     "huggingface": os.path.join(current_dir, "data", "huggingface_tools.json"),
     # OpenML - Open machine learning benchmark datasets and tasks
@@ -1217,9 +1399,12 @@ default_tool_files = {
     # SpaceX - rocket launches, rockets, launchpads, and crew data
     # USGS Water Services - real-time streamflow, water level, and temperature data
     "usgs_water": os.path.join(current_dir, "data", "usgs_water_tools.json"),
+    # US drug pricing & spending - Medicaid NADAC acquisition cost + CMS
+    # Medicare Part D / Part B / Medicaid "Spending by Drug" dashboards
+    "drug_pricing": os.path.join(current_dir, "data", "drug_pricing_tools.json"),
     # Spaceflight News API - 30K+ space news articles from major sites
     # Launch Library 2 - upcoming rocket launches worldwide (all providers)
-    # US Census Bureau - population and demographic data (no key required)
+    # US Census Bureau - population and demographic data (free key required)
     "uscensus": os.path.join(current_dir, "data", "uscensus_tools.json"),
     # Open-Meteo Marine - ocean wave/swell forecasts for any coastal location
     "open_meteo_marine": os.path.join(
@@ -1282,6 +1467,9 @@ default_tool_files = {
     "artic": os.path.join(current_dir, "data", "artic_tools.json"),
     # ADA/AHA/ACC/NCCN - Clinical society guidelines (diabetes, cardiology, oncology)
     "ada_aha_nccn": os.path.join(current_dir, "data", "ada_aha_nccn_tools.json"),
+    "anmf_neonatal_formulary": os.path.join(
+        current_dir, "data", "anmf_neonatal_formulary_tools.json"
+    ),
     # CLUE.io - L1000 Connectivity Map perturbation signatures
     # Archived at: src/tooluniverse/data/broken_apis/clue_tools.json
     # clue.io retired the site and its tools (effective 2026-01-31, financial
@@ -1435,6 +1623,7 @@ default_tool_files = {
     "iedb_prediction": os.path.join(current_dir, "data", "iedb_prediction_tools.json"),
     # RGD - Rat Genome Database (gene info, disease/phenotype annotations, orthologs)
     "rgd": os.path.join(current_dir, "data", "rgd_tools.json"),
+    "ratgtex": os.path.join(current_dir, "data", "ratgtex_tools.json"),
     # T3DB - Toxin and Toxin-Target Database (toxin info, targets, health effects)
     "t3db": os.path.join(current_dir, "data", "t3db_tools.json"),
     # Scientific Calculators - DNA translation, molecular formula, equilibrium, enzyme kinetics, statistics
@@ -1445,6 +1634,20 @@ default_tool_files = {
     "popgen": os.path.join(current_dir, "data", "popgen_tools.json"),
     # Epidemiology - R0/herd immunity, NNT, diagnostic tests, Bayesian post-test probability (local)
     "epidemiology": os.path.join(current_dir, "data", "epidemiology_tools.json"),
+    # Power analysis - sample size / power for means, proportions, correlation, survival (local)
+    "power_analysis": os.path.join(current_dir, "data", "power_analysis_tools.json"),
+    # Diversity analysis - alpha/beta community diversity and rarefaction (local)
+    "diversity_analysis": os.path.join(
+        current_dir, "data", "diversity_analysis_tools.json"
+    ),
+    # Health economics - ICER frontier, net benefit, discounting, Markov cohort trace (local)
+    "health_economics": os.path.join(
+        current_dir, "data", "health_economics_tools.json"
+    ),
+    # Spectral match - local MS/MS cosine, modified cosine, spectral entropy similarity (local)
+    "spectral_match": os.path.join(
+        current_dir, "data", "spectral_match_tools.json"
+    ),
     # Sequence Analysis - Residue counting, GC content, reverse complement, stats (local + UniProt)
     "sequence_analyze": os.path.join(
         current_dir, "data", "sequence_analyze_tools.json"
@@ -1463,6 +1666,10 @@ default_tool_files = {
     "data_quality": os.path.join(current_dir, "data", "data_quality_tools.json"),
     # Meta-Analysis - fixed/random effects, inverse-variance, DerSimonian-Laird (local)
     "meta_analysis": os.path.join(current_dir, "data", "meta_analysis_tools.json"),
+    # Unified Model Interface - one input/output contract in front of groups of
+    # interchangeable predictors; each tool dispatches to the tools in
+    # data/unified_model_backends.json rather than predicting anything itself
+    "unified_model": os.path.join(current_dir, "data", "unified_model_tools.json"),
 }
 
 # Auto-load any user-provided tools from ~/.tooluniverse/user_tools/
@@ -1543,8 +1750,8 @@ def get_default_hook_config():
                     "default_temp_dir": None,
                     "default_file_prefix": "tool_output",
                     "default_include_metadata": True,
-                    "default_auto_cleanup": False,
-                    "default_cleanup_age_hours": 24,
+                    "default_auto_cleanup": None,
+                    "default_cleanup_age_hours": 168,
                 },
             },
             "hooks": [

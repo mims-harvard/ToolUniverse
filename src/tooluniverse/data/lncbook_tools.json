@@ -1,0 +1,151 @@
+[
+  {
+    "name": "LncBook_search_entities",
+    "type": "LncBookTool",
+    "description": "Search the LncBook 2.0 human lncRNA knowledgebase (NGDC/CNCB) for entities matching a term. Returns typeahead matches each tagged with a category: Gene ID, Transcript ID, Symbol, Disease Name, Trait, MiRNA ID, dbSNP ID, SmProt ID, Species, or Histology. Use to resolve a gene symbol, disease, or miRNA to the identifiers LncBook uses before fetching gene annotation. Example: query 'HOTAIR'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["search_entities"],
+          "default": "search_entities",
+          "description": "Operation (fixed)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Required: search term, e.g. a gene symbol ('HOTAIR'), disease name ('breast'), or miRNA ID."
+        }
+      },
+      "required": ["query"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [{"operation": "search_entities", "query": "HOTAIR"}],
+    "fields": {"operation": "search_entities"}
+  },
+  {
+    "name": "LncBook_get_lncrna_genes",
+    "type": "LncBookTool",
+    "description": "Retrieve human lncRNA gene annotation from LncBook 2.0 (NGDC/CNCB). Filter by HGNC-style symbol, LncBook gene ID (HSALNG...), chromosome (e.g. 'chr12'), and/or classification (intergenic, anti_sense, intronic, sense_overlapping). Symbol and gene ID match exactly. Returns each gene's LncBook ID, symbol, chromosome, start, end, strand, exonic length, gene length, transcript count, and classification. At least one filter is required. Example: symbol 'HOTAIR'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["get_lncrna_genes"],
+          "default": "get_lncrna_genes",
+          "description": "Operation (fixed)"
+        },
+        "symbol": {
+          "type": ["string", "null"],
+          "description": "lncRNA gene symbol, exact match (e.g. 'HOTAIR'). Alternative to geneid/chromosome/classification."
+        },
+        "geneid": {
+          "type": ["string", "null"],
+          "description": "LncBook gene ID, exact match (e.g. 'HSALNG0091318')."
+        },
+        "chromosome": {
+          "type": ["string", "null"],
+          "description": "Chromosome, e.g. 'chr12' or 'chr21'."
+        },
+        "classification": {
+          "type": ["string", "null"],
+          "description": "Gene class: 'intergenic', 'anti_sense', 'intronic', or 'sense_overlapping'."
+        }
+      },
+      "required": []
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "filters": {"type": "object"},
+            "count": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [{"operation": "get_lncrna_genes", "symbol": "HOTAIR"}],
+    "fields": {"operation": "get_lncrna_genes"}
+  },
+  {
+    "name": "LncBook_resolve_transcript_id",
+    "type": "LncBookTool",
+    "description": "Resolve a lncRNA transcript identifier to its LncBook gene in LncBook 2.0 (NGDC/CNCB). Accepts LncBook transcript IDs (HSALNT...) or source transcript IDs such as LNCipedia names ('HOTAIR:11'). Returns the parent gene ID (HSALNG...), gene symbol, transcript ID, source ID, and the evidence source (LncBook, LNCipedia, etc.). Example: transcript_id 'HOTAIR:11'.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": ["resolve_transcript_id"],
+          "default": "resolve_transcript_id",
+          "description": "Operation (fixed)"
+        },
+        "transcript_id": {
+          "type": "string",
+          "description": "Required: transcript identifier, e.g. 'HOTAIR:11' or 'HSALNT0189446'."
+        }
+      },
+      "required": ["transcript_id"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "transcript_id": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"operation": "resolve_transcript_id", "transcript_id": "HOTAIR:11"}
+    ],
+    "fields": {"operation": "resolve_transcript_id"}
+  }
+]

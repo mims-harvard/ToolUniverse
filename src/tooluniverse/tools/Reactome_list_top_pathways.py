@@ -9,19 +9,19 @@ from ._shared_client import get_shared_client
 
 
 def Reactome_list_top_pathways(
-    species: str,
+    species: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List top-level pathways for a specific species. Returns pathways that have no parent pathways, in...
 
     Parameters
     ----------
-    species : str
-        Species name or taxonomy ID (e.g., 'Homo sapiens' or '9606'). IMPORTANT: Comm...
+    species : str | int
+        Species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,7 +31,7 @@ def Reactome_list_top_pathways(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

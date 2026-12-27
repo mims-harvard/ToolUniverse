@@ -1,7 +1,7 @@
 """
 CellMarker_list_cell_types
 
-List available cell types in the CellMarker 2.0 database for a given tissue and species. Returns ...
+List available cell types in the CellMarker 3.0 database for a given tissue and species. Returns ...
 """
 
 from typing import Any, Optional, Callable
@@ -9,9 +9,8 @@ from ._shared_client import get_shared_client
 
 
 def CellMarker_list_cell_types(
-    operation: str,
     tissue_type: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     cell_class: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -19,16 +18,14 @@ def CellMarker_list_cell_types(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List available cell types in the CellMarker 2.0 database for a given tissue and species. Returns ...
+    List available cell types in the CellMarker 3.0 database for a given tissue and species. Returns ...
 
     Parameters
     ----------
-    operation : str
-        Operation type
     tissue_type : str
         Tissue type to list cell types for (e.g., 'Blood', 'Lung', 'Brain', 'Liver')....
-    species : str
-        Species to query (default: 'Human')
+    species : str | int
+        Species to query (default: 'Human'). Common name ('human'), scientific name (...
     cell_class : str
         Cell class filter: 'all' for normal+cancer (default), 'cancer' for cancer cel...
     stream_callback : Callable, optional
@@ -48,7 +45,6 @@ def CellMarker_list_cell_types(
     _args = {
         k: v
         for k, v in {
-            "operation": operation,
             "tissue_type": tissue_type,
             "species": species,
             "cell_class": cell_class,

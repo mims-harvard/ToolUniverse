@@ -1,7 +1,7 @@
 [
   {
     "name": "FDA_search_drug_labels",
-    "description": "Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Drug labels contain official clinical guidance: indications, dosing regimens, contraindications, black box warnings, drug interactions, and adverse reactions. Use drug_name for drug-specific lookups (e.g., 'metformin', 'warfarin') or indication for condition-based searches (e.g., 'hypertension', 'type 2 diabetes'). Returns a list of matching drug labels with key clinical sections. This is a compact multi-record summary view: each clinical section is limited to max_section_chars (default 2000) so a 20-record search stays small. Whenever a section is shortened the response carries top-level 'truncated': true and a 'truncation_note' naming the affected sections; raise max_section_chars, or use FDA_get_drug_label for the full text of one drug.",
+    "description": "Search FDA-approved drug labels (prescribing information) by drug name or medical indication. Pass 'route' whenever the product's form is known (eye drops -> OPHTHALMIC, cream or ointment -> TOPICAL, IV injection -> INTRAVENOUS, IM injection -> INTRAMUSCULAR, rectal foam or suppository -> RECTAL, inhaler -> RESPIRATORY (INHALATION), patch -> TRANSDERMAL): one drug name covers products of several routes whose labels differ, and without 'route' the tool returns whichever products openFDA lists first (for example, 'atropine sulfate' without a route can return injections and Lomotil tablets but not the eye drops). Drug labels contain official clinical guidance: indications, dosing regimens, contraindications, black box warnings, drug interactions, and adverse reactions. Use drug_name for drug-specific lookups (e.g., 'metformin', 'warfarin') or indication for condition-based searches (e.g., 'hypertension', 'type 2 diabetes'). Returns a list of matching drug labels with key clinical sections. Results are paginated: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true; metadata.total reports all matching labels. This is a compact multi-record summary view: each clinical section is limited to max_section_chars (default 2000) so a 20-record search stays small. Whenever a section is shortened the response carries top-level 'truncated': true and a 'truncation_note' naming the affected sections; raise max_section_chars, or use FDA_get_drug_label for the full text of one drug.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -31,6 +31,20 @@
           ],
           "description": "Maximum characters returned per clinical section (default: 2000, 0 = no limit). Sections longer than this are cut and the response then carries top-level 'truncated': true plus 'truncation_note' naming the affected sections. Raise this value to retrieve longer sections; note that a 20-result search at a high limit returns a very large response.",
           "default": 2000
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional route of administration of the product whose label you want, as openFDA names it (case-insensitive), for example ORAL, TOPICAL, OPHTHALMIC, INTRAVENOUS, INTRAMUSCULAR, SUBCUTANEOUS, RECTAL, NASAL, TRANSDERMAL, VAGINAL, SUBLINGUAL, RESPIRATORY (INHALATION) or AURICULAR (OTIC). One name often covers products of several routes (atropine: injection, eye drops, and combination tablets); without a route the tool returns whichever labels openFDA lists first. A label whose openFDA block names no route is matched when its description or carton text names the route. An unknown route is rejected with the full list."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based label offset. Continue with metadata.next_offset while metadata.has_more is true.",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 25000
         }
       },
       "required": []
@@ -130,6 +144,88 @@
                   "string",
                   "null"
                 ]
+              },
+              "adverse_reactions": {
+                "type": [
+                  "array",
+                  "null",
+                  "string"
+                ],
+                "description": "SPL section 6, ADVERSE REACTIONS: the full reported adverse-reaction text for the product.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "clinical_pharmacology": {
+                "type": [
+                  "array",
+                  "null",
+                  "string"
+                ],
+                "description": "SPL section 12, CLINICAL PHARMACOLOGY, including the mechanism, pharmacodynamics and pharmacokinetics subsections.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "dosage_forms_and_strengths": {
+                "type": [
+                  "array",
+                  "null",
+                  "string"
+                ],
+                "description": "SPL section 3, DOSAGE FORMS AND STRENGTHS: every presentation and strength the product is sold in.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "mechanism_of_action": {
+                "type": [
+                  "array",
+                  "null",
+                  "string"
+                ],
+                "description": "SPL section 12.1, MECHANISM OF ACTION -- the same text also appears inside clinical_pharmacology, so the two overlap rather than complement each other.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "rxcui": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "RxNorm concept ids for the product, e.g. ['861769', ...] (4 entries). The key for joining this label to any RxNorm-based medication list."
+              },
+              "use_in_specific_populations": {
+                "type": [
+                  "array",
+                  "null",
+                  "string"
+                ],
+                "description": "SPL section 8, USE IN SPECIFIC POPULATIONS: pregnancy, lactation, paediatric, geriatric and renal/hepatic guidance.  openFDA returns each label section as ONE long string that begins with its own SPL section number and heading, so the text is not pre-stripped and a section may run to tens of thousands of characters."
+              },
+              "overdosage": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 10, OVERDOSAGE: signs, symptoms and management of an overdose (antidote or reversal agent where one exists). Its own numbered section, not part of any other section here."
+              },
+              "pharmacodynamics": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL subsection 12.2, PHARMACODYNAMICS. Overlaps clinical_pharmacology on PLR labels; returned as its own field, as openFDA exposes it."
+              },
+              "pharmacokinetics": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL subsection 12.3, PHARMACOKINETICS (ADME). Overlaps clinical_pharmacology on PLR labels; returned as its own field so it is present even when clinical_pharmacology is absent or split."
+              },
+              "nonclinical_toxicology": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 13, NONCLINICAL TOXICOLOGY: carcinogenesis, mutagenesis, impairment of fertility and other animal toxicology. Its own numbered section."
+              },
+              "clinical_studies": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "SPL section 14, CLINICAL STUDIES: the trials supporting the approved indications. Its own numbered section."
               }
             }
           }
@@ -153,7 +249,7 @@
   },
   {
     "name": "FDA_get_drug_label",
-    "description": "Get the complete FDA-approved prescribing information for a specific drug by name. Returns all clinical sections of the official drug label: indications, dosing regimens, contraindications, black box warnings, drug interactions, use in specific populations (pregnancy, pediatrics, renal/hepatic impairment), pharmacokinetics, mechanism of action, and adverse reactions. This is the authoritative source for FDA-approved drug clinical information in the US. Each section is returned up to max_section_chars characters (default 25000, which holds a full clinical section for essentially every label); if any section is longer it is cut and the response carries top-level 'truncated': true plus a 'truncation_note' naming the cut sections, so a shortened section is never presented as complete. Pass max_section_chars=0 for the whole label with no limit.",
+    "description": "Get the complete FDA-approved prescribing information for a specific drug by name. Pass 'route' whenever the product's form is known (eye drops -> OPHTHALMIC, cream or ointment -> TOPICAL, IV injection -> INTRAVENOUS, IM injection -> INTRAMUSCULAR, rectal foam or suppository -> RECTAL, inhaler -> RESPIRATORY (INHALATION), patch -> TRANSDERMAL): one drug name covers products of several routes whose labels differ, and without 'route' the tool returns whichever products openFDA lists first (for example, 'atropine sulfate' without a route can return injections and Lomotil tablets but not the eye drops). Returns all clinical sections of the official drug label: indications, dosing regimens, contraindications, black box warnings, drug interactions, use in specific populations (pregnancy, pediatrics, renal/hepatic impairment), pharmacokinetics, pharmacodynamics, mechanism of action, overdosage management, nonclinical toxicology, clinical studies, and adverse reactions. This is the authoritative source for FDA-approved drug clinical information in the US. Each section is returned up to max_section_chars characters (default 25000, which holds a full clinical section for essentially every label); if any section is longer it is cut and the response carries top-level 'truncated': true plus a 'truncation_note' naming the cut sections, so a shortened section is never presented as complete. Pass max_section_chars=0 for the whole label with no limit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -168,6 +264,13 @@
           ],
           "description": "Maximum characters returned per clinical section (default: 25000, 0 = no limit). Sections longer than this are cut and the response then carries top-level 'truncated': true plus 'truncation_note' naming the affected sections. Raise this value (or pass 0) to retrieve those sections in full; a complete label is roughly 50-110 KB of text.",
           "default": 25000
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional route of administration of the product whose label you want, as openFDA names it (case-insensitive), for example ORAL, TOPICAL, OPHTHALMIC, INTRAVENOUS, INTRAMUSCULAR, SUBCUTANEOUS, RECTAL, NASAL, TRANSDERMAL, VAGINAL, SUBLINGUAL, RESPIRATORY (INHALATION) or AURICULAR (OTIC). One name often covers products of several routes (atropine: injection, eye drops, and combination tablets); without a route the tool returns whichever labels openFDA lists first. A label whose openFDA block names no route is matched when its description or carton text names the route. An unknown route is rejected with the full list."
         }
       },
       "required": [
@@ -284,6 +387,13 @@
                 "null"
               ]
             },
+            "overdosage": {
+              "description": "SPL section 10, OVERDOSAGE: signs, symptoms and management of an overdose, including any antidote or reversal agent. Its own numbered section, not part of any other section here. Null when the label has no overdosage section.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "precautions": {
               "description": "Pre-PLR PRECAUTIONS section. Older labels have no separate drug_interactions or use_in_specific_populations section -- that content is subheaded inside PRECAUTIONS instead. Null on PLR-format labels.",
               "type": [
@@ -298,6 +408,34 @@
               ]
             },
             "mechanism_of_action": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pharmacodynamics": {
+              "description": "SPL subsection 12.2, PHARMACODYNAMICS. On a PLR label this text also appears inside clinical_pharmacology (the two overlap); openFDA additionally exposes it as its own field, which is what is returned here. Null when the label carries no separate pharmacodynamics field.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pharmacokinetics": {
+              "description": "SPL subsection 12.3, PHARMACOKINETICS (absorption, distribution, metabolism, elimination). On a PLR label this text also appears inside clinical_pharmacology (the two overlap); openFDA additionally exposes it as its own field, so pharmacokinetics has a home even on labels where clinical_pharmacology is absent or split. Null when the label carries no separate pharmacokinetics field.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nonclinical_toxicology": {
+              "description": "SPL section 13, NONCLINICAL TOXICOLOGY: carcinogenesis, mutagenesis, impairment of fertility and other animal toxicology findings. Its own numbered section, not part of any other section here. Null when absent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "clinical_studies": {
+              "description": "SPL section 14, CLINICAL STUDIES: the trials supporting the approved indications. Its own numbered section, not part of any other section here. Null when absent.",
               "type": [
                 "string",
                 "null"
@@ -342,7 +480,7 @@
   },
   {
     "name": "FDA_list_drug_classes",
-    "description": "List FDA pharmacological drug classes (Established Pharmacologic Class, EPC) and the number of drug products in each class. Classes include designations like 'Selective Serotonin Reuptake Inhibitor [EPC]', 'Beta-Adrenergic Blocker [EPC]', 'HMG-CoA Reductase Inhibitor [EPC]' (statins), 'ACE Inhibitor [EPC]', etc. Use this to discover drug class names for filtering or understanding drug categorization.",
+    "description": "List FDA Established Pharmacologic Classes and label counts. The ranked class catalog is recoverably paginated: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. openFDA exposes at most 1000 class values; metadata.total_is_exact marks whether that cap was reached.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -350,6 +488,12 @@
           "type": "integer",
           "description": "Maximum number of drug classes to return (default: 20, max: 100)",
           "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based ranked-class offset. Continue with metadata.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": []

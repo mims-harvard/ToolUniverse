@@ -29,14 +29,14 @@ msgid ""
 "**Configuration File**: ``packages/structural_biology_tools.json`` **Tool"
 " Type**: Local **Tools Count**: 12"
 msgstr ""
-"**配置文件**: ``packages/structural_biology_tools.json`` **工具类型**: 本地 "
+"**配置文件**: ``packages/structural_biology_tools.json`` **\\ 工具类型**: 本地 "
 "**工具数量**: 12"
 
 #: ../../tools/structural_biology_tools.rst:8 e98bed34f40c48e8b3e5f1ecb68b11c6
 msgid ""
 "This page contains all tools defined in the "
 "``structural_biology_tools.json`` configuration file."
-msgstr "本页面包含在``structural_biology_tools.json``配置文件中定义的所有工具。"
+msgstr "本页面包含在``structural_biology_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/structural_biology_tools.rst:11 47f3d15bc0c142629417e03b209c4956
 msgid "Available Tools"
@@ -44,7 +44,7 @@ msgstr "可用工具"
 
 #: ../../tools/structural_biology_tools.rst:14 671a2884f6c54ecfa555aaa0161e0faa
 msgid "**get_ase_info** (Type: PackageTool)"
-msgstr "**get_ase_info**（类型：PackageTool）"
+msgstr "**get_ase_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:16 996d40c8658240d38940c13a592db1f2
 msgid ""
@@ -107,7 +107,7 @@ msgid ""
 "**Description**: Get comprehensive information about ASE (Atomic "
 "Simulation Environment) – a toolkit for building, running and analysing "
 "atomistic simulations."
-msgstr "**描述**：获取有关 ASE（原子模拟环境）的全面信息——一个用于构建、运行和分析原子级模拟的工具包。"
+msgstr "**描述**\\ ：获取有关 ASE（原子模拟环境）的全面信息——一个用于构建、运行和分析原子级模拟的工具包。"
 
 #: ../../tools/structural_biology_tools.rst:26
 #: ../../tools/structural_biology_tools.rst:57
@@ -140,7 +140,7 @@ msgstr "**参数：**"
 msgid ""
 "``include_examples`` (boolean) (required) Whether to include usage "
 "examples and quick start guide"
-msgstr "``include_examples``（布尔值）（可选）是否包含使用示例和快速入门指南"
+msgstr "``include_examples``\\ （布尔值）（可选）是否包含使用示例和快速入门指南"
 
 #: ../../tools/structural_biology_tools.rst:31
 #: ../../tools/structural_biology_tools.rst:62
@@ -165,7 +165,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/structural_biology_tools.rst:45 222f9df84e704d41aea6dfd5c4d5ecb8
 msgid "**get_biopandas_info** (Type: PackageTool)"
-msgstr "**get_biopandas_info**（类型：PackageTool）"
+msgstr "**get_biopandas_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:47 710cd0ca50374535a48b1f79f1f6afa9
 msgid ""
@@ -185,11 +185,11 @@ msgstr "**名称**: ``get_biopandas_info``"
 msgid ""
 "**Description**: Get comprehensive information about BioPandas – pandas-"
 "based molecular structure analysis"
-msgstr "**描述**：获取关于 BioPandas 的全面信息——基于 pandas 的分子结构分析"
+msgstr "**描述**\\ ：获取关于 BioPandas 的全面信息——基于 pandas 的分子结构分析"
 
 #: ../../tools/structural_biology_tools.rst:76 bcd222f0d84e4368bf37ec913a0e44e3
 msgid "**get_descriptastorus_info** (Type: PackageTool)"
-msgstr "**get_descriptastorus_info**（类型：PackageTool）"
+msgstr "**get_descriptastorus_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:78 db2b2779c8c242b3aaecb6ca0d4d4e1f
 msgid ""
@@ -209,18 +209,18 @@ msgstr "**名称**: ``get_descriptastorus_info``"
 msgid ""
 "**Description**: Get comprehensive information about Descriptastorus – "
 "molecular descriptor calculation"
-msgstr "**描述**：获取有关 Descriptastorus 的全面信息——分子描述符计算"
+msgstr "**描述**\\ ：获取有关 Descriptastorus 的全面信息——分子描述符计算"
 
 #: ../../tools/structural_biology_tools.rst:90 8494e354fd344bd2b73d24c3dc23f99a
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "Descriptastorus"
-msgstr "``info_type``（字符串）（必填）要检索的关于 Descriptastorus 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 Descriptastorus 的信息类型"
 
 #: ../../tools/structural_biology_tools.rst:107
 #: 75b63ae05a72472f873d98b6941baeb3
 msgid "**get_diffdock_info** (Type: PackageTool)"
-msgstr "**get_diffdock_info**（类型：PackageTool）"
+msgstr "**get_diffdock_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:109
 #: 51959edcc73c4e6c9aff5f03a80644d7
@@ -243,19 +243,19 @@ msgstr "**名称**: ``get_diffdock_info``"
 msgid ""
 "**Description**: Get comprehensive information about DiffDock – diffusion"
 " model for molecular docking"
-msgstr "**描述**：获取关于DiffDock——用于分子对接的扩散模型的全面信息"
+msgstr "**描述**\\ ：获取关于DiffDock——用于分子对接的扩散模型的全面信息"
 
 #: ../../tools/structural_biology_tools.rst:121
 #: f29d20fd062942389dba85589116139c
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "DiffDock"
-msgstr "``info_type``（字符串）（必填）要检索的关于 DiffDock 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的关于 DiffDock 的信息类型"
 
 #: ../../tools/structural_biology_tools.rst:138
 #: c5a0fbf956524d768e6b6d460d9973e7
 msgid "**get_freesasa_info** (Type: PackageTool)"
-msgstr "**get_freesasa_info**（类型：PackageTool）"
+msgstr "**get_freesasa_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:140
 #: 104bc2a3ec3a4b5d8f6924d2150f2bf7
@@ -278,7 +278,7 @@ msgstr "**名称**: ``get_freesasa_info``"
 msgid ""
 "**Description**: Get information about the freesasa package. Calculate "
 "solvent accessible surface areas of proteins"
-msgstr "**描述**：获取有关freesasa软件包的信息。计算蛋白质的溶剂可及表面积"
+msgstr "**描述**\\ ：获取有关freesasa软件包的信息。计算蛋白质的溶剂可及表面积"
 
 #: ../../tools/structural_biology_tools.rst:152
 #: ../../tools/structural_biology_tools.rst:181
@@ -294,7 +294,7 @@ msgstr "无需参数。"
 #: ../../tools/structural_biology_tools.rst:167
 #: 26d48540e9c84b83adef2b285543ad4c
 msgid "**get_htmd_info** (Type: PackageTool)"
-msgstr "**get_htmd_info**（类型：PackageTool）"
+msgstr "**get_htmd_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:169
 #: 36f659f7b900413886ad1f2f7ac75193
@@ -310,19 +310,19 @@ msgstr "get_htmd_info 工具规范"
 #: ../../tools/structural_biology_tools.rst:175
 #: 36f45b7f6b8746628bb0e10b0308b357
 msgid "**Name**: ``get_htmd_info``"
-msgstr "**名称**：``get_htmd_info``"
+msgstr "**名称**\\ ：``get_htmd_info``"
 
 #: ../../tools/structural_biology_tools.rst:177
 #: a7819c7f3d0946c182651574d69bd23c
 msgid ""
 "**Description**: Get information about the htmd package. High throughput "
 "molecular dynamics platform"
-msgstr "**描述**：获取有关 htmd 软件包的信息。高通量分子动力学平台"
+msgstr "**描述**\\ ：获取有关 htmd 软件包的信息。高通量分子动力学平台"
 
 #: ../../tools/structural_biology_tools.rst:196
 #: c4f8f97db3e244218102feb9e11b0e3f
 msgid "**get_mdanalysis_info** (Type: PackageTool)"
-msgstr "**get_mdanalysis_info**（类型：PackageTool）"
+msgstr "**get_mdanalysis_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:198
 #: 7287fc4a124644758637559999dd7264
@@ -338,26 +338,26 @@ msgstr "get_mdanalysis_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:204
 #: 6bf1caed8beb48fc9aed547cef55850f
 msgid "**Name**: ``get_mdanalysis_info``"
-msgstr "**名称**：``get_mdanalysis_info``"
+msgstr "**名称**\\ ：``get_mdanalysis_info``"
 
 #: ../../tools/structural_biology_tools.rst:206
 #: b8381dda9c634020b57232ed70dd72a0
 msgid ""
 "**Description**: Get comprehensive information about MDAnalysis – "
 "molecular dynamics trajectory analysis"
-msgstr "**描述**：获取关于MDAnalysis——分子动力学轨迹分析的全面信息"
+msgstr "**描述**\\ ：获取关于MDAnalysis——分子动力学轨迹分析的全面信息"
 
 #: ../../tools/structural_biology_tools.rst:210
 #: b188744740884ab0bee1073c6f9c0ccd
 msgid ""
 "``info_type`` (string) (required) Type of information to retrieve about "
 "MDAnalysis"
-msgstr "``info_type``（字符串）（必填）要检索的有关 MDAnalysis 的信息类型"
+msgstr "``info_type``\\ （字符串）（必填）要检索的有关 MDAnalysis 的信息类型"
 
 #: ../../tools/structural_biology_tools.rst:227
 #: 4c6889e2919841ff9de75febc0a850b9
 msgid "**get_mdtraj_info** (Type: PackageTool)"
-msgstr "**get_mdtraj_info**（类型：PackageTool）"
+msgstr "**get_mdtraj_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:229
 #: 963801a8d194444992705b7cac7075b2
@@ -373,19 +373,19 @@ msgstr "get_mdtraj_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:235
 #: ae862abe622b45168f5827cbe05f173a
 msgid "**Name**: ``get_mdtraj_info``"
-msgstr "**名称**：``get_mdtraj_info``"
+msgstr "**名称**\\ ：``get_mdtraj_info``"
 
 #: ../../tools/structural_biology_tools.rst:237
 #: 1d75bab859c042ebba73c3a2d2ec4ef1
 msgid ""
 "**Description**: Get information about the mdtraj package. Modern library"
 " for molecular dynamics trajectory analysis"
-msgstr "**描述**：获取有关 mdtraj 软件包的信息。用于分子动力学轨迹分析的现代库。"
+msgstr "**描述**\\ ：获取有关 mdtraj 软件包的信息。用于分子动力学轨迹分析的现代库。"
 
 #: ../../tools/structural_biology_tools.rst:256
 #: 8106dee1673d422ea2436c7aeea4a27a
 msgid "**get_nglview_info** (Type: PackageTool)"
-msgstr "**get_nglview_info**（类型：PackageTool）"
+msgstr "**get_nglview_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:258
 #: 284770d42aa040ee827d4dbd93935f02
@@ -401,19 +401,19 @@ msgstr "get_nglview_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:264
 #: bc6b15fd76c24073b959bd26aa86096c
 msgid "**Name**: ``get_nglview_info``"
-msgstr "**名称**：``get_nglview_info``"
+msgstr "**名称**\\ ：``get_nglview_info``"
 
 #: ../../tools/structural_biology_tools.rst:266
 #: 0e40ca85983a49718d5a36769de5e4cd
 msgid ""
 "**Description**: Get information about the nglview package. Jupyter "
 "widget for molecular visualization"
-msgstr "**描述**：获取有关 nglview 包的信息。用于分子可视化的 Jupyter 小部件。"
+msgstr "**描述**\\ ：获取有关 nglview 包的信息。用于分子可视化的 Jupyter 小部件。"
 
 #: ../../tools/structural_biology_tools.rst:285
 #: d2a4253ed08d4d4e8783a2a289fb1b2d
 msgid "**get_openmm_info** (Type: PackageTool)"
-msgstr "**get_openmm_info**（类型：PackageTool）"
+msgstr "**get_openmm_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:287
 #: e713834958b84a4b8ed25dff1c5086a4
@@ -429,19 +429,19 @@ msgstr "get_openmm_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:293
 #: adb8072c8d5a42e18dc744278d4d6e8f
 msgid "**Name**: ``get_openmm_info``"
-msgstr "**名称**：``get_openmm_info``"
+msgstr "**名称**\\ ：``get_openmm_info``"
 
 #: ../../tools/structural_biology_tools.rst:295
 #: 663202c3d43346569b5daf4fce130890
 msgid ""
 "**Description**: Get comprehensive information about OpenMM – molecular "
 "dynamics simulation toolkit"
-msgstr "**描述**：获取关于 OpenMM —— 分子动力学模拟工具包的全面信息"
+msgstr "**描述**\\ ：获取关于 OpenMM —— 分子动力学模拟工具包的全面信息"
 
 #: ../../tools/structural_biology_tools.rst:316
 #: 50ae16d59a8b4463a6411321e0f25287
 msgid "**get_pyrosetta_info** (Type: PackageTool)"
-msgstr "**get_pyrosetta_info**（类型：PackageTool）"
+msgstr "**get_pyrosetta_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:318
 #: 09e4b8d151e349df9f192cba2c87ffcf
@@ -457,19 +457,19 @@ msgstr "get_pyrosetta_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:324
 #: 65ce5f627d494e9691dbc0ab804af3c4
 msgid "**Name**: ``get_pyrosetta_info``"
-msgstr "**名称**：``get_pyrosetta_info``"
+msgstr "**名称**\\ ：``get_pyrosetta_info``"
 
 #: ../../tools/structural_biology_tools.rst:326
 #: 098fb304dd61405f9d41789e27da390d
 msgid ""
 "**Description**: Get information about the pyrosetta package. Python "
 "interface to Rosetta macromolecular modeling suite"
-msgstr "**描述**：获取有关 pyrosetta 软件包的信息。Rosetta 大分子建模套件的 Python 接口。"
+msgstr "**描述**\\ ：获取有关 pyrosetta 软件包的信息。Rosetta 大分子建模套件的 Python 接口。"
 
 #: ../../tools/structural_biology_tools.rst:345
 #: cf2af4d3063842d58cac56647c1ae784
 msgid "**get_pyscf_info** (Type: PackageTool)"
-msgstr "**get_pyscf_info**（类型：PackageTool）"
+msgstr "**get_pyscf_info**\\ （类型：PackageTool）"
 
 #: ../../tools/structural_biology_tools.rst:347
 #: 0a63257edbfb4a9aac75b633cba74bca
@@ -485,14 +485,14 @@ msgstr "get_pyscf_info 工具规格说明"
 #: ../../tools/structural_biology_tools.rst:353
 #: c1183f40bbda4deba83af656da71461b
 msgid "**Name**: ``get_pyscf_info``"
-msgstr "**名称**：``get_pyscf_info``"
+msgstr "**名称**\\ ：``get_pyscf_info``"
 
 #: ../../tools/structural_biology_tools.rst:355
 #: e2c430eb0c8c4dd3831fd8312c68c94c
 msgid ""
 "**Description**: Get comprehensive information about PySCF – a versatile "
 "quantum-chemistry framework in Python."
-msgstr "**描述**：获取关于 PySCF 的全面信息——一个功能强大的 Python 量子化学框架。"
+msgstr "**描述**\\ ：获取关于 PySCF 的全面信息——一个功能强大的 Python 量子化学框架。"
 
 #: ../../tools/structural_biology_tools.rst:376
 #: 4a47ce30f13f41edbc66b87167a4bf00

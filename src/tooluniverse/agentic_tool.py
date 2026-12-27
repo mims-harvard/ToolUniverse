@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
 from .base_tool import BaseTool
+from .credentials import get_credential, is_credential_name
 from .tool_registry import register_tool
 from .logging_config import get_logger
 from .llm_clients import (
@@ -15,7 +16,9 @@ from .llm_clients import (
     GeminiClient,
     OpenAICompatibleClient,
     OpenRouterClient,
+    NoModelAnswer,
     VLLMClient,
+    last_failure,
 )
 
 
@@ -35,6 +38,49 @@ API_KEY_ENV_VARS = {
     "VLLM": ["VLLM_SERVER_URL"],
     "BEDROCK": ["BEDROCK_REGION|AWS_REGION|AWS_DEFAULT_REGION|AWS_PROFILE"],
 }
+
+
+def render_agentic_instruction(
+    tool_config: Dict[str, Any], arguments: Optional[Dict[str, Any]] = None
+) -> str:
+    """Render an AgenticTool prompt without initializing or calling an LLM.
+
+    This is the shared, side-effect-free rendering path used by both the legacy
+    backend-executed ``AgenticTool`` and host-executed instruction surfaces such
+    as MCP prompts.
+    """
+    prompt_template = tool_config.get("prompt", "")
+    input_arguments = tool_config.get("input_arguments", [])
+    parameter_info = tool_config.get("parameter", {}) or {}
+    required_arguments = parameter_info.get("required", []) or []
+    properties = parameter_info.get("properties", {}) or {}
+
+    if not prompt_template:
+        raise ValueError("AgenticTool requires a 'prompt' in the configuration.")
+    if not input_arguments:
+        raise ValueError("AgenticTool requires 'input_arguments' in the configuration.")
+
+    rendered_arguments = dict(arguments or {})
+    missing_required_args = [
+        arg for arg in required_arguments if arg not in rendered_arguments
+    ]
+    if missing_required_args:
+        raise ValueError(f"Missing required input arguments: {missing_required_args}")
+
+    for arg in input_arguments:
+        if arg not in rendered_arguments:
+            rendered_arguments[arg] = properties.get(arg, {}).get("default", "")
+
+        value = rendered_arguments[arg]
+        if arg in required_arguments and isinstance(value, str) and not value.strip():
+            raise ValueError(f"Required argument '{arg}' cannot be empty")
+
+    prompt = prompt_template
+    for arg_name in input_arguments:
+        placeholder = f"{{{arg_name}}}"
+        if placeholder in prompt:
+            prompt = prompt.replace(placeholder, str(rendered_arguments[arg_name]))
+    return prompt
 
 
 @register_tool("AgenticTool")
@@ -81,8 +127,10 @@ class AgenticTool(BaseTool):
         for _api_type, required_vars in API_KEY_ENV_VARS.items():
             all_keys_present = True
             for var in required_vars:
-                alternatives = var.split("|")
-                if not any(os.getenv(candidate) for candidate in alternatives):
+                value = (
+                    get_credential(var) if is_credential_name(var) else os.getenv(var)
+                )
+                if not value:
                     all_keys_present = False
                     break
             if all_keys_present:
@@ -439,7 +487,12 @@ class AgenticTool(BaseTool):
                     },
                 }
             else:
-                return f"error: {error_msg} error_type: ToolUnavailable"
+                # As for every other failure below. A plain text would be taken, and
+                # cached, for an answer.
+                from .utils import format_error_response
+
+                error = format_error_response(RuntimeError(error_msg), self.name)
+                return {**error, "error_type": "ToolUnavailable"}
 
         try:
             # Validate required args
@@ -464,6 +517,7 @@ class AgenticTool(BaseTool):
 
             # Delegate to client; client handles provider-specific logic
             response = None
+            last_failure.set(None)
 
             streaming_permitted = (
                 streaming_requested and not self._return_json and custom_format is None
@@ -508,6 +562,12 @@ class AgenticTool(BaseTool):
                 if streaming_requested and response:
                     for chunk in self._iter_chunks(response):
                         self._emit_stream_chunk(chunk, stream_callback)
+
+            if response is None or (isinstance(response, str) and not response.strip()):
+                raise NoModelAnswer(
+                    f"{self._current_api_type} model {self._current_model_id} gave no "
+                    f"answer: {last_failure.get() or 'its reply had no text'}"
+                )
 
             end_time = datetime.now()
             execution_time = (end_time - start_time).total_seconds()
@@ -609,28 +669,11 @@ class AgenticTool(BaseTool):
                     pass
 
     def _format_prompt(self, arguments: Dict[str, Any]) -> str:
-        prompt = self._prompt_template
-        for arg_name in self._input_arguments:
-            placeholder = f"{{{arg_name}}}"
-            value = arguments.get(arg_name, "")
-            if placeholder in prompt:
-                prompt = prompt.replace(placeholder, str(value))
-        return prompt
+        return render_agentic_instruction(self.tool_config, arguments)
 
     def get_prompt_preview(self, arguments: Dict[str, Any]) -> str:
         try:
-            args_copy = arguments.copy()
-            missing_required_args = [
-                arg for arg in self._required_arguments if arg not in args_copy
-            ]
-            if missing_required_args:
-                raise ValueError(
-                    f"Missing required input arguments: {missing_required_args}"
-                )
-            for arg in self._input_arguments:
-                if arg not in args_copy:
-                    args_copy[arg] = self._argument_defaults.get(arg, "")
-            return self._format_prompt(args_copy)
+            return render_agentic_instruction(self.tool_config, arguments)
         except Exception as e:
             return f"Error formatting prompt: {str(e)}"
 

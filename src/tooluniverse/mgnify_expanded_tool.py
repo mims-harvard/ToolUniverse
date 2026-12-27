@@ -11,6 +11,7 @@ No authentication required. Free for academic/research use.
 """
 
 import requests
+from urllib.parse import quote
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -118,6 +119,13 @@ class MGnifyExpandedTool(BaseTool):
         data = raw.get("data", {})
         attrs = data.get("attributes", {})
 
+        # The single-genome record was thinner than a row of
+        # MGnify_search_genomes over the same /genomes attributes: the search
+        # handler (see _genome_search) already carried busco_completeness,
+        # rna_5s, the NCBI cross-accession, the ENA study accession, the
+        # create/update timestamps and num_genomes_total, and this detail
+        # handler -- the tool whose record IS the genome -- dropped them.
+        # Carry the full attribute set the /genomes/{id} record answers.
         result = {
             "genome_id": data.get("id"),
             "accession": attrs.get("accession"),
@@ -129,19 +137,39 @@ class MGnifyExpandedTool(BaseTool):
             "gc_content": attrs.get("gc-content"),
             "completeness": attrs.get("completeness"),
             "contamination": attrs.get("contamination"),
+            "busco_completeness": attrs.get("busco-completeness"),
             "num_proteins": attrs.get("num-proteins"),
+            # MIMAG quality criteria: a "high-quality" MAG needs the 5S, 16S
+            # and 23S rRNAs and at least 18 tRNAs. rna_5s completed the set;
+            # the eukaryotic 5.8S/18S/28S and non-coding RNA counts round it out.
+            "rna_5s": attrs.get("rna-5s"),
             "rna_16s": attrs.get("rna-16s"),
             "rna_23s": attrs.get("rna-23s"),
+            "rna_5_8s": attrs.get("rna-5-8s"),
+            "rna_18s": attrs.get("rna-18s"),
+            "rna_28s": attrs.get("rna-28s"),
+            "nc_rnas": attrs.get("nc-rnas"),
             "trnas": attrs.get("trnas"),
             "geographic_origin": attrs.get("geographic-origin"),
             "geographic_range": attrs.get("geographic-range"),
+            # Where the genome is accessioned elsewhere. A MAG with no ENA or
+            # NCBI/IMG/PATRIC accession cannot be fetched from anywhere else.
             "ena_genome_accession": attrs.get("ena-genome-accession"),
             "ena_sample_accession": attrs.get("ena-sample-accession"),
+            "ena_study_accession": attrs.get("ena-study-accession"),
+            "ncbi_genome_accession": attrs.get("ncbi-genome-accession"),
+            "ncbi_sample_accession": attrs.get("ncbi-sample-accession"),
+            "ncbi_study_accession": attrs.get("ncbi-study-accession"),
+            "img_genome_accession": attrs.get("img-genome-accession"),
+            "patric_genome_accession": attrs.get("patric-genome-accession"),
             "pangenome_size": attrs.get("pangenome-size"),
             "pangenome_core_size": attrs.get("pangenome-core-size"),
             "pangenome_accessory_size": attrs.get("pangenome-accessory-size"),
+            "num_genomes_total": attrs.get("num-genomes-total"),
             "eggnog_coverage": attrs.get("eggnog-coverage"),
             "ipr_coverage": attrs.get("ipr-coverage"),
+            "first_created": attrs.get("first-created"),
+            "last_update": attrs.get("last-update"),
         }
 
         return {
@@ -158,8 +186,10 @@ class MGnifyExpandedTool(BaseTool):
         """Search/list MGnify genomes with optional filters."""
         params = {"format": "json"}
 
-        page = arguments.get("page", 1)
-        page_size = min(arguments.get("page_size", 25), 100)
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
         params["page"] = page
         params["page_size"] = page_size
 
@@ -206,64 +236,136 @@ class MGnifyExpandedTool(BaseTool):
                     "length": attrs.get("length"),
                     "num_proteins": attrs.get("num-proteins"),
                     "gc_content": attrs.get("gc-content"),
+                    # Where the genome came from, and under which accessions
+                    # elsewhere. A MAG with a completeness and no ENA or NCBI
+                    # accession cannot be fetched from anywhere else, and the
+                    # geography is how an environmental genome is interpreted.
+                    "accession": attrs.get("accession"),
+                    "ena_genome_accession": attrs.get("ena-genome-accession"),
+                    "ena_sample_accession": attrs.get("ena-sample-accession"),
+                    "ena_study_accession": attrs.get("ena-study-accession"),
+                    "ncbi_genome_accession": attrs.get("ncbi-genome-accession"),
+                    "geographic_origin": attrs.get("geographic-origin"),
+                    "geographic_range": attrs.get("geographic-range"),
+                    # Assembly quality beside completeness: a 90%-complete
+                    # genome in 900 contigs is not the same object as one in 9.
+                    "num_contigs": attrs.get("num-contigs"),
+                    "n_50": attrs.get("n-50"),
+                    "busco_completeness": attrs.get("busco-completeness"),
+                    # The MIMAG quality criteria: a "high-quality" MAG needs
+                    # the 5S, 16S and 23S rRNAs and at least 18 tRNAs, and the
+                    # row carried completeness and contamination without them.
+                    "rna_5s": attrs.get("rna-5s"),
+                    "rna_16s": attrs.get("rna-16s"),
+                    "rna_23s": attrs.get("rna-23s"),
+                    "trnas": attrs.get("trnas"),
+                    # How much of the genome is functionally annotated, which
+                    # is what makes num_proteins interpretable.
+                    "eggnog_coverage": attrs.get("eggnog-coverage"),
+                    "ipr_coverage": attrs.get("ipr-coverage"),
+                    "first_created": attrs.get("first-created"),
+                    "num_genomes_total": attrs.get("num-genomes-total"),
+                    "pangenome_size": attrs.get("pangenome-size"),
+                    "last_update": attrs.get("last-update"),
                 }
             )
-
-        pagination = raw.get("meta", {}).get("pagination", {})
 
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", page),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-                "endpoint": "genomes/search",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {"source": "MGnify", "endpoint": "genomes/search"},
+            ),
         }
 
     def _biome_list(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Browse/search MGnify biome hierarchy."""
-        params = {"format": "json"}
+        """Browse the MGnify biome hierarchy.
 
-        page_size = min(arguments.get("page_size", 25), 100)
-        params["page_size"] = page_size
-        if "page" in arguments:
-            params["page"] = arguments["page"]
-
-        if "depth" in arguments:
-            params["depth"] = arguments["depth"]
+        The API has no depth (or lineage) filter on /biomes -- both are rejected
+        with HTTP 400 "invalid query parameter" -- so ``depth`` is applied
+        client-side on each biome's lineage (``root`` = 1, ``root:Engineered`` = 2),
+        and ``lineage`` lists that biome plus all its descendants via
+        /biomes/{lineage}/children.
+        """
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
+        depth = arguments.get("depth")
+        lineage = arguments.get("lineage")
 
         url = f"{MGNIFY_BASE_URL}/biomes"
+        if lineage:
+            url = f"{MGNIFY_BASE_URL}/biomes/{quote(str(lineage), safe=':')}/children"
+
+        if depth is None:
+            params = {"format": "json", "page_size": page_size, "page": page}
+            raw = self._get_json(url, params)
+            results = self._biome_rows(raw)
+        else:
+            depth = int(depth)
+            rows = []
+            fetch_page = 1
+            while True:  # the API caps a page at 250 biomes (491 in total)
+                raw = self._get_json(
+                    url, {"format": "json", "page_size": 250, "page": fetch_page}
+                )
+                rows.extend(self._biome_rows(raw))
+                total_pages = raw.get("meta", {}).get("pagination", {}).get("pages", 1)
+                if fetch_page >= (total_pages or 1) or fetch_page >= 10:
+                    break
+                fetch_page += 1
+            matching = [r for r in rows if r["biome_id"].count(":") + 1 == depth]
+            total = len(matching)
+            start = (page - 1) * page_size
+            results = matching[start : start + page_size]
+            # Paged locally, so describe the filtered list in MGnify's shape.
+            raw = {
+                "meta": {
+                    "pagination": {
+                        "count": total,
+                        "page": page,
+                        "pages": max(1, -(-total // page_size)),
+                    }
+                }
+            }
+
+        metadata = self._pagination_metadata(
+            raw,
+            results,
+            page,
+            page_size,
+            {"source": "MGnify", "endpoint": "biomes"},
+        )
+        metadata["pages"] = metadata["total_pages"]
+        return {
+            "status": "success",
+            "data": results,
+            "metadata": metadata,
+        }
+
+    def _get_json(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
-        raw = response.json()
+        return response.json()
 
-        results = []
+    @staticmethod
+    def _biome_rows(raw: Dict[str, Any]) -> list:
+        rows = []
         for item in raw.get("data", []):
             attrs = item.get("attributes", {})
-            results.append(
+            rows.append(
                 {
                     "biome_id": item.get("id"),
                     "biome_name": attrs.get("biome-name"),
                     "samples_count": attrs.get("samples-count"),
                 }
             )
-
-        pagination = raw.get("meta", {}).get("pagination", {})
-
-        return {
-            "status": "success",
-            "data": results,
-            "metadata": {
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", 1),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-                "endpoint": "biomes",
-            },
-        }
+        return rows
 
     def _study_detail(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get detailed information about a specific MGnify study."""
@@ -297,7 +399,15 @@ class MGnifyExpandedTool(BaseTool):
             "study_name": attrs.get("study-name"),
             "study_abstract": attrs.get("study-abstract"),
             "bioproject": attrs.get("bioproject"),
+            # The ENA/SRA secondary study accession (e.g. 'ERP104174'): the
+            # join key back to the raw sequencing study in ENA/SRA, which the
+            # study record always carries and this detail handler dropped.
+            "secondary_accession": attrs.get("secondary-accession"),
             "centre_name": attrs.get("centre-name"),
+            # SUBMITTED vs HARVESTED -- whether MGnify took the study from a
+            # submitter or imported it -- and when it was publicly released.
+            "data_origination": attrs.get("data-origination"),
+            "public_release_date": attrs.get("public-release-date"),
             "is_public": (not is_private) if is_private is not None else None,
             "last_update": attrs.get("last-update"),
             "samples_count": attrs.get("samples-count"),
@@ -344,8 +454,10 @@ class MGnifyExpandedTool(BaseTool):
             }
 
         params = {"format": "json"}
-        page = arguments.get("page", 1)
-        page_size = min(arguments.get("page_size", 25), 100)
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
         params["page"] = page
         params["page_size"] = page_size
 
@@ -362,18 +474,16 @@ class MGnifyExpandedTool(BaseTool):
         raw = response.json()
 
         results = [self._format_sample(item) for item in raw.get("data", [])]
-        pagination = raw.get("meta", {}).get("pagination", {})
-
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", page),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-                "endpoint": "samples",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {"source": "MGnify", "endpoint": "samples"},
+            ),
         }
 
     @staticmethod
@@ -407,6 +517,14 @@ class MGnifyExpandedTool(BaseTool):
             "environment_feature": attrs.get("environment-feature"),
             "environment_material": attrs.get("environment-material"),
             "last_update": attrs.get("last-update"),
+            # The submitter's own per-sample metadata. pH, temperature, depth
+            # and host details live here and nowhere else in the record, and
+            # the fixed environment-* fields are null for most samples.
+            "sample_metadata": {
+                str(entry.get("key")): entry.get("value")
+                for entry in (attrs.get("sample-metadata") or [])
+                if isinstance(entry, dict) and entry.get("key")
+            },
         }
 
     def _analysis_downloads(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -423,11 +541,14 @@ class MGnifyExpandedTool(BaseTool):
                 "error": "analysis_id is required (e.g., MGYA00585482)",
             }
 
-        page_size = min(arguments.get("page_size", 100), 100)
+        pagination_args = self._validate_pagination(arguments, default_page_size=100)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
         url = f"{MGNIFY_BASE_URL}/analyses/{analysis_id}/downloads"
         response = requests.get(
             url,
-            params={"format": "json", "page_size": page_size},
+            params={"format": "json", "page": page, "page_size": page_size},
             timeout=self.timeout,
         )
         response.raise_for_status()
@@ -438,38 +559,122 @@ class MGnifyExpandedTool(BaseTool):
             attrs = item.get("attributes", {})
             fmt = attrs.get("file-format") or {}
             desc = attrs.get("description") or {}
+            checksum = attrs.get("file-checksum") or {}
             results.append(
                 {
                     "file_id": item.get("id"),
                     "alias": attrs.get("alias"),
+                    # The file's extension. A download row that names a format
+                    # ("GFF") and not the extension does not say what will
+                    # arrive -- gff, gff.gz or gff.bgz are different files.
+                    # `compression` was already carried further down.
+                    "extension": fmt.get("extension"),
                     "label": desc.get("label"),
                     "description": desc.get("description"),
                     "file_format": fmt.get("name"),
                     "compression": fmt.get("compression"),
+                    # The file's checksum and algorithm, so a download can be
+                    # verified for integrity. Carried beside the URL the caller
+                    # fetches; MGnify nests them under `file-checksum`.
+                    "file_checksum": checksum.get("checksum") or None,
+                    "checksum_algorithm": checksum.get("checksum-algorithm")
+                    or None,
                     "group_type": attrs.get("group-type"),
                     "download_url": (item.get("links") or {}).get("self"),
                 }
             )
 
-        pagination = raw.get("meta", {}).get("pagination", {})
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "analysis_id": analysis_id,
-                "total_results": pagination.get("count", len(results)),
-                "returned": len(results),
-                "source": "MGnify",
-                "endpoint": "analyses/downloads",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {
+                    "analysis_id": analysis_id,
+                    "source": "MGnify",
+                    "endpoint": "analyses/downloads",
+                },
+            ),
         }
 
+    @staticmethod
+    def _validate_pagination(arguments: Dict[str, Any], default_page_size: int):
+        """Validate MGnify's one-based page controls without silent clamping."""
+        page = arguments.get("page", 1)
+        page_size = arguments.get("page_size", default_page_size)
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            return {
+                "status": "error",
+                "error": "page must be a positive integer",
+                "parameter": "page",
+            }
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or not 1 <= page_size <= 100
+        ):
+            return {
+                "status": "error",
+                "error": "page_size must be an integer between 1 and 100",
+                "parameter": "page_size",
+            }
+        return page, page_size
+
+    @staticmethod
+    def _pagination_metadata(
+        raw: Dict[str, Any],
+        results: list,
+        requested_page: int,
+        page_size: int,
+        extra: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Build exact continuation metadata from MGnify JSON:API pagination."""
+        pagination = raw.get("meta", {}).get("pagination", {})
+        page = pagination.get("page", requested_page)
+        pages = pagination.get("pages")
+        total = pagination.get("count", len(results))
+        try:
+            page = int(page)
+        except (TypeError, ValueError):
+            page = requested_page
+        try:
+            pages = int(pages) if pages is not None else None
+        except (TypeError, ValueError):
+            pages = None
+        try:
+            total = int(total)
+        except (TypeError, ValueError):
+            total = len(results)
+        has_more = page < pages if pages is not None else page * page_size < total
+        metadata = {
+            "total_results": total,
+            "returned_count": len(results),
+            "page": page,
+            "requested_page": requested_page,
+            "page_size": page_size,
+            "total_pages": pages,
+            "has_more": has_more,
+            "next_page": page + 1 if has_more else None,
+            "truncated": has_more,
+            "result_set_complete": not has_more,
+            "next_url": (raw.get("links") or {}).get("next"),
+        }
+        metadata.update(extra)
+        return metadata
+
     def _fetch_analysis_annotations(
-        self, analysis_id: str, annotation_type: str, page_size: int = 25
+        self,
+        analysis_id: str,
+        annotation_type: str,
+        page: int = 1,
+        page_size: int = 25,
     ) -> Dict[str, Any]:
         """Shared helper to fetch paginated annotations from an analysis."""
         url = f"{MGNIFY_BASE_URL}/analyses/{analysis_id}/{annotation_type}"
-        params = {"format": "json", "page_size": min(page_size, 100)}
+        params = {"format": "json", "page": page, "page_size": page_size}
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         return response.json()
@@ -485,11 +690,18 @@ class MGnifyExpandedTool(BaseTool):
 
         rna_type = arguments.get("rna_type", "ssu")
         if rna_type not in ("ssu", "lsu"):
-            rna_type = "ssu"
+            return {
+                "status": "error",
+                "error": "rna_type must be either 'ssu' or 'lsu'",
+                "parameter": "rna_type",
+            }
 
-        page_size = arguments.get("page_size", 25)
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
         raw = self._fetch_analysis_annotations(
-            analysis_id, f"taxonomy/{rna_type}", page_size
+            analysis_id, f"taxonomy/{rna_type}", page, page_size
         )
 
         results = []
@@ -503,21 +715,29 @@ class MGnifyExpandedTool(BaseTool):
                     "domain": attrs.get("domain"),
                     "count": attrs.get("count"),
                     "lineage": attrs.get("lineage"),
+                    # Which MGnify pipeline version produced the assignment.
+                    # Counts from different pipeline versions are not
+                    # comparable, and the row did not say which it was.
+                    "pipeline_version": attrs.get("pipeline-version"),
+                    "hierarchy": attrs.get("hierarchy"),
                 }
             )
 
-        pagination = raw.get("meta", {}).get("pagination", {})
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "analysis_id": analysis_id,
-                "rna_type": rna_type,
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", 1),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {
+                    "analysis_id": analysis_id,
+                    "rna_type": rna_type,
+                    "source": "MGnify",
+                    "endpoint": f"analyses/taxonomy/{rna_type}",
+                },
+            ),
         }
 
     def _analysis_go_terms(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -529,8 +749,11 @@ class MGnifyExpandedTool(BaseTool):
                 "error": "analysis_id is required (e.g., MGYA00585482)",
             }
 
-        page_size = arguments.get("page_size", 25)
-        raw = self._fetch_analysis_annotations(analysis_id, "go-terms", page_size)
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
+        raw = self._fetch_analysis_annotations(analysis_id, "go-terms", page, page_size)
 
         results = []
         for item in raw.get("data", []):
@@ -544,17 +767,20 @@ class MGnifyExpandedTool(BaseTool):
                 }
             )
 
-        pagination = raw.get("meta", {}).get("pagination", {})
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "analysis_id": analysis_id,
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", 1),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {
+                    "analysis_id": analysis_id,
+                    "source": "MGnify",
+                    "endpoint": "analyses/go-terms",
+                },
+            ),
         }
 
     def _analysis_interpro(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -566,9 +792,12 @@ class MGnifyExpandedTool(BaseTool):
                 "error": "analysis_id is required (e.g., MGYA00585482)",
             }
 
-        page_size = arguments.get("page_size", 25)
+        pagination_args = self._validate_pagination(arguments, default_page_size=25)
+        if isinstance(pagination_args, dict):
+            return pagination_args
+        page, page_size = pagination_args
         raw = self._fetch_analysis_annotations(
-            analysis_id, "interpro-identifiers", page_size
+            analysis_id, "interpro-identifiers", page, page_size
         )
 
         results = []
@@ -582,15 +811,18 @@ class MGnifyExpandedTool(BaseTool):
                 }
             )
 
-        pagination = raw.get("meta", {}).get("pagination", {})
         return {
             "status": "success",
             "data": results,
-            "metadata": {
-                "analysis_id": analysis_id,
-                "total_results": pagination.get("count", len(results)),
-                "page": pagination.get("page", 1),
-                "pages": pagination.get("pages"),
-                "source": "MGnify",
-            },
+            "metadata": self._pagination_metadata(
+                raw,
+                results,
+                page,
+                page_size,
+                {
+                    "analysis_id": analysis_id,
+                    "source": "MGnify",
+                    "endpoint": "analyses/interpro-identifiers",
+                },
+            ),
         }

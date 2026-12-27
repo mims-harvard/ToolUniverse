@@ -1,7 +1,7 @@
 """
 DGIdb_get_drug_gene_interactions
 
-Get drug-gene interactions for a list of genes from DGIdb. Returns drugs targeting each gene, int...
+Get drug-gene interactions for a list of genes from DGIdb. Each interaction returns the targeting...
 """
 
 from typing import Any, Optional, Callable
@@ -13,14 +13,14 @@ def DGIdb_get_drug_gene_interactions(
     gene_name: Optional[str] = None,
     gene: Optional[str] = None,
     interaction_sources: Optional[list[str]] = None,
-    interaction_types: Optional[list[str]] = None,
+    interaction_types: Optional[list[str] | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get drug-gene interactions for a list of genes from DGIdb. Returns drugs targeting each gene, int...
+    Get drug-gene interactions for a list of genes from DGIdb. Each interaction returns the targeting...
 
     Parameters
     ----------
@@ -32,7 +32,7 @@ def DGIdb_get_drug_gene_interactions(
         Alias for genes. Single gene symbol (e.g., 'EGFR').
     interaction_sources : list[str]
         Optional filter by data sources (e.g., ['DrugBank', 'ChEMBL']).
-    interaction_types : list[str]
+    interaction_types : list[str] | str
         Optional filter by interaction types (e.g., ['inhibitor', 'antagonist']).
     stream_callback : Callable, optional
         Callback for streaming output

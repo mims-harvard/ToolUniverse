@@ -1,7 +1,7 @@
 [
   {
     "name": "WHOGHO_search_indicators",
-    "description": "Search WHO Global Health Observatory (GHO) health indicators by name using the ODATA API. Returns indicator codes and names covering mortality, disease, nutrition, maternal health, mental health, and more. No authentication required. Use indicator codes with WHOGHO_get_indicator_data to retrieve actual data values. Examples: 'life expectancy' (WHOSIS_000001), 'malaria' (MALARIA002), 'obesity' (NCD_BMI_30C).",
+    "description": "Search WHO GHO indicators with exact OData $count and $skip/$top pagination. Continue with metadata.next_skip while metadata.has_more is true. Results use stable IndicatorCode ordering.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -17,7 +17,16 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of results to return. Default: 10, max: 100"
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Indicators per page (default 10, max 100)"
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based OData offset. Continue with metadata.next_skip."
         }
       },
       "required": []
@@ -25,12 +34,16 @@
     "fields": {
       "endpoint": "https://ghoapi.azureedge.net/api/Indicator",
       "params": {
-        "$top": 10
+        "$top": 10,
+        "$count": "true",
+        "$orderby": "IndicatorCode asc"
       },
       "param_mapping": {
         "filter": "$filter",
-        "top": "$top"
-      }
+        "top": "$top",
+        "skip": "$skip"
+      },
+      "pagination": "who_odata_skip"
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -66,10 +79,36 @@
                   "IndicatorName": {
                     "type": "string",
                     "description": "Full indicator name/description"
+                  },
+                  "Language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Language of the indicator's labels, e.g. 'EN'. WHO publishes the same indicator in several languages, so a listing can contain apparent duplicates."
                   }
                 }
               }
+            },
+            "@odata.context": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The OData metadata URL for the collection, e.g. 'https://ghoapi.azureedge.net/api/$metadata#Collection(Default.DIMENSION_VALUE)'. It names which OData entity type the rows in 'value' are, which is the only statement of their shape. NOTE the property name contains a literal '.', so it is one key and not a path through '@odata'."
+            },
+            "@odata.count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Total number of rows matching, as OData reports it - which is not the number returned when the query is paged. Same note on the name: the '.' is part of the key."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -88,7 +127,7 @@
   },
   {
     "name": "WHOGHO_get_indicator_data",
-    "description": "Get actual health data values for a specific WHO Global Health Observatory indicator by its code. Returns country-level data with values, confidence intervals, year, and sex/age breakdowns. No authentication required. Common indicator codes: WHOSIS_000001 (life expectancy at birth), MALARIA002 (malaria cases), MDG_0000000026 (HIV prevalence), NCD_BMI_30C (obesity prevalence), SDGPM25 (PM2.5 air pollution), WHS4_100 (hospital beds per 10000). Rows are ordered by country then year and capped at `top`: the response reports 'count' (rows returned), 'total_available' (rows matching upstream) and a 'truncated' flag, and when truncated a 'truncation_note' explaining how to retrieve the rest.",
+    "description": "Get actual health data values for a specific WHO Global Health Observatory indicator by its code. Returns country-level data with values, confidence intervals, year, and sex/age breakdowns. No authentication required. Common indicator codes: WHOSIS_000001 (life expectancy at birth), MALARIA002 (malaria cases), MDG_0000000026 (HIV prevalence), NCD_BMI_30C (obesity prevalence), SDGPM25 (PM2.5 air pollution), WHS4_100 (hospital beds per 10000). Rows are ordered by country then year and capped at `top`: the response reports 'count' (rows returned), 'total_available' (rows matching upstream) and a 'truncated' flag, and when truncated a 'truncation_note' explaining how to retrieve the rest. Pages are exact OData $skip/$top windows: continue with `skip` = metadata.next_skip while metadata.has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -108,14 +147,23 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of data rows to return (default 100). One row is one country-year-dimension observation, so a full time series for one country needs top >= the number of years (and x3 if the indicator is broken down by sex). Raise this when the response reports truncated=true."
+          "description": "Maximum number of data rows to return per page (default 100, max 1000). One row is one country-year-dimension observation, so a full time series for one country needs top >= the number of years (and x3 if the indicator is broken down by sex). Raise this, or page with `skip`, when the response reports truncated=true.",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100
         },
         "orderby": {
           "type": [
             "string",
             "null"
           ],
-          "description": "OData $orderby clause controlling row order, which also determines which rows survive the `top` cut-off. Default: \"SpatialDim asc,TimeDim asc\" (grouped by country, then chronological), so a truncated result is a contiguous prefix rather than an arbitrary sample. Use \"TimeDim asc\" for a purely chronological cross-section, or \"TimeDim desc\" for the most recent years first."
+          "description": "OData $orderby clause controlling row order, which also determines which rows survive the `top` cut-off. Default: \"SpatialDim asc,TimeDim asc,Dim1 asc,Dim2 asc,Dim3 asc\" (grouped by country, then chronological, with the dimension columns as tie-breakers so `skip` pages neither repeat nor drop rows), so a truncated result is a contiguous prefix rather than an arbitrary sample. Use \"TimeDim asc\" for a purely chronological cross-section, or \"TimeDim desc\" for the most recent years first."
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based OData offset. Continue with metadata.next_skip."
         }
       },
       "required": [
@@ -126,13 +174,14 @@
       "endpoint": "https://ghoapi.azureedge.net/api/{indicator_code}",
       "params": {
         "$top": 100,
-        "$orderby": "SpatialDim asc,TimeDim asc",
+        "$orderby": "SpatialDim asc,TimeDim asc,Dim1 asc,Dim2 asc,Dim3 asc",
         "$count": "true"
       },
       "param_mapping": {
         "filter": "$filter",
         "top": "$top",
-        "orderby": "$orderby"
+        "orderby": "$orderby",
+        "skip": "$skip"
       },
       "echo_request_url": true,
       "pagination_disclosure": {
@@ -142,8 +191,9 @@
         "rows_path": [
           "value"
         ],
-        "more_hint": "The GHO OData API applied the `top` row cap server-side. Re-run with a larger `top` to retrieve the full series, or narrow `filter` (e.g. \"SpatialDim eq 'BGD'\", \"TimeDim ge 2015\") so the whole result fits. Rows are returned in `orderby` order, so a truncated result is a contiguous prefix of that ordering."
-      }
+        "more_hint": "The GHO OData API applied the `top` row cap server-side. Continue with `skip` = metadata.next_skip, re-run with a larger `top`, or narrow `filter` (e.g. \"SpatialDim eq 'BGD'\", \"TimeDim ge 2015\") so the whole result fits. Rows are returned in `orderby` order, so a truncated result is a contiguous prefix of that ordering."
+      },
+      "pagination": "who_odata_skip"
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -235,10 +285,92 @@
                       "null"
                     ],
                     "description": "Upper confidence interval"
+                  },
+                  "Date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When WHO last published the row, e.g. '2026-10-01T16:11:13.08+02:00'."
+                  },
+                  "Dim1Type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the first disaggregation is, e.g. 'SEX'. Without it the Dim1 value is an unlabelled code, and a sex-disaggregated row read as a total is wrong."
+                  },
+                  "Id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "WHO's row id for the observation, e.g. 5638229."
+                  },
+                  "ParentLocation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The region the place belongs to, e.g. 'Eastern Mediterranean'. Measured on 7 of 10 rows - absent for rows that are themselves regions."
+                  },
+                  "ParentLocationCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "That region's WHO code, e.g. 'EMR'."
+                  },
+                  "SpatialDimType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What kind of place the row is for, e.g. 'COUNTRY', 'REGION', 'WORLDBANKINCOMEGROUP'. Summing rows across dimension types double-counts, and the row otherwise looks the same."
+                  },
+                  "TimeDimType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What kind of period the row covers, e.g. 'YEAR'."
+                  },
+                  "TimeDimensionBegin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Start of the period, e.g. '2020-01-01T00:00:00+01:00'. Says whether '2020' means a calendar year or something else."
+                  },
+                  "TimeDimensionEnd": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "End of the period, e.g. '2020-12-31T00:00:00+01:00'."
+                  },
+                  "TimeDimensionValue": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The period as WHO labels it, e.g. '2020'. A string."
                   }
                 }
               }
+            },
+            "@odata.context": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The OData metadata URL for the collection, e.g. 'https://ghoapi.azureedge.net/api/$metadata#Collection(Default.DIMENSION_VALUE)'. It names which OData entity type the rows in 'value' are, which is the only statement of their shape. NOTE the property name contains a literal '.', so it is one key and not a path through '@odata'."
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -342,6 +474,13 @@
                   }
                 }
               }
+            },
+            "@odata.context": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The OData metadata URL for the collection, e.g. 'https://ghoapi.azureedge.net/api/$metadata#Collection(Default.DIMENSION_VALUE)'. It names which OData entity type the rows in 'value' are, which is the only statement of their shape. NOTE the property name contains a literal '.', so it is one key and not a path through '@odata'."
             }
           },
           "required": [

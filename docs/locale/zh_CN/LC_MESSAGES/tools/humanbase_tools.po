@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``humanbase_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 1"
 msgstr ""
-"**配置文件**：``humanbase_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``humanbase_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/humanbase_tools.rst:8 b7503d686c1d41b8b6c3d7244114d046
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/humanbase_tools.rst:14 ad4f702390b94a54937c8b31d276cb32
 msgid "**humanbase_ppi_analysis** (Type: HumanBaseTool)"
-msgstr "**humanbase_ppi_analysis**（类型：HumanBase工具）"
+msgstr "**humanbase_ppi_analysis**\\ （类型：HumanBase工具）"
 
 #: ../../tools/humanbase_tools.rst:16 96c5e11dce6b413c9f1bd53e95825c45
 msgid ""
@@ -63,11 +63,11 @@ msgstr "**工具信息：**"
 
 #: ../../tools/humanbase_tools.rst:22 3ab5b7eb401a481a92cc542ccb4d5733
 msgid "**Name**: ``humanbase_ppi_analysis``"
-msgstr "**名称**：``humanbase_ppi_analysis``"
+msgstr "**名称**\\ ：``humanbase_ppi_analysis``"
 
 #: ../../tools/humanbase_tools.rst:23 8e7c79643a0a4653ad7148c0c2876a89
 msgid "**Type**: ``HumanBaseTool``"
-msgstr "**类型**：``HumanBaseTool``"
+msgstr "**类型**\\ ：``HumanBaseTool``"
 
 #: ../../tools/humanbase_tools.rst:24 33388bf769f74da7b100c90b46d3b6dd
 msgid ""
@@ -76,7 +76,7 @@ msgid ""
 "tissue specific protein-protein interactions and a list of associated "
 "biological processes involeed by the given genes from Gene Ontology."
 msgstr ""
-"**描述**：从HumanBase中检索组织特异性蛋白质-蛋白质相互作用和生物学过程。返回一个包含组织特异性蛋白质-蛋白质相互作用的NetworkX图，以及一个由Gene"
+"**描述**\\ ：从HumanBase中检索组织特异性蛋白质-蛋白质相互作用和生物学过程。返回一个包含组织特异性蛋白质-蛋白质相互作用的NetworkX图，以及一个由Gene"
 " Ontology提供的与给定基因相关的生物学过程列表。"
 
 #: ../../tools/humanbase_tools.rst:26 9a259ae04c404e49a00145c0638ae752
@@ -88,14 +88,14 @@ msgid ""
 "``gene_list`` (array) (required) List of gene names or symbols to analyze"
 " for protein-protein interactions. The gene name should be the official "
 "gene symbol, not the synonym."
-msgstr "``gene_list``（数组）（必填项）用于分析蛋白质-蛋白质相互作用的基因名称或符号列表。基因名称应使用官方基因符号，而非同义词。"
+msgstr "``gene_list``\\ （数组）（必填项）用于分析蛋白质-蛋白质相互作用的基因名称或符号列表。基因名称应使用官方基因符号，而非同义词。"
 
 #: ../../tools/humanbase_tools.rst:31 94f91d267ef84dea8589dfba1f7fb619
 #, fuzzy
 msgid ""
 "``tissue`` (string) (required) Tissue type for tissue-specific "
 "interactions. Examples: 'brain', 'heart', 'liver', 'kidney', etc."
-msgstr "``tissue``（字符串）（可选）用于特定组织交互的组织类型。例如：'brain'（大脑）、'heart'（心脏）、'liver'（肝脏）、'kidney'（肾脏）等。"
+msgstr "``tissue``\\ （字符串）（可选）用于特定组织交互的组织类型。例如：'brain'（大脑）、'heart'（心脏）、'liver'（肝脏）、'kidney'（肾脏）等。"
 
 #: ../../tools/humanbase_tools.rst:34 4aee0eadb4bd42e9aef0ea06be51a585
 #, fuzzy
@@ -103,7 +103,7 @@ msgid ""
 "``max_node`` (integer) (required) Maximum number of nodes to retrieve in "
 "the interaction network. Warning: the more nodes, the more time it takes "
 "to retrieve the data. Default is 10 (~30 seconds)."
-msgstr "``max_node``（整数）（可选）交互网络中要检索的最大节点数。注意：节点数量越多，检索数据所需时间越长。默认值为10（约30秒）。"
+msgstr "``max_node``\\ （整数）（可选）交互网络中要检索的最大节点数。注意：节点数量越多，检索数据所需时间越长。默认值为10（约30秒）。"
 
 #: ../../tools/humanbase_tools.rst:37 da807de87fb34261a4c6f4aacdfd4330
 #, fuzzy
@@ -113,7 +113,7 @@ msgid ""
 "microrna-targets', 'gsea-perturbations'. If not specified, all types will"
 " be included."
 msgstr ""
-"``interaction``（字符串）（可选）用于筛选的特定交互类型。可用类型包括：'co-expression'、'interaction"
+"``interaction``\\ （字符串）（可选）用于筛选的特定交互类型。可用类型包括：'co-expression'、'interaction"
 "'、'tf-binding'、'gsea-microrna-targets'、'gsea-"
 "perturbations'。如果未指定，将包含所有类型。"
 
@@ -125,7 +125,7 @@ msgid ""
 "and the biological processes. If False, the result will be a NetworkX "
 "graph and a list of biological processes."
 msgstr ""
-"``string_mode``（布尔值）（可选）是否以字符串模式返回结果。如果为 True，结果将是网络图和生物过程的字符串。如果为 "
+"``string_mode``\\ （布尔值）（可选）是否以字符串模式返回结果。如果为 True，结果将是网络图和生物过程的字符串。如果为 "
 "False，结果将是一个 NetworkX 图和一个生物过程列表。"
 
 #: ../../tools/humanbase_tools.rst:43 e9a901af41724f7b9d1577e1aa74c7f5

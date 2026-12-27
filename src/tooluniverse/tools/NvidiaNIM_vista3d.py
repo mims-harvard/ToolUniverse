@@ -1,7 +1,7 @@
 """
 NvidiaNIM_vista3d
 
-3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from C...
+PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it ans...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def NvidiaNIM_vista3d(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> str | dict[str, Any]:
     """
-    3D medical image segmentation using VISTA-3D via NVIDIA NIM. Segment organs and structures from C...
+    PERMANENTLY UNAVAILABLE (checked 2026-12-22): NVIDIA ended this endpoint on 2026-08-25 and it ans...
 
     Parameters
     ----------
@@ -34,14 +34,18 @@ def NvidiaNIM_vista3d(
 
     Returns
     -------
-    Any
+    str | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
+    # Strip None values so optional parameters don't trigger schema validation errors
+    _args = {
+        k: v for k, v in {"image": image, "prompts": prompts}.items() if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "NvidiaNIM_vista3d",
-            "arguments": {"image": image, "prompts": prompts},
+            "arguments": _args,
         },
         stream_callback=stream_callback,
         use_cache=use_cache,

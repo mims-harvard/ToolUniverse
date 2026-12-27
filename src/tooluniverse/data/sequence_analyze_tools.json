@@ -2,7 +2,7 @@
   {
     "name": "Sequence_count_residues",
     "type": "SequenceAnalyzeTool",
-    "description": "Count occurrences of a specific amino acid or nucleotide residue in a sequence. Accepts either a raw sequence string or a UniProt accession (fetches protein sequence from UniProt REST API). Reports count, fraction, percentage, and 1-based positions. Useful for cysteine counting (disulfide bond estimation), charged residue analysis, or nucleotide composition.",
+    "description": "Count occurrences of a specific amino acid or nucleotide residue in a sequence. Accepts either a raw sequence string or a UniProt accession (fetches protein sequence from UniProt REST API). Reports count, fraction, percentage, and pageable 1-based positions, including explicit truncation and continuation fields for residues occurring more than 50 times.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -25,6 +25,19 @@
         "residue": {
           "type": "string",
           "description": "Single character residue to count (e.g., 'C' for cysteine)"
+        },
+        "position_limit": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum number of matching 1-based residue positions to return on this page."
+        },
+        "position_offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based offset into all matching residue positions. Continue with data.next_position_offset while data.positions_truncated is true."
         }
       },
       "required": [
@@ -53,9 +66,56 @@
                 },
                 "positions_1based": {
                   "type": "array"
+                },
+                "total_positions": {
+                  "type": "integer"
+                },
+                "positions_returned": {
+                  "type": "integer"
+                },
+                "position_limit": {
+                  "type": "integer"
+                },
+                "position_offset": {
+                  "type": "integer"
+                },
+                "positions_truncated": {
+                  "type": "boolean"
+                },
+                "next_position_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "residue": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Which residue was counted, e.g. 'C'. Echoes the request, so a count is never ambiguous about what it counted."
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Where the sequence came from, e.g. 'UniProt REST API' - as opposed to a sequence supplied by the caller."
+                },
+                "uniprot_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The accession the sequence was fetched for, e.g. 'P00533'. Says which isoform the count applies to."
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -85,7 +145,7 @@
   {
     "name": "Sequence_gc_content",
     "type": "SequenceAnalyzeTool",
-    "description": "Calculate GC content of a DNA or RNA sequence. Reports GC count, GC fraction, GC percentage, and full nucleotide composition. Ambiguous bases (N) are excluded from the denominator. Useful for primer design, genome characterization, and codon usage analysis.",
+    "description": "Calculate GC content of a DNA or RNA sequence. Reports GC count, GC fraction, GC percentage, and full nucleotide composition. Ambiguous bases (N) are excluded from the denominator. Line breaks and spaces (wrapped FASTA) are ignored; input with non-nucleotide characters, such as a protein, returns an error. Useful for primer design, genome characterization, and codon usage analysis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -125,9 +185,21 @@
                 },
                 "composition": {
                   "type": "object"
+                },
+                "gc_count": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Number of G and C bases counted, e.g. 11. The absolute count behind the percentage, which a short sequence makes essential - 100% of 2 bases is not a GC-rich sequence."
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -196,6 +268,11 @@
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {
@@ -263,9 +340,21 @@
                 },
                 "composition": {
                   "type": "object"
+                },
+                "estimated_mw_monoisotopic_da": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Monoisotopic molecular weight in daltons, e.g. 8300.5 - computed from the most abundant isotope of each element, which is what mass spectrometry measures. The average mass reported beside it is a different number and the two are not interchangeable."
                 }
               }
             }
+          },
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
         {

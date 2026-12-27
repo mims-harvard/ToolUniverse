@@ -1,7 +1,7 @@
 """
 EPMC_get_citations
 
-Get articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), returns a list...
+Get one page of articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), re...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def EPMC_get_citations(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), returns a list...
+    Get one page of articles that cite a specific paper from Europe PMC. Given a PubMed ID (PMID), re...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def EPMC_get_citations(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

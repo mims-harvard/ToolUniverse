@@ -9,24 +9,24 @@ from ._shared_client import get_shared_client
 
 
 def DNA_golden_gate_design(
-    operation: str,
     parts: list[str],
-    enzyme: Optional[str | Any] = "BsaI",
+    operation: Optional[str] = "golden_gate_design",
+    enzyme: Optional[str] = "BsaI",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Design Golden Gate Assembly parts with Type IIS restriction enzyme sites (BsaI or BbsI). Assigns ...
 
     Parameters
     ----------
     operation : str
-        Operation type
+        Operation (optional; defaults to 'golden_gate_design' for this tool).
     parts : list[str]
         List of DNA part sequences to assemble (at least 2). A, T, G, C only.
-    enzyme : str | Any
+    enzyme : str
         Type IIS restriction enzyme to use. Options: 'BsaI' (default) or 'BbsI'.
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def DNA_golden_gate_design(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

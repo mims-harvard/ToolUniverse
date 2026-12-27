@@ -34,11 +34,48 @@ No authentication required. Free public access.
 
 import requests
 from typing import Dict, Any
+from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
+
+
+def _structure_entry_locations(entry: dict, key: str) -> list:
+    """Where a domain sits in a structure, in one of InterPro's two frames.
+
+    `entry_protein_locations` is in UniProt numbering and
+    `entry_structure_locations` in the structure's, with `auth_start` /
+    `auth_end` carrying the PDB author numbering a paper or mutation name
+    actually uses. This is the same shape the sibling
+    InterProDomainArchTool.get_structures_for_domain already returns, so a
+    caller joining a domain's structures to a structure's domains reads both.
+    """
+    out = []
+    for location in entry.get(key) or []:
+        if not isinstance(location, dict):
+            continue
+        out.append(
+            {
+                "fragments": [
+                    {
+                        "start": fragment.get("start"),
+                        "end": fragment.get("end"),
+                        "auth_start": fragment.get("auth_start"),
+                        "auth_end": fragment.get("auth_end"),
+                        "status": fragment.get("dc-status"),
+                    }
+                    for fragment in (location.get("fragments") or [])
+                    if isinstance(fragment, dict)
+                ],
+                "model": location.get("model"),
+                "score": location.get("score"),
+                "representative": location.get("representative"),
+            }
+        )
+    return out
+
 
 # Member databases recognised by the InterPro REST API (the slug used in URLs).
 VALID_MEMBER_DBS = {
@@ -199,6 +236,20 @@ class InterProMemberDBTool(BaseTool):
             }
         return resp.json(), None
 
+    @staticmethod
+    def _next_cursor(payload: Dict[str, Any]):
+        next_url = payload.get("next")
+        if not next_url:
+            return None
+        values = parse_qs(urlparse(next_url).query).get("cursor", [])
+        return values[0] if values else None
+
+    @staticmethod
+    def _add_cursor(params: Dict[str, Any], arguments: Dict[str, Any]) -> None:
+        cursor = arguments.get("cursor")
+        if cursor:
+            params["cursor"] = cursor
+
     # ------------------------------------------------------------------ #
     # Endpoint: get_member_entry
     # ------------------------------------------------------------------ #
@@ -265,6 +316,7 @@ class InterProMemberDBTool(BaseTool):
         page_size = self._clamp_page_size(arguments.get("page_size", 20))
 
         params = {"page_size": page_size}
+        self._add_cursor(params, arguments)
         entry_type = arguments.get("entry_type")
         if entry_type:
             params["type"] = str(entry_type).strip().lower()
@@ -289,6 +341,8 @@ class InterProMemberDBTool(BaseTool):
             "member_database": db,
             "total_count": payload.get("count"),
             "returned": len(entries),
+            "has_more": self._next_cursor(payload) is not None,
+            "next_cursor": self._next_cursor(payload),
             "entries": entries,
         }
         if payload.get("_empty_204"):
@@ -317,25 +371,60 @@ class InterProMemberDBTool(BaseTool):
         page_size = self._clamp_page_size(arguments.get("page_size", 20))
 
         url = f"{INTERPRO_BASE_URL}/structure/pdb/entry/interpro/{interpro_id}/"
-        payload, err = self._get(url, {"page_size": page_size}, empty_ok=True)
+        params = {"page_size": page_size}
+        self._add_cursor(params, arguments)
+        payload, err = self._get(url, params, empty_ok=True)
         if err:
             return err
 
         structures = []
         for item in payload.get("results", []):
             meta = item.get("metadata", {})
+            # Each hit's `entries` block says WHERE in the structure the domain
+            # is -- which chain, which residues in both the UniProt and the PDB
+            # author frames, which UniProt protein the chain maps to -- and the
+            # entry's type. The row answered which structures contain the domain
+            # and nothing about the containment, although the tool is named for
+            # the chains that contain it. The sibling
+            # get_structures_for_domain already returns this block.
+            entry_rows = [e for e in (item.get("entries") or []) if isinstance(e, dict)]
+            matched = next(
+                (
+                    e
+                    for e in entry_rows
+                    if str(e.get("accession") or "").upper() == interpro_id
+                ),
+                entry_rows[0] if entry_rows else {},
+            )
             structures.append(
                 {
                     "pdb_id": meta.get("accession"),
                     "title": meta.get("name"),
                     "experiment_type": meta.get("experiment_type"),
                     "resolution": meta.get("resolution"),
+                    "chains": sorted(
+                        {e.get("chain") for e in entry_rows if e.get("chain")}
+                    ),
+                    "entry_type": matched.get("entry_type"),
+                    "protein": matched.get("protein"),
+                    "protein_length": matched.get("protein_length"),
+                    "protein_locations": _structure_entry_locations(
+                        matched, "entry_protein_locations"
+                    ),
+                    "structure_locations": _structure_entry_locations(
+                        matched, "entry_structure_locations"
+                    ),
+                    "entries_matched": sorted(
+                        {e.get("accession") for e in entry_rows if e.get("accession")}
+                    ),
                 }
             )
         result = {
             "interpro_id": interpro_id,
             "total_structures": payload.get("count"),
             "returned": len(structures),
+            "has_more": self._next_cursor(payload) is not None,
+            "next_cursor": self._next_cursor(payload),
             "structures": structures,
         }
         if payload.get("_empty_204"):

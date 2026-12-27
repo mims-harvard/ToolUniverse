@@ -1,0 +1,99 @@
+[
+  {
+    "name": "AFND_search_hla_allele_frequencies",
+    "description": "Search HLA classical allele frequencies across worldwide populations from the Allele Frequency Net Database (AFND, allelefrequencies.net). Filter by allele (e.g. 'A*01:01'), locus, country, geographicalRegion, ethnicity, population standard and more. Returns per-population records (geneFrequency, phenoFrequency, sampleSize, population, countryCode, populationStandard, study type, sampleYear) plus pagination metadata (totalElements, currentPage, size, totalPages). At least one filter is required. Covers HLA population frequencies not available from variant-level allele-frequency tools (dbSNP/Ensembl/ALFA) or the IPD-IMGT/HLA sequence database.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "allele": {
+          "type": ["string", "null"],
+          "description": "HLA allele name at any resolution, e.g. 'A*01:01', 'B*07', 'DRB1*15:01'. Alternative to / combinable with other filters."
+        },
+        "locus": {
+          "type": ["string", "null"],
+          "description": "HLA locus, e.g. 'A', 'B', 'C', 'DRB1', 'DQB1', 'DPB1'."
+        },
+        "country": {
+          "type": ["string", "null"],
+          "description": "Country name, e.g. 'Albania', 'Japan', 'United Kingdom'."
+        },
+        "geographicalRegion": {
+          "type": ["string", "null"],
+          "description": "Geographical region, e.g. 'Europe', 'Asia', 'Australia', 'North America'."
+        },
+        "ethnicity": {
+          "type": ["string", "null"],
+          "description": "Ethnic group, e.g. 'Caucasian', 'Amerindian', 'Black'."
+        },
+        "populationStandard": {
+          "type": ["string", "null"],
+          "enum": ["goldOnly", "goldAndSilver", null],
+          "description": "Population data-quality standard filter: 'goldOnly' or 'goldAndSilver'."
+        },
+        "showFrequencies": {
+          "type": ["string", "null"],
+          "enum": ["positives", "negatives", null],
+          "description": "Restrict to populations with positive ('positives') or zero/absent ('negatives') frequencies."
+        },
+        "dataset": {
+          "type": ["string", "null"],
+          "description": "Source of data, e.g. 'Literature', 'Proceedings of IHWs', 'Unpublished'."
+        },
+        "typeStudy": {
+          "type": ["string", "null"],
+          "description": "Type of study, e.g. 'Anthropology Study', 'Blood Donor', 'Bone Marrow Registry'."
+        },
+        "sortBy": {
+          "type": ["string", "null"],
+          "enum": ["allele", "alleleFrequencyDesc", "population", "populationFrequencyDesc", null],
+          "description": "Sort order for results."
+        },
+        "size": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Records per page (1-500, default 50)."
+        },
+        "currentPage": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "1-indexed page number (default 1). Use with totalPages to page through results."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "search_hla_allele_frequencies"
+    },
+    "type": "AFNDTool",
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "content": {"type": "array"},
+            "totalElements": {"type": ["integer", "null"]},
+            "currentPage": {"type": ["integer", "null"]},
+            "size": {"type": ["integer", "null"]},
+            "totalPages": {"type": ["integer", "null"]}
+          },
+          "required": ["status", "content"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"allele": "A*01:01", "size": 5},
+      {"locus": "DRB1", "geographicalRegion": "Europe", "sortBy": "alleleFrequencyDesc", "size": 5},
+      {"allele": "B*07", "country": "Japan", "size": 5}
+    ]
+  }
+]

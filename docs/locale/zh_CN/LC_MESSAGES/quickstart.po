@@ -36,7 +36,7 @@ msgid ""
 "This Tutorial gets you from zero to your first successful query in 5 "
 "minutes. For detailed tutorials, see :doc:`getting_started`."
 msgstr ""
-"本教程让您在 5 分钟内从零开始进行第一次成功查询。有关详细教程，请参阅 :doc:`getting_started`。"
+"本教程让您在 5 分钟内从零开始进行第一次成功查询。有关详细教程，请参阅 :doc:`getting_started`\\ 。"
 
 #: ../../quickstart.rst:9 dac8dd07d69e4fffb6b0f4b7f403d45a
 msgid "🚀 Quick Start"
@@ -72,13 +72,13 @@ msgstr "在 Python 中直接使用 ToolUniverse 进行自定义应用程序"
 
 #: ../../quickstart.rst:48 0b1719e1c8b54751abc6dd64f656952b
 msgid "**Best for**: Custom workflows, Jupyter notebooks"
-msgstr "**最适合**：自定义工作流、Jupyter 笔记本"
+msgstr "**最适合**\\ ：自定义工作流、Jupyter 笔记本"
 
 #: ../../quickstart.rst:50 ../../quickstart.rst:64 ../../quickstart.rst:77
 #: a7e7280e784a48c69ce00c856c7b5260 ead6024b3a984a2faf352907156b6743
 #: faa047dfa06244538e9ebb20c56c247e
 msgid "**Tutorials**:"
-msgstr "**教程**："
+msgstr "**教程**\\ ："
 
 #: ../../quickstart.rst:52 0368b94042464316ad8fbea28047aa0d
 msgid ":doc:`guide/tool_caller`"
@@ -102,7 +102,7 @@ msgstr "将 ToolUniverse 连接到 Claude Desktop、ChatGPT 或其他 AI 助手"
 
 #: ../../quickstart.rst:62 66f1947207cf426c9977e049a741c541
 msgid "**Best for**: General research, quick experiments"
-msgstr "**最适合**：一般研究、快速实验"
+msgstr "**最适合**\\ ：一般研究、快速实验"
 
 #: ../../quickstart.rst:66 5f6416ca062a463481da3a1d475a3290
 msgid ":doc:`guide/building_ai_scientists/claude_desktop`"
@@ -122,7 +122,7 @@ msgstr "将 ToolUniverse 连接到具有工具访问权限的复杂 AI 智能体
 
 #: ../../quickstart.rst:75 a1276a5367ab4cb1920a0a3daba6e148
 msgid "**Best for**: Complex workflows, autonomous systems"
-msgstr "**最适合**：复杂工作流、自主系统"
+msgstr "**最适合**\\ ：复杂工作流、自主系统"
 
 #: ../../quickstart.rst:79 3ae82a908a2342cf82d8af7b78d99d8a
 msgid ":doc:`guide/building_ai_scientists/codex_cli`"
@@ -142,7 +142,7 @@ msgstr ":doc:`guide/building_ai_scientists/qwen_code`"
 
 #: ../../quickstart.rst:84 b3dccffdc5734fbebb93a1a62127d99e
 msgid "📖 **Complete Tutorial**: :doc:`guide/building_ai_scientists/index`"
-msgstr "📖 **完整教程**：:doc:`guide/building_ai_scientists/index`"
+msgstr "📖 **完整教程**\\ ：:doc:`guide/building_ai_scientists/index`"
 
 #: ../../quickstart.rst:88 a3120055ecba480484a9ae97c3a9238a
 msgid "Next Steps"

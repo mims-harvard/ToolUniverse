@@ -1,6 +1,6 @@
 # ToolUniverse Plugin for Claude Code
 
-1000+ scientific research tools for biology, chemistry, medicine, and data science.
+2,700+ scientific research tools for biology, chemistry, medicine, and data science.
 
 ## Prerequisite: `uv`
 
@@ -37,7 +37,7 @@ claude plugin install tooluniverse@tooluniverse
 
 ## What's Included
 
-- **MCP Server**: Auto-configured via `.mcp.json`. Provides `find_tools`, `list_tools`, `get_tool_info`, `execute_tool` — accessing 1000+ scientific APIs.
+- **MCP Server**: Auto-configured via `.mcp.json`. Provides `find_tools`, `list_tools`, `get_tool_info`, `execute_tool` — accessing 2,700+ scientific tools.
 - **120+ Research Skills**: Specialized workflows for genomics, drug discovery, clinical analysis, statistical modeling, data wrangling, and more.
 - **Slash Commands** (each enforces a discipline the agent won't apply on its own):
   - `/tooluniverse:research` — drive a multi-database investigation inline in this chat (you see every step)
@@ -106,7 +106,7 @@ Use the SDK over `tu run` in a Bash loop — registry loads once, avoiding per-c
 - **The router skill is the front door.** Just ask scientific questions in natural language; the router auto-routes to the specialized skill. No slash command needed for normal research.
 - **`tu run` is the fastest tool surface** when you know what you want.
 - **The slash commands earn their weight** only when they enforce a discipline the agent won't apply on its own — multi-source verification (`cross-validate`), namespace-complete ID resolution (`translate-id`), structured N-way comparison (`compare`), graded literature triage (`literature-sweep`). Wrappers around defaults don't earn a command.
-- **MCP** (`find_tools`, `get_tool_info`, `execute_tool`) is what the agent uses internally — exposed for direct use too, but `tu run` from Bash is usually simpler.
+- **MCP** (`find_tools`, then `execute_tool`; `get_tool_info` for a name from `list_tools` or `grep_tools`) is what the agent uses internally — exposed for direct use too, but `tu run` from Bash is usually simpler.
 
 ## API Keys (Optional)
 

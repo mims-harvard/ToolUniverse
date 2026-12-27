@@ -2,7 +2,7 @@
   {
     "name": "FourDN_search_data",
     "type": "FourDNTool",
-    "description": "Search 4DN Data Portal for Hi-C chromatin conformation files and experiments. Access 350+ uniformly processed Hi-C contact files from multiple technologies (in situ Hi-C, Capture Hi-C, Micro-C XL). Search by assay type, cell type, or keywords. Returns file metadata with download URLs. Note: Downloads require free 4DN account (create at data.4dnucleome.org). Use for: finding Hi-C datasets, discovering 3D genome data, accessing TAD (Topologically Associating Domain) boundaries, A/B compartments, chromatin loop calls.",
+    "description": "Search 4DN Data Portal for Hi-C chromatin conformation files and experiments. Results are recoverably paginated: start with offset=0 and continue with next_offset while has_more is true. The tool corrects the portal's 10,000-hit sentinel on later pages with a zero-result count probe and explicitly marks total_is_exact. Search by assay type, cell type, or keywords. Returns file metadata with download URLs. Note: Downloads require a free 4DN account (create at data.4dnucleome.org). Use for finding Hi-C datasets, discovering 3D genome data, and accessing TAD boundaries, A/B compartments, or chromatin loop calls.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -42,10 +42,16 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum results to return",
+          "description": "Maximum results to return on this page",
           "default": 25,
           "minimum": 1,
           "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based result offset. Continue with next_offset while has_more is true.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": []
@@ -59,8 +65,29 @@
         "num_results": {
           "type": "integer"
         },
+        "returned": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
         "total": {
           "type": "integer"
+        },
+        "total_is_exact": {
+          "type": "boolean"
+        },
+        "upstream_page_total": {
+          "type": "integer"
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "results": {
           "type": "array"
@@ -69,6 +96,9 @@
           "type": "string"
         },
         "error": {
+          "type": "string"
+        },
+        "warning": {
           "type": "string"
         }
       },
@@ -89,7 +119,7 @@
   {
     "name": "FourDN_get_file_metadata",
     "type": "FourDNTool",
-    "description": "Get detailed metadata for specific 4DN files including Hi-C contact matrices, TAD (Topologically Associating Domain) calls, A/B compartment annotations, and chromatin loop lists. Returns file type, format, size (check before downloading - files can be GBs), description, associated experiment, and biosource information. Prerequisites: Requires file accession - obtain by using FourDN_search_data with item_type='File'. Use for: checking file details before download, understanding processing pipeline, accessing quality metrics.",
+    "description": "Get detailed metadata for specific 4DN files including Hi-C contact matrices, TAD (Topologically Associating Domain) calls, A/B compartment annotations, and chromatin loop lists. Returns file type, format, size (check before downloading - files can be GBs), description, genome_assembly (the reference the coordinates are aligned to, e.g. GRCh38), the associated experiment/experiment-set linkage (experiments, source_experiments, experiment_sets), and both an authenticated download_url and a no-authentication open_data_url (direct S3) for released files. For biosource/cell type and experimental design, follow the experiment linkage into FourDN_get_experiment_metadata. Prerequisites: Requires file accession - obtain by using FourDN_search_data with item_type='File'. Use for: checking file details before download, understanding processing pipeline, accessing quality metrics.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -147,8 +177,33 @@
             "null"
           ]
         },
+        "data_status": {
+          "type": ["string", "null"],
+          "description": "Release status of the file record (e.g. 'released')."
+        },
+        "genome_assembly": {
+          "type": ["string", "null"],
+          "description": "Reference genome the file's coordinates are aligned to (e.g. 'GRCh38', 'GRCm39'); null for files with no assembly."
+        },
+        "experiments": {
+          "type": "array",
+          "description": "Experiment record @ids this file is directly linked to (empty for reference/ancillary files)."
+        },
+        "source_experiments": {
+          "type": "array",
+          "description": "UUIDs of the experiment(s) a processed file was derived from."
+        },
+        "experiment_sets": {
+          "type": "array",
+          "description": "Experiment-set (replicate set) @ids this file belongs to."
+        },
         "download_url": {
-          "type": "string"
+          "type": "string",
+          "description": "Authenticated download endpoint (@@download); requires a 4DN access key."
+        },
+        "open_data_url": {
+          "type": ["string", "null"],
+          "description": "Public, no-authentication direct S3 download URL for released files; null when not openly released."
         },
         "metadata": {
           "type": [
@@ -175,7 +230,7 @@
   {
     "name": "FourDN_get_experiment_metadata",
     "type": "FourDNTool",
-    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), cell type, processing status, and list of output files. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
+    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), experiment_summary (one-line human-readable summary naming the cell type/tissue and key design), cell type, processing status, replicate experiment_sets, and list of output files. Note: with the compact frame used here biosample is an @id reference and the biosource array may be empty; experiment_summary carries the cell type in text. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -215,6 +270,10 @@
             "null"
           ]
         },
+        "experiment_summary": {
+          "type": ["string", "null"],
+          "description": "One-line human-readable summary naming the cell type/tissue and key design (e.g. 'in situ Hi-C on cerebellar granule neuron - 14 days old with MboI')."
+        },
         "biosample": {
           "type": "object"
         },
@@ -235,6 +294,10 @@
         },
         "files": {
           "type": "array"
+        },
+        "experiment_sets": {
+          "type": "array",
+          "description": "Experiment-set (replicate set) @ids this experiment belongs to."
         },
         "metadata": {
           "type": [

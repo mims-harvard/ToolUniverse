@@ -1,7 +1,7 @@
 """
 ensembl_get_ontology_descendants
 
-Get descendant terms for a GO (Gene Ontology) term. Returns child terms down the ontology hierarc...
+Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,14 +15,14 @@ def ensembl_get_ontology_descendants(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Get descendant terms for a GO (Gene Ontology) term. Returns child terms down the ontology hierarc...
+    Get descendants (more specific terms) of an ontology term from Ensembl's copy of GO, SO, HPO and ...
 
     Parameters
     ----------
     id : str
-        GO term ID (e.g., 'GO:0005737' for cytoplasm)
+        Ontology term ID (e.g., 'GO:0006915', 'HP:0001250', 'SO:0001583')
     closest_term : bool
         Return only immediate children
     stream_callback : Callable, optional
@@ -34,7 +34,7 @@ def ensembl_get_ontology_descendants(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

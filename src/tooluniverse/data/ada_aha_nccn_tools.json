@@ -18,8 +18,12 @@
     },
     "type": "ADAStandardsTool",
     "test_examples": [
-      {"year": 2026},
-      {"year": 2025}
+      {
+        "year": 2026
+      },
+      {
+        "year": 2025
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -29,20 +33,49 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "section_number": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": ["string", "null"]},
-              "year": {"type": "integer"}
+              "title": {
+                "type": "string"
+              },
+              "section_number": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": "integer"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -63,15 +96,23 @@
           "default": 5
         }
       },
-      "required": ["query"]
+      "required": [
+        "query"
+      ]
     },
     "fields": {
       "operation": "search"
     },
     "type": "ADAStandardsTool",
     "test_examples": [
-      {"query": "type 2 diabetes pharmacologic treatment", "limit": 3},
-      {"query": "gestational diabetes management", "limit": 3}
+      {
+        "query": "type 2 diabetes pharmacologic treatment",
+        "limit": 3
+      },
+      {
+        "query": "gestational diabetes management",
+        "limit": 3
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -81,66 +122,188 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "abstract": {"type": "string"},
-              "year": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": "string"},
-              "journal": {"type": "string"},
-              "publication_date": {"type": "string"}
+              "title": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "abstract_truncated": {
+                "type": "boolean"
+              },
+              "abstract_full_length": {
+                "type": "integer"
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publication_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journal": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "string"
+              },
+              "publication_date": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "ADA_get_standards_section",
-    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections are freely available in PMC. Returns title, abstract, full text snippet, and links.",
+    "description": "Fetch detailed content from a specific ADA Standards of Care section by PMID. Retrieves the abstract and, when available via PubMed Central (PMC), a full-text snippet. Use ADA_list_standards_sections first to get PMIDs for each section. All ADA Standards sections can be read in PMC, but for most of them the publisher does not let programs fetch the full text; `full_text_error` says so and `pmc_url` leads to the page. Returns title, abstract, full text snippet, and links. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes. '[…]' stands where passages or table rows are left out; a table printed as a picture is named with a link.",
     "parameter": {
       "type": "object",
       "properties": {
         "pmid": {
           "type": "string",
           "description": "PubMed ID (PMID) of the ADA Standards section to retrieve (e.g., '41358900' for Section 9 Pharmacologic Approaches 2026)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'metformin eGFR'): returns the passages and table rows that hold most of them, in document order, instead of the beginning of the text. Needed for anything beyond the introduction of a long guideline."
         }
       },
-      "required": ["pmid"]
+      "required": [
+        "pmid"
+      ]
     },
     "fields": {
       "operation": "get_section"
     },
     "type": "ADAStandardsTool",
     "test_examples": [
-      {"pmid": "41358900"},
-      {"pmid": "41358899"}
+      {
+        "pmid": "41358900"
+      },
+      {
+        "pmid": "41358899"
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "ADA Standards section with abstract and optional full text",
           "properties": {
-            "title": {"type": "string"},
-            "pmid": {"type": "string"},
-            "abstract": {"type": "string"},
-            "journal": {"type": "string"},
-            "publication_date": {"type": "string"},
-            "pmc_url": {"type": ["string", "null"]},
-            "full_text_snippet": {"type": ["string", "null"]}
+            "title": {
+              "type": "string"
+            },
+            "pmid": {
+              "type": "string"
+            },
+            "abstract": {
+              "type": "string"
+            },
+            "journal": {
+              "type": "string"
+            },
+            "publication_date": {
+              "type": "string"
+            },
+            "pmc_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_text_snippet": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole PMC text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the PMC full text could not be read, or that no passage holds the query"
+            },
+            "full_text_more_matches": {
+              "type": "integer",
+              "description": "With query: how many more passages or table rows match as well and had no room; ask with more exact words"
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when nothing in the article's PubMed record names the society"
+            }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -161,19 +324,31 @@
           "default": 5
         },
         "year_from": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Filter to guidelines published from this year onward (e.g., 2020). Null for no date filter."
         }
       },
-      "required": ["query"]
+      "required": [
+        "query"
+      ]
     },
     "fields": {
       "operation": "search"
     },
     "type": "AHAACCGuidelineTool",
     "test_examples": [
-      {"query": "heart failure", "limit": 3},
-      {"query": "atrial fibrillation", "limit": 3, "year_from": 2020}
+      {
+        "query": "heart failure",
+        "limit": 3
+      },
+      {
+        "query": "atrial fibrillation",
+        "limit": 3,
+        "year_from": 2020
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -183,22 +358,79 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "abstract": {"type": "string"},
-              "year": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": "string"},
-              "journal": {"type": "string"},
-              "publication_date": {"type": "string"}
+              "title": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "abstract_truncated": {
+                "type": "boolean"
+              },
+              "abstract_full_length": {
+                "type": "integer"
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publication_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journal": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "string"
+              },
+              "publication_date": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -215,7 +447,10 @@
           "default": 10
         },
         "year_from": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Filter to guidelines published from this year onward (e.g., 2020). Null for no date filter."
         }
       },
@@ -226,8 +461,13 @@
     },
     "type": "AHAACCGuidelineTool",
     "test_examples": [
-      {"limit": 5},
-      {"limit": 5, "year_from": 2023}
+      {
+        "limit": 5
+      },
+      {
+        "limit": 5,
+        "year_from": 2023
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -237,22 +477,79 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "abstract": {"type": "string"},
-              "year": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": "string"},
-              "journal": {"type": "string"},
-              "publication_date": {"type": "string"}
+              "title": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "abstract_truncated": {
+                "type": "boolean"
+              },
+              "abstract_full_length": {
+                "type": "integer"
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publication_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journal": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "string"
+              },
+              "publication_date": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -269,7 +566,10 @@
           "default": 10
         },
         "year_from": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Filter to guidelines published from this year onward (e.g., 2020). Null for no date filter."
         }
       },
@@ -280,8 +580,13 @@
     },
     "type": "AHAACCGuidelineTool",
     "test_examples": [
-      {"limit": 5},
-      {"limit": 5, "year_from": 2022}
+      {
+        "limit": 5
+      },
+      {
+        "limit": 5,
+        "year_from": 2022
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -291,22 +596,79 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "abstract": {"type": "string"},
-              "year": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": "string"},
-              "journal": {"type": "string"},
-              "publication_date": {"type": "string"}
+              "title": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "abstract_truncated": {
+                "type": "boolean"
+              },
+              "abstract_full_length": {
+                "type": "integer"
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publication_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journal": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "string"
+              },
+              "publication_date": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -334,16 +696,28 @@
           "items": {
             "type": "object",
             "properties": {
-              "cancer_type": {"type": "string"},
-              "url": {"type": "string"},
-              "category": {"type": "string"}
+              "cancer_type": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -364,15 +738,23 @@
           "default": 5
         }
       },
-      "required": ["query"]
+      "required": [
+        "query"
+      ]
     },
     "fields": {
       "operation": "search"
     },
     "type": "NCCNGuidelineTool",
     "test_examples": [
-      {"query": "breast cancer treatment", "limit": 3},
-      {"query": "non-small cell lung cancer", "limit": 3}
+      {
+        "query": "breast cancer treatment",
+        "limit": 3
+      },
+      {
+        "query": "non-small cell lung cancer",
+        "limit": 3
+      }
     ],
     "return_schema": {
       "oneOf": [
@@ -382,22 +764,79 @@
           "items": {
             "type": "object",
             "properties": {
-              "title": {"type": "string"},
-              "abstract": {"type": "string"},
-              "year": {"type": ["integer", "null"]},
-              "pmid": {"type": "string"},
-              "url": {"type": "string"},
-              "pmc_url": {"type": ["string", "null"]},
-              "doi": {"type": "string"},
-              "journal": {"type": "string"},
-              "publication_date": {"type": "string"}
+              "title": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "abstract_truncated": {
+                "type": "boolean"
+              },
+              "abstract_full_length": {
+                "type": "integer"
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publication_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "pmc_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journal": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "string"
+              },
+              "publication_date": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -413,89 +852,488 @@
           "description": "URL of the NCCN patient guideline page (from NCCN_list_patient_guidelines output)"
         }
       },
-      "required": ["url"]
+      "required": [
+        "url"
+      ]
     },
     "fields": {
       "operation": "get_patient"
     },
     "type": "NCCNGuidelineTool",
     "test_examples": [
-      {"url": "https://www.nccn.org/patientresources/patient-resources/guidelines-for-patients/guidelines-for-patients-details?patientGuidelineId=21"}
+      {
+        "url": "https://www.nccn.org/patientresources/patient-resources/guidelines-for-patients/guidelines-for-patients-details?patientGuidelineId=21"
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "NCCN patient guideline page with cancer type, version, and PDF links",
           "properties": {
-            "title": {"type": "string"},
-            "url": {"type": "string"},
-            "cancer_type": {"type": "string"},
-            "version": {"type": "string"},
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "cancer_type": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
             "pdf_downloads": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "label": {"type": "string"},
-                  "url": {"type": "string"}
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
                 }
               }
             },
-            "pdf_url": {"type": ["string", "null"]},
-            "source": {"type": "string"},
-            "content": {"type": ["string", "null"]}
+            "pdf_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "content": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }
   },
   {
     "name": "AHA_ACC_get_guideline",
-    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC.",
+    "description": "Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC (American College of Cardiology) guideline from PubMed Central using its PMID. Returns the abstract and, when the article is open-access in PMC, the full guideline text up to 6000 characters covering recommendations, evidence tables, and rationale. Use AHA_list_guidelines or ACC_list_guidelines first to obtain PMIDs. Many recent AHA/ACC guidelines are open-access in PMC. The open-access full text is shortened: `full_text_chars` is what was returned, `full_text_total_chars` the length of the whole text, `full_text_truncated` says whether it was cut, and `full_text_error` names the reason when PMC could not be read (the article may still have a full text). In the full text a reference is written [22], a footnote mark [note a], other raised text ^2; tables are given row by row with their headings and footnotes. '[…]' stands where passages or table rows are left out; a table printed as a picture is named with a link.",
     "parameter": {
       "type": "object",
       "properties": {
         "pmid": {
           "type": "string",
-          "description": "PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '37952199' for 2023 ACC/AHA Atrial Fibrillation Guideline)"
+          "description": "PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '38033089' for 2023 ACC/AHA Atrial Fibrillation Guideline)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'apixaban renal dose'): returns the passages and table rows that hold most of them, in document order, instead of the beginning of the text. Needed for anything beyond the introduction of a long guideline."
         }
       },
-      "required": ["pmid"]
+      "required": [
+        "pmid"
+      ]
     },
     "fields": {
       "operation": "get_guideline"
     },
     "type": "AHAACCGuidelineTool",
     "test_examples": [
-      {"pmid": "37952199"},
-      {"pmid": "36636024"}
+      {
+        "pmid": "38033089"
+      },
+      {
+        "pmid": "38033089",
+        "query": "apixaban"
+      }
     ],
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "AHA/ACC guideline with abstract and optional PMC full text",
           "properties": {
-            "title": {"type": "string"},
-            "pmid": {"type": "string"},
-            "abstract": {"type": "string"},
-            "journal": {"type": "string"},
-            "publication_date": {"type": "string"},
-            "pmc_url": {"type": ["string", "null"]},
-            "full_text_snippet": {"type": ["string", "null"]},
-            "is_open_access": {"type": "boolean"}
+            "title": {
+              "type": "string"
+            },
+            "pmid": {
+              "type": "string"
+            },
+            "abstract": {
+              "type": "string"
+            },
+            "journal": {
+              "type": "string"
+            },
+            "publication_date": {
+              "type": "string"
+            },
+            "pmc_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_text_snippet": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "is_open_access": {
+              "type": "boolean",
+              "description": "True when PMC holds the full text for programs too; false also when the publisher withholds it from them (it can then be read at pmc_url)"
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole PMC text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the PMC full text could not be read, or that no passage holds the query"
+            },
+            "full_text_more_matches": {
+              "type": "integer",
+              "description": "With query: how many more passages or table rows match as well and had no room; ask with more exact words"
+            },
+            "note": {
+              "type": "string",
+              "description": "Present when nothing in the article's PubMed record names the society"
+            }
           }
         },
         {
           "type": "object",
-          "properties": {"error": {"type": "string"}},
-          "required": ["error"]
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "IDSA_search_guidelines",
+    "description": "Search PubMed for practice guidelines and guidance documents of the Infectious Diseases Society of America (IDSA), alone or with other societies (vancomycin monitoring, resistant Gram-negative infections, prosthetic joint infection, candidiasis, tuberculosis, Lyme disease and others). Returns title, date, PMID, abstract and PMC link, best match first. All words must match, so use few: the infection or the medicine. Papers by others about these guidelines are left out. Older editions are listed too: check the year.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Infection, organism or medicine (e.g., 'vancomycin monitoring', 'prosthetic joint infection', 'candidiasis')."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of guidelines to return (default: 5, max: 15).",
+          "default": 5
+        },
+        "year_from": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Optional earliest publication year (e.g., 2018)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "fields": {
+      "operation": "search"
+    },
+    "type": "IDSAGuidelineTool",
+    "test_examples": [
+      {
+        "query": "vancomycin monitoring",
+        "limit": 5
+      },
+      {
+        "query": "prosthetic joint infection",
+        "limit": 5
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "jurisdiction": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "guidelines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "abstract": {
+                    "type": "string"
+                  },
+                  "abstract_truncated": {
+                    "type": "boolean"
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "publication_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "pmid": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "pmc_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "doi": {
+                    "type": "string"
+                  },
+                  "journal": {
+                    "type": "string"
+                  },
+                  "publication_date": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "on_society_site": {
+              "type": "array",
+              "description": "Matching documents that stand only on idsociety.org: title, date and link, no text",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "publication_date": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "note": {
+              "type": "string",
+              "description": "What to try when nothing was found"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "IDSA_get_guideline",
+    "description": "Read an IDSA (Infectious Diseases Society of America) guideline by PMID (from IDSA_search_guidelines): abstract, and full text where PubMed Central has it openly. With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. '[…]' stands where passages or table rows are left out. Pages of idsociety.org are not read, because the society forbids it: for their url only the link comes back, with title and date where known.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "pmid": {
+          "type": "string",
+          "description": "PubMed ID (PMID) from IDSA_search_guidelines."
+        },
+        "url": {
+          "type": "string",
+          "description": "Instead of pmid: a page https://www.idsociety.org/practice-guideline/... Its text is not read; the answer says how to find the article in PubMed."
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional words to look for in the full text (e.g., 'cefiderocol CRAB'): returns the passages that hold them, whole and in document order, instead of the beginning of the text."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "get_guideline"
+    },
+    "type": "IDSAGuidelineTool",
+    "test_examples": [
+      {
+        "pmid": "42570093"
+      },
+      {
+        "pmid": "31573350",
+        "query": "corticosteroids"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "jurisdiction": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pmid": {
+              "type": "string"
+            },
+            "abstract": {
+              "type": "string"
+            },
+            "journal": {
+              "type": "string"
+            },
+            "publication_date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            },
+            "pmc_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "is_open_access": {
+              "type": "boolean"
+            },
+            "full_text_snippet": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_text_chars": {
+              "type": "integer",
+              "description": "Characters of full text returned"
+            },
+            "full_text_total_chars": {
+              "type": "integer",
+              "description": "Characters in the whole text"
+            },
+            "full_text_truncated": {
+              "type": "boolean",
+              "description": "True when the text was cut"
+            },
+            "full_text_error": {
+              "type": "string",
+              "description": "Why the full text could not be read, or that no passage holds the query"
+            },
+            "full_text_more_matches": {
+              "type": "integer",
+              "description": "With query: how many more passages match as well and had no room; ask with more exact words"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
       ]
     }

@@ -20,12 +20,27 @@ from .tool_registry import register_tool
 FOLDSEEK_BASE = "https://search.foldseek.com/api"
 
 
+def _as_float(value: Any):
+    """Coerce a Foldseek field (returned as a string) to float, or None."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_int(value: Any):
+    """Coerce a Foldseek field (returned as a string) to int, or None."""
+    number = _as_float(value)
+    return int(number) if number is not None else None
+
+
 @register_tool("FoldseekTool")
 class FoldseekTool(BaseRESTTool):
     """
     Tool for searching protein structures using Foldseek.
 
     Supports:
+
     - Submitting PDB structures for similarity search against AlphaFold DB,
       PDB, and other databases
     - Polling for job completion (async)
@@ -79,7 +94,22 @@ class FoldseekTool(BaseRESTTool):
         # "tmalign" fallback silently returned noise-level hits (e-value ~0.3,
         # ~2-5% identity) for every query, including trivial control cases.
         mode = arguments.get("mode", "3diaa")
-        max_results = min(int(arguments.get("max_results", 10)), 50)
+        max_results = arguments.get("max_results", 10)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(max_results, bool)
+            or not isinstance(max_results, int)
+            or not 1 <= max_results <= 50
+        ):
+            return {
+                "status": "error",
+                "error": "max_results must be an integer from 1 to 50",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         if not pdb_id and not sequence:
             return {
@@ -180,13 +210,34 @@ class FoldseekTool(BaseRESTTool):
 
         result_data = result_resp.json()
         return self._parse_results(
-            result_data, pdb_id or "query", database, max_results
+            result_data,
+            pdb_id or "query",
+            database,
+            max_results,
+            offset,
+            ticket_id,
         )
 
     def _get_result(self, arguments: dict) -> dict:
         """Get results for a previously submitted Foldseek job."""
         ticket_id = arguments.get("ticket_id", "").strip()
-        max_results = min(int(arguments.get("max_results", 10)), 50)
+        max_results = arguments.get("max_results", 10)
+        offset = arguments.get("offset", 0)
+
+        if (
+            isinstance(max_results, bool)
+            or not isinstance(max_results, int)
+            or not 1 <= max_results <= 50
+        ):
+            return {
+                "status": "error",
+                "error": "max_results must be an integer from 1 to 50",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         if not ticket_id:
             return {
@@ -227,10 +278,18 @@ class FoldseekTool(BaseRESTTool):
             }
 
         result_data = result_resp.json()
-        return self._parse_results(result_data, "query", "unknown", max_results)
+        return self._parse_results(
+            result_data, "query", "unknown", max_results, offset, ticket_id
+        )
 
     def _parse_results(
-        self, result_data: dict, query_id: str, database: str, max_results: int
+        self,
+        result_data: dict,
+        query_id: str,
+        database: str,
+        max_results: int,
+        offset: int = 0,
+        ticket_id: str | None = None,
     ) -> dict:
         """Parse Foldseek result JSON into structured output."""
         all_results = result_data.get("results", [])
@@ -246,40 +305,84 @@ class FoldseekTool(BaseRESTTool):
                 ):
                     if not isinstance(aln, dict):
                         continue
+                    # The Foldseek target is "<accession> <description>"; the
+                    # endpoint carries no separate `tDescription` key, so derive
+                    # the description from the part after the accession rather
+                    # than always reporting it empty.
+                    target_full = aln.get("target", "")
+                    description = aln.get("tDescription") or ""
+                    if (
+                        not description
+                        and isinstance(target_full, str)
+                        and len(target_full.split(None, 1)) == 2
+                    ):
+                        description = target_full.split(None, 1)[1]
                     alignments.append(
                         {
-                            "target": aln.get("target", ""),
+                            "target": target_full,
                             "database": db_name,
                             "seq_identity": aln.get("seqId"),
                             "e_value": aln.get("eval"),
                             "score": aln.get("score"),
+                            "probability": _as_float(aln.get("prob")),
                             "query_start": aln.get("qStartPos"),
                             "query_end": aln.get("qEndPos"),
                             "target_start": aln.get("dbStartPos"),
                             "target_end": aln.get("dbEndPos"),
                             "alignment_length": aln.get("alnLength"),
-                            "target_description": aln.get("tDescription", ""),
+                            "query_length": _as_int(aln.get("qLen")),
+                            "target_length": _as_int(aln.get("dbLen")),
+                            "mismatches": _as_int(aln.get("missmatches")),
+                            "gaps_opened": _as_int(aln.get("gapsopened")),
+                            "query_alignment": aln.get("qAln"),
+                            "target_alignment": aln.get("dbAln"),
+                            "target_sequence": aln.get("tSeq"),
+                            "taxonomy_id": aln.get("taxId"),
+                            "taxonomy_name": aln.get("taxName"),
+                            "target_description": description,
                         }
                     )
 
-        # Sort by e-value (lower is better)
-        alignments.sort(key=lambda x: (x.get("e_value") or float("inf")))
+        # Sort by e-value (lower is better). The endpoint returns `eval` as a
+        # string ("2.168e-05"), so coerce before comparing or the ranking the
+        # description promises would be lexical, not numeric.
+        alignments.sort(
+            key=lambda x: (
+                float("inf")
+                if _as_float(x.get("e_value")) is None
+                else _as_float(x.get("e_value"))
+            )
+        )
         total_hits = len(alignments)
-        alignments = alignments[:max_results]
+        alignments = alignments[offset : offset + max_results]
+        next_offset = offset + len(alignments)
+        has_more = next_offset < total_hits
 
         return {
             "status": "success",
             "data": {
                 "query": query_id,
+                "ticket_id": ticket_id,
                 "alignments": alignments,
                 "total_hits": total_hits,
+                "returned": len(alignments),
+                "offset": offset,
+                "max_results": max_results,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
+                "result_set_complete": offset == 0 and len(alignments) == total_hits,
             },
             "metadata": {
                 "database": database,
                 "source": "Foldseek",
                 "description": (
                     "Structural similarity search results. Lower e_value = more "
-                    "significant hit. seq_identity = fraction of identical residues."
+                    "significant hit; probability = Foldseek match probability. "
+                    "seq_identity = percent identical residues over the aligned "
+                    "region. query_alignment/target_alignment are the aligned "
+                    "residue strings; taxonomy_name is the organism of the hit. "
+                    "Full target CA coordinates (not included here) are available "
+                    "from the target's AlphaFold DB / PDB entry."
                 ),
             },
         }

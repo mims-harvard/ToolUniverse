@@ -9,6 +9,7 @@ import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import error_payload
 
 
 FOURDN_BASE_URL = "https://data.4dnucleome.org"
@@ -25,19 +26,14 @@ def _format_request_error(exc: Exception) -> Dict[str, Any]:
     """
     msg = str(exc)
     if "CERTIFICATE_VERIFY_FAILED" in msg or "certificate has expired" in msg:
-        return {
-            "status": "error",
-            "data": {
-                "error": (
-                    "The 4DN Data Portal (data.4dnucleome.org) is presenting an "
-                    "invalid/expired TLS certificate, so the request could not be "
-                    "completed securely. This is a transient server-side issue at "
-                    "4DN, not a problem with the query -- retry later or check "
-                    "https://data.4dnucleome.org status."
-                )
-            },
-        }
-    return {"status": "error", "data": {"error": msg}}
+        return error_payload(
+            "The 4DN Data Portal (data.4dnucleome.org) is presenting an "
+            "invalid/expired TLS certificate, so the request could not be "
+            "completed securely. This is a transient server-side issue at "
+            "4DN, not a problem with the query -- retry later or check "
+            "https://data.4dnucleome.org status."
+        )
+    return error_payload(msg)
 
 
 @register_tool("FourDNTool")
@@ -68,10 +64,7 @@ class FourDNTool(BaseTool):
             elif operation == "download_file_url":
                 return self._download_file_url(arguments)
             else:
-                return {
-                    "status": "error",
-                    "data": {"error": f"Unknown operation: {operation}"},
-                }
+                return error_payload(f"Unknown operation: {operation}")
 
         except Exception as e:
             return _format_request_error(e)
@@ -81,11 +74,18 @@ class FourDNTool(BaseTool):
         try:
             query = arguments.get("query", "*")
             item_type = arguments.get("item_type", "File")
-            limit = arguments.get("limit", 25)
+            limit = int(arguments.get("limit", 25))
+            offset = int(arguments.get("offset", 0))
 
             # Build search URL
             url = f"{FOURDN_BASE_URL}/search/"
-            params = {"type": item_type, "q": query, "limit": limit, "format": "json"}
+            params = {
+                "type": item_type,
+                "q": query,
+                "limit": limit,
+                "from": offset,
+                "format": "json",
+            }
 
             # Add filters
             if "file_type" in arguments:
@@ -101,13 +101,54 @@ class FourDNTool(BaseTool):
             api_data = response.json()
             results = api_data.get("@graph", [])
 
+            # The portal uses Elasticsearch's 10,000-hit sentinel on later
+            # pages: for a large query the first page reports the exact total,
+            # while otherwise-identical requests with ``from > 0`` report
+            # exactly 10,000.  A cheap first-page count probe (limit=0) gives
+            # the exact value without downloading duplicate records.  If that
+            # auxiliary probe fails, preserve the requested page and mark the
+            # upstream count as inexact rather than presenting 10,000 as fact.
+            upstream_page_total = int(api_data.get("total", 0))
+            total = upstream_page_total
+            total_is_exact = True
+            total_warning = None
+            if offset > 0 and upstream_page_total == 10000:
+                count_params = dict(params)
+                count_params.update({"limit": 0, "from": 0})
+                try:
+                    count_response = requests.get(url, params=count_params, timeout=30)
+                    count_response.raise_for_status()
+                    total = int(count_response.json().get("total", upstream_page_total))
+                except Exception:
+                    total_is_exact = False
+                    total_warning = (
+                        "4DN returned its 10,000-hit sentinel for this later page, "
+                        "and the exact-count probe failed; total is a lower bound."
+                    )
+
+            returned = len(results)
+            candidate_next_offset = offset + returned
+            has_more = (
+                candidate_next_offset < total
+                if total_is_exact
+                else returned == limit and returned > 0
+            )
+
             result = {
                 "status": "success",
-                "num_results": len(results),
-                "total": api_data.get("total", 0),
-                "results": results[:limit],
+                "num_results": returned,
+                "returned": returned,
+                "offset": offset,
+                "total": total,
+                "total_is_exact": total_is_exact,
+                "upstream_page_total": upstream_page_total,
+                "has_more": has_more,
+                "next_offset": candidate_next_offset if has_more else None,
+                "results": results,
                 "search_url": response.url,
             }
+            if total_warning:
+                result["warning"] = total_warning
 
             return {"status": "success", "data": result}
 
@@ -121,10 +162,7 @@ class FourDNTool(BaseTool):
             include_full_metadata = arguments.get("include_full_metadata", False)
 
             if not file_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "file_accession is required"},
-                }
+                return error_payload("file_accession is required")
 
             # Use frame=object for smaller response (84% reduction)
             url = f"{FOURDN_BASE_URL}/{file_accession}/?format=json&frame=object"
@@ -143,6 +181,13 @@ class FourDNTool(BaseTool):
                     file_format.split("/")[-2] if "/" in file_format else file_format
                 )
 
+            # The portal keys a file's experiment linkage under the plural
+            # ``experiments`` / ``source_experiments`` / ``experiment_sets``;
+            # there is no singular ``experiment`` key, so the old
+            # ``api_data.get("experiment")`` returned None on every file ever
+            # fetched while the description promised "associated experiment".
+            # ``biosource`` is likewise never a top-level file field (it lives
+            # on the experiment), so it was null every call too.
             result = {
                 "status": "success",
                 "accession": file_accession,
@@ -151,9 +196,18 @@ class FourDNTool(BaseTool):
                 "file_size": api_data.get("file_size"),
                 "description": api_data.get("description"),
                 "data_status": api_data.get("status"),
-                "biosource": api_data.get("biosource"),
-                "experiment": api_data.get("experiment"),
+                # Genome assembly a Hi-C contact matrix / loop list is aligned
+                # to (e.g. GRCh38, GRCm39) -- coordinates are meaningless
+                # without it, and it was dropped on every call.
+                "genome_assembly": api_data.get("genome_assembly"),
+                "experiments": api_data.get("experiments") or [],
+                "source_experiments": api_data.get("source_experiments") or [],
+                "experiment_sets": api_data.get("experiment_sets") or [],
                 "download_url": (f"{FOURDN_BASE_URL}/{file_accession}/@@download"),
+                # Public, no-authentication download for released files (direct
+                # S3). The @@download URL above requires a 4DN access key; this
+                # one does not, and it was dropped.
+                "open_data_url": api_data.get("open_data_url"),
             }
 
             # Only include full metadata if explicitly requested
@@ -173,10 +227,7 @@ class FourDNTool(BaseTool):
             include_full_metadata = arguments.get("include_full_metadata", False)
 
             if not experiment_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "experiment_accession is required"},
-                }
+                return error_payload("experiment_accession is required")
 
             # Use frame=object for smaller response
             url = f"{FOURDN_BASE_URL}/{experiment_accession}/?format=json&frame=object"
@@ -220,12 +271,22 @@ class FourDNTool(BaseTool):
                 "status": "success",
                 "accession": experiment_accession,
                 "experiment_type": exp_type_name,
+                # Human-readable one-line summary that names the cell type /
+                # tissue and key design (e.g. "in situ Hi-C on cerebellar
+                # granule neuron - 14 days old with MboI"). With frame=object
+                # ``biosample`` is a bare @id ref and ``biosource`` is empty,
+                # so this summary was the only place the cell type survived --
+                # and it was dropped, though the description promises cell type.
+                "experiment_summary": api_data.get("experiment_summary"),
                 "biosample": biosample,
                 "biosource": biosource_list,
                 "biosource_summary": biosource_summary,
                 "description": api_data.get("description"),
                 "data_status": api_data.get("status"),
                 "files": files,
+                # The replicate set(s) this experiment belongs to, for grouping
+                # replicates of the same condition.
+                "experiment_sets": api_data.get("experiment_sets") or [],
             }
 
             # Only include full metadata if explicitly requested
@@ -243,10 +304,7 @@ class FourDNTool(BaseTool):
             file_accession = arguments.get("file_accession")
 
             if not file_accession:
-                return {
-                    "status": "error",
-                    "data": {"error": "file_accession is required"},
-                }
+                return error_payload("file_accession is required")
 
             # Get DRS API information
             drs_url = f"{FOURDN_BASE_URL}/ga4gh/drs/v1/objects/{file_accession}"

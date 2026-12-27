@@ -1,7 +1,7 @@
 """
 MassIVE_get_protein_identifications
 
-Identification-level access to MassIVE datasets via the ProXI standard API. MassIVE's other tools...
+Identification-level access to MassIVE datasets via the ProXI standard API. Keyed on 'protein_acc...
 """
 
 from typing import Any, Optional, Callable
@@ -16,18 +16,18 @@ def MassIVE_get_protein_identifications(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Identification-level access to MassIVE datasets via the ProXI standard API. MassIVE's other tools...
+    Identification-level access to MassIVE datasets via the ProXI standard API. Keyed on 'protein_acc...
 
     Parameters
     ----------
     accession : str
-        Dataset accession (ProteomeXchange PXD or MassIVE MSV, e.g. 'PXD000561'). Req...
+        Optional dataset accession (ProteomeXchange PXD or MassIVE MSV). NOTE: the Ma...
     protein_accession : str
         Protein accession for a cross-dataset lookup (e.g. 'A2M_MOUSE', 'A2MP_MOUSE')...
     result_type : str
-        'proteins' (default) for protein identification summaries, or 'psms' for pept...
+        'proteins' (default) for cross-dataset protein identification summaries, or '...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def MassIVE_get_protein_identifications(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

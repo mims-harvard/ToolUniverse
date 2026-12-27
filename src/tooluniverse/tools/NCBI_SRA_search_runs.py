@@ -1,7 +1,7 @@
 """
 NCBI_SRA_search_runs
 
-Search NCBI Sequence Read Archive (SRA) for NGS/RNA-seq sequencing runs by study accession, organ...
+Search NCBI Sequence Read Archive (SRA) with exact offset pagination by study, organism, sequenci...
 """
 
 from typing import Any, Optional, Callable
@@ -11,12 +11,13 @@ from ._shared_client import get_shared_client
 def NCBI_SRA_search_runs(
     operation: Optional[str] = None,
     study: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     strategy: Optional[str] = None,
     platform: Optional[str] = None,
     source: Optional[str] = None,
     query: Optional[str] = None,
     limit: Optional[int] = 20,
+    offset: Optional[int] = 0,
     sort: Optional[str] = "relevance",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,7 +25,7 @@ def NCBI_SRA_search_runs(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search NCBI Sequence Read Archive (SRA) for NGS/RNA-seq sequencing runs by study accession, organ...
+    Search NCBI Sequence Read Archive (SRA) with exact offset pagination by study, organism, sequenci...
 
     Parameters
     ----------
@@ -32,7 +33,7 @@ def NCBI_SRA_search_runs(
         Operation type (fixed: search)
     study : str
         Study accession to search (e.g., 'SRP000001', 'ERP000001', 'DRP000001'). Sear...
-    organism : str
+    organism : str | int
         Organism name to filter (e.g., 'Homo sapiens', 'Mus musculus', 'SARS-CoV-2')....
     strategy : str
         Sequencing strategy to filter. Common values: 'RNA-Seq' (transcriptomics), 'W...
@@ -43,9 +44,11 @@ def NCBI_SRA_search_runs(
     query : str
         Free-form search query if not using structured filters. Use NCBI query syntax...
     limit : int
-        Maximum number of results to return (default: 20, max: 100)
+        Page size (1-100).
+    offset : int
+        Zero-based result offset, mapped to NCBI ESearch retstart. Continue with data...
     sort : str
-        Sort order for results (default: relevance)
+        Result order. SRA's esearch supports relevance ordering only (default).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -71,6 +74,7 @@ def NCBI_SRA_search_runs(
             "source": source,
             "query": query,
             "limit": limit,
+            "offset": offset,
             "sort": sort,
         }.items()
         if v is not None

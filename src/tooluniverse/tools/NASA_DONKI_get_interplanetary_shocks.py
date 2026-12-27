@@ -9,24 +9,24 @@ from ._shared_client import get_shared_client
 
 
 def NASA_DONKI_get_interplanetary_shocks(
-    startDate: Optional[str | Any] = None,
-    endDate: Optional[str | Any] = None,
-    location: Optional[str | Any] = None,
+    startDate: Optional[str] = None,
+    endDate: Optional[str] = None,
+    location: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search NASA DONKI for Interplanetary Shock (IPS) events detected at Earth or in the solar wind. I...
 
     Parameters
     ----------
-    startDate : str | Any
+    startDate : str
         Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days bef...
-    endDate : str | Any
+    endDate : str
         End date in YYYY-MM-DD format (e.g., '2024-03-31'). Defaults to today.
-    location : str | Any
+    location : str
         Shock detection location. Options: 'Earth', 'STEREO A', 'STEREO B', 'MESSENGE...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def NASA_DONKI_get_interplanetary_shocks(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

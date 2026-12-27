@@ -22,11 +22,12 @@ def gwas_search_associations(
     direction: Optional[str] = None,
     size: Optional[int] = None,
     page: Optional[int] = None,
+    show_child_trait: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> dict[str, Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Search the GWAS Catalog for genome-wide association study results by keyword. Accepts free-text d...
 
@@ -37,9 +38,9 @@ def gwas_search_associations(
     query : str
         Alias for disease_trait. Disease or trait name (e.g., 'type 2 diabetes'). NOT...
     efo_uri : str
-        Full EFO ontology URI (e.g., 'http://www.ebi.ac.uk/efo/EFO_0001645')
+        Full EFO ontology URI (e.g., 'http://purl.obolibrary.org/obo/MONDO_0005010')
     efo_id : str
-        EFO/OBA term ID (e.g., 'EFO_0001645', 'OBA_2050062'). Recommended for reliabl...
+        EFO/OBA term ID (e.g., 'MONDO_0005010', 'OBA_2050062'). Recommended for relia...
     efo_trait : str
         Exact EFO trait label (e.g., 'serum alanine aminotransferase amount'). Use wh...
     rs_id : str
@@ -49,15 +50,17 @@ def gwas_search_associations(
     p_value : float
         Maximum p-value threshold for filtering (e.g., 5e-8 for genome-wide significa...
     p_value_threshold : float
-        Alias for p_value: maximum p-value threshold.
+        Alias for p_value: maximum p-value threshold (also applied client-side; see p...
     sort : str
-        Sort field (e.g., 'p_value', 'or_value')
+        Sort field (e.g., 'p_value', 'or_value'). Defaults to 'p_value'. When a p_val...
     direction : str
-        Sort direction ('asc' or 'desc')
+        Sort direction ('asc' or 'desc'). Defaults to 'asc'. Combined with a p_value ...
     size : int
         Number of results to return
     page : int
         Page number for pagination
+    show_child_trait : bool
+        Include results tagged with a more specific term (default true, as on the GWA...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -67,7 +70,7 @@ def gwas_search_associations(
 
     Returns
     -------
-    dict[str, Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -88,6 +91,7 @@ def gwas_search_associations(
             "direction": direction,
             "size": size,
             "page": page,
+            "show_child_trait": show_child_trait,
         }.items()
         if v is not None
     }

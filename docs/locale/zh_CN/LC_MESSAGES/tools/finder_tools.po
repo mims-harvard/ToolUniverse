@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``finder_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 4"
 msgstr ""
-"**配置文件**：``finder_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：4"
+"**配置文件**\\ ：``finder_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：4"
 
 #: ../../tools/finder_tools.rst:8 ae03cfe883b94daab7451947a7553255
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/finder_tools.rst:14 5baf6adf87034687aa4fdd410f25201d
 msgid "**Tool_Finder** (Type: ToolFinderEmbedding)"
-msgstr "**Tool_Finder**（类型：ToolFinderEmbedding）"
+msgstr "**Tool_Finder**\\ （类型：ToolFinderEmbedding）"
 
 #: ../../tools/finder_tools.rst:16 258f0e7b58d54ac993febeef9328ba98
 msgid ""
@@ -66,18 +66,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/finder_tools.rst:22 2333c6ff97b445be9fce21d82476c00c
 msgid "**Name**: ``Tool_Finder``"
-msgstr "**名称**：``Tool_Finder``"
+msgstr "**名称**\\ ：``Tool_Finder``"
 
 #: ../../tools/finder_tools.rst:23 ../../tools/finder_tools.rst:155
 #: 6a74134509924504a3849c776a98b53a fe60d967616f4866b256967dd482b394
 msgid "**Type**: ``ToolFinderEmbedding``"
-msgstr "**类型**：``ToolFinderEmbedding``"
+msgstr "**类型**\\ ：``ToolFinderEmbedding``"
 
 #: ../../tools/finder_tools.rst:24 22429af699ba447086d2aa4542b2d337
 msgid ""
 "**Description**: Retrieve related tools from the toolbox based on the "
 "provided description, advanced version with more functionality."
-msgstr "**描述**：根据提供的描述，从工具箱中检索相关工具，高级版本提供更多功能。"
+msgstr "**描述**\\ ：根据提供的描述，从工具箱中检索相关工具，高级版本提供更多功能。"
 
 #: ../../tools/finder_tools.rst:26 ../../tools/finder_tools.rst:70
 #: ../../tools/finder_tools.rst:114 ../../tools/finder_tools.rst:158
@@ -93,14 +93,14 @@ msgstr "**参数：**"
 msgid ""
 "``description`` (string) (required) The description of the tool "
 "capability required."
-msgstr "``description``（字符串）（必填）所需工具能力的描述。"
+msgstr "``description``\\ （字符串）（必填）所需工具能力的描述。"
 
 #: ../../tools/finder_tools.rst:31 ../../tools/finder_tools.rst:75
 #: ../../tools/finder_tools.rst:119 ../../tools/finder_tools.rst:163
 #: 9101d29bf74045f5937bf90f3f0a90ef a6d460ae370c4691b38f6c3a18888fc8
 #: b1c29af0087e45b885ad68080dbfc304 e94fe6f444ce4bb796e467f2d0ce217f
 msgid "``limit`` (integer) (required) The number of tools to retrieve"
-msgstr "``limit``（整数）（必填）要检索的工具数量"
+msgstr "``limit``\\ （整数）（必填）要检索的工具数量"
 
 #: ../../tools/finder_tools.rst:34 ../../tools/finder_tools.rst:78
 #: ../../tools/finder_tools.rst:122 0560acfd6de34d3b9643a0d65017a59f
@@ -108,7 +108,7 @@ msgstr "``limit``（整数）（必填）要检索的工具数量"
 msgid ""
 "``picked_tool_names`` (array) (optional) Pre-selected tool names to "
 "process. If provided, tool selection will skip these tools."
-msgstr "``picked_tool_names``（数组）（可选）预先选择的工具名称用于处理。如果提供了此参数，工具选择过程将跳过这些工具。"
+msgstr "``picked_tool_names``\\ （数组）（可选）预先选择的工具名称用于处理。如果提供了此参数，工具选择过程将跳过这些工具。"
 
 #: ../../tools/finder_tools.rst:37 ../../tools/finder_tools.rst:81
 #: ../../tools/finder_tools.rst:125 9d9715560dcf450f98ca4a2e1d4c5b1f
@@ -116,7 +116,7 @@ msgstr "``picked_tool_names``（数组）（可选）预先选择的工具名称
 msgid ""
 "``return_call_result`` (boolean) (optional) Whether to return both "
 "prompts and tool names. If false, returns only tool prompts."
-msgstr "``return_call_result``（布尔值）（可选）是否返回提示和工具名称。如果为 false，则仅返回工具提示。"
+msgstr "``return_call_result``\\ （布尔值）（可选）是否返回提示和工具名称。如果为 false，则仅返回工具提示。"
 
 #: ../../tools/finder_tools.rst:40 ../../tools/finder_tools.rst:84
 #: ../../tools/finder_tools.rst:128 3139cf9aa3d34af3aed4f0de05ad8298
@@ -124,7 +124,7 @@ msgstr "``return_call_result``（布尔值）（可选）是否返回提示和�
 msgid ""
 "``categories`` (array) (optional) Optional list of tool categories to "
 "filter by"
-msgstr "``categories``（数组）（可选）可选的工具类别列表，用于筛选"
+msgstr "``categories``\\ （数组）（可选）可选的工具类别列表，用于筛选"
 
 #: ../../tools/finder_tools.rst:43 ../../tools/finder_tools.rst:87
 #: ../../tools/finder_tools.rst:131 ../../tools/finder_tools.rst:166
@@ -135,7 +135,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/finder_tools.rst:58 c2223777ad034132a57d48a79e8b792b
 msgid "**Tool_Finder_Keyword** (Type: ToolFinderKeyword)"
-msgstr "**工具_查找器_关键字**（类型：ToolFinderKeyword）"
+msgstr "**工具_查找器_关键字**\\ （类型：ToolFinderKeyword）"
 
 #: ../../tools/finder_tools.rst:60 f7ff0c61649d4239a1ee5c1f7ec3e44a
 msgid ""
@@ -159,11 +159,11 @@ msgstr "**类型**: ``ToolFinderKeyword``"
 msgid ""
 "**Description**: Simple keyword-based tool finder for discovering "
 "relevant tools using text matching"
-msgstr "**描述**：基于关键词的简单工具查找器，通过文本匹配发现相关工具"
+msgstr "**描述**\\ ：基于关键词的简单工具查找器，通过文本匹配发现相关工具"
 
 #: ../../tools/finder_tools.rst:102 bb31007333334126b72f9f854f0a89ee
 msgid "**Tool_Finder_LLM** (Type: ToolFinderLLM)"
-msgstr "**Tool_Finder_LLM**（类型：ToolFinderLLM）"
+msgstr "**Tool_Finder_LLM**\\ （类型：ToolFinderLLM）"
 
 #: ../../tools/finder_tools.rst:104 78c7071f34964b3d9cd259e370bc9748
 msgid ""
@@ -189,11 +189,11 @@ msgid ""
 "processing to intelligently select relevant tools based on user queries. "
 "This tool analyzes all available tool descriptions and uses an LLM to "
 "determine which tools would be most helpful for a given task or question."
-msgstr "**描述**：基于LLM的工具查找器，利用自然语言处理技术根据用户查询智能选择相关工具。该工具会分析所有可用的工具描述，并使用LLM确定哪些工具最适合特定任务或问题。"
+msgstr "**描述**\\ ：基于LLM的工具查找器，利用自然语言处理技术根据用户查询智能选择相关工具。该工具会分析所有可用的工具描述，并使用LLM确定哪些工具最适合特定任务或问题。"
 
 #: ../../tools/finder_tools.rst:146 808ff7b34bfa44719f9db325dfda41c9
 msgid "**Tool_RAG** (Type: ToolFinderEmbedding)"
-msgstr "**Tool_RAG**（类型：ToolFinderEmbedding）"
+msgstr "**Tool_RAG**\\ （类型：ToolFinderEmbedding）"
 
 #: ../../tools/finder_tools.rst:148 2ec214641f564be4a848d54c0e3fb1d9
 msgid "Retrieve related tools from the toolbox based on the provided description"
@@ -205,13 +205,13 @@ msgstr "Tool_RAG 工具规格说明"
 
 #: ../../tools/finder_tools.rst:154 7366125fa3384cde8637f38918244ff6
 msgid "**Name**: ``Tool_RAG``"
-msgstr "**名称**：``Tool_RAG``"
+msgstr "**名称**\\ ：``Tool_RAG``"
 
 #: ../../tools/finder_tools.rst:156 91867e5ac03b444d8613c9d7e94912d9
 msgid ""
 "**Description**: Retrieve related tools from the toolbox based on the "
 "provided description"
-msgstr "**描述**：根据提供的描述从工具箱中检索相关工具"
+msgstr "**描述**\\ ：根据提供的描述从工具箱中检索相关工具"
 
 #: ../../tools/finder_tools.rst:181 d651ad7105e147dfa2f15c8fdeb02cf7
 msgid "Navigation"

@@ -202,6 +202,15 @@ class BacDiveTool(BaseTool):
             o.get("oxygen tolerance")
             for o in _collect(physiology.get("oxygen tolerance"))
         ]
+        culture_ph = [
+            {
+                "pH": p.get("pH"),
+                "ability": p.get("ability"),
+                "type": p.get("type"),
+                "ph_range": p.get("PH range"),
+            }
+            for p in _collect(culture.get("culture pH"))
+        ]
 
         return {
             "status": "success",
@@ -224,13 +233,13 @@ class BacDiveTool(BaseTool):
                     "gram stain"
                 ),
                 "culture_temperatures": temperatures,
+                "culture_pH": culture_ph,
                 "culture_media": media,
                 "oxygen_tolerance": [o for o in oxygen if o],
                 "isolation_source": _first(isolation.get("isolation")).get(
                     "sample type"
                 ),
-                "risk_group": safety.get("biosafety level")
-                or safety.get("Risk group"),
+                "risk_group": safety.get("biosafety level") or safety.get("Risk group"),
             },
             "metadata": {
                 "bacdive_id": bacdive_id,

@@ -29,7 +29,7 @@ msgid ""
 "**What it is.** A fast, agent-aligned interface to the U.S. Office of "
 "Disease Prevention and Health Promotion (ODPHP) **MyHealthfinder API**:"
 msgstr ""
-"**它是什么。** 一个快速、与智能体对齐的接口，用于连接美国疾病预防与健康促进办公室（ODPHP）的 **MyHealthfinder API**："
+"**它是什么。** 一个快速、与智能体对齐的接口，用于连接美国疾病预防与健康促进办公室（ODPHP）的 **MyHealthfinder API**\\ ："
 
 #: ../../guide/ODPHPtools_tutorial.md:5 1e29c896cd5341a084332fe992c61182
 msgid ""
@@ -39,20 +39,20 @@ msgstr "**根据人口统计信息（年龄、性别、怀孕状态）提供的�
 
 #: ../../guide/ODPHPtools_tutorial.md:6 03734759399a40c7a144073455a71fdc
 msgid "**Catalog browsing** (`odphp_itemlist`) for all topics and categories."
-msgstr "**目录浏览**（`odphp_itemlist`），适用于所有主题和类别。"
+msgstr "**目录浏览**\\ （`odphp_itemlist`\\ ），适用于所有主题和类别。"
 
 #: ../../guide/ODPHPtools_tutorial.md:7 fa7738732bea48d4a58e3a0dfe0f728b
 msgid ""
 "**Targeted topic lookup** (`odphp_topicsearch`) by keyword, topicId, or "
 "categoryId."
-msgstr "**按目标主题查找**（`odphp_topicsearch`），可通过关键词、主题ID或类别ID进行搜索。"
+msgstr "**按目标主题查找**\\ （`odphp_topicsearch`\\ ），可通过关键词、主题ID或类别ID进行搜索。"
 
 #: ../../guide/ODPHPtools_tutorial.md:8 08d8dc2dd9fc48e1bd3663b1e4c48967
 msgid ""
 "**Full content dereferencing** (`odphp_outlink_fetch`) to retrieve the "
 "actual article text or PDF from AccessibleVersion/RelatedItems links."
 msgstr ""
-"**完整内容解引用**（`odphp_outlink_fetch`）用于从 AccessibleVersion/RelatedItems "
+"**完整内容解引用**\\ （`odphp_outlink_fetch`\\ ）用于从 AccessibleVersion/RelatedItems "
 "链接中获取实际的文章文本或 PDF。"
 
 #: ../../guide/ODPHPtools_tutorial.md:9 093b8fe5546747ab9c3cc3b5ac392ff3
@@ -71,23 +71,23 @@ msgstr "**适配器**"
 msgid ""
 "`ODPHPMyHealthfinder`: queries `/myhealthfinder.json` (demographic inputs to"
 " preventive care resources)."
-msgstr "`ODPHPMyHealthfinder`：查询 `/myhealthfinder.json`（将人口统计数据输入到预防护理资源中）。"
+msgstr "`ODPHPMyHealthfinder`\\ ：查询 `/myhealthfinder.json`\\ （将人口统计数据输入到预防护理资源中）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:24 593a2d1ecf354c15834fa46a03bc5aad
 msgid "`ODPHPItemList`: queries `/itemlist.json` (topics & categories)."
-msgstr "`ODPHPItemList`：查询 `/itemlist.json`（主题和类别）。"
+msgstr "`ODPHPItemList`\\ ：查询 `/itemlist.json`\\ （主题和类别）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:25 e7fd9106cbe4420d9a8cf46812e6d0be
 msgid ""
 "`ODPHPTopicSearch`: queries `/topicsearch.json` (keyword/IDs to detailed "
 "topic pages)."
-msgstr "`ODPHPTopicSearch`：查询 `/topicsearch.json`（关键词/ID至详细主题页面）。"
+msgstr "`ODPHPTopicSearch`\\ ：查询 `/topicsearch.json`\\ （关键词/ID至详细主题页面）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:26 776e5324f1e44aba90947b743ba7371c
 msgid ""
 "`ODPHPOutlinkFetch`: dereferences article links (HTML/PDF to text + "
 "metadata)."
-msgstr "`ODPHPOutlinkFetch`：解引用文章链接（HTML/PDF 转换为文本 + 元数据）。"
+msgstr "`ODPHPOutlinkFetch`\\ ：解引用文章链接（HTML/PDF 转换为文本 + 元数据）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:30 c4fef0396134450c9a5cd3327ee73dd0
 msgid "How to use (from Python)"
@@ -102,28 +102,28 @@ msgid ""
 "Use **`odphp_myhealthfinder`** when the user gives **demographics** (age, "
 "sex, pregnant) or asks *“what screenings/vaccines/checkups do I need?”*."
 msgstr ""
-"当用户提供**人口统计信息**（年龄、性别、怀孕状态）或询问*“我需要哪些筛查/疫苗/体检？”*时，请使用 "
-"**`odphp_myhealthfinder`**。"
+"当用户提供**人口统计信息**\\ （年龄、性别、怀孕状态）或询问*“我需要哪些筛查/疫苗/体检？”*时，请使用 "
+"**`odphp_myhealthfinder`**\\ 。"
 
 #: ../../guide/ODPHPtools_tutorial.md:59 d9435fb4e49b4a72a6feac721de122a8
 msgid ""
 "Use **`odphp_itemlist`** to **browse all topics or categories** (like a "
 "table of contents)."
-msgstr "使用 **`odphp_itemlist`** 来**浏览所有主题或类别**（如目录）。"
+msgstr "使用 **`odphp_itemlist`** 来**\\ 浏览所有主题或类别**\\ （如目录）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:60 42e07d892e394af19c2b93bfb8eceb0f
 msgid ""
 "Use **`odphp_topicsearch`** when the user says a **condition/keyword** "
 "(“folic acid”, “blood pressure”) or when you already have IDs."
-msgstr "当用户提到**条件/关键词**（如“叶酸”、“血压”）或当您已经拥有ID时，请使用**`odphp_topicsearch`**。"
+msgstr "当用户提到**条件/关键词**\\ （如“叶酸”、“血压”）或当您已经拥有ID时，请使用**`odphp_topicsearch`**\\ 。"
 
 #: ../../guide/ODPHPtools_tutorial.md:61 98901c3e4fc7443bb1e9202a4f2e51a9
 msgid ""
 "Use **`odphp_outlink_fetch`** when you need the **actual article text or "
 "PDF** (AccessibleVersion, RelatedItems)."
 msgstr ""
-"在需要获取**实际文章文本或PDF**（AccessibleVersion, RelatedItems）时，请使用 "
-"**`odphp_outlink_fetch`**。"
+"在需要获取**实际文章文本或PDF**\\ （AccessibleVersion, RelatedItems）时，请使用 "
+"**`odphp_outlink_fetch`**\\ 。"
 
 #: ../../guide/ODPHPtools_tutorial.md:65 5015dbe398f143018260b590bd7461f2
 msgid "End-to-end pipeline (MyHealthfinder to Outlink Fetch)"
@@ -147,7 +147,7 @@ msgstr "输出：带有元数据和 AccessibleVersion 链接的资源。"
 
 #: ../../guide/ODPHPtools_tutorial.md:95 5ae90889101345ecb71aef83f16a5bde
 msgid "**Outlink dereference** (`odphp_outlink_fetch`)"
-msgstr "**外链解引用**（`odphp_outlink_fetch`）"
+msgstr "**外链解引用**\\ （`odphp_outlink_fetch`\\ ）"
 
 #: ../../guide/ODPHPtools_tutorial.md:97 3b7b496865674a5983bc301b06b13922
 msgid "Input: 1–3 URLs from AccessibleVersion or RelatedItems."
@@ -163,11 +163,11 @@ msgstr "内容类型："
 
 #: ../../guide/ODPHPtools_tutorial.md:116 d79f8c315f2a47dcb554660e1755c06a
 msgid "`text/html`: text extracted via BeautifulSoup (or regex fallback)."
-msgstr "`text/html`：通过 BeautifulSoup（或正则表达式备选方案）提取的文本。"
+msgstr "`text/html`\\ ：通过 BeautifulSoup（或正则表达式备选方案）提取的文本。"
 
 #: ../../guide/ODPHPtools_tutorial.md:117 3b7e0105f24644acb8b39670c23382ea
 msgid "`application/pdf`: metadata + link returned."
-msgstr "`application/pdf`：返回元数据及链接。"
+msgstr "`application/pdf`\\ ：返回元数据及链接。"
 
 #: ../../guide/ODPHPtools_tutorial.md:118 ab40f23e2139422994757a0ebabef742
 msgid "Other: link + best-effort handling."
@@ -219,7 +219,7 @@ msgstr "HTML 和 PDF 的外部链接抓取（怀孕信息表）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:136 71a7e88e1e95486cbd110cc706c15afc
 msgid "Spanish topics (`lang=\"es\"`)."
-msgstr "西班牙主题（`lang=\"es\"`）。"
+msgstr "西班牙主题（`lang=\"es\"`\\ ）。"
 
 #: ../../guide/ODPHPtools_tutorial.md:137 1d695bccb0a3422390dc60950423caf4
 msgid "Edge cases: invalid params, schema compliance, HTML stripping."
@@ -235,7 +235,7 @@ msgstr "在已知人口统计数据的情况下，请从 **MyHealthfinder** 开�
 
 #: ../../guide/ODPHPtools_tutorial.md:144 64b82392dac04bdbaf8afadd24fe0054
 msgid "Use **TopicSearch** when keywords or IDs are given."
-msgstr "当提供关键词或ID时，请使用 **TopicSearch**。"
+msgstr "当提供关键词或ID时，请使用 **TopicSearch**\\ 。"
 
 #: ../../guide/ODPHPtools_tutorial.md:145 76b361bffc0a4c419fb5e5eb2b87d852
 msgid "Use **ItemList** to explore available topics/categories."
@@ -245,4 +245,4 @@ msgstr "使用 **ItemList** 来浏览可用的主题/类别。"
 msgid ""
 "Always use **OutlinkFetch** to **close the loop** from metadata to "
 "actionable content."
-msgstr "始终使用 **OutlinkFetch** 将元数据与可操作内容之间的循环**闭合**。"
+msgstr "始终使用 **OutlinkFetch** 将元数据与可操作内容之间的循环**\\ 闭合**\\ 。"

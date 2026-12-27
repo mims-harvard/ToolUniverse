@@ -1,7 +1,7 @@
 """
 LipidMaps_search_by_name
 
-Search for lipids by exact abbreviation in LIPID MAPS Structure Database. IMPORTANT: Only exact l...
+Search LIPID MAPS by lipidomics abbreviation, or by lipid name when the text is no abbreviation (...
 """
 
 from typing import Any, Optional, Callable
@@ -15,14 +15,14 @@ def LipidMaps_search_by_name(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any] | list[Any]:
     """
-    Search for lipids by exact abbreviation in LIPID MAPS Structure Database. IMPORTANT: Only exact l...
+    Search LIPID MAPS by lipidomics abbreviation, or by lipid name when the text is no abbreviation (...
 
     Parameters
     ----------
     input_value : str
-        Exact lipid abbreviation used in lipidomics (e.g., 'DHA', 'EPA', 'PC 16:0/18:...
+        Lipid abbreviation used in lipidomics (e.g., 'DHA', 'EPA', 'PC 34:1', 'PC 16:...
     output_item : str
         Type of output. Options: 'all', 'name', 'formula', 'exactmass', 'smiles', 'cl...
     stream_callback : Callable, optional
@@ -34,7 +34,7 @@ def LipidMaps_search_by_name(
 
     Returns
     -------
-    Any
+    dict[str, Any] | list[Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

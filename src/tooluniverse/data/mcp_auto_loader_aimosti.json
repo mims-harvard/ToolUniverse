@@ -1,0 +1,215 @@
+[
+  {
+    "name": "mcp_auto_loader_aimosti",
+    "description": "Opt-in connection to the Aimosti reference MCP server (https://www.aimosti.com/mcp). Discovers twelve reviewed, read-only tools over short, cited reference records: how much of a fixed reference panel each consumer DNA file type (23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA and Living DNA array files, and whole-genome files) was measured to read; which file type a header belongs to; where each DNA company keeps its raw data download; CPIC and FDA gene-drug entries for about 300 medications; a glossary of genetics terms; the rs numbers its pages discuss; and summaries of 14 pharmacogenes, 15 medications with gene-based guidance, 13 inherited conditions and the service's guides, each with its sources and page URL. The public server needs no account or key. The tools take a file type, a gene symbol, an rs number, a medication, condition or company name, a genetics term, a guide slug, a search phrase or a DNA file's header lines only, never a genotype, and do not work out a metabolizer status, a risk or a dose. Educational information, not medical advice.",
+    "type": "MCPAutoLoaderTool",
+    "tool_prefix": "aimosti_",
+    "server_url": "${AIMOSTI_MCP_URL}",
+    "transport": "http",
+    "timeout": 30,
+    "strict_tool_contracts": true,
+    "normalize_mcp_result": true,
+    "selected_tools": [
+      "what_a_dna_file_reads",
+      "lookup_gene",
+      "lookup_medication",
+      "check_medications",
+      "lookup_condition",
+      "search_guides",
+      "get_guide",
+      "medication_guidelines",
+      "explain_term",
+      "how_to_download_raw_data",
+      "identify_dna_file",
+      "lookup_rsid"
+    ],
+    "tool_contracts": [
+      {
+        "name": "what_a_dna_file_reads",
+        "title": "What a DNA file reads",
+        "description": "Returns how much of the Aimosti reference panel a consumer DNA file type was measured to read, by group, with the measurement date. Without file_type, returns the measured file types and the accepted formats.",
+        "contract_sha256": "38e794aefd8e4afdf0e1fc274cbc08b26921609b8e253f7df0318a8af37d2136",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "lookup_gene",
+        "title": "Look up a gene",
+        "description": "Returns a short summary of a pharmacogene, the medications its page covers, sources and the page URL.",
+        "contract_sha256": "9cac196ec01fd3ba68f123212b5ecfe52e5cc304b8c830277bc2926fd412b5b0",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "lookup_medication",
+        "title": "Look up a medication",
+        "description": "Returns a short summary of a medication with gene-based guidance, the genes involved, sources and the page URL. Accepts a generic or brand name.",
+        "contract_sha256": "c91a6a00234dd5fb2d5d1e7d6e743cb322480d93f3c6294bb77ef23528f7b692",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "check_medications",
+        "title": "Check a medication list",
+        "description": "For up to ten medication names, returns which have a reference page, with the genes involved and the page URL for each. Takes names only.",
+        "contract_sha256": "90d5957a712d698edf88c13c05b5adb3a34aaed279f4c807666f48bb3430835b",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "lookup_condition",
+        "title": "Look up a condition",
+        "description": "Returns a short summary of an inherited condition, its gene and inheritance mode, sources and the page URL.",
+        "contract_sha256": "daf23d1851d64f5fcf9931f22b304cd669b769e46953731d89774b795074448f",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "search_guides",
+        "title": "Search guides",
+        "description": "Returns up to five guides whose titles match the query: title, category and URL.",
+        "contract_sha256": "c3bee8dcd2c50de964cc1344e373919181b856c5a880647e2527a7206f2ce393",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "get_guide",
+        "title": "Get a guide",
+        "description": "Returns a guide's title, category, one-paragraph verdict, dates and URL.",
+        "contract_sha256": "827c31024a9d8b692ff9a92bbe42f1c69005afe91033cadc459b099bb6f7ed23",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "medication_guidelines",
+        "title": "Gene-drug guidelines for a medication",
+        "description": "Returns the CPIC gene-drug pairs and the FDA Table of Pharmacogenetic Associations rows for one medication, with the guideline URLs and the Aimosti page where one exists. Covers about 300 medications. Accepts a generic name or a brand name a page lists.",
+        "contract_sha256": "d719a81991a77d5914bcb7287b01d42f0014ca253ad0cf4d353a84a7ad1b7253",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "explain_term",
+        "title": "Explain a genetics term",
+        "description": "Returns a plain-language definition of one genetics term used on DNA reports (such as gVCF, no-call, star allele or VUS), its other names and the glossary URL.",
+        "contract_sha256": "6ad3cfbd010ba71de360754199dc34c675167dd651e8045541b845f606a3a322",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "how_to_download_raw_data",
+        "title": "How to download raw DNA data",
+        "description": "Returns where one DNA company keeps its raw data download and what arrives, with the company's help page as the source. Without company, returns the companies and their keys.",
+        "contract_sha256": "e65bbfd5fe25936bddd4698b13e08deea294a61802e2064714bc516b41708441",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "identify_dna_file",
+        "title": "Identify a DNA file from its header",
+        "description": "Takes only the header lines of a DNA file (the lines starting with # or @ and the column line) and returns the file type, the genome build and the vendor the header names. Never send genotype rows: the server drops any data row before reading and stores nothing sent.",
+        "contract_sha256": "2f80b588d890f7de32292631859da00372b3441c0c97bf45be6082439519eeb0",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "lookup_rsid",
+        "title": "Look up an rs number",
+        "description": "Takes one rs number, never a genotype, and returns the gene or region and the pages that discuss it. Says nothing about what a genotype means.",
+        "contract_sha256": "121ebe5489c9186596ba2465bdc5380f215ad616424aef488ed43f666293ae0e",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "required_api_keys": [
+      "AIMOSTI_MCP_URL"
+    ],
+    "api_key_info": {
+      "AIMOSTI_MCP_URL": {
+        "domain": "Genomics & Variants",
+        "type": "endpoint",
+        "register_url": "https://www.aimosti.com/developers",
+        "purpose": "Endpoint URL for the opt-in Aimosti DNA reference MCP connection.",
+        "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://www.aimosti.com/mcp — the public endpoint needs no account or key."
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "generate_configs",
+            "call_tool"
+          ],
+          "description": "Discover reviewed tools, generate proxy configurations, or call one reviewed tool."
+        },
+        "tool_name": {
+          "type": "string",
+          "description": "Reviewed MCP tool name, required when operation is call_tool."
+        },
+        "tool_arguments": {
+          "type": "object",
+          "description": "A DNA file type, gene symbol, rs number, medication, condition or company name, genetics term, guide slug, search phrase or a DNA file's header lines for the selected tool. Never include a genotype, the data rows of a DNA file or personal health information."
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "description": "Reviewed Aimosti MCP discovery data or structured tool result.",
+      "additionalProperties": true
+    }
+  }
+]

@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def eBird_get_taxon_groups(
     speciesGrouping: str,
-    groupNameLocale: Optional[str | Any] = None,
+    groupNameLocale: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get the list of bird taxonomic groups from eBird (Cornell Lab of Ornithology). Returns all bird g...
 
@@ -23,7 +23,7 @@ def eBird_get_taxon_groups(
     ----------
     speciesGrouping : str
         Grouping system to use. 'merlin' returns ~30 simplified groups used in the Me...
-    groupNameLocale : str | Any
+    groupNameLocale : str
         Language code for group names (e.g., 'en' for English, 'es' for Spanish, 'fr'...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def eBird_get_taxon_groups(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

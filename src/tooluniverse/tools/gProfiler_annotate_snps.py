@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def gProfiler_annotate_snps(
     snp_list: str,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Map SNP rsIDs to genes and annotate their functional consequences using g:Profiler (g:SNPense) fr...
 
@@ -23,8 +23,8 @@ def gProfiler_annotate_snps(
     ----------
     snp_list : str
         Comma-separated list of SNP rsIDs. Examples: 'rs11540652,rs429358,rs7903146' ...
-    organism : str
-        Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmus...
+    organism : str | int
+        Default: 'hsapiens'. g:SNPense holds human variants only and ignores any othe...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def gProfiler_annotate_snps(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

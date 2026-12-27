@@ -12,7 +12,7 @@
         },
         "category": {
           "type": "string",
-          "description": "Optional category filter (e.g., 'Health', 'Public Safety')"
+          "description": "Optional exact data.cdc.gov category name (e.g., 'National Center for Health Statistics', 'NNDSS'); each result reports its category."
         },
         "limit": {
           "type": "integer",
@@ -43,6 +43,28 @@
               },
               "name": {
                 "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "description": "Resource kind (e.g. 'dataset', 'chart', 'map', 'filter', 'story'). Only 'dataset' is directly queryable by cdc_data_get_dataset / cdc_data_aggregate."
+              },
+              "attribution": {
+                "type": "string",
+                "description": "Source/attribution of the dataset (e.g. 'NCHS/DVS')."
+              },
+              "column_field_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SoQL field names of the dataset's columns (e.g. 'data_as_of'). These, not the display names in 'columns', are what cdc_data_aggregate's $select/$where/$group and cdc_data_get_dataset use."
+              },
+              "column_datatypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Datatype of each column, positionally aligned with column_field_names (e.g. 'Number', 'Text', 'Calendar date')."
               },
               "assetType": {
                 "type": "string"
@@ -834,111 +856,16 @@
                               "type": "object",
                               "properties": {
                                 "tableColumnId": {
-                                  "type": "object",
-                                  "properties": {
-                                    "18597387": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "18588514": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "18305543": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "18305385": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "17071854": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "17069086": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "16385308": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "16385114": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "15821117": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "15820938": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "15425966": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "15425931": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "14919580": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "14768094": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "1595946": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "1595912": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "1595906": {
-                                      "type": [
-                                        "integer",
-                                        "number"
-                                      ]
-                                    },
-                                    "1553919": {
+                                  "type": [
+                                    "object",
+                                    "integer",
+                                    "number",
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "Socrata column id for the filter, or a map of column id -> id when the filter spans several. The ids belong to the datasets the query matched, so they cannot be enumerated.",
+                                  "patternProperties": {
+                                    "^[0-9]+$": {
                                       "type": [
                                         "integer",
                                         "number"
@@ -1249,6 +1176,44 @@
                     ]
                   }
                 }
+              },
+              "columns": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "The dataset's column names, e.g. ['Year', ...]. Whether it holds the variable a caller needs, without fetching it."
+              },
+              "data_updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the DATA last changed, e.g. '2020-09-08T14:06:39.000Z'."
+              },
+              "download_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "How many times the dataset has been downloaded, e.g. 66625. The only usage signal here."
+              },
+              "link": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The dataset's page on data.cdc.gov, e.g. 'https://data.cdc.gov/d/v6ab-adf5'. Where it can actually be downloaded."
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the METADATA last changed, e.g. '2026-09-22T23:48:46.000Z'. Six years apart on the measured record - reading this one as the data's age makes a stale dataset look current."
               }
             }
           }
@@ -1275,7 +1240,7 @@
   },
   {
     "name": "cdc_data_get_dataset",
-    "description": "Retrieve data from a specific CDC dataset on Data.CDC.gov. Requires a dataset ID (view ID) which can be found using cdc_data_search_datasets.",
+    "description": "Retrieve the rows of a CDC dataset on Data.CDC.gov as records, one object per row, keyed by the dataset's API field names (lowercase) -- the same names cdc_data_aggregate's clauses take. Requires a dataset ID, which cdc_data_search_datasets finds. Filter with where_clause and order_by; both are SoQL over those field names.",
     "type": "CDCRESTTool",
     "parameter": {
       "type": "object",
@@ -1308,7 +1273,7 @@
       ]
     },
     "fields": {
-      "endpoint": "/api/views/{dataset_id}/rows.json",
+      "endpoint": "/resource/{dataset_id}.json",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -1316,496 +1281,48 @@
         {
           "type": "object",
           "properties": {
-            "meta": {
-              "type": "object",
-              "properties": {
-                "view": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "assetType": {
-                      "type": "string"
-                    },
-                    "attribution": {
-                      "type": "string"
-                    },
-                    "averageRating": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "category": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "description": {
-                      "type": "string"
-                    },
-                    "diciBackend": {
-                      "type": "boolean"
-                    },
-                    "displayType": {
-                      "type": "string"
-                    },
-                    "downloadCount": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "hideFromCatalog": {
-                      "type": "boolean"
-                    },
-                    "hideFromDataJson": {
-                      "type": "boolean"
-                    },
-                    "locked": {
-                      "type": "boolean"
-                    },
-                    "newBackend": {
-                      "type": "boolean"
-                    },
-                    "numberOfComments": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "oid": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "provenance": {
-                      "type": "string"
-                    },
-                    "publicationAppendEnabled": {
-                      "type": "boolean"
-                    },
-                    "publicationDate": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "publicationGroup": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "publicationStage": {
-                      "type": "string"
-                    },
-                    "rowsUpdatedAt": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "rowsUpdatedBy": {
-                      "type": "string"
-                    },
-                    "tableId": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "totalTimesRated": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewCount": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewLastModified": {
-                      "type": [
-                        "integer",
-                        "number"
-                      ]
-                    },
-                    "viewType": {
-                      "type": "string"
-                    },
-                    "approvals": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "reviewedAt": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "reviewedAutomatically": {
-                            "type": "boolean"
-                          },
-                          "state": {
-                            "type": "string"
-                          },
-                          "submissionId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "submissionObject": {
-                            "type": "string"
-                          },
-                          "submissionOutcome": {
-                            "type": "string"
-                          },
-                          "submittedAt": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "targetAudience": {
-                            "type": "string"
-                          },
-                          "workflowId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "submissionDetails": {
-                            "type": "object",
-                            "properties": {
-                              "permissionType": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "submissionOutcomeApplication": {
-                            "type": "object",
-                            "properties": {
-                              "endedAt": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "failureCount": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "startedAt": {
-                                "type": [
-                                  "integer",
-                                  "number"
-                                ]
-                              },
-                              "status": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "submitter": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "displayName": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "clientContext": {
-                      "type": "object",
-                      "properties": {
-                        "clientContextVariables": {
-                          "type": "array"
-                        },
-                        "inheritedVariables": {
-                          "type": "object"
-                        }
-                      }
-                    },
-                    "columns": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "dataTypeName": {
-                            "type": "string"
-                          },
-                          "fieldName": {
-                            "type": "string"
-                          },
-                          "position": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "renderTypeName": {
-                            "type": "string"
-                          },
-                          "format": {
-                            "type": "object",
-                            "properties": {
-                              "decimalSeparator": {
-                                "type": "string"
-                              },
-                              "groupSeparator": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "flags": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "tableColumnId": {
-                            "type": [
-                              "integer",
-                              "number"
-                            ]
-                          },
-                          "cachedContents": {
-                            "type": "object",
-                            "properties": {
-                              "non_null": {
-                                "type": "string"
-                              },
-                              "largest": {
-                                "type": "string"
-                              },
-                              "null": {
-                                "type": "string"
-                              },
-                              "top": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "item": {
-                                      "type": "string"
-                                    },
-                                    "count_1": {
-                                      "type": "string"
-                                    }
-                                  }
-                                }
-                              },
-                              "smallest": {
-                                "type": "string"
-                              },
-                              "count": {
-                                "type": "string"
-                              },
-                              "cardinality": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "grants": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "inherited": {
-                            "type": "boolean"
-                          },
-                          "type": {
-                            "type": "string"
-                          },
-                          "flags": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "metadata": {
-                      "type": "object",
-                      "properties": {
-                        "custom_fields": {
-                          "type": "object",
-                          "properties": {
-                            "Common Core": {
-                              "type": "object",
-                              "properties": {
-                                "Contact Email": {
-                                  "type": "string"
-                                },
-                                "Contact Name": {
-                                  "type": "string"
-                                },
-                                "Program Code": {
-                                  "type": "string"
-                                },
-                                "Geographic Coverage": {
-                                  "type": "string"
-                                },
-                                "Publisher": {
-                                  "type": "string"
-                                },
-                                "Bureau Code": {
-                                  "type": "string"
-                                },
-                                "Public Access Level": {
-                                  "type": "string"
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "rowLabel": {
-                          "type": "string"
-                        },
-                        "availableDisplayTypes": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "owner": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        },
-                        "screenName": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "flags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "query": {
-                      "type": "object"
-                    },
-                    "rights": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "tableAuthor": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        },
-                        "screenName": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "flags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "tags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "flags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
+            "status": {
+              "const": "success"
             },
             "data": {
               "type": "array",
+              "description": "The rows, one object per row, keyed by the dataset's API field names. Which fields exist depends on the dataset.",
               "items": {
-                "type": "array",
-                "items": {
-                  "type": [
-                    "integer",
-                    "null",
-                    "number",
-                    "string"
-                  ]
+                "type": "object"
+              }
+            },
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "endpoint": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "object"
                 }
               }
             }
           },
           "required": [
-            "meta"
+            "status",
+            "data"
           ]
         },
         {
           "type": "object",
           "properties": {
+            "status": {
+              "const": "error"
+            },
             "error": {
               "type": "string"
             }
           },
           "required": [
+            "status",
             "error"
           ]
         }
@@ -1820,7 +1337,7 @@
   },
   {
     "name": "cdc_data_aggregate",
-    "description": "Run server-side SoQL aggregation on a CDC Data.CDC.gov (Socrata) dataset using the /resource/{dataset_id}.json endpoint, which (unlike cdc_data_get_dataset's legacy /api/views endpoint) honors $select/$group/$having/$query. Compute grouped statistics across the ENTIRE dataset server-side (counts/sum/avg per disease event, per state, per year) instead of downloading up to 50000 raw rows and aggregating client-side. Provide select_clause with an aggregate (e.g. 'event, count(*)') plus group_clause ('event'), OR provide a full soql_query (e.g. 'SELECT event, count(*) AS n GROUP BY event ORDER BY n DESC LIMIT 10'). Field names are the dataset's API field names (lowercase). Find dataset_id with cdc_data_search_datasets and inspect field names via cdc_data_get_dataset. No authentication required.",
+    "description": "Run server-side SoQL aggregation on a CDC Data.CDC.gov (Socrata) dataset using the /resource/{dataset_id}.json endpoint, which honors $select/$group/$having/$query. Compute grouped statistics across the ENTIRE dataset server-side (counts/sum/avg per disease event, per state, per year) instead of downloading up to 50000 raw rows and aggregating client-side. Provide select_clause with an aggregate (e.g. 'event, count(*)') plus group_clause ('event'), OR provide a full soql_query (e.g. 'SELECT event, count(*) AS n GROUP BY event ORDER BY n DESC LIMIT 10'). Field names are the dataset's API field names (lowercase). Find dataset_id with cdc_data_search_datasets and inspect field names via cdc_data_get_dataset. No authentication required.",
     "type": "CDCRESTTool",
     "parameter": {
       "type": "object",

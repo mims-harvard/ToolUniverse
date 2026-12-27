@@ -1,12 +1,23 @@
+import itertools
 import json
 import requests
-import urllib.parse
-import networkx as nx
+
+try:
+    import networkx as nx
+
+    HAS_NETWORKX = True
+except ImportError:  # pragma: no cover - optional dependency
+    HAS_NETWORKX = False
 from .base_tool import BaseTool
+from .extras import install_hint
 from .tool_registry import register_tool
 from .logging_config import get_logger
 
 logger = get_logger("EnrichrTool")
+
+
+# Names and identifiers a gene may be given by.
+_GENE_SCOPES = "symbol,alias,prev_symbol,entrezgene,ensembl.gene,uniprot,refseq"
 
 
 @register_tool("EnrichrTool")
@@ -25,88 +36,179 @@ class EnrichrTool(BaseTool):
         "GO_Biological_Process_2023",
     ]
 
+    # The gene/term graph is almost complete bipartite, so the number of simple paths
+    # between two nodes grows factorially with the number of genes: 3 genes take
+    # ~2 s, 5 genes ~8 s, 7 genes run for minutes and 9 exhaust memory (the tool used
+    # to list() every path just to keep the best 20 or 5). Enumeration is capped; the
+    # result says so (metadata.paths_truncated) when a cap was hit.
+    #
+    # The caps alone do not bound the work. They count paths found, and the search
+    # also walks every dead end: when a gene shares no enriched term with the target,
+    # or few of the walks reach it, it explores a factorial number of them without
+    # finding the next path. 4 genes took 29 s of CPU and 8 DNA-repair genes ran for
+    # over 3 minutes. MAX_PATH_EDGES bounds the walk itself: gene - term - gene - term
+    # - gene is the longest route that still says something about two genes, sharing a
+    # term or being linked through one other gene.
+    MAX_PATH_EDGES = 4
+    MAX_PATHS_BETWEEN_GENES = 20000
+    MAX_PATHS_PER_TERM = 2000
+    # Beyond this many genes only a gene's own terms are listed as connections:
+    # routes through other genes made 40 genes a 650 KB answer.
+    MAX_GENES_FOR_INDIRECT_CONNECTIONS = 15
+
+    # Only the strongest few enriched terms per library become graph nodes --
+    # Enrichr routinely returns a hundred or more significant terms for one
+    # library (KEGG alone gave 111 at adj. p < 0.05 for an 8-gene list), and
+    # putting them all in the graph would feed the factorial path blow-up the
+    # caps above exist to stop. The rest are dropped on purpose, but the drop
+    # has to be disclosed: the result reports how many terms each library
+    # actually had (metadata.enriched_terms_available) and that only this many
+    # entered the graph (metadata.terms_per_library_cap / terms_truncated), so
+    # a caller is not left reading five pathways as if they were the whole
+    # enrichment.
+    MAX_TERMS_PER_LIBRARY = 5
+
     def __init__(self, tool_config):
         super().__init__(tool_config)
+        self._paths_truncated = False
+        self._library_term_counts = {}
+        self._library_rows = {}
+        self._library_errors = {}
+        self._gene_notes = {}
         # Constants
         self.enrichr_url = "https://maayanlab.cloud/Enrichr/addList"
         self.enrichment_url = "https://maayanlab.cloud/Enrichr/enrich"
 
     def run(self, arguments):
         """Main entry point for the tool."""
+        if not HAS_NETWORKX:
+            return {
+                "status": "error",
+                "error": f"networkx is required for this tool. {install_hint('stats', 'networkx')}",
+            }
         genes = arguments.get("gene_list")
+        if not isinstance(genes, list) or len(genes) < 2:
+            return {
+                "status": "error",
+                "error": "gene_list must hold at least two genes.",
+            }
         # ``libs`` defaults to a broad set of pathway/ontology libraries. An
         # explicitly-supplied empty list (e.g. ``"libs": []``) is treated as
         # "use the default" rather than "query nothing" -- otherwise a valid
         # call would silently return an empty enrichment wrapped in success.
         libs = arguments.get("libs") or self.DEFAULT_LIBS
-        connected_path, connections = self.enrichr_api(genes, libs)
+        top_terms = min(max(int(arguments.get("top_terms") or 10), 1), 500)
+        self._paths_truncated = False
+        self._library_term_counts = {}
+        self._library_rows = {}
+        self._library_errors = {}
+        self._gene_notes = {}
+        try:
+            connected_path, connections = self.enrichr_api(genes, libs)
+        except (requests.RequestException, ValueError, KeyError) as e:
+            return {"status": "error", "error": f"Enrichr request failed: {e}"}
+        if self._library_errors and not self._library_rows:
+            return {
+                "status": "error",
+                "error": "Enrichr answered for none of the libraries: "
+                + "; ".join(f"{k}: {v}" for k, v in self._library_errors.items()),
+            }
+        term_counts = dict(self._library_term_counts)
+        terms_truncated = any(
+            n > self.MAX_TERMS_PER_LIBRARY for n in term_counts.values()
+        )
         return {
             "status": "success",
             "data": {
                 "connected_paths": connected_path,
                 "connections": connections,
+                "enriched_terms": {
+                    library: [self._term_record(row) for row in rows[:top_terms]]
+                    for library, rows in self._library_rows.items()
+                },
             },
             "metadata": {
+                "top_terms": top_terms,
+                **self._gene_notes,
+                # Libraries missing from this answer because their request failed.
+                **(
+                    {"failed_libraries": self._library_errors}
+                    if self._library_errors
+                    else {}
+                ),
                 "source": "Enrichr (maayanlab.cloud)",
                 "libraries": list(libs),
                 "gene_count": len(genes) if genes else 0,
+                "paths_truncated": self._paths_truncated,
+                "max_path_edges": self.MAX_PATH_EDGES,
+                # The graph is built from at most MAX_TERMS_PER_LIBRARY enriched
+                # terms per library; enriched_terms_available is how many terms
+                # Enrichr actually returned for each one, so the caller can see
+                # how much of the enrichment the connectivity graph is built on.
+                "terms_per_library_cap": self.MAX_TERMS_PER_LIBRARY,
+                "enriched_terms_available": term_counts,
+                "terms_truncated": terms_truncated,
             },
         }
 
-    def get_official_gene_name(self, gene_name):
+    @staticmethod
+    def _term_record(row):
+        """An Enrichr row: rank, term, p, odds ratio, combined score, genes, adjusted p."""
+        record = {
+            "rank": row[0],
+            "term": row[1],
+            "p_value": row[2],
+            "odds_ratio": row[3],
+            "combined_score": row[4],
+            "overlapping_genes": row[5],
+        }
+        if len(row) > 6:
+            record["adjusted_p_value"] = row[6]
+        return record
+
+    def _official_symbols(self, genes):
+        """{gene as given: official human symbol}, from one MyGene.info request.
+
+        A gene MyGene.info does not know stays as given, and is named in the
+        metadata.
         """
-        Retrieve the official gene symbol for a given gene name or synonym using the MyGene.info API.
-
-        Parameters
-            gene_name (str): The gene name or synonym to query.
-
-        Returns
-            str: The official gene symbol if found; otherwise, raises an Exception.
-        """
-        # URL-encode the gene_name to handle special characters
-        encoded_gene_name = urllib.parse.quote(gene_name)
-        url = f"https://mygene.info/v3/query?q={encoded_gene_name}&fields=symbol,alias&species=human"
-
-        response = requests.get(url, timeout=30)
-        if response.status_code != 200:
-            return f"Error querying MyGene.info API: {response.status_code}"
-
-        data = response.json()
-        hits = data.get("hits", [])
-        if not hits:
-            return f"No data found for: {gene_name}. Please check the gene name and try again."
-
-        # Attempt to find an exact match in the official symbol or among aliases.
-        for hit in hits:
-            symbol = hit.get("symbol", "")
-            if symbol.upper() == gene_name.upper():
-                logger.debug(
-                    "[enrichr_api] Using the official gene name: '%s' instead of %s",
-                    symbol,
-                    gene_name,
-                )
-                return symbol
-            aliases = hit.get("alias", [])
-            if any(gene_name.upper() == alias.upper() for alias in aliases):
-                logger.debug(
-                    "[enrichr_api] Using the official gene name: '%s' instead of %s",
-                    symbol,
-                    gene_name,
-                )
-                return symbol
-
-        # If no exact match is found, return the symbol of the top hit.
-        top_hit = hits[0]
-        symbol = top_hit.get("symbol", None)
-        if symbol:
-            logger.debug(
-                "[enrichr_api] Using the official gene name: '%s' instead of %s",
-                symbol,
-                gene_name,
+        symbols = {gene: gene for gene in genes}
+        try:
+            response = requests.post(
+                "https://mygene.info/v3/query",
+                data={
+                    "q": ",".join(genes),
+                    "scopes": _GENE_SCOPES,
+                    "fields": "symbol,alias",
+                    "species": "human",
+                },
+                timeout=30,
             )
-            return symbol
-        else:
-            return f"No official gene symbol found for: {gene_name}. Please ensure it is correct."
+            response.raise_for_status()
+            hits = response.json()
+        except (requests.RequestException, ValueError) as e:
+            self._gene_notes["gene_name_check"] = (
+                f"MyGene.info did not answer ({e}); genes were sent as given, "
+                "so aliases may have been missed."
+            )
+            return symbols
+        best = {}
+        for hit in hits if isinstance(hits, list) else []:
+            symbol = hit.get("symbol")
+            if not symbol:
+                continue
+            # The gene called exactly that comes before one with it as an alias.
+            exact = symbol.upper() == str(hit.get("query")).upper()
+            if exact or hit["query"] not in best:
+                best[hit["query"]] = symbol
+        symbols.update({g: best[g] for g in genes if g in best})
+        unknown = [g for g in genes if g not in best]
+        renamed = {g: s for g, s in symbols.items() if g != s}
+        if unknown:
+            self._gene_notes["unrecognized_genes"] = unknown
+        if renamed:
+            self._gene_notes["renamed_genes"] = renamed
+        return symbols
 
     def submit_gene_list(self, gene_list):
         """
@@ -124,8 +226,7 @@ class EnrichrTool(BaseTool):
         }
         response = requests.post(self.enrichr_url, files=payload, timeout=30)
 
-        if not response.ok:
-            return "Error submitting gene list to Enrichr"
+        response.raise_for_status()
 
         return json.loads(response.text)["userListId"]
 
@@ -144,7 +245,7 @@ class EnrichrTool(BaseTool):
         response = requests.get(self.enrichment_url + query_string, timeout=60)
 
         if not response.ok:
-            return f"Error fetching enrichment results for {library}"
+            return f"HTTP {response.status_code}"
 
         return json.loads(response.text)
 
@@ -178,7 +279,20 @@ class EnrichrTool(BaseTool):
 
         return G
 
-    def rank_paths_by_weight(self, G, source, target):
+    def _simple_paths(self, G, source, target, max_paths=None, max_edges=None):
+        """Simple paths from source to target, at most ``max_paths`` of them."""
+        paths = nx.all_simple_paths(
+            G, source=source, target=target, cutoff=max_edges or self.MAX_PATH_EDGES
+        )
+        if max_paths is None:
+            return list(paths)
+        found = list(itertools.islice(paths, max_paths + 1))
+        if len(found) > max_paths:
+            self._paths_truncated = True
+            found = found[:max_paths]
+        return found
+
+    def rank_paths_by_weight(self, G, source, target, max_paths=None):
         """
         Find and rank paths between source and target based on total edge weight.
 
@@ -190,7 +304,7 @@ class EnrichrTool(BaseTool):
         Returns
             list: List of tuples (path, weight) sorted by weight descending.
         """
-        all_paths = list(nx.all_simple_paths(G, source=source, target=target))
+        all_paths = self._simple_paths(G, source, target, max_paths)
         path_weights = []
 
         for path in all_paths:
@@ -201,7 +315,7 @@ class EnrichrTool(BaseTool):
 
         return sorted(path_weights, key=lambda x: x[1], reverse=True)
 
-    def rank_paths_to_term(self, G, gene, term):
+    def rank_paths_to_term(self, G, gene, term, max_paths=None, max_edges=None):
         """
         Find and rank paths from each gene to a specified term based on total edge weight.
 
@@ -213,7 +327,11 @@ class EnrichrTool(BaseTool):
         Returns
             list or None: List of tuples (path, weight) sorted by weight descending, or None if no paths.
         """
-        all_paths = list(nx.all_simple_paths(G, source=gene, target=term))
+        # Genes and terms alternate, so a route from a gene to a term has an odd number
+        # of edges; a fourth would only walk dead ends.
+        all_paths = self._simple_paths(
+            G, gene, term, max_paths, max_edges or self.MAX_PATH_EDGES - 1
+        )
         path_weights = []
 
         for path in all_paths:
@@ -238,13 +356,14 @@ class EnrichrTool(BaseTool):
             tuple: (connected_path, connections) dictionaries.
         """
         # Convert each gene to its official name and log the result
-        genes = [self.get_official_gene_name(gene) for gene in genes]
+        symbols = self._official_symbols(genes)
+        genes = list(dict.fromkeys(symbols[gene] for gene in genes))
         logger.debug("Official gene names: %s", genes)
 
         # Ensure at least two genes are provided for path ranking
         if len(genes) < 2:
             raise ValueError(
-                "At least two genes are required to rank paths between genes."
+                "At least two different genes are required to rank paths between genes."
             )
 
         # Prepare the gene list for Enrichr submission
@@ -255,14 +374,32 @@ class EnrichrTool(BaseTool):
         enrichment_results = {}
         for library in libs:
             results = self.get_enrichment_results(user_list_id, library)
-            # Safely get the top 5 results; if the library key isn't found, default to an empty list
-            enrichment_results[library] = results.get(library, [])[:5]
+            # ``get_enrichment_results`` returns a dict keyed by library name,
+            # {} for a library it does not have, or an error string on failure.
+            if not isinstance(results, dict) or library not in results:
+                self._library_errors[library] = (
+                    results
+                    if isinstance(results, str)
+                    else "Enrichr has no library of this name"
+                )
+                continue
+            lib_rows = results[library]
+            self._library_rows[library] = lib_rows
+            # Record how many enriched terms the library actually had before
+            # the cap, so the drop can be disclosed in the metadata.
+            self._library_term_counts[library] = len(lib_rows)
+            # Keep only the strongest few terms as graph nodes (see
+            # MAX_TERMS_PER_LIBRARY); the rest are dropped on purpose and the
+            # count above records what was there.
+            enrichment_results[library] = lib_rows[: self.MAX_TERMS_PER_LIBRARY]
 
         # Build the graph from the gene list and enrichment results
         G = self.build_graph(genes, enrichment_results)
 
         # Rank paths from the first gene to the second (limit to top 20)
-        ranked_paths = self.rank_paths_by_weight(G, genes[0], genes[1])
+        ranked_paths = self.rank_paths_by_weight(
+            G, genes[0], genes[1], self.MAX_PATHS_BETWEEN_GENES
+        )
         connected_path = {}
         for path, weight in ranked_paths[:20]:
             connected_path[f"Path: {path}"] = f"Total Weight: {weight}"
@@ -274,10 +411,22 @@ class EnrichrTool(BaseTool):
         # path at all, cluttering the output with meaningless zero-weight
         # entries instead of real gene-to-pathway connectivity.
         term_nodes = [n for n, d in G.nodes(data=True) if d.get("type") == "term"]
+        direct_only = len(genes) > self.MAX_GENES_FOR_INDIRECT_CONNECTIONS
+        if direct_only:
+            self._gene_notes["connections_scope"] = (
+                f"More than {self.MAX_GENES_FOR_INDIRECT_CONNECTIONS} genes: "
+                "connections holds only the terms each gene belongs to itself."
+            )
         connections = {}
         for gene in genes:
             for term in term_nodes:
-                paths_to_term = self.rank_paths_to_term(G, gene, term)
+                paths_to_term = self.rank_paths_to_term(
+                    G,
+                    gene,
+                    term,
+                    self.MAX_PATHS_PER_TERM,
+                    1 if direct_only else None,
+                )
                 if paths_to_term is not None:
                     connections[f"Connectivity: {gene} - {term}"] = paths_to_term[:5]
 

@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``doaj_tools.json`` **Tool Type**: Local **Tools "
 "Count**: 1"
 msgstr ""
-"**配置文件**：``doaj_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：1"
+"**配置文件**\\ ：``doaj_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：1"
 
 #: ../../tools/doaj_tools.rst:8 a88d37447ac349eba327809862570a44
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/doaj_tools.rst:14 70595b87e42f4300ba32556c3a57b21d
 msgid "**DOAJ_search_articles** (Type: DOAJTool)"
-msgstr "**DOAJ_search_articles**（类型：DOAJ工具）"
+msgstr "**DOAJ_search_articles**\\ （类型：DOAJ工具）"
 
 #: ../../tools/doaj_tools.rst:16 147a319f4c8e4dedbf4a6acaf70cb74d
 msgid ""
@@ -63,18 +63,18 @@ msgstr "**工具信息：**"
 
 #: ../../tools/doaj_tools.rst:22 27ecaa23f66f480d90a16b42393d0654
 msgid "**Name**: ``DOAJ_search_articles``"
-msgstr "**名称**：``DOAJ_search_articles``"
+msgstr "**名称**\\ ：``DOAJ_search_articles``"
 
 #: ../../tools/doaj_tools.rst:23 891cb1d55cda4bd9a67565615daf2115
 msgid "**Type**: ``DOAJTool``"
-msgstr "**类型**：``DOAJTool``"
+msgstr "**类型**\\ ：``DOAJTool``"
 
 #: ../../tools/doaj_tools.rst:24 2f1ccc9b33ba4af29b9fb206f7461c5c
 msgid ""
 "**Description**: Search DOAJ (Directory of Open Access Journals) for open-"
 "access articles. Returns articles with title, authors, year, DOI, venue, and"
 " URL."
-msgstr "**描述**：搜索 DOAJ（开放获取期刊目录）中的开放获取文章。返回包含标题、作者、年份、DOI、出版地点及网址的文章信息。"
+msgstr "**描述**\\ ：搜索 DOAJ（开放获取期刊目录）中的开放获取文章。返回包含标题、作者、年份、DOI、出版地点及网址的文章信息。"
 
 #: ../../tools/doaj_tools.rst:26 8bc3542b51b148c39453934aa56416d5
 msgid "**Parameters:**"
@@ -84,19 +84,19 @@ msgstr "**参数：**"
 msgid ""
 "``query`` (string) (required) Search query for DOAJ articles. Supports "
 "Lucene syntax for advanced queries."
-msgstr "``query``（字符串）（必填）用于搜索 DOAJ 文章的查询条件。支持 Lucene 语法以实现高级查询。"
+msgstr "``query``\\ （字符串）（必填）用于搜索 DOAJ 文章的查询条件。支持 Lucene 语法以实现高级查询。"
 
 #: ../../tools/doaj_tools.rst:31 c0c79300646d4f418d8d01127546032c
 msgid ""
 "``max_results`` (integer) (optional) Maximum number of articles to return. "
 "Default is 10, maximum is 100."
-msgstr "``max_results``（整数）（可选）返回的最大文章数量。默认值为10，最大值为100。"
+msgstr "``max_results``\\ （整数）（可选）返回的最大文章数量。默认值为10，最大值为100。"
 
 #: ../../tools/doaj_tools.rst:34 c28c95db758846fa9c3cd2f6203bce4e
 msgid ""
 "``type`` (string) (optional) Type of search: 'articles' or 'journals'. "
 "Default is 'articles'."
-msgstr "``type``（字符串）（可选）搜索类型：'articles' 或 'journals'。默认值为 'articles'。"
+msgstr "``type``\\ （字符串）（可选）搜索类型：'articles' 或 'journals'。默认值为 'articles'。"
 
 #: ../../tools/doaj_tools.rst:37 b53156c85f4542bcb73d52a14472dd8e
 msgid "**Example Usage:**"

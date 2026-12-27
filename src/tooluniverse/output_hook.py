@@ -17,6 +17,11 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 
 import copy
 import json
+import re
+import stat
+import time
+import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
@@ -353,18 +358,25 @@ class SummarizationHook(OutputHook):
             )
             # Run composer with timeout to avoid hangs
             try:
-                from concurrent.futures import (
-                    ThreadPoolExecutor,
-                )
+                # A daemon thread, not a ThreadPoolExecutor: leaving a pool's `with`
+                # block waits for its worker, and so does the interpreter at exit, so
+                # a late summary kept the caller waiting past the limit.
+                _future: Future = Future()
 
                 def _call_composer():
-                    return self.tooluniverse.run_one_function(
-                        {"name": self.composer_tool, "arguments": composer_args}
-                    )
+                    try:
+                        _future.set_result(
+                            self.tooluniverse.run_one_function(
+                                {"name": self.composer_tool, "arguments": composer_args}
+                            )
+                        )
+                    except BaseException as _e:  # raised again by result() below
+                        _future.set_exception(_e)
 
-                with ThreadPoolExecutor(max_workers=1) as _pool:
-                    _future = _pool.submit(_call_composer)
-                    composer_result = _future.result(timeout=self.composer_timeout_sec)
+                threading.Thread(
+                    target=_call_composer, name="tu-summarization-hook", daemon=True
+                ).start()
+                composer_result = _future.result(timeout=self.composer_timeout_sec)
             except Exception as _e_timeout:
                 # Timeout or execution error; log and fall back to original output
                 _logger.warning("Composer execution failed/timeout: %s", _e_timeout)
@@ -855,8 +867,15 @@ class HookManager:
 
                     # Check if ToolUniverse is fully initialized
                     if hasattr(self.tooluniverse, "all_tools"):
-                        # Load the tools and verify they were loaded
-                        self.tooluniverse.load_tools(tools_to_load)
+                        # Load the tools and verify they were loaded.
+                        # `tools_to_load` is a list of CATEGORIES, so this used
+                        # to bind to `categories=` with no `include_tools`, and
+                        # load_tools() then clears the registry by default --
+                        # replacing every loaded tool with that one category for
+                        # the rest of the session.
+                        self.tooluniverse.load_tools(
+                            tools_to_load, clear_existing=False
+                        )
 
                         # Verify that the required tools are actually available
                         missing_tools = []
@@ -916,7 +935,11 @@ class HookManager:
                 or "output_summarization" not in self.tooluniverse.tool_category_dicts
             ):
                 _logger.info("Loading output_summarization tools for hooks")
-                self.tooluniverse.load_tools(["output_summarization"])
+                # additive: this runs while a universe full of tools is already
+                # loaded, and the default would replace all of them
+                self.tooluniverse.load_tools(
+                    ["output_summarization"], clear_existing=False
+                )
 
             # Required hook tools
             required_tools = ["ToolOutputSummarizer", "OutputSummarizationComposer"]
@@ -1038,7 +1061,10 @@ class HookManager:
         """
         if self._pending_tools_to_load and hasattr(self.tooluniverse, "all_tools"):
             try:
-                self.tooluniverse.load_tools(self._pending_tools_to_load)
+                # additive, for the same reason as the call above
+                self.tooluniverse.load_tools(
+                    self._pending_tools_to_load, clear_existing=False
+                )
                 _logger.info(
                     "Loaded pending hook tools: %s",
                     ", ".join(self._pending_tools_to_load),
@@ -1186,9 +1212,9 @@ class HookManager:
                 "include_metadata": hook_type_defaults.get(
                     "default_include_metadata", True
                 ),
-                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup", False),
+                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup"),
                 "cleanup_age_hours": hook_type_defaults.get(
-                    "default_cleanup_age_hours", 24
+                    "default_cleanup_age_hours", 168
                 ),
             }
         else:
@@ -1240,8 +1266,11 @@ class FileSaveHook(OutputHook):
     - temp_dir: Directory to save temporary files (default: system temp)
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
-    - auto_cleanup: Whether to automatically clean up old files (default: False)
-    - cleanup_age_hours: Age in hours for auto cleanup (default: 24)
+    - auto_cleanup: Whether to remove this hook's old files. Default (None): yes in
+      the system temp directory, no in a temp_dir of your own. False: never.
+    - cleanup_age_hours: Hours to keep a file for (default: 168, a week). The file's
+      name carries them, so another process never removes it earlier. Zero or less:
+      files are kept.
     """
 
     def __init__(self, config: Dict[str, Any]):
@@ -1263,18 +1292,32 @@ class FileSaveHook(OutputHook):
         self.temp_dir = config.get("temp_dir", None)
         self.file_prefix = config.get("file_prefix", "tool_output")
         self.include_metadata = config.get("include_metadata", True)
-        self.auto_cleanup = config.get("auto_cleanup", False)
-        self.cleanup_age_hours = config.get("cleanup_age_hours", 24)
+        self.auto_cleanup = config.get("auto_cleanup")
+        if self.auto_cleanup is None:
+            # Nobody else tidies up the system temp directory of a running
+            # server; a directory the user chose is theirs to manage.
+            self.auto_cleanup = not self.temp_dir
+        self.cleanup_age_hours = config.get("cleanup_age_hours", 168)
+        try:
+            age = float(self.cleanup_age_hours)
+        except (TypeError, ValueError):
+            age = 0.0
+        if 0.001 <= age < 1_000_000:
+            self.cleanup_age_hours = age
+        else:  # no usable age: keep the files
+            self.auto_cleanup = False
+        self._next_cleanup = 0.0  # time.monotonic() of the next look at old files
 
         # Import required modules
         import tempfile
         import os
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
 
         self.tempfile = tempfile
         self.os = os
         self.datetime = datetime
         self.timedelta = timedelta
+        self.timezone = timezone
 
         # Create temp directory if specified
         if self.temp_dir:
@@ -1303,6 +1346,7 @@ class FileSaveHook(OutputHook):
                 - data_structure: Structure information about the data
                 - file_size: Size of the file in bytes
                 - created_at: Timestamp when file was created
+                - file_kept_until: When the file may be removed (only if it will be)
                 - metadata: Additional metadata (if include_metadata is True)
         """
         try:
@@ -1311,7 +1355,12 @@ class FileSaveHook(OutputHook):
 
             # Generate filename
             timestamp = self.datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"{self.file_prefix}_{tool_name}_{timestamp}.{data_format}"
+            # The name tells every process that cleans up how long to keep the file
+            kept = ""
+            if self.auto_cleanup:
+                hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
+                kept = f"_kept_{hours}h"
+            filename = f"{self.file_prefix}_{tool_name}_{timestamp}{kept}.{data_format}"
 
             # Save to temporary file
             if self.temp_dir:
@@ -1339,6 +1388,14 @@ class FileSaveHook(OutputHook):
                 "tool_name": tool_name,
                 "original_arguments": arguments,
             }
+
+            if self.auto_cleanup:
+                ends = self.datetime.now(self.timezone.utc) + self.timedelta(
+                    hours=self.cleanup_age_hours
+                )
+                response["file_kept_until"] = ends.astimezone().isoformat(
+                    timespec="minutes"
+                )
 
             # Add metadata if requested
             if self.include_metadata:
@@ -1413,25 +1470,45 @@ class FileSaveHook(OutputHook):
 
     def _cleanup_old_files(self) -> None:
         """
-        Clean up old files based on the cleanup_age_hours setting.
+        Remove files of this hook that have reached the age in their own name.
+
+        Files without an age in their name are kept, whoever wrote them. Links are
+        neither removed nor followed. The directory is listed at most once an hour
+        (more often when cleanup_age_hours is short), so nearly every call returns
+        at once.
         """
-        if not self.temp_dir:
+        now = time.monotonic()
+        if now < self._next_cleanup:
             return
+        self._next_cleanup = now + min(3600.0, self.cleanup_age_hours * 360)
 
         try:
-            current_time = self.datetime.now()
-            cutoff_time = current_time - self.timedelta(hours=self.cleanup_age_hours)
+            name_with_age = re.compile(
+                re.escape(self.file_prefix)
+                + r".+_[0-9]{8}_[0-9]{6}_kept_([0-9]+(?:\.[0-9]+)?)h\.(?:json|txt|bin)"
+            )
+            # The system temp directory may hold files of other users' servers,
+            # which root would be able to remove
+            only_uid = (
+                None if self.temp_dir else getattr(self.os, "geteuid", lambda: None)()
+            )
 
-            for filename in self.os.listdir(self.temp_dir):
-                if filename.startswith(self.file_prefix):
-                    file_path = self.os.path.join(self.temp_dir, filename)
-                    file_time = self.datetime.fromtimestamp(
-                        self.os.path.getmtime(file_path)
-                    )
-
-                    if file_time < cutoff_time:
-                        self.os.remove(file_path)
+            with self.os.scandir(self.temp_dir or self.tempfile.gettempdir()) as files:
+                for entry in files:
+                    match = name_with_age.fullmatch(entry.name)
+                    if not match:
+                        continue
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        if only_uid is not None and info.st_uid != only_uid:
+                            continue
+                        ends = info.st_mtime + float(match[1]) * 3600
+                        if stat.S_ISREG(info.st_mode) and ends < time.time():
+                            self.os.remove(entry.path)
+                    except OSError as e:
+                        # Already gone, or another user's file in a shared directory
+                        _logger.debug("Could not remove %s: %s", entry.path, e)
 
         except Exception as e:
             # Log error but don't fail the hook
-            print(f"Warning: Failed to cleanup old files: {e}")
+            _logger.warning("Failed to clean up old output files: %s", e)

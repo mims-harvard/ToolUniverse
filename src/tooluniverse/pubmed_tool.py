@@ -1,12 +1,12 @@
-import os
-import time
-import threading
+import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict
 from .base_rest_tool import BaseRESTTool
-from .http_utils import request_with_retry
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .http_utils import redact_url_secrets, request_with_retry
+from .ncbi_eutils_tool import esearch_query_disclosure, pmid_argument
+from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import hoist_error
 
 
 def _clean_doi(value: Any) -> str:
@@ -70,6 +70,11 @@ def _extract_doi(article_data: dict[str, Any]) -> str:
     ) or _doi_from_elocationid(article_data.get("elocationid"))
 
 
+_DOI_QUERY = re.compile(
+    r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s\[\]]+)", re.I
+)
+
+
 @register_tool("PubMedRESTTool")
 class PubMedRESTTool(BaseRESTTool):
     """Generic REST tool for PubMed E-utilities (efetch, elink).
@@ -78,18 +83,18 @@ class PubMedRESTTool(BaseRESTTool):
     - Without API key: 3 requests/second
     - With API key: 10 requests/second
 
-    API key is read from environment variable NCBI_API_KEY.
+    API key is resolved from the active request, with NCBI_API_KEY as the
+    local environment fallback.
     Get your free key at: https://www.ncbi.nlm.nih.gov/account/
     """
 
-    # Class-level rate limiting (shared across all instances)
-    _last_request_time = 0.0
-    _rate_limit_lock = threading.Lock()
-
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        # Get API key from environment as fallback
-        self.default_api_key = os.environ.get("NCBI_API_KEY", "")
+
+    @property
+    def default_api_key(self) -> str:
+        """Resolve the NCBI API key for the active request."""
+        return self.credential("NCBI_API_KEY") or ""
 
     def _get_param_mapping(self) -> Dict[str, str]:
         """Map PubMed E-utilities parameter names."""
@@ -97,28 +102,9 @@ class PubMedRESTTool(BaseRESTTool):
             "limit": "retmax",  # limit -> retmax for E-utilities
         }
 
-    def _enforce_rate_limit(self, has_api_key: bool) -> None:
-        """Enforce NCBI E-utilities rate limits.
-
-        Args:
-            has_api_key: Whether an API key is provided
-        """
-        # Rate limits per NCBI guidelines
-        # https://www.ncbi.nlm.nih.gov/books/NBK25497/#chapter2.Usage_Guidelines_and_Requiremen
-        # Using conservative intervals to avoid rate limit errors:
-        # - Without API key: 3 req/sec -> 0.4s interval (more conservative than 0.33s)
-        # - With API key: 10 req/sec -> 0.15s interval (more conservative than 0.1s)
-        min_interval = 0.15 if has_api_key else 0.4
-
-        with self._rate_limit_lock:
-            current_time = time.time()
-            time_since_last = current_time - PubMedRESTTool._last_request_time
-
-            if time_since_last < min_interval:
-                sleep_time = min_interval - time_since_last
-                time.sleep(sleep_time)
-
-            PubMedRESTTool._last_request_time = time.time()
+    def _enforce_rate_limit(self, api_key: str) -> None:
+        """Enforce NCBI quotas independently for each user credential."""
+        enforce_provider_rate_limit("ncbi", api_key, 10.0 if api_key else 3.0)
 
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Build E-utilities parameters with special handling."""
@@ -130,16 +116,8 @@ class PubMedRESTTool(BaseRESTTool):
                 params[key] = self.tool_config["fields"][key]
 
         # Handle PMID as 'id' parameter (for efetch, elink)
-        # PMIDs can be passed as integer or string, coerce to string for API
         if "pmid" in args:
-            pmid = args["pmid"]
-            if isinstance(pmid, int):
-                pmid = str(pmid)
-            elif not isinstance(pmid, str):
-                raise ValueError(
-                    f"pmid must be string or integer, got {type(pmid).__name__}"
-                )
-            params["id"] = pmid.strip()
+            params["id"] = pmid_argument(args["pmid"])
 
         # Handle query as 'term' parameter (for esearch)
         if "query" in args:
@@ -152,7 +130,19 @@ class PubMedRESTTool(BaseRESTTool):
             # for the identical query with the hyphen replaced by a space,
             # and "COVID-19" is unaffected -- both forms return the same
             # count there, so this isn't a special-case regression risk).
-            params["term"] = args["query"].replace("-", " ")
+            doi = _DOI_QUERY.fullmatch(args["query"].strip())
+            if doi:
+                # The hyphens belong to it, and without [doi] a DOI PubMed lacks
+                # matches papers that share some of its digits.
+                params["term"] = f"{doi[1]}[doi]"
+            else:
+                # "PMID 27633186" searches for the word PMID; "PMID: 27633186" does not.
+                params["term"] = re.sub(
+                    r"\bPMID\s+(\d{1,8})\b(?!\s*\[)",
+                    r"\1[uid]",
+                    args["query"].replace("-", " "),
+                    flags=re.I,
+                )
 
         # Add API key from environment variable
         if self.default_api_key:
@@ -191,8 +181,11 @@ class PubMedRESTTool(BaseRESTTool):
 
         # Forward sort parameter for esearch
         # Valid values: pub_date, Author, JournalName, relevance
-        if "sort" in args and args["sort"]:
-            params["sort"] = args["sort"]
+        # Without one, NCBI answers newest first: the landmark trial was among the
+        # first 10 hits for 1 of 14 ordinary topic searches, against 13 of 14 by
+        # relevance.
+        if "query" in args:
+            params["sort"] = args.get("sort") or "relevance"
 
         # Set retmode to json for elink and esearch (easier parsing)
         endpoint = self.tool_config["fields"]["endpoint"]
@@ -270,7 +263,7 @@ class PubMedRESTTool(BaseRESTTool):
             }
 
         try:
-            has_api_key = bool(self.default_api_key)
+            api_key = self.default_api_key
             base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
             summary_url = f"{base}/esummary.fcgi"
 
@@ -282,14 +275,14 @@ class PubMedRESTTool(BaseRESTTool):
             chunk_size = 100
             for chunk_start in range(0, len(pmid_list), chunk_size):
                 chunk = pmid_list[chunk_start : chunk_start + chunk_size]
-                self._enforce_rate_limit(has_api_key)
+                self._enforce_rate_limit(api_key)
                 params = {
                     "db": "pubmed",
                     "id": ",".join(chunk),
                     "retmode": "json",
                 }
-                if self.default_api_key:
-                    params["api_key"] = self.default_api_key
+                if api_key:
+                    params["api_key"] = api_key
 
                 response = request_with_retry(
                     self.session,
@@ -334,10 +327,10 @@ class PubMedRESTTool(BaseRESTTool):
             # Retry failures one-by-one to isolate transient per-ID issues.
             retry_failed_pmids = []
             for pmid in failed_pmids:
-                self._enforce_rate_limit(has_api_key)
+                self._enforce_rate_limit(api_key)
                 params = {"db": "pubmed", "id": pmid, "retmode": "json"}
-                if self.default_api_key:
-                    params["api_key"] = self.default_api_key
+                if api_key:
+                    params["api_key"] = api_key
 
                 try:
                     response = request_with_retry(
@@ -393,7 +386,11 @@ class PubMedRESTTool(BaseRESTTool):
         try:
             root = ET.fromstring(response.text)
         except ET.ParseError:
-            return {"status": "success", "data": response.text, "url": response.url}
+            return {
+                "status": "success",
+                "data": response.text,
+                "url": redact_url_secrets(response.url),
+            }
 
         def _text(el, path, default=""):
             found = el.find(path) if el is not None else None
@@ -420,17 +417,23 @@ class PubMedRESTTool(BaseRESTTool):
                     abstract_parts.append(f"{label}: {text}" if label else text)
             abstract = " ".join(abstract_parts)
 
-            # Authors (first 10)
+            # Complete author list, including consortium/collective authors.
             authors = []
-            for au in (art.findall("AuthorList/Author") or [])[:10]:
+            for au in art.findall("AuthorList/Author") or []:
                 last, fore = au.findtext("LastName", ""), au.findtext("ForeName", "")
-                name = f"{last} {fore}".strip() if last else fore
+                collective = au.findtext("CollectiveName", "")
+                name = (f"{last} {fore}".strip() if last else fore) or collective
                 if not name:
                     continue
                 entry = {"name": name}
-                aff = _text(au, ".//Affiliation")
-                if aff:
-                    entry["affiliation"] = aff
+                affiliations = [
+                    "".join(aff.itertext()).strip()
+                    for aff in au.findall("AffiliationInfo/Affiliation")
+                    if "".join(aff.itertext()).strip()
+                ]
+                if affiliations:
+                    entry["affiliation"] = affiliations[0]
+                    entry["affiliations"] = affiliations
                 authors.append(entry)
 
             journal_el = art.find("Journal")
@@ -480,6 +483,7 @@ class PubMedRESTTool(BaseRESTTool):
                 "title": title,
                 "abstract": abstract or None,
                 "authors": authors,
+                "author_count": len(authors),
                 "journal": journal or None,
                 "pub_date": pub_date,
                 "pub_year": pub_year,
@@ -496,7 +500,11 @@ class PubMedRESTTool(BaseRESTTool):
             if a
         ]
         data = articles[0] if len(articles) == 1 else articles
-        result = {"status": "success", "data": data, "url": response.url}
+        result = {
+            "status": "success",
+            "data": data,
+            "url": redact_url_secrets(response.url),
+        }
         if len(articles) != 1:
             result["count"] = len(articles)
         return result
@@ -534,19 +542,19 @@ class PubMedRESTTool(BaseRESTTool):
         if not pmids:
             return {}
 
-        has_api_key = bool(self.default_api_key)
+        api_key = self.default_api_key
         base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
         url = f"{base}/efetch.fcgi"
 
         # Batch efetch; keep payload bounded.
-        self._enforce_rate_limit(has_api_key)
+        self._enforce_rate_limit(api_key)
         params: Dict[str, Any] = {
             "db": "pubmed",
             "id": ",".join(pmids[:200]),
             "retmode": "xml",
         }
-        if self.default_api_key:
-            params["api_key"] = self.default_api_key
+        if api_key:
+            params["api_key"] = api_key
 
         resp = request_with_retry(
             self.session,
@@ -589,10 +597,15 @@ class PubMedRESTTool(BaseRESTTool):
         Enforces NCBI rate limits to prevent API errors.
         """
         url = None
+        if "pmid" in arguments:
+            try:
+                pmid_argument(arguments["pmid"])
+            except ValueError as error:
+                return {"status": "error", "error": str(error), "parameter": "pmid"}
         try:
             # Enforce rate limiting before making request
-            has_api_key = bool(self.default_api_key)
-            self._enforce_rate_limit(has_api_key)
+            api_key = self.default_api_key
+            self._enforce_rate_limit(api_key)
 
             endpoint = self.tool_config["fields"]["endpoint"]
             params = self._build_params(arguments)
@@ -610,9 +623,9 @@ class PubMedRESTTool(BaseRESTTool):
                 return {
                     "status": "error",
                     "error": "PubMed API error",
-                    "url": response.url,
+                    "url": redact_url_secrets(response.url),
                     "status_code": response.status_code,
-                    "detail": (response.text or "")[:500],
+                    "detail": redact_url_secrets((response.text or "")[:500]),
                 }
 
             # Try JSON first (elink, esearch)
@@ -622,11 +635,10 @@ class PubMedRESTTool(BaseRESTTool):
                 # Check for API errors in response
                 if "ERROR" in data:
                     error_msg = data.get("ERROR", "Unknown API error")
-                    return {
-                        "status": "error",
-                        "data": f"NCBI API error: {error_msg[:200]}",
-                        "url": response.url,
-                    }
+                    return hoist_error(
+                        f"NCBI API error: {error_msg[:200]}",
+                        url=redact_url_secrets(response.url),
+                    )
 
                 # For esearch responses, extract ID list and fetch summaries
                 if "esearchresult" in data:
@@ -758,7 +770,7 @@ class PubMedRESTTool(BaseRESTTool):
                             "status": "success",
                             "data": [],
                             "count": 0,
-                            "url": response.url,
+                            "url": redact_url_secrets(response.url),
                         }
 
                     if linksets and len(linksets) > 0:
@@ -806,14 +818,14 @@ class PubMedRESTTool(BaseRESTTool):
                                     "status": "success",
                                     "data": links,
                                     "count": len(links),
-                                    "url": response.url,
+                                    "url": redact_url_secrets(response.url),
                                 }
                         # Extract LinkOut URLs (idurllist)
                         elif "idurllist" in linkset:
                             return {
                                 "status": "success",
                                 "data": linkset.get("idurllist", {}),
-                                "url": response.url,
+                                "url": redact_url_secrets(response.url),
                             }
                         else:
                             # Linkset exists but no linksetdbs or idurllist = no results
@@ -821,7 +833,7 @@ class PubMedRESTTool(BaseRESTTool):
                                 "status": "success",
                                 "data": [],
                                 "count": 0,
-                                "url": response.url,
+                                "url": redact_url_secrets(response.url),
                             }
 
                 # For elink responses with LinkOut URLs (llinks returns direct idurllist)
@@ -829,13 +841,13 @@ class PubMedRESTTool(BaseRESTTool):
                     return {
                         "status": "success",
                         "data": data.get("idurllist", []),
-                        "url": response.url,
+                        "url": redact_url_secrets(response.url),
                     }
 
                 return {
                     "status": "success",
                     "data": data,
-                    "url": response.url,
+                    "url": redact_url_secrets(response.url),
                 }
             except Exception:
                 # For XML responses (efetch), parse into structured data
@@ -844,6 +856,6 @@ class PubMedRESTTool(BaseRESTTool):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"PubMed API error: {str(e)}",
+                "error": redact_url_secrets(f"PubMed API error: {str(e)}"),
                 "url": url,
             }

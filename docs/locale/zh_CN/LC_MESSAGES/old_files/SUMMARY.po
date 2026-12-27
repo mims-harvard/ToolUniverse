@@ -34,11 +34,11 @@ msgstr ""
 
 #: ../../old_files/SUMMARY.md:7 ce1692add1ff47bfa3b5b6ce2003886d
 msgid "`quick_doc_build.sh` (English version)"
-msgstr "`quick_doc_build.sh`（英文版）"
+msgstr "`quick_doc_build.sh`\\ （英文版）"
 
 #: ../../old_files/SUMMARY.md:8 c47f9a6ee531410394419dd66402a915
 msgid "✅ **默认构建中英文**：`DOC_LANGUAGES=\"en,zh_CN\"`"
-msgstr "✅ **Default 构建中英文**：`DOC_LANGUAGES=\"en,zh_CN\"`"
+msgstr "✅ **Default 构建中英文**\\ ：`DOC_LANGUAGES=\"en,zh_CN\"`"
 
 #: ../../old_files/SUMMARY.md:9 7c2f0ea57cb04df6978a5cffc905b056
 msgid "✅ 自动更新翻译文件"
@@ -55,7 +55,7 @@ msgstr "✅ 支持通过环境变量进行配置"
 
 #: ../../old_files/SUMMARY.md:13 329b42535530464e9e05e5bda44b5c19
 msgid "`quick_doc_build_cn.sh` (中文版本)"
-msgstr "`quick_doc_build_cn.sh`（中文版本）"
+msgstr "`quick_doc_build_cn.sh`\\ （中文版本）"
 
 #: ../../old_files/SUMMARY.md:14 62731a401b8b4aa6b74ced234369fb00
 msgid "✅ **默认构建中英文**：`DOC_LANGUAGES=\"zh_CN,en\"`"

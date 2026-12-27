@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def SYNERGxDB_get_biomarker_association(
-    operation: str,
+    operation: Optional[str] = "get_biomarker_association",
     gene: Optional[str] = None,
     gene_name: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Pharmacogenomic biomarker discovery for drug combinations in SYNERGxDB: correlates per-cell-line ...
 
@@ -37,7 +37,7 @@ def SYNERGxDB_get_biomarker_association(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

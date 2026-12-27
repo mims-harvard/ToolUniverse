@@ -13,12 +13,14 @@ def FAERS_count_outcomes_by_drug_event(
     patientsex: Optional[str] = None,
     patientagegroup: Optional[str] = None,
     occurcountry: Optional[str] = None,
+    manufacturer_name: Optional[str] = None,
+    receivedate: Optional[str] = None,
     limit: Optional[int] = 100,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any] | list[Any]:
     """
     Count the outcome of adverse reactions (recovered, recovering, fatal, unresolved). Only medicinal...
 
@@ -27,11 +29,15 @@ def FAERS_count_outcomes_by_drug_event(
     medicinalproduct : str
         Drug name.
     patientsex : str
-
+        Optional: Filter by patient sex. Omit this parameter if you don't want to fil...
     patientagegroup : str
-
+        Optional: Filter by patient age group. Omit this parameter if you don't want ...
     occurcountry : str
-
+        Optional: Filter by country where event occurred (ISO2 code, e.g., 'US', 'GB'...
+    manufacturer_name : str
+        Filter to reports where a drug's labeller/manufacturer matches, e.g. 'Pfizer'...
+    receivedate : str
+        Filter by the date FDA received the report. Accepts a single date 'YYYYMMDD' ...
     limit : int
         Optional: maximum number of ranked terms to return (default 100, which is ope...
     stream_callback : Callable, optional
@@ -43,7 +49,7 @@ def FAERS_count_outcomes_by_drug_event(
 
     Returns
     -------
-    Any
+    dict[str, Any] | list[Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -55,6 +61,8 @@ def FAERS_count_outcomes_by_drug_event(
             "patientsex": patientsex,
             "patientagegroup": patientagegroup,
             "occurcountry": occurcountry,
+            "manufacturer_name": manufacturer_name,
+            "receivedate": receivedate,
             "limit": limit,
         }.items()
         if v is not None

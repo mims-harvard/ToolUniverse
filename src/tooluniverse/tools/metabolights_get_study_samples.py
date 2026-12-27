@@ -1,7 +1,7 @@
 """
 metabolights_get_study_samples
 
-Get all samples associated with a MetaboLights study. Returns sample metadata including sample na...
+Get the samples of a MetaboLights study: one row per sample with its source name, characteristics...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def metabolights_get_study_samples(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Get all samples associated with a MetaboLights study. Returns sample metadata including sample na...
+    Get the samples of a MetaboLights study: one row per sample with its source name, characteristics...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def metabolights_get_study_samples(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

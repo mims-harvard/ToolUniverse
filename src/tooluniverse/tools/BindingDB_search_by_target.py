@@ -11,11 +11,13 @@ from ._shared_client import get_shared_client
 def BindingDB_search_by_target(
     query: str,
     target: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Search BindingDB for binding affinity data by target. Requires a UniProt accession (e.g. 'P00533'...
 
@@ -25,6 +27,10 @@ def BindingDB_search_by_target(
         Target gene symbol or protein name (e.g., 'EGFR', 'BRAF', 'kinase')
     target : str
         Alias for query. Target gene symbol or protein name.
+    limit : int
+        How many measurements to return, strongest first (default 100). total_affinit...
+    offset : int
+        How many to skip (default 0). Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,13 +40,20 @@ def BindingDB_search_by_target(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"query": query, "target": target}.items() if v is not None
+        k: v
+        for k, v in {
+            "query": query,
+            "target": target,
+            "limit": limit,
+            "offset": offset,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

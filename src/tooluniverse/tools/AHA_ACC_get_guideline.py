@@ -10,18 +10,21 @@ from ._shared_client import get_shared_client
 
 def AHA_ACC_get_guideline(
     pmid: str,
+    query: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Fetch the full text (or a detailed snippet) of a specific AHA (American Heart Association) or ACC...
 
     Parameters
     ----------
     pmid : str
-        PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '37952199' for 2...
+        PubMed ID (PMID) of the AHA/ACC guideline to retrieve (e.g., '38033089' for 2...
+    query : str
+        Optional words to look for in the full text (e.g., 'apixaban renal dose'): re...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -31,12 +34,12 @@ def AHA_ACC_get_guideline(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"pmid": pmid}.items() if v is not None}
+    _args = {k: v for k, v in {"pmid": pmid, "query": query}.items() if v is not None}
     return get_shared_client().run_one_function(
         {
             "name": "AHA_ACC_get_guideline",

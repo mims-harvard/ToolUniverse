@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def BMRB_search_by_keyword(
     term: str,
-    database: Optional[str | Any] = None,
+    database: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search BMRB (Biological Magnetic Resonance Data Bank) entries by keyword or molecule name. Return...
 
@@ -23,7 +23,7 @@ def BMRB_search_by_keyword(
     ----------
     term : str
         Search term (protein name, molecule name, or keyword). Examples: 'ubiquitin',...
-    database : str | Any
+    database : str
         Database to search: 'macromolecules' (proteins/nucleic acids) or 'metabolomic...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def BMRB_search_by_keyword(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

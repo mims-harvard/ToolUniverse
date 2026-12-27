@@ -18,16 +18,16 @@ def OpenNIH_funding_trend(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Return annual NIH funding totals and project-row counts for all NIH or a selected Institute/Cente...
 
     Parameters
     ----------
     fiscal_year_start : int
-
+        First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
-
+        Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
     ic : str
         NIH Institute/Center filter.
     activity_code : str
@@ -43,7 +43,7 @@ def OpenNIH_funding_trend(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

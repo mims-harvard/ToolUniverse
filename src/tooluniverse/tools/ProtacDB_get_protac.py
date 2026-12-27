@@ -9,13 +9,13 @@ from ._shared_client import get_shared_client
 
 
 def ProtacDB_get_protac(
-    operation: str,
     protac_id: str,
+    operation: Optional[str] = "get_protac",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get detailed information about a specific PROTAC compound by its PROTAC-DB ID. Returns full recor...
 
@@ -34,7 +34,7 @@ def ProtacDB_get_protac(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

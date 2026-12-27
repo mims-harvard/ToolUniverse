@@ -1,16 +1,21 @@
+import collections
 import copy
+import functools
 import hashlib
+import importlib
 import json
 import re
+import sys
+import threading
 from typing import Any, Dict
 
 import requests
 
 from .base_rest_tool import BaseRESTTool
 from .base_tool import BaseTool
+from .fda_label_routes import normalise_route, route_clause
 from .openfda_adv_tool import faers_drug_name_clause
 from .tool_registry import register_tool
-import os
 import urllib.parse
 
 # Cache for GraphQL query to avoid repeated string operations
@@ -104,6 +109,90 @@ LABEL_SECTION_TOOLS = {
     "other_safety_information": "FDA_get_other_safety_info_by_drug_name",
     "user_safety_warnings": "FDA_get_user_safety_warning_by_drug_names",
 }
+
+# The label sections a prescribing or dispensing decision usually turns on, in
+# label order. A label tool returns one section, so a caller who asked for a
+# drug's interactions was never told that the same label also carries a boxed
+# warning or a pregnancy section; the name-based label tools now say which of
+# these the returned labels carry, and the tool for each (`other_section_tools`).
+# The label sections that make a tool a pharmacology tool. openFDA carries
+# FDA's own structured pharmacologic class on every label -- pharm_class_moa
+# "Cyclooxygenase Inhibitors [MoA]", pharm_class_epc the established class,
+# pharm_class_cs the chemical one -- and not one of the eight tools named for
+# mechanism or pharmacology asked for any of them.
+# `FDA_get_mechanism_of_action_by_drug_name` returned the free-text section
+# and not the curated one-line answer, and
+# `FDA_get_drug_names_by_mechanism_of_action` searched that free text and
+# returned brand and generic names alone.
+PHARMACOLOGY_SECTIONS = frozenset(
+    {
+        "mechanism_of_action",
+        "pharmacodynamics",
+        "pharmacokinetics",
+        "clinical_pharmacology",
+        "animal_pharmacology_and_or_toxicology",
+    }
+)
+
+LABEL_DECISION_SECTIONS = (
+    "boxed_warning",
+    "indications_and_usage",
+    "dosage_and_administration",
+    "dosage_forms_and_strengths",
+    "contraindications",
+    "warnings_and_cautions",
+    "warnings",
+    "precautions",
+    # The older labels carry the same content under this name -- dexamethasone
+    # has a general_precautions section and no precautions one -- and it was
+    # the only section with an entry in LABEL_SECTION_TOOLS that this tuple
+    # left out, so the sibling disclosure never mentioned it.
+    "general_precautions",
+    "adverse_reactions",
+    "drug_interactions",
+    "use_in_specific_populations",
+    "pregnancy",
+    "nursing_mothers",
+    "pediatric_use",
+    "geriatric_use",
+    "overdosage",
+    "clinical_pharmacology",
+    "pharmacokinetics",
+    "do_not_use",
+    "ask_doctor",
+    "when_using",
+    "stop_use",
+    # These two have tools in LABEL_SECTION_TOOLS and were not checked here,
+    # so `other_section_tools` could never name them -- a tool nobody would be
+    # told to call. test_general_precautions_is_a_decision_section asserts the
+    # invariant: every section with a tool is a section the disclosure checks.
+    "other_safety_information",
+    "user_safety_warnings",
+)
+# Tools for the decision sections LABEL_SECTION_TOOLS has no entry for. That map
+# is not extended, because it also decides which sections the NOT_FOUND probe
+# reports as present.
+_DECISION_SECTION_TOOLS = {
+    "indications_and_usage": "FDA_get_indications_by_drug_name",
+    "dosage_and_administration": "FDA_get_dosage_and_storage_information_by_drug_name",
+    "dosage_forms_and_strengths": "FDA_get_dosage_forms_and_strengths_by_drug_name",
+    "use_in_specific_populations": "FDA_get_population_use_info_by_drug_name",
+    "pregnancy": "FDA_get_pregnancy_effects_info_by_drug_name",
+    "nursing_mothers": "FDA_get_info_for_nursing_mothers_by_drug_name",
+    "pediatric_use": "FDA_get_pediatric_use_info_by_drug_name",
+    "geriatric_use": "FDA_get_geriatric_use_info_by_drug_name",
+    "overdosage": "FDA_get_overdosage_info_by_drug_name",
+    "clinical_pharmacology": "FDA_get_clinical_pharmacology_by_drug_name",
+    "pharmacokinetics": "FDA_get_pharmacokinetics_by_drug_name",
+    "do_not_use": "FDA_get_do_not_use_info_by_drug_name",
+    "ask_doctor": "FDA_get_conditions_info_for_doctor_consult_by_drug_name",
+    "when_using": "FDA_get_when_using_info",
+    "stop_use": "FDA_get_stop_use_info_by_drug_name",
+}
+
+
+def _section_tool(section):
+    return LABEL_SECTION_TOOLS.get(section) or _DECISION_SECTION_TOOLS.get(section)
 
 
 def _get_drug_names_query():
@@ -216,8 +305,28 @@ NEVER_KEYWORD_TRIMMED = frozenset(
 )
 
 
+def contributes_content_keywords(field):
+    """Whether a searched field's value may also trim returned section text.
+
+    The keyword filter exists to cut a long label section down to the sentences
+    that match what was searched for. That only makes sense when the search term
+    is content. An identifier, a version stamp or a name block says nothing
+    about which sentences matter, so using it as a content filter can only
+    delete text: fetching a label by ``id`` and asking for its sections used to
+    come back empty for exactly this reason.
+    """
+    if isinstance(field, tuple):
+        return all(contributes_content_keywords(part) for part in field)
+    return str(field).split(".")[-1] not in NEVER_KEYWORD_TRIMMED
+
+
 def extract_nested_fields(
-    records, fields, keywords=None, identity_fields=None, sibling_sections=None
+    records,
+    fields,
+    keywords=None,
+    identity_fields=None,
+    sibling_sections=None,
+    other_sections=None,
 ):
     """
     Recursively extracts nested fields from a list of dictionaries.
@@ -225,7 +334,7 @@ def extract_nested_fields(
     :param records: List of dictionaries from which to extract fields
     :param fields: List of nested fields to extract, each specified with dot notation (e.g., 'openfda.brand_name')
     :param keywords: Optional keyword list used to trim long sections down to
-        matching sentences.
+        matching sentences. ``*_table`` fields are never trimmed.
     :param identity_fields: Optional extra fields copied verbatim (never keyword
         trimmed) onto every kept record. They exist so a caller can identify the
         product when the ``openfda`` block is empty. They deliberately do NOT
@@ -240,6 +349,11 @@ def extract_nested_fields(
         else said. Like ``identity_fields`` it runs AFTER the keep test, so it
         can never resurrect a record that would otherwise have been dropped, and
         it never overwrites a key that extraction already populated.
+    :param other_sections: Optional section names (see
+        ``LABEL_DECISION_SECTIONS``). Each kept record lists, under
+        ``other_sections_present``, those of them its raw label populates that
+        the record does not already carry. Names only, never content, and after
+        the keep test like the two options above.
 
     :return: List of dictionaries containing only the specified fields
     """
@@ -253,11 +367,28 @@ def extract_nested_fields(
             try:
                 for key in keys:
                     value = value[key]
-                if key not in NEVER_KEYWORD_TRIMMED and keywords:
+                if (
+                    key not in NEVER_KEYWORD_TRIMMED
+                    and not field.endswith("_table")
+                    and keywords
+                ):
                     value = extract_sentences_with_keywords(value, keywords)
                 extracted_record[field] = value
             except KeyError:
                 extracted_record[field] = None
+        # openFDA files a section's tables separately, under `<section>_table`
+        # (dose by renal function, adverse-reaction incidence, ...). Asking for a
+        # section returned its prose, which often just says "see Table 1", and
+        # dropped the table. Copy the tables of the requested sections from this
+        # same record, HTML intact and never keyword-trimmed: sentence trimming
+        # would cut a table's rows apart from its header.
+        if isinstance(record, dict):
+            for field in fields:
+                if "." in field or field.endswith("_table"):
+                    continue
+                table_field = field + "_table"
+                if record.get(table_field):
+                    extracted_record[table_field] = copy.deepcopy(record[table_field])
         keep = any(extracted_record.values())
         for field in identity_fields or []:
             if field in extracted_record:
@@ -290,6 +421,12 @@ def extract_nested_fields(
                             extracted_record[sib] = value
                 if present:
                     extracted_record["related_sections_present"] = present
+        if other_sections and isinstance(record, dict):
+            present = [
+                s for s in other_sections if s not in extracted_record and record.get(s)
+            ]
+            if present:
+                extracted_record["other_sections_present"] = present
         if keep:
             extracted_records.append(extracted_record)
     return extracted_records
@@ -547,6 +684,10 @@ def extract_sentences_with_keywords(text_list, keywords):
 _OPENFDA_TIMEOUT = 30
 
 
+# How many bytes this thread's last openFDA answer had.
+_LAST_ANSWER = threading.local()
+
+
 def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
     """GET an openFDA URL and decode it, as openFDA-shaped data or error."""
     try:
@@ -558,6 +699,7 @@ def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
                 "message": f"Could not reach openFDA ({type(exc).__name__}: {exc})",
             }
         }
+    _LAST_ANSWER.size = len(getattr(response, "content", None) or b"")
     try:
         return response.json()
     except Exception:
@@ -585,7 +727,16 @@ def search_openfda(
     exist_option="OR",
     search_keyword_option="AND",
     keywords_filter=True,
+    product_clause=None,
+    other_sections=None,
 ):
+    # `product_clause`: an extra openFDA filter every query stage must keep (the
+    # label tools' route, see `fda_label_routes.route_clause`). It is ANDed onto the first query
+    # and re-applied by `_guarded` to each broadening stage, so no stage can
+    # answer for another route than the one asked for. `other_sections`: section
+    # names each returned row lists under `other_sections_present` when its raw
+    # label carries them (see `extract_nested_fields`).
+    #
     # Return-field fallback mapping:
     # Some label sections are absent in many Rx labels (e.g., `do_not_use`), but
     # the closest equivalent section exists (e.g., `contraindications`). When a
@@ -642,11 +793,7 @@ def search_openfda(
                 continue
 
             # Merge multiple continuous black spaces into one and use one '+'
-            if (
-                keywords_filter
-                and field != "openfda.brand_name"
-                and field != "openfda.generic_name"
-            ):
+            if keywords_filter and contributes_content_keywords(field):
                 keywords_list.extend(value.split())
             if field == "openfda.generic_name":
                 value = value.upper()  # all generic names are in uppercase
@@ -677,6 +824,8 @@ def search_openfda(
         # neither the first field nor, necessarily, having that field at all.
         params["search"] = "+AND+".join(search_query)
         params["search"] = "(" + params["search"] + ")"
+        if product_clause:
+            params["search"] += "+AND+" + product_clause
 
     def _normalize_indication_terms(text: str) -> list[str]:
         """Normalize indication text into tokens for term-based search fallback."""
@@ -1021,6 +1170,8 @@ def search_openfda(
         answer. Routing all stages through one function is what stops the next
         stage from forgetting it too.
         """
+        if product_clause:
+            search_str += "+AND+" + product_clause
         ex = _filter_exists(exists, allowed_fields)
         if not ex:
             return search_str
@@ -1519,6 +1670,7 @@ def search_openfda(
             # advice would send the reader to fix something that is not broken.
             section_hits = 0
             sections_present = []
+            probe = None
             if section and section_exists_clause:
                 probe = _run_search(
                     params["search"].replace(section_exists_clause, ""),
@@ -1538,6 +1690,12 @@ def search_openfda(
                             # this message exists to correct.
                             if row.get(key) and key not in sections_present:
                                 sections_present.append(key)
+
+            # Hand over the corresponding sections the probe already fetched,
+            # rather than an empty result a caller rarely recovers from.
+            redirected = _redirect_to_neighbour_sections(section, probe, params)
+            if redirected:
+                return redirected
 
             suggestion = _build_not_found_suggestion(
                 query_text=query_text,
@@ -1608,6 +1766,15 @@ def search_openfda(
     # Extract results and return only the specified return fields
     results = response_data.get("results", [])
     if return_fields == "ALL":
+        # Whole labels skip the projection below, and with it the cut back to
+        # the caller's limit, so a fallback's larger candidate page (at least
+        # 25) came back in full while `meta.limit` above said otherwise.
+        try:
+            caller_limit = int(params.get("limit") or 0)
+        except (TypeError, ValueError):
+            caller_limit = 0
+        if caller_limit > 0:
+            results = results[:caller_limit]
         return _attach_notes(
             {
                 "meta": meta_info,
@@ -1649,6 +1816,15 @@ def search_openfda(
     # that check possible. It is added as an identity field so it can never
     # change which records are kept.
     identity_fields = []
+    # WHEN the label was written. Every openFDA label carries it -- 500 of 500
+    # in a sample, spread over 2017 to 2026 -- and 150 of the 152 tools in
+    # this family dropped it; the two that keep it exist for nothing else. So
+    # a warnings or dosage answer came back with no way to tell a label
+    # revised last month from one last touched in 2017, and the two read
+    # identically. Unconditional, because the date is a property of every
+    # label and not of what the tool asked for, and an identity field because
+    # it must not join the `_exists_` guard.
+    identity_fields.append("effective_time")
     if (
         any(
             x in {"openfda.brand_name", "openfda.generic_name"} for x in required_fields
@@ -1656,6 +1832,34 @@ def search_openfda(
         and "spl_product_data_elements" not in required_fields
     ):
         identity_fields.append("spl_product_data_elements")
+    # The route travels with every label as identity, so a caller can tell an
+    # oral label from an injectable one, and the default label window can say
+    # which routes the labels it left out cover.
+    if any(
+        x in {"openfda.brand_name", "openfda.generic_name"} for x in required_fields
+    ):
+        identity_fields.append("openfda.route")
+    # The structured pharmacologic class, for the tools that are about
+    # mechanism or pharmacology. `nui` is the classes' own identifier, so a
+    # caller can join on it instead of string-matching a label. These go in as
+    # IDENTITY fields and not as return_fields: `exists` defaults to
+    # `return_fields`, so adding one there would extend the `_exists_` guard
+    # and restrict the answer to labels that carry a class -- changing which
+    # labels come back, not just what each row says. An identity field is
+    # copied after the keep test and can never change that set.
+    pharmacology = set(requested_return_fields or [])
+    for key, value in (orig_search_fields or {}).items():
+        pharmacology.update(key if isinstance(key, tuple) else (key,))
+        pharmacology.update(value if isinstance(value, (list, tuple)) else (value,))
+    if pharmacology & PHARMACOLOGY_SECTIONS:
+        identity_fields.extend(
+            [
+                "openfda.pharm_class_moa",
+                "openfda.pharm_class_epc",
+                "openfda.pharm_class_cs",
+                "openfda.nui",
+            ]
+        )
     # PLR-vs-legacy sibling annotation. Only armed when the tool actually asks
     # for one of the interchangeable safety sections, so no other FDADrugLabel
     # tool changes shape.
@@ -1674,6 +1878,7 @@ def search_openfda(
         keywords_list,
         identity_fields=identity_fields,
         sibling_sections=sibling_map or None,
+        other_sections=other_sections,
     )
 
     # Apply return-field mapping after extraction (generic)
@@ -1859,6 +2064,214 @@ def _build_request_error_suggestion(err):
     )
 
 
+# For each section a tool reads, the sections that hold the same kind of content
+# on the OTHER label format, most relevant first. openFDA files content by label
+# format (PLR versus legacy/OTC), not by drug, so a tool that reads one section
+# finds nothing on a label written in the other format: `teratogenic_effects`
+# and `risks` are legacy/OTC fields, while a PLR label keeps that content in
+# `pregnancy`, `use_in_specific_populations` and `warnings_and_cautions`.
+# Ordered by relevance on purpose -- an alphabetical cut would put `abuse` and
+# `animal_pharmacology_and_or_toxicology` ahead of `warnings_and_cautions`.
+NEIGHBOUR_SECTIONS = {
+    "risks": [
+        "warnings_and_cautions",
+        "warnings",
+        "boxed_warning",
+        "use_in_specific_populations",
+        "pregnancy",
+        "nursing_mothers",
+    ],
+    "summary_of_safety_and_effectiveness": [
+        "warnings_and_cautions",
+        "warnings",
+        "boxed_warning",
+        "adverse_reactions",
+        "indications_and_usage",
+    ],
+    "when_using": [
+        "warnings_and_cautions",
+        "warnings",
+        "precautions",
+        "do_not_use",
+        "adverse_reactions",
+    ],
+    "instructions_for_use": [
+        "dosage_and_administration",
+        "information_for_patients",
+        "how_supplied",
+        "dosage_forms_and_strengths",
+    ],
+    "ask_doctor": [
+        "warnings_and_cautions",
+        "precautions",
+        "contraindications",
+        "drug_interactions",
+        "warnings",
+    ],
+    "ask_doctor_or_pharmacist": [
+        "drug_interactions",
+        "warnings_and_cautions",
+        "precautions",
+        "warnings",
+    ],
+    "teratogenic_effects": [
+        "pregnancy",
+        "use_in_specific_populations",
+        "pregnancy_or_breast_feeding",
+        "warnings_and_cautions",
+    ],
+    "nonteratogenic_effects": [
+        "pregnancy",
+        "use_in_specific_populations",
+        "pregnancy_or_breast_feeding",
+    ],
+    "pregnancy_or_breast_feeding": [
+        "pregnancy",
+        "nursing_mothers",
+        "use_in_specific_populations",
+        "teratogenic_effects",
+    ],
+    "pregnancy": [
+        "use_in_specific_populations",
+        "pregnancy_or_breast_feeding",
+        "teratogenic_effects",
+        "nursing_mothers",
+    ],
+    "nursing_mothers": [
+        "use_in_specific_populations",
+        "pregnancy_or_breast_feeding",
+        "pregnancy",
+    ],
+    "pediatric_use": [
+        "use_in_specific_populations",
+        "dosage_and_administration",
+        "warnings_and_cautions",
+        "keep_out_of_reach_of_children",
+    ],
+    "geriatric_use": [
+        "use_in_specific_populations",
+        "dosage_and_administration",
+        "clinical_pharmacology",
+    ],
+    "use_in_specific_populations": [
+        "pregnancy",
+        "nursing_mothers",
+        "pediatric_use",
+        "geriatric_use",
+        "pregnancy_or_breast_feeding",
+    ],
+    "pharmacokinetics": [
+        "clinical_pharmacology",
+        "drug_interactions",
+        "use_in_specific_populations",
+    ],
+    "stop_use": [
+        "warnings_and_cautions",
+        "warnings",
+        "adverse_reactions",
+        "precautions",
+    ],
+    "laboratory_tests": [
+        "warnings_and_cautions",
+        "precautions",
+        "clinical_pharmacology",
+        "drug_and_or_laboratory_test_interactions",
+    ],
+    "drug_and_or_laboratory_test_interactions": [
+        "drug_interactions",
+        "precautions",
+        "laboratory_tests",
+        "clinical_pharmacology",
+    ],
+    "spl_medguide": [
+        "information_for_patients",
+        "dosage_and_administration",
+        "warnings_and_cautions",
+    ],
+    "patient_medication_information": [
+        "information_for_patients",
+        "spl_medguide",
+        "dosage_and_administration",
+    ],
+    "dosage_forms_and_strengths": [
+        "how_supplied",
+        "dosage_and_administration",
+        "description",
+    ],
+    "purpose": ["indications_and_usage"],
+    "references": ["clinical_studies"],
+}
+
+
+def _redirect_to_neighbour_sections(section, probe, params):
+    """Return the same label's corresponding sections instead of an empty result.
+
+    `probe` is the query the NOT_FOUND branch already ran with the
+    `_exists_:<section>` guard removed, so it holds the drug's full label records
+    and this costs no extra request. Only sections that are present and
+    non-empty on those records are returned, under their own names; nothing is
+    relabelled as the requested section. Returns None to fall back to the
+    existing NOT_FOUND response whenever there is nothing to hand over, and
+    never raises -- it may only add content, never break a call.
+    """
+    try:
+        neighbours = NEIGHBOUR_SECTIONS.get(section)
+        if not neighbours or not isinstance(probe, dict) or probe.get("error"):
+            return None
+        rows = probe.get("results")
+        if not isinstance(rows, list):
+            return None
+        try:
+            limit = int(params.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        records, returned = [], []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            content = {key: row[key] for key in neighbours if row.get(key)}
+            if not content:
+                continue
+            for key in neighbours:
+                if key in content and key not in returned:
+                    returned.append(key)
+            openfda = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
+            content["openfda.brand_name"] = openfda.get("brand_name")
+            content["openfda.generic_name"] = openfda.get("generic_name")
+            content["openfda.route"] = openfda.get("route")
+            records.append(content)
+        if not records:
+            return None
+        if limit > 0:
+            records = records[:limit]
+        return {
+            "status": "redirected",
+            "requested_section": section,
+            "returned_sections": returned,
+            "meta": {
+                "skip": params.get("skip", 0) or 0,
+                "limit": params.get("limit", 0) or 0,
+                "total": len(records),
+            },
+            "results": records,
+            "result_count": len(records),
+            "duplicates_removed": 0,
+            "note": (
+                f"This drug's label has no '{section}' section. openFDA files this kind "
+                f"of content under different section names depending on the label's "
+                f"FORMAT (PLR versus legacy/OTC), not the drug, so the empty result was "
+                f"not evidence that the information is missing. Returned instead: the "
+                f"sections of the same label that hold that kind of content -- "
+                f"{', '.join(returned)}. These are NOT the '{section}' section; they are "
+                f"the label's own text under their own names. Check the brand, generic "
+                f"name and route on each record before relying on it, and judge whether "
+                f"it answers the question."
+            ),
+        }
+    except Exception:
+        return None
+
+
 def _build_not_found_suggestion(
     query_text,
     section,
@@ -2023,6 +2436,673 @@ def _build_section_note(sibling_map, extracted_results):
     )
 
 
+# Round 7 + fix5_v1: smart single-ingredient, excipient-free, deduplicated, route-diverse
+# label window over ALL fetched openFDA rows (up to 100) before slicing to DEFAULT_LABEL_WINDOW.
+DEFAULT_LABEL_WINDOW = 8
+# Labels fetched for a search by label text when the caller sets no limit.
+TEXT_SEARCH_FETCH = 25
+# The aggregated indication search reads every label. Their size differs a lot
+# (10 KB each for "nasal congestion", 145 KB for "migraine"), so the size of
+# each answer sets how many labels the next one asks for.
+_AGGREGATE_FIRST_BATCH = 100
+_AGGREGATE_BATCH_BYTES = 40_000_000
+_OPENFDA_MAX_LIMIT = 1000
+_OPENFDA_MAX_SKIP = 25000
+_FIX5_OPENFDA_FILTER_VERSION = "fix5_v1"
+
+_FIX5_SALT_AND_FORM_WORDS = frozenset(
+    {
+        "hydrochloride",
+        "hcl",
+        "sodium",
+        "potassium",
+        "calcium",
+        "magnesium",
+        "zinc",
+        "sulfate",
+        "phosphate",
+        "bitartrate",
+        "tartrate",
+        "mesylate",
+        "maleate",
+        "succinate",
+        "fumarate",
+        "citrate",
+        "acetate",
+        "besylate",
+        "monohydrate",
+        "dihydrate",
+        "trihydrate",
+        "anhydrous",
+        "napsylate",
+        "propionate",
+        "valerate",
+        "dipropionate",
+        "furoate",
+        "acetonide",
+        "pamoate",
+        "benzoate",
+        "bromide",
+        "chloride",
+        "nitrate",
+        "oxide",
+        "carbonate",
+        "bicarbonate",
+        "gluconate",
+        "lactate",
+        "stearate",
+        "palmitate",
+        "estolate",
+        "ethylsuccinate",
+        "lactobionate",
+        "tosylate",
+        "xinafoate",
+        "olamine",
+        "tromethamine",
+        "meglumine",
+        "disodium",
+        "monosodium",
+        "trisodium",
+        "dipotassium",
+        "extended",
+        "delayed",
+        "sustained",
+        "controlled",
+        "immediate",
+        "release",
+        "er",
+        "xr",
+        "sr",
+        "cr",
+        "dr",
+        "oral",
+        "intravenous",
+        "iv",
+        "injection",
+        "injectable",
+        "solution",
+        "suspension",
+        "tablet",
+        "tablets",
+        "capsule",
+        "capsules",
+        "cream",
+        "ointment",
+        "gel",
+        "lotion",
+        "patch",
+        "spray",
+        "drops",
+        "syrup",
+        "elixir",
+        "powder",
+        "usp",
+        "nf",
+        "a",
+        "b",
+        "c",
+        "d",
+        "dextrose",
+        "saline",
+        "water",
+        "sterile",
+        "for",
+        "in",
+        "of",
+        "the",
+        "with",
+        "extra",
+        "strength",
+        "regular",
+        "adult",
+        "children",
+        "pediatric",
+        "infant",
+        "concentrate",
+    }
+)
+_FIX5_CLASS_QUERY_WORDS = frozenset(
+    {
+        "inhibitor",
+        "inhibitors",
+        "blocker",
+        "blockers",
+        "agonist",
+        "agonists",
+        "antagonist",
+        "antagonists",
+        "anesthesia",
+        "anesthetic",
+        "anesthetics",
+        "block",
+        "blocks",
+        "therapy",
+        "agent",
+        "agents",
+        "drug",
+        "drugs",
+        "anticoagulant",
+        "anticoagulants",
+        "antibiotic",
+        "antibiotics",
+        "analgesic",
+        "analgesics",
+        "steroid",
+        "steroids",
+        "diuretic",
+        "diuretics",
+        "opioid",
+        "opioids",
+        "statin",
+        "statins",
+        "nsaid",
+        "nsaids",
+        "ssri",
+        "ssris",
+        "snri",
+        "snris",
+        "acei",
+        "arb",
+        "arbs",
+        "ppi",
+        "ppis",
+        "beta",
+        "calcium",
+        "channel",
+        "regional",
+        "nerve",
+        "oral",
+        "topical",
+    }
+)
+_FIX5_COMBO_QUERY_RE = re.compile(r"\s+(?:and|with|plus)\s+|[/+,;]", re.I)
+_FIX5_HYPHEN_COMBO_RE = re.compile(r"[a-z]{2,}-[a-z]{2,}", re.I)
+_FIX5_EXCIPIENT_BOUNDARY_RE = re.compile(
+    r"\b(?:cellulose|microcrystalline|croscarmellose|crospovidone|povidone|hypromellose|"
+    r"starch|lactose|magnesium stearate|silicon dioxide|titanium dioxide|stearic acid|"
+    r"castor oil|sodium lauryl sulfate|talc|gelatin|d&c|fd&c|ferric oxide)\b",
+    re.I,
+)
+
+
+def _label_route(row):
+    route = row.get("openfda.route")
+    if isinstance(route, list) and route:
+        return "/".join(str(r) for r in route)
+    return "not stated"
+
+
+def _label_names(row):
+    parts = []
+    for key in ("openfda.generic_name", "openfda.brand_name"):
+        value = row.get(key)
+        parts.append(
+            " ".join(str(v) for v in value)
+            if isinstance(value, list)
+            else str(value or "")
+        )
+    return " ".join(parts).lower()
+
+
+def _route_counts(rows):
+    """Labels per route (``_label_route``), most common first."""
+    counts = collections.Counter(_label_route(r) for r in rows if isinstance(r, dict))
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def _fix5_norm(s):
+    return re.sub(r"\s+", " ", str(s or "").lower()).strip()
+
+
+def _fix5_core_tokens(s):
+    toks = re.findall(r"[a-z0-9]+", _fix5_norm(s))
+    return [t for t in toks if t not in _FIX5_SALT_AND_FORM_WORDS and not t.isdigit()]
+
+
+def _fix5_is_combo_query(q_norm):
+    return bool(
+        _FIX5_COMBO_QUERY_RE.search(q_norm) or _FIX5_HYPHEN_COMBO_RE.search(q_norm)
+    )
+
+
+def _fix5_is_class_query(q_norm):
+    toks = re.findall(r"[a-z0-9]+", q_norm)
+    if not toks:
+        return False
+    if any(t in _FIX5_CLASS_QUERY_WORDS for t in toks):
+        return True
+    if (
+        len(toks) == 1
+        and len(toks[0]) >= 5
+        and toks[0].endswith("s")
+        and not toks[0].endswith(("us", "is", "ss"))
+    ):
+        return True
+    return False
+
+
+def _fix5_is_combo_ingredient_list(text, q_norm):
+    t = _fix5_norm(text)
+    if not t or q_norm not in t:
+        return False
+    parts = re.split(r"\s+(?:and|with)\s+|,\s*|\s*/\s*|\s*\+\s*|\s*;\s*|\s+-\s+", t)
+    if len(parts) < 2:
+        return False
+    q_core = set(_fix5_core_tokens(q_norm))
+    if not q_core:
+        return False
+    has_q, other = False, 0
+    for p in parts:
+        p_core = set(_fix5_core_tokens(p))
+        if not p_core:
+            continue
+        if q_core.issubset(p_core) or p_core.issubset(q_core):
+            has_q = True
+        elif any(len(w) > 2 for w in p_core):
+            other += 1
+    return has_q and other > 0
+
+
+def _fix5_product_label(row):
+    for key in (
+        "openfda.generic_name",
+        "openfda.brand_name",
+        "spl_product_data_elements",
+    ):
+        v = row.get(key)
+        if isinstance(v, list) and v and v[0]:
+            return str(v[0])[:80].strip()
+        if isinstance(v, str) and v.strip():
+            return v[:80].strip()
+    return "(unlabeled product)"
+
+
+def _fix5_classify_row(row, drug_name):
+    q = _fix5_norm(drug_name)
+    if not q or _fix5_is_combo_query(q):
+        return "keep_combo_query"
+    gens = row.get("openfda.generic_name") or []
+    brs = row.get("openfda.brand_name") or []
+    spls = row.get("spl_product_data_elements") or []
+    if isinstance(gens, str):
+        gens = [gens]
+    if isinstance(brs, str):
+        brs = [brs]
+    if isinstance(spls, str):
+        spls = [spls]
+    if not gens and not brs and not spls:
+        return "unknown"
+    for b in brs:
+        bn = _fix5_norm(b)
+        if bn == q or (
+            re.search(rf"\b{re.escape(q)}\b", bn)
+            and not _fix5_is_combo_ingredient_list(bn, q)
+        ):
+            if gens and any(_fix5_is_combo_ingredient_list(g, q) for g in gens):
+                return "combo"
+            return "single"
+    if gens:
+        if any(_fix5_is_combo_ingredient_list(g, q) for g in gens):
+            return "combo"
+        if any(re.search(rf"\b{re.escape(q)}\b", _fix5_norm(g)) for g in gens):
+            return "single"
+        return "unrelated"
+    if spls:
+        hn = _fix5_norm((spls[0] or "")[:140])
+        m = re.search(rf"\b{re.escape(q)}\b", hn)
+        if not m:
+            q_core = _fix5_core_tokens(q)
+            if not (
+                q_core and all(re.search(rf"\b{re.escape(w)}", hn) for w in q_core)
+            ):
+                return "unrelated"
+            m = re.search(rf"\b{re.escape(q_core[0])}", hn)
+        exc_m = _FIX5_EXCIPIENT_BOUNDARY_RE.search(hn)
+        if (
+            exc_m
+            and m
+            and m.start() > exc_m.start()
+            and _fix5_core_tokens(hn[: exc_m.start()])
+        ):
+            return "unrelated"
+        if m:
+            seg = hn[: min(len(hn), m.end() + 45)]
+            for sep_re in (
+                r"([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})\s+(?:and|with)\s+([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})",
+                r"([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2}),\s*([a-z0-9-]+(?:\s+[a-z0-9-]+){0,2})",
+                r"([a-z0-9-]+)/([a-z0-9-]+)",
+            ):
+                for m2 in re.finditer(sep_re, seg):
+                    left, right = m2.group(1), m2.group(2)
+                    if q in left or q in right:
+                        other = right if q in left else left
+                        if any(len(w) > 2 for w in _fix5_core_tokens(other)):
+                            return "combo"
+        return "single"
+    return "unknown"
+
+
+def _fix5_content_signature(row):
+    parts = []
+    for k in sorted(row):
+        if k.startswith("openfda.") or k == "spl_product_data_elements":
+            continue
+        v = row[k]
+        txt = " ".join(str(x) for x in v if x) if isinstance(v, list) else str(v or "")
+        t = re.sub(r"\s+", " ", txt).strip().lower()
+        if t:
+            parts.append(f"{k}:{t}")
+    return "\n".join(parts)
+
+
+def _fix5_dedup_rows(rows):
+    seen, out, dropped = set(), [], 0
+    for row in rows:
+        sig = _fix5_content_signature(row) if isinstance(row, dict) else ""
+        if sig and sig in seen:
+            dropped += 1
+            continue
+        if sig:
+            seen.add(sig)
+        out.append(row)
+    return out, dropped
+
+
+def _fix5_route_diverse_slice(rows, window):
+    """Pick up to ``window`` rows while guaranteeing route diversity (ORAL, INTRAVENOUS, etc.)."""
+    if len(rows) <= window:
+        return rows
+    buckets = {}
+    for r in rows:
+        rt = _label_route(r) if isinstance(r, dict) else "not stated"
+        buckets.setdefault(rt, []).append(r)
+    route_order = [rt for rt in buckets if rt != "not stated"]
+    if "not stated" in buckets:
+        route_order.append("not stated")
+    picked = []
+    while len(picked) < window:
+        added = False
+        for rt in route_order:
+            if buckets[rt] and len(picked) < window:
+                picked.append(buckets[rt].pop(0))
+                added = True
+        if not added:
+            break
+    return picked
+
+
+def _default_label_window(result, arguments, window=DEFAULT_LABEL_WINDOW):
+    """Filter single-ingredient / unrelated rows and exact duplicates across ALL fetched labels
+    (up to 100) before slicing a route-diverse window of up to ``window`` labels.
+
+    Never raises: falls back to ``result`` on any unexpected input shape.
+    """
+    try:
+        if not isinstance(arguments, dict) or arguments.get("limit") is not None:
+            return result
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("results"), list)
+            or not result["results"]
+        ):
+            return result
+        rows = result["results"]
+        labels = [r for r in rows if isinstance(r, dict)]
+        routes = _route_counts(labels)
+        combination_matched = sum(
+            " and " in _label_names(r) or "/" in _label_names(r) for r in labels
+        )
+        no_identity = sum(not _label_names(r).strip() for r in labels)
+
+        drug_name = (
+            arguments.get("drug_name")
+            or arguments.get("generic_name")
+            or arguments.get("medicinal_product")
+        )
+        q = _fix5_norm(drug_name) if isinstance(drug_name, str) else ""
+        combo_excluded = 0
+        unrelated_excluded = 0
+        filter_note = None
+
+        if q and not _fix5_is_combo_query(q):
+            cats = [
+                _fix5_classify_row(r, drug_name) if isinstance(r, dict) else "unknown"
+                for r in rows
+            ]
+            kept_primary = [
+                r
+                for r, c in zip(rows, cats)
+                if c in ("single", "unknown", "keep_combo_query")
+            ]
+            n_combo = cats.count("combo")
+            n_unrel = cats.count("unrelated")
+            if kept_primary:
+                filtered = kept_primary
+                combo_excluded = n_combo
+                unrelated_excluded = n_unrel
+            elif n_combo > 0:
+                examples = list(
+                    dict.fromkeys(
+                        _fix5_product_label(r)
+                        for r, c in zip(rows, cats)
+                        if c == "combo"
+                    )
+                )[:3]
+                filtered = []
+                combo_excluded = n_combo
+                unrelated_excluded = n_unrel
+                filter_note = (
+                    f"Excluded all {n_combo} multi-ingredient combination-product label(s) ({'; '.join(examples)}) "
+                    f"from {len(rows)} matched records for single-ingredient query '{drug_name}' to avoid attributing "
+                    f"co-ingredient risks to '{drug_name}'. Use FDA_get_drug_label_info_by_field_value or a clinical reference for "
+                    f"single-ingredient '{drug_name}'."
+                )
+            elif n_unrel > 0 and not _fix5_is_class_query(q):
+                examples = list(
+                    dict.fromkeys(
+                        _fix5_product_label(r)
+                        for r, c in zip(rows, cats)
+                        if c == "unrelated"
+                    )
+                )[:3]
+                filtered = []
+                unrelated_excluded = n_unrel
+                filter_note = (
+                    f"Excluded all {n_unrel} label(s) for unrelated/excipient products ({'; '.join(examples)}) "
+                    f"that did not match '{drug_name}' as an active product. Use FDA_get_drug_label_info_by_field_value or a "
+                    f"clinical reference for '{drug_name}'."
+                )
+            else:
+                filtered = rows
+        else:
+            filtered = rows
+
+        deduped, dedup_removed = _fix5_dedup_rows(filtered)
+        shown_rows = _fix5_route_diverse_slice(deduped, window)
+        # Labels the search matches at openFDA, of which only `rows` were read.
+        matching = (result.get("meta") or {}).get("total")
+        if not isinstance(matching, int):
+            matching = len(rows)
+        partial = matching > len(rows)
+
+        # Preserve unmodified pass-through for a small result (<= window) that was
+        # not filtered. Exact-name hits are returned untouched even when byte-identical
+        # manufacturer rows are present: the caller asked for this specific drug and
+        # result_count/meta.total must reconcile, so dedupe is reserved for the larger
+        # (broadened or over-window) results where the prefix is a real risk.
+        if (
+            len(rows) <= window
+            and not combo_excluded
+            and not unrelated_excluded
+            and filter_note is None
+        ):
+            return result
+
+        out = dict(result)
+        out["results"] = shown_rows
+        out["result_count"] = len(shown_rows)
+        out["duplicates_removed"] = (
+            int(result.get("duplicates_removed") or 0) + dedup_removed
+        )
+        out["label_inventory"] = {
+            "openfda_filter_version": _FIX5_OPENFDA_FILTER_VERSION,
+            "labels_matched": len(rows),
+            "single_ingredient_kept": len(filtered) if filter_note is None else 0,
+            "combination_products_matched": combination_matched,
+            "combination_products_excluded": combo_excluded,
+            "unrelated_excluded": unrelated_excluded,
+            "exact_duplicates_removed": dedup_removed,
+            "labels_shown": len(shown_rows),
+            "labels_matching_search": max(matching, len(rows)),
+            "routes_of_all_matched_labels": routes,
+            "routes_of_shown_labels": sorted(
+                {_label_route(r) for r in shown_rows if isinstance(r, dict)}
+            ),
+            "labels_without_product_identity": no_identity,
+        }
+        if filter_note:
+            out["filter_note"] = filter_note
+            out["label_window_note"] = filter_note
+        elif (
+            len(rows) > len(shown_rows)
+            or combo_excluded
+            or unrelated_excluded
+            or dedup_removed
+        ):
+            route_hint = (
+                " When the product's form is known, call again with route to narrow to one route."
+                if len(routes) > 1
+                else ""
+            )
+            out["label_window_note"] = (
+                f"Showing {len(shown_rows)} unique single-ingredient/matched label(s) selected across "
+                f"{len(rows)} matched records "
+                + (
+                    f"(of {matching} matching the search; the others were not read "
+                    "and are not in the counts and routes given here) "
+                    if partial
+                    else ""
+                )
+                + f"(excluded {combo_excluded} combination-product, "
+                f"{unrelated_excluded} unrelated/excipient, and {dedup_removed} duplicate-manufacturer labels). "
+                + (
+                    "Routes among the labels read: "
+                    if partial
+                    else "Routes among all matched labels: "
+                )
+                + ", ".join(f"{k} {v}" for k, v in routes.items())
+                + ". To inspect additional labels, call again with limit (up to 100) and skip."
+                + route_hint
+            )
+        return out
+    except Exception:
+        return result
+
+
+_POP_NOT_ESTABLISHED_RE = re.compile(
+    r"(?:safety\s+and\s+effectiveness|efficacy|use)\s+in\s+(?:pediatric|neonat|preterm|geriatric)[^.]{0,120}\bnot\s+(?:been\s+)?established\b",
+    re.I,
+)
+
+
+def _attach_population_applicability(result, return_fields):
+    """Attach factual special-population section coverage strictly derived from returned FDA rows.
+
+    Only runs for tools whose return_fields request special-population sections alongside dosing.
+    """
+    try:
+        rf = set(return_fields or ())
+        if not ({"dosage_and_administration", "pediatric_use", "geriatric_use"} <= rf):
+            return result
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("results"), list)
+            or not result["results"]
+        ):
+            return result
+        rows = [r for r in result["results"] if isinstance(r, dict)]
+        if not rows:
+            return result
+
+        def _row_text(row, keys):
+            parts = []
+            for k in keys:
+                v = row.get(k)
+                if isinstance(v, list):
+                    parts.extend(str(x) for x in v if x)
+                elif isinstance(v, str) and v.strip():
+                    parts.append(v)
+            return " ".join(parts)
+
+        has_ped = sum(bool(r.get("pediatric_use")) for r in rows)
+        has_ger = sum(bool(r.get("geriatric_use")) for r in rows)
+        has_spec = sum(bool(r.get("use_in_specific_populations")) for r in rows)
+        all_txt = " ".join(
+            _row_text(
+                r,
+                (
+                    "dosage_and_administration",
+                    "pediatric_use",
+                    "geriatric_use",
+                    "use_in_specific_populations",
+                    "contraindications",
+                ),
+            )
+            for r in rows
+        )
+        all_low = all_txt.lower()
+        caveat_hits = list(
+            dict.fromkeys(
+                m.group(0).strip() for m in _POP_NOT_ESTABLISHED_RE.finditer(all_txt)
+            )
+        )[:3]
+
+        out = dict(result)
+        out["population_applicability"] = {
+            "labels_inspected": len(rows),
+            "labels_with_pediatric_use": has_ped,
+            "labels_with_geriatric_use": has_ger,
+            "labels_with_specific_populations": has_spec,
+            "mentions_preterm_or_neonate": any(
+                w in all_low
+                for w in ("preterm", "premature", "neonate", "neonatal", "newborn")
+            ),
+            "mentions_renal_adjustment": any(
+                w in all_low
+                for w in (
+                    "renal impairment",
+                    "creatinine clearance",
+                    "crcl",
+                    "gfr",
+                    "hemodialysis",
+                )
+            ),
+            "mentions_hepatic_adjustment": any(
+                w in all_low
+                for w in (
+                    "hepatic impairment",
+                    "cirrhosis",
+                    "child-pugh",
+                    "liver disease",
+                )
+            ),
+            "mentions_bronchospasm_or_asthma": any(
+                w in all_low for w in ("bronchospasm", "bronchospastic", "asthma")
+            ),
+            "not_established_statements": caveat_hits,
+            "clinical_note": (
+                "Verify whether the returned FDA label dosing actually applies to the patient's "
+                "age/gestational age and comorbidities; if a population is not established or "
+                "lacks preterm/neonatal/geriatric guidance in the FDA label, consult clinical "
+                "practice guidelines (e.g., NICE, WHO, MAGICapp, StatPearls) rather than "
+                "extrapolating general adult or term-infant FDA starting doses."
+            ),
+        }
+        return out
+    except Exception:
+        return result
+
+
 @register_tool("FDATool")
 class FDATool(BaseTool):
     def __init__(self, tool_config, endpoint_url, api_key=None):
@@ -2034,13 +3114,27 @@ class FDATool(BaseTool):
         if self.exists is None:
             self.exists = self.return_fields
         self.endpoint_url = endpoint_url
-        self.api_key = api_key or os.getenv("FDA_API_KEY")
+        self._explicit_api_key = api_key
 
-    def run(self, arguments):
+    @property
+    def api_key(self):
+        return self.credential("FDA_API_KEY") or self._explicit_api_key
+
+    @api_key.setter
+    def api_key(self, value):
+        # Keep direct assignment working for callers that configure a key in code.
+        self._explicit_api_key = value
+
+    def run(self, arguments, product_clause=None, other_sections=None):
         arguments = copy.deepcopy(arguments)
-        # Set default limit to 100 if not provided
-        if "limit" not in arguments or arguments["limit"] is None:
-            arguments["limit"] = 100
+        # Without a limit the caller gets a window of up to 8 labels. A drug
+        # name needs many rows to choose them from: combination products and
+        # duplicates of one drug are filtered out. A search by label text does
+        # not, and openFDA sends whole labels, ~180 KB each: 100 of them were
+        # 17.9 MB for FDA_get_drug_names_by_boxed_warning("suicidal").
+        if arguments.get("limit") is None:
+            by_name = "drug_name" in self.search_fields
+            arguments["limit"] = 100 if by_name else TEXT_SEARCH_FETCH
         mapped_arguments = map_properties_to_openfda_fields(
             arguments, self.search_fields
         )
@@ -2051,7 +3145,236 @@ class FDATool(BaseTool):
             exists=self.exists,
             return_fields=self.return_fields,
             exist_option="OR",
+            product_clause=product_clause,
+            other_sections=other_sections,
         )
+
+
+# Dosage-form and formulation words callers often attach to a drug name
+# ("verapamil SR", "cyanocobalamin nasal spray", "dalfampridine extended-release").
+# openFDA matches on product names, so such a name can miss every label. Longest
+# first, so "nasal spray" is removed before "spray" would strand "nasal". These
+# are generic words, never drug names: no brand-to-generic mapping is added.
+_NAME_FORM_WORDS = sorted(
+    {
+        "extended-release",
+        "extended release",
+        "delayed-release",
+        "delayed release",
+        "orally disintegrating",
+        "ophthalmic solution",
+        "ophthalmic suspension",
+        "oral solution",
+        "oral suspension",
+        "nasal spray",
+        "vaginal cream",
+        "rectal foam",
+        "topical cream",
+        "eye drops",
+        "ear drops",
+        "for injection",
+        "injection",
+        "infusion",
+        "tablets",
+        "tablet",
+        "capsules",
+        "capsule",
+        "cream",
+        "ointment",
+        "gel",
+        "foam",
+        "patch",
+        "spray",
+        "drops",
+        "solution",
+        "suspension",
+        "lotion",
+        "powder",
+        "syrup",
+        "elixir",
+        "inhaler",
+        "inhalation",
+        "film",
+        "nasal",
+        "vaginal",
+        "rectal",
+        "ophthalmic",
+        "topical",
+        "oral",
+        "transdermal",
+    },
+    key=len,
+    reverse=True,
+)
+_NAME_FORM_ABBREVIATIONS = ("sr", "er", "xr", "xl", "cr", "dr", "la", "odt", "ir")
+
+
+def _explain_route(result, route, arguments, run_unfiltered):
+    """Say which route was applied; on a NOT_FOUND, say which routes the name has.
+
+    A NOT_FOUND under a route is a different answer from a NOT_FOUND for the
+    name: the drug may well have labels, only not for that route. The name is
+    looked up once more without the route -- through ``run_unfiltered``, the
+    same search and shorter-name retry, up to 100 labels -- and the routes of
+    those labels are reported, so "no ophthalmic label" is never read as "no
+    such drug". A count query would be cheaper but would also count the
+    products that merely list the drug as an ingredient.
+    """
+    try:
+        if not _is_not_found(result):
+            if isinstance(result, dict) and isinstance(result.get("results"), list):
+                result = dict(result)
+                result["route_applied"] = route
+            return result
+        unfiltered = run_unfiltered(dict(arguments, limit=100))
+        rows = (
+            unfiltered.get("results") if isinstance(unfiltered, dict) else None
+        ) or []
+        out = dict(result) if isinstance(result, dict) else {}
+        out["route_applied"] = route
+        out["routes_found_without_route"] = _route_counts(rows)
+        name = arguments.get("drug_name")
+        out["route_note"] = f"No label of '{name}' matched route {route}. " + (
+            f"Without the route, {len(rows)} label(s) matched, with routes: "
+            + ", ".join(
+                f"{k} {v}" for k, v in out["routes_found_without_route"].items()
+            )
+            + ". Call again with one of the openFDA routes named there, or without route."
+            if rows
+            else "Without the route nothing matched either, so the name itself found no label."
+        )
+        return out
+    except Exception:
+        return result
+
+
+def _attach_other_section_tools(result):
+    """Replace the rows' ``other_sections_present`` with one map: section -> its tool and label count.
+
+    Built from the rows actually returned (after the label window), so it never
+    points at a section only a label left out of the response carries.
+    """
+    try:
+        if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+            return result
+        rows = [dict(r) if isinstance(r, dict) else r for r in result["results"]]
+        counts = collections.Counter(
+            s
+            for r in rows
+            if isinstance(r, dict)
+            for s in r.pop("other_sections_present", None) or ()
+        )
+        out = dict(result, results=rows)
+        if counts:
+            out["other_section_tools"] = {
+                s: {"tool": _section_tool(s), "labels": counts[s]}
+                for s in LABEL_DECISION_SECTIONS
+                if s in counts
+            }
+            out["other_sections_note"] = (
+                f"Of the {len(rows)} label(s) returned, 'labels' of them also carry "
+                "each section in other_section_tools; its 'tool' returns that section "
+                "(call it with the same drug_name, and the same route if one was given)."
+            )
+        return out
+    except Exception:
+        return result
+
+
+def _strip_form_words(text):
+    previous = None
+    while text != previous:
+        previous = text
+        text = re.sub(
+            r"\s+\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|%|units?|iu)(?:/\S+)?\s*$",
+            "",
+            text,
+            flags=re.I,
+        )
+        for word in _NAME_FORM_WORDS:
+            text = re.sub(r"[\s-]+" + re.escape(word) + r"$", "", text, flags=re.I)
+        text = re.sub(
+            r"\s+(?:" + "|".join(_NAME_FORM_ABBREVIATIONS) + r")\.?$",
+            "",
+            text,
+            flags=re.I,
+        )
+        text = text.strip(" ,-")
+    return text
+
+
+def _drug_name_candidates(name):
+    """Shorter names to retry after a NOT_FOUND, most specific first.
+
+    "BETHKIS (tobramycin)" -> ["BETHKIS", "tobramycin"]; "verapamil SR" ->
+    ["verapamil"]. A name that yields nothing shorter returns an empty list, so
+    a supplement or a drug class is never turned into a guessed product.
+    """
+    original = re.sub(r"\s+", " ", name).strip()
+    bases = [original]
+    bracket = re.match(r"^(.*?)\s*\(([^()]+)\)\s*$", original)
+    if bracket:
+        bases = [bracket.group(1), bracket.group(2)]
+    out = []
+    for base in bases:
+        for candidate in (_strip_form_words(base), base.strip(" ,-")):
+            if (
+                len(candidate) >= 3
+                and candidate.lower() != original.lower()
+                and candidate.lower() not in [c.lower() for c in out]
+            ):
+                out.append(candidate)
+    return out
+
+
+def _is_not_found(result):
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except Exception:
+            return False
+    return (
+        isinstance(result, dict)
+        and isinstance(result.get("error"), dict)
+        and result["error"].get("code") == "NOT_FOUND"
+    )
+
+
+def _retry_with_normalised_names(result, arguments, run, max_retries=3):
+    """After a NOT_FOUND, retry the same call with a shorter drug name.
+
+    Only a NOT_FOUND is retried; any other outcome, including an error, is
+    returned untouched. The first retry that finds a label wins, and says
+    which name was searched, because a shorter name can match other forms of
+    the same drug. Never raises: it may only add a result, never lose one.
+    """
+    try:
+        if not _is_not_found(result):
+            return result
+        name = arguments.get("drug_name")
+        if not isinstance(name, str) or not name.strip():
+            return result
+        for candidate in _drug_name_candidates(name)[:max_retries]:
+            retry = run(dict(arguments, drug_name=candidate))
+            if not isinstance(retry, dict) or _is_not_found(retry):
+                continue
+            if retry.get("error") and not retry.get("results"):
+                continue
+            retry = dict(retry)
+            retry["name_normalised_from"] = name
+            retry["name_searched_as"] = candidate
+            note = (
+                f"No label matched the name '{name}'. Matched after shortening it "
+                f"(dropping a bracketed second name or dosage-form and strength "
+                f"words): searched as '{candidate}'. The results can therefore "
+                f"include other forms or formulations of the same drug -- check the "
+                f"route and dosage form on each record before relying on it."
+            )
+            retry["note"] = (retry["note"] + " " + note) if retry.get("note") else note
+            return retry
+        return result
+    except Exception:
+        return result
 
 
 @register_tool("FDADrugLabel")
@@ -2145,8 +3468,46 @@ class FDADrugLabelTool(FDATool):
                 # Not a ChEMBL ID, use original value (strip whitespace)
                 arguments["drug_name"] = drug_name
 
-        # Call parent run method
-        return super().run(arguments)
+        # The route selects among the products a name covers. On the tools that
+        # search by name it is not an openFDA search field but a filter every
+        # query stage keeps; FDA_get_drug_names_by_route searches on it itself.
+        route = clause = None
+        if "route" not in self.search_fields:
+            route = arguments.pop("route", None)
+            if route is not None and str(route).strip():
+                route, error = normalise_route(route)
+                if error:
+                    return {"status": "error", "error": error}
+                clause = route_clause(route)
+            else:
+                route = None
+        other_sections = (
+            LABEL_DECISION_SECTIONS if "drug_name" in self.search_fields else None
+        )
+
+        # Call parent run method. A NOT_FOUND caused only by dosage-form words or
+        # a bracketed second name is retried with the shorter name (#660), and
+        # the window is applied to whatever that finally returns -- so a caller
+        # who gave no limit gets the first labels plus an inventory of the rest
+        # whether the match came from their spelling or from the retry.
+        def search(args, product_clause):
+            def run_parent(a):
+                return FDATool.run(
+                    self,
+                    a,
+                    product_clause=product_clause,
+                    other_sections=other_sections,
+                )
+
+            return _retry_with_normalised_names(run_parent(args), args, run_parent)
+
+        result = search(arguments, clause)
+        if route is not None:
+            result = _explain_route(
+                result, route, arguments, lambda args: search(args, None)
+            )
+        result = _attach_other_section_tools(_default_label_window(result, arguments))
+        return _attach_population_applicability(result, self.return_fields)
 
 
 @register_tool("FDADrugLabelSearchTool")
@@ -2476,7 +3837,16 @@ class FDADrugLabelFieldValueTool(BaseTool):
     def __init__(self, tool_config, api_key=None):
         super().__init__(tool_config)
         self.endpoint_url = "https://api.fda.gov/drug/label.json"
-        self.api_key = api_key or os.getenv("FDA_API_KEY")
+        self._explicit_api_key = api_key
+
+    @property
+    def api_key(self):
+        return self.credential("FDA_API_KEY") or self._explicit_api_key
+
+    @api_key.setter
+    def api_key(self, value):
+        # Keep direct assignment working for callers that configure a key in code.
+        self._explicit_api_key = value
 
     def run(self, arguments):
         arguments = copy.deepcopy(arguments)
@@ -2641,6 +4011,27 @@ class FDADrugLabelFieldValueTool(BaseTool):
         )
 
 
+@functools.lru_cache(maxsize=1)
+def _brand_generic_maps():
+    """(brand -> generic, generic -> brand), read when a name is first looked up.
+
+    The list they come from is 50,417 dicts; it is dropped again once the two
+    maps are made.
+    """
+    name = "tooluniverse.data.fda_drugs_with_brand_generic_names_for_tool"
+    was_loaded = name in sys.modules
+    module = importlib.import_module(name)
+    maps = (
+        {drug["brand_name"]: drug["generic_name"] for drug in module.drug_list},
+        {drug["generic_name"]: drug["brand_name"] for drug in module.drug_list},
+    )
+    if not was_loaded and sys.modules.get(name) is module:
+        del sys.modules[name]
+        package, _, attribute = name.rpartition(".")
+        vars(sys.modules[package]).pop(attribute, None)
+    return maps
+
+
 @register_tool("FDADrugLabelGetDrugGenericNameTool")
 class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
     def __init__(self, tool_config=None, api_key=None):
@@ -2668,43 +4059,44 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
                 "label": ["FDADrugLabel", "purpose", "FDA"],
             }
 
-        from .data.fda_drugs_with_brand_generic_names_for_tool import drug_list
-
-        self.brand_to_generic = {
-            drug["brand_name"]: drug["generic_name"] for drug in drug_list
-        }
-        self.generic_to_brand = {
-            drug["generic_name"]: drug["brand_name"] for drug in drug_list
-        }
-
         super().__init__(tool_config, api_key)
 
     def run(self, arguments):
         drug_info = {}
 
         drug_name = arguments.get("drug_name")
-        if "-" in drug_name:
-            drug_name = drug_name.split("-")[
-                0
-            ]  # to handle some drug names such as tarlatamab-dlle
-        if drug_name in self.brand_to_generic:
-            drug_info["openfda.generic_name"] = self.brand_to_generic[drug_name]
+        brand_to_generic, generic_to_brand = _brand_generic_maps()
+        # The whole name first: "Senna-S" is another product than "Senna". An
+        # unknown name loses only the four-letter suffix of a biologic, such as
+        # tarlatamab-dlle; "Zyrtec-D" is looked up at openFDA as it is.
+        if drug_name not in brand_to_generic and drug_name not in generic_to_brand:
+            drug_name = re.sub(r"-[a-z]{4}$", "", drug_name.strip())
+        if drug_name in brand_to_generic:
+            drug_info["openfda.generic_name"] = brand_to_generic[drug_name]
             drug_info["openfda.brand_name"] = drug_name
-        elif drug_name in self.generic_to_brand:
-            drug_info["openfda.brand_name"] = self.generic_to_brand[drug_name]
+        elif drug_name in generic_to_brand:
+            drug_info["openfda.brand_name"] = generic_to_brand[drug_name]
             drug_info["openfda.generic_name"] = drug_name
         else:
             results = super().run(arguments)
-            if results is not None:
-                drug_info["openfda.generic_name"] = results["results"][0][
-                    "openfda.generic_name"
-                ][0]
-                drug_info["openfda.brand_name"] = results["results"][0][
-                    "openfda.brand_name"
-                ][0]
-                print("drug_info", drug_info)
-            else:
-                drug_info = None
+            if results is None:
+                return None
+            if results.get("error"):
+                return results
+            rows = [
+                row
+                for row in results.get("results") or []
+                if row.get("openfda.generic_name") and row.get("openfda.brand_name")
+            ]
+            if not rows:
+                return {
+                    "status": "error",
+                    "error": f"openFDA has no drug label named '{arguments['drug_name']}'. "
+                    "Check the spelling, or write a space instead of the hyphen. "
+                    "The name without its suffix can be another product.",
+                }
+            for field in ("openfda.generic_name", "openfda.brand_name"):
+                drug_info[field] = rows[0][field][0]
         return drug_info
 
 
@@ -2712,7 +4104,7 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
 class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
     """
     Enhanced version of FDA_get_drug_names_by_indication that:
-    - Iterates through all results in batches of 100 (no limit)
+    - Iterates through all results in batches (no limit)
     - Aggregates results by generic name
     - Returns one entry per generic name with indication and all brand names
     """
@@ -2724,7 +4116,7 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         """
         Run the aggregated drug names search by indication.
 
-        Iterates through all results in batches of 100, aggregates by
+        Iterates through all results in batches, aggregates by
         generic name, and returns a list where each entry contains:
         - generic_name: The generic drug name
         - indication: The indication (from input)
@@ -2740,10 +4132,13 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
         # Key: generic_name (normalized), Value: set of brand names
         aggregated_results = {}
 
-        # Iterate through results in batches of 1000
-        step = 1000
+        # openFDA sends whole labels: a batch of 1000 was 109 MB in one response
+        # for "migraine" (measured 2026-12-24).
+        step = _AGGREGATE_FIRST_BATCH
         skip = 0
         total_fetched = 0
+        total_available = None
+        stopped = None
         max_iterations = 1000  # Safety limit to prevent infinite loops
 
         iteration = 0
@@ -2760,6 +4155,10 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
             if batch_result is None or "error" in batch_result:
                 # If we've already fetched some results, return what we have
                 if total_fetched > 0:
+                    error = (batch_result or {}).get("error")
+                    if isinstance(error, dict):
+                        error = error.get("message") or error.get("code")
+                    stopped = f"openFDA failed on a later page ({error})"
                     break
                 # Otherwise return the error
                 error_msg = "No results returned"
@@ -2804,21 +4203,26 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
 
             total_fetched += len(results)
 
-            # Check if we've reached the end
-            # If we got fewer results than requested, we've reached the end
-            if len(results) < step:
-                # No more results to fetch
-                break
-
-            # Also check meta for total if available
+            # A page can hold fewer rows than asked for before the end, because
+            # duplicates are dropped from it, so the total decides.
             total_available = meta.get("total", None)
-            if total_available is not None:
-                if skip + len(results) >= total_available:
-                    # Reached the total available
+            if total_available is None:
+                if len(results) < step:
                     break
+            elif skip + step >= total_available:
+                break
 
             # Move to next batch
             skip += step
+            if skip > _OPENFDA_MAX_SKIP:
+                stopped = "openFDA does not serve matches further down the list"
+                break
+            size = getattr(_LAST_ANSWER, "size", 0)
+            if size:
+                step = min(
+                    max(int(_AGGREGATE_BATCH_BYTES * step / size), 100),
+                    _OPENFDA_MAX_LIMIT,
+                )
 
         # Convert aggregated results to list format
         result_list = []
@@ -2831,14 +4235,17 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
                 }
             )
 
-        return {
-            "meta": {
-                "total_generic_names": len(result_list),
-                "total_records_processed": total_fetched,
-                "indication": indication,
-            },
-            "results": result_list,
+        out_meta = {
+            "total_generic_names": len(result_list),
+            "total_records_processed": total_fetched,
+            "indication": indication,
         }
+        if stopped:
+            out_meta["incomplete"] = (
+                f"{stopped}, so these names come from the first {total_fetched} of "
+                f"{total_available} matching labels. Use a narrower indication."
+            )
+        return {"meta": out_meta, "results": result_list}
 
 
 @register_tool("FDADrugLabelStats")
@@ -2913,6 +4320,10 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
                     "total_generic_names": 0,
                     "total_brand_names": 0,
                     "indication": indication,
+                    "generic_names_complete": True,
+                    "brand_names_complete": True,
+                    "api_count_term_limit": 1000,
+                    "warning": None,
                 },
                 "results": {"generic_names": [], "brand_names": []},
             }
@@ -2933,8 +4344,10 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
         )
 
         # Handle no matches found as empty result, not error
+        brand_count_failed = False
         if brand_count_result is None:
             brand_names_data = []
+            brand_count_failed = True
         elif "error" in brand_count_result:
             # Check if it's a "No matches found" error
             error_msg = str(brand_count_result.get("error", {}))
@@ -2943,6 +4356,7 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
             else:
                 # For other errors, still return generic names if available
                 brand_names_data = []
+                brand_count_failed = True
         else:
             brand_names_data = brand_count_result.get("results", [])
 
@@ -2962,15 +4376,191 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
         ]
         brand_names_list = sorted(brand_names_list, key=lambda x: x["term"])
 
+        generic_names_complete = len(all_generic_names_data) < 1000
+        brand_names_complete = not brand_count_failed and len(brand_names_data) < 1000
+        incomplete_parts = []
+        if not generic_names_complete:
+            incomplete_parts.append(
+                "generic-name distribution reached openFDA's 1,000-term count limit"
+            )
+        if brand_count_failed:
+            incomplete_parts.append("brand-name count request failed")
+        elif not brand_names_complete:
+            incomplete_parts.append(
+                "brand-name distribution reached openFDA's 1,000-term count limit"
+            )
+
         return {
             "meta": {
                 "total_generic_names": len(generic_names_list),
                 "total_brand_names": len(brand_names_list),
                 "indication": indication,
+                "generic_names_complete": generic_names_complete,
+                "brand_names_complete": brand_names_complete,
+                "counts_are_lower_bounds": not (
+                    generic_names_complete and brand_names_complete
+                ),
+                "api_count_term_limit": 1000,
+                "warning": (
+                    "; ".join(incomplete_parts)
+                    + "; additional distinct names may exist"
+                    if incomplete_parts
+                    else None
+                ),
             },
             "results": {
                 "generic_names": generic_names_list,
                 "brand_names": brand_names_list,
+            },
+        }
+
+
+# In a Lucene query: quoted phrases and ranges, whose text can hold colons.
+_LUCENE_LITERAL = re.compile(r'"(?:\\.|[^"\\])*"|[\[{][^\]}]*[\]}]')
+# The name in front of the colon that carries its value, "-" and "!" being "not".
+_LUCENE_FIELD = re.compile(r"(?:^|[\s(+|])[-!]?([^\s:()\\+|!-][^\s:()\\+|]*)\s*:")
+_LUCENE_PRESENCE = re.compile(r"\b_(?:exists|missing)_\s*:\s*")
+# Each field checked costs a request, on searches that matched nothing only.
+_MAX_FIELDS_CHECKED = 5
+
+
+def _openfda_fields_searched(search):
+    """The different field names a Lucene query asks about, in order."""
+    query = _LUCENE_LITERAL.sub("x", search or "")
+    # In "_exists_:field" the field is what follows.
+    query = re.sub(_LUCENE_PRESENCE.pattern + r"([^\s()]+)", r"\1:x", query)
+    return list(dict.fromkeys(_LUCENE_FIELD.findall(query)))
+
+
+def _openfda_matched_nothing(result):
+    """Whether this is openFDA's "No matches found!" and not a closed endpoint."""
+    return (
+        isinstance(result, dict)
+        and result.get("status_code") == 404
+        and '"NOT_FOUND"' in str(result.get("detail"))
+    )
+
+
+def _explain_openfda_no_match(ask, result, arguments, fields):
+    """Find what a "No matches found!" means. Returns (answer, notes).
+
+    openFDA gives this one answer to a search without matches, to a page past
+    the last match and to a field name it does not know, and "Nothing to count"
+    to a count over an unknown field. ``ask`` runs a request; ``fields`` are the
+    field names to check. ``answer`` is None when the search has no matches.
+    """
+    url = result.get("url")
+    notes = []
+    skip, count = arguments.get("skip"), arguments.get("count")
+    if skip and not count:
+        first = ask({**arguments, "skip": 0, "limit": 1})
+        if not _openfda_matched_nothing(first):
+            if not isinstance(first, dict) or first.get("status") != "success":
+                return first, notes
+            total = first["data"]["meta"]["results"]["total"]
+            return {
+                "status": "success",
+                "data": {
+                    "meta": {"results": {"skip": skip, "limit": 0, "total": total}},
+                    "results": [],
+                },
+                "url": url,
+                "metadata": {
+                    "returned": 0,
+                    "total_results": total,
+                    "has_more": False,
+                    "note": (
+                        f"skip={skip} is past the last of the {total} matching "
+                        "records. Use a smaller skip."
+                    ),
+                },
+            }, notes
+
+    nothing_to_count = count and "Nothing to count" in str(result.get("detail"))
+    if nothing_to_count:
+        fields = [count]  # the search itself had matches
+    unchecked = fields[_MAX_FIELDS_CHECKED:]
+    for field in fields[:_MAX_FIELDS_CHECKED]:
+        # Finds the records that carry the field, whatever its value.
+        found = ask({"search": f"_exists_:{field}", "limit": 1})
+        if _openfda_matched_nothing(found):
+            return {
+                "status": "error",
+                "error": (
+                    f"openFDA cannot search a field named '{field}' at this "
+                    "endpoint, so a condition on it never matches and this is not "
+                    "an absence of data. The name is misspelt, or belongs to "
+                    "another endpoint, or openFDA returns that field without "
+                    "indexing it (for example the *_table sections of labels)."
+                ),
+                "url": url,
+                "retryable": False,
+            }, notes
+        if not isinstance(found, dict) or found.get("status") != "success":
+            unchecked.append(field)
+    if unchecked:
+        notes.append(
+            "Not checked whether openFDA has the field(s) "
+            f"{', '.join(unchecked)}; a misspelt name gives this same answer."
+        )
+    if nothing_to_count:
+        return {
+            "status": "success",
+            "data": {"meta": {}, "results": []},
+            "url": url,
+            "metadata": {
+                "mode": "count_aggregation",
+                "count_field": count,
+                "returned_terms": 0,
+                "has_more": False,
+                "note": " ".join(
+                    [f"No record of this search has a value in '{count}'.", *notes]
+                ),
+            },
+        }, notes
+    return None, notes
+
+
+@register_tool("OpenFDASearchTool")
+class OpenFDASearchTool(BaseRESTTool):
+    """Raw openFDA search whose "No matches found!" is an answer, not a failure.
+
+    openFDA answers a well-formed query that matches nothing with HTTP 404 and
+    the code NOT_FOUND. "cisplatin is not on the shortage list" therefore came
+    back as "API error (HTTP 404)", as if the lookup had not worked. A 404
+    without that code (a closed endpoint) is still an error.
+    """
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        result = super().run(arguments)
+        if not _openfda_matched_nothing(result):
+            return result
+        answer, notes = _explain_openfda_no_match(
+            super().run,
+            result,
+            arguments,
+            _openfda_fields_searched(str(arguments.get("search") or "")),
+        )
+        if answer is not None:
+            return answer
+        # Some searches have a wider form to try, which the config names.
+        hint = (self.tool_config.get("fields") or {}).get("unreachable_alternatives")
+        note = (
+            "openFDA has no record matching this search. Some fields match only a "
+            "whole value in its exact case ('Radiology', not 'radiology')."
+        )
+        return {
+            "status": "success",
+            "data": {
+                "meta": {"results": {"skip": 0, "limit": 0, "total": 0}},
+                "results": [],
+            },
+            "url": result.get("url"),
+            "metadata": {
+                "returned": 0,
+                "total_results": 0,
+                "has_more": False,
+                "note": " ".join([note, *notes, *([hint] if hint else [])]),
             },
         }
 
@@ -3048,7 +4638,16 @@ class OpenFDADrugEventsTool(BaseRESTTool):
         result = super().run(args)
         # OpenFDA returns 404 when no records match the query (not a server error).
         # Convert to an actionable no-results message.
-        if result.get("status") == "error" and result.get("status_code") == 404:
+        if _openfda_matched_nothing(result):
+            answer, notes = _explain_openfda_no_match(
+                super().run,
+                result,
+                args,
+                # The clauses built above use fields that exist.
+                _openfda_fields_searched(str(raw_search or "")),
+            )
+            if answer is not None:
+                return answer
             query_desc = drug_name or args.get("search", "")
             reaction_hint = (
                 " MedDRA terms are case-sensitive and use British spelling "
@@ -3062,7 +4661,12 @@ class OpenFDADrugEventsTool(BaseRESTTool):
                 "data": {"results": [], "total": 0},
                 "metadata": {
                     "query": args.get("search"),
-                    "note": f"No FAERS reports found for '{query_desc}'.{reaction_hint}",
+                    "note": " ".join(
+                        [
+                            f"No FAERS reports found for '{query_desc}'.{reaction_hint}",
+                            *notes,
+                        ]
+                    ),
                 },
             }
         return result

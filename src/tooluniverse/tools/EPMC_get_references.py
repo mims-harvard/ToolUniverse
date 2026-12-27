@@ -1,7 +1,7 @@
 """
 EPMC_get_references
 
-Get the reference list (bibliography) of a specific paper from Europe PMC. Given a PubMed ID (PMI...
+Get one page of the reference list (bibliography) of a specific paper from Europe PMC. Given a Pu...
 """
 
 from typing import Any, Optional, Callable
@@ -16,9 +16,9 @@ def EPMC_get_references(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get the reference list (bibliography) of a specific paper from Europe PMC. Given a PubMed ID (PMI...
+    Get one page of the reference list (bibliography) of a specific paper from Europe PMC. Given a Pu...
 
     Parameters
     ----------
@@ -37,7 +37,7 @@ def EPMC_get_references(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

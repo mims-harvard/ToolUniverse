@@ -19,6 +19,40 @@ from .base_tool import BaseTool
 BEACONS_BASE_URL = "https://www.ebi.ac.uk/pdbe/pdbe-kb/3dbeacons/api"
 
 
+# Entity records per structure. P04637's 375 structures carry 1,220 of them
+# -- 640 NON-POLYMER, 579 POLYMER, 1 BRANCHED -- so roughly three each; the
+# cap only guards a pathological entry.
+ENTITIES_PER_STRUCTURE = 25
+
+
+def _entities(summary: dict) -> list:
+    """What is in the structure besides the queried protein.
+
+    An entity is a chain or a bound component: `entity_type` separates a
+    POLYMER from a NON-POLYMER ligand or a BRANCHED glycan,
+    `entity_poly_type` says POLYPEPTIDE(L) against a nucleic acid, and the
+    identifier and description name it. "Which of these 375 models has a
+    ligand bound" is a question the row could not answer at all.
+    """
+    rows = []
+    for entity in summary.get("entities") or []:
+        if not isinstance(entity, dict):
+            continue
+        rows.append(
+            {
+                "entity_type": entity.get("entity_type"),
+                "entity_poly_type": entity.get("entity_poly_type"),
+                "identifier": entity.get("identifier"),
+                "identifier_category": entity.get("identifier_category"),
+                "description": entity.get("description"),
+                "chain_ids": [c for c in (entity.get("chain_ids") or []) if c],
+            }
+        )
+        if len(rows) >= ENTITIES_PER_STRUCTURE:
+            break
+    return rows
+
+
 class ThreeDBeaconsTool(BaseTool):
     """
     Tool for 3D Beacons Hub API providing aggregated 3D structure models
@@ -124,6 +158,22 @@ class ThreeDBeaconsTool(BaseTool):
         category_filter = arguments.get("category", None)
         provider_filter = arguments.get("provider", None)
         max_results = arguments.get("max_results", 20)
+        offset = arguments.get("offset", 0)
+
+        if (
+            isinstance(max_results, bool)
+            or not isinstance(max_results, int)
+            or max_results < 1
+        ):
+            return {
+                "status": "error",
+                "error": "max_results must be a positive integer",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+            }
 
         url = f"{BEACONS_BASE_URL}/uniprot/summary/{accession}.json"
         response = requests.get(url, timeout=self.timeout)
@@ -150,18 +200,36 @@ class ThreeDBeaconsTool(BaseTool):
             ]
 
         total_matched = len(structures)
-        structures = structures[:max_results]
+        structures = structures[offset : offset + max_results]
 
         # Format results
         result_structures = []
         for s in structures:
             sm = s.get("summary", {})
+            entities = _entities(sm)
+            entity_counts: Dict[str, int] = {}
+            for entity in sm.get("entities") or []:
+                if isinstance(entity, dict):
+                    kind = entity.get("entity_type") or "UNKNOWN"
+                    entity_counts[kind] = entity_counts.get(kind, 0) + 1
             entry = {
                 "model_identifier": sm.get("model_identifier"),
                 "model_category": sm.get("model_category"),
                 "provider": sm.get("provider"),
                 "coverage": sm.get("coverage"),
                 "model_url": sm.get("model_url"),
+                # The format of the file at model_url, which the caller needs
+                # to parse it: MMCIF on 373 of P04637's 375 models and PDB on
+                # the other 2.
+                "model_format": sm.get("model_format"),
+                "model_page_url": sm.get("model_page_url"),
+                # How close the template is, for a model rather than an
+                # experimental structure.
+                "sequence_identity": sm.get("sequence_identity"),
+                "entities": entities,
+                "entity_count": sum(entity_counts.values()),
+                "entity_counts_by_type": entity_counts,
+                "entities_truncated": sum(entity_counts.values()) > len(entities),
                 "created": sm.get("created"),
             }
             # Add resolution for experimental structures
@@ -182,6 +250,8 @@ class ThreeDBeaconsTool(BaseTool):
 
             result_structures.append(entry)
 
+        next_offset = offset + len(result_structures)
+        has_more = next_offset < total_matched
         return {
             "status": "success",
             "data": {
@@ -189,6 +259,12 @@ class ThreeDBeaconsTool(BaseTool):
                 "sequence_length": uniprot_entry.get("sequence_length"),
                 "total_matched": total_matched,
                 "returned": len(result_structures),
+                "offset": offset,
+                "max_results": max_results,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
+                "result_set_complete": offset == 0
+                and len(result_structures) == total_matched,
                 "structures": result_structures,
             },
             "metadata": {

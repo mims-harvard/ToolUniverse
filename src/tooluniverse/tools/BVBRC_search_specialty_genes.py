@@ -9,31 +9,37 @@ from ._shared_client import get_shared_client
 
 
 def BVBRC_search_specialty_genes(
-    gene: Optional[str | Any] = None,
-    property: Optional[str | Any] = None,
-    source: Optional[str | Any] = None,
-    taxon_id: Optional[str | Any] = None,
-    limit: Optional[int | Any] = None,
+    gene: Optional[str] = None,
+    property: Optional[str] = None,
+    source: Optional[str] = None,
+    taxon_id: Optional[str] = None,
+    genome_id: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search for specialty genes in BV-BRC including virulence factors, antibiotic resistance genes, dr...
 
     Parameters
     ----------
-    gene : str | Any
+    gene : str
         Gene name to search. Examples: 'mecA' (methicillin resistance), 'katG' (isoni...
-    property : str | Any
+    property : str
         Specialty gene property category. Options: 'Antibiotic Resistance', 'Virulenc...
-    source : str | Any
-        Source database for annotation. Options: 'CARD', 'NDARO', 'PATRIC_VF', 'VFDB'...
-    taxon_id : str | Any
+    source : str
+        Source database for the annotation, spelled as BV-BRC does: 'TCDB', 'VFDB', '...
+    taxon_id : str
         NCBI Taxonomy ID. Examples: '1280' (S. aureus), '1773' (M. tuberculosis), '56...
-    limit : int | Any
-        Maximum number of results. Default: 25. Max: 100.
+    genome_id : str
+        Exact BV-BRC genome ID, such as '83332.12'. Use this to retrieve specialty ge...
+    limit : int
+        Maximum number of results per page. Default: 25. Max: 100.
+    offset : int
+        Zero-based result offset. Use metadata.next_offset to continue.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,7 +49,7 @@ def BVBRC_search_specialty_genes(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -55,7 +61,9 @@ def BVBRC_search_specialty_genes(
             "property": property,
             "source": source,
             "taxon_id": taxon_id,
+            "genome_id": genome_id,
             "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

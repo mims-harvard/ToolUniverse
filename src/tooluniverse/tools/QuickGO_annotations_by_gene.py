@@ -10,14 +10,16 @@ from ._shared_client import get_shared_client
 
 def QuickGO_annotations_by_gene(
     gene_product_id: str,
-    aspect: Optional[str | Any] = None,
-    taxon_id: Optional[int | Any] = None,
+    aspect: Optional[str] = None,
+    taxon_id: Optional[int | str] = None,
     limit: Optional[int] = 25,
+    page: Optional[int] = 1,
+    evidence_code: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search Gene Ontology (GO) annotations for a specific gene product using the EBI QuickGO browser. ...
 
@@ -25,12 +27,16 @@ def QuickGO_annotations_by_gene(
     ----------
     gene_product_id : str
         Gene product identifier, typically a UniProtKB accession. Format: 'UniProtKB:...
-    aspect : str | Any
+    aspect : str
         Filter by GO aspect: 'biological_process', 'molecular_function', or 'cellular...
-    taxon_id : int | Any
-        Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse).
+    taxon_id : int | str
+        Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse). Common name...
     limit : int
-        Maximum number of annotations to return. Default: 25, max: 100.
+        Number of annotations per page. Default: 25, max: 100.
+    page : int
+        One-based result page. Use metadata.next_page while metadata.has_more is true.
+    evidence_code : str
+        GO evidence code such as 'IDA', 'IMP' or 'IEA', or the ECO accession, such as...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +46,7 @@ def QuickGO_annotations_by_gene(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +58,8 @@ def QuickGO_annotations_by_gene(
             "aspect": aspect,
             "taxon_id": taxon_id,
             "limit": limit,
+            "page": page,
+            "evidence_code": evidence_code,
         }.items()
         if v is not None
     }

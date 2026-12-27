@@ -81,11 +81,13 @@ def _parse_row(row: Dict[str, str]) -> Dict[str, Any]:
     kd_mut = _to_float(row.get("Affinity_mut_parsed"))
     temp_k = _temperature(row.get("Temperature"))
     mutations = [m for m in (row.get("Mutation(s)_cleaned") or "").split(",") if m]
+    mutations_pdb = [m for m in (row.get("Mutation(s)_PDB") or "").split(",") if m]
 
     return {
         "pdb_id": parts[0] if parts else None,
         "partner_chains": parts[1:] if len(parts) > 1 else [],
         "mutations": mutations,
+        "mutations_pdb": mutations_pdb,
         "mutation_count": len(mutations),
         "location": (row.get("iMutation_Location(s)") or "").strip() or None,
         "protein_1": (row.get("Protein 1") or "").strip() or None,
@@ -94,6 +96,7 @@ def _parse_row(row: Dict[str, str]) -> Dict[str, Any]:
         "kd_mutant_M": kd_mut,
         "temperature_K": temp_k,
         "ddg_kcal_per_mol": _ddg(kd_wt, kd_mut, temp_k),
+        "method": (row.get("Method") or "").strip() or None,
         "pubmed_id": (row.get("Reference") or "").strip() or None,
     }
 

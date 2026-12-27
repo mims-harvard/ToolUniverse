@@ -11,16 +11,16 @@ from ._shared_client import get_shared_client
 def NCA_compute_parameters(
     times: list[Any],
     concentrations: list[Any],
-    dose: Optional[float | Any] = None,
-    route: Optional[str | Any] = None,
-    dose_unit: Optional[str | Any] = None,
-    conc_unit: Optional[str | Any] = None,
-    time_unit: Optional[str | Any] = None,
+    dose: Optional[float] = None,
+    route: Optional[str] = None,
+    dose_unit: Optional[str] = None,
+    conc_unit: Optional[str] = None,
+    time_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Perform Non-Compartmental Analysis (NCA) on time-concentration pharmacokinetic data. Computes key...
 
@@ -30,15 +30,15 @@ def NCA_compute_parameters(
         Time points in consistent units (hours recommended). Example: [0, 0.25, 0.5, ...
     concentrations : list[Any]
         Plasma concentrations at each time point (same length as times). Example: [0,...
-    dose : float | Any
+    dose : float
         Administered dose (optional). Required to calculate CL and Vd. Example: 100 (...
-    route : str | Any
+    route : str
         Route of administration: 'iv' (default) or 'po'. Affects Vd calculation formula.
-    dose_unit : str | Any
+    dose_unit : str
         Unit of dose (default: 'mg'). Examples: 'mg', 'ug', 'nmol'.
-    conc_unit : str | Any
+    conc_unit : str
         Unit of concentration (default: 'ng/mL'). Examples: 'ng/mL', 'ug/L', 'nM'.
-    time_unit : str | Any
+    time_unit : str
         Unit of time (default: 'h'). Examples: 'h', 'min', 'd'.
     stream_callback : Callable, optional
         Callback for streaming output
@@ -49,7 +49,7 @@ def NCA_compute_parameters(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -53,17 +53,17 @@ msgstr "ToolUniverse 提供智能输出处理钩子，能够自动处理大型�
 #: ../../guide/hooks/server_stdio_hooks.rst:13
 #: 05cebaac4b7149d1a36948151028afbe
 msgid "**SummarizationHook**: AI-powered summarization of long outputs"
-msgstr "**SummarizationHook**：基于人工智能的长文本输出摘要功能"
+msgstr "**SummarizationHook**\\ ：基于人工智能的长文本输出摘要功能"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:14
 #: 9649dfd254b744288ff3d00e37fd906c
 msgid "**FileSaveHook**: File-based archiving with metadata"
-msgstr "**FileSaveHook**：基于文件的归档及元数据管理"
+msgstr "**FileSaveHook**\\ ：基于文件的归档及元数据管理"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:15
 #: ee63809bf13d40a99d92e02cf5ffef0a
 msgid "**Custom Hooks**: User-defined processing logic"
-msgstr "**自定义 Hook**：用户定义的处理逻辑"
+msgstr "**自定义 Hook**\\ ：用户定义的处理逻辑"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:17
 #: 3411e4c6bd5e4d48b2fec2cbd93d3ac8
@@ -104,19 +104,19 @@ msgstr "可用参数"
 #: ../../guide/hooks/server_stdio_hooks.rst:44
 #: 4c920ba75d624d79b07de8d7a4cf89b3
 msgid "``--hooks-enabled``: Enable output processing hooks (default: False)"
-msgstr "``--hooks-enabled``：启用输出处理钩子（默认值：False）"
+msgstr "``--hooks-enabled``\\ ：启用输出处理钩子（默认值：False）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:45
 #: ../../guide/hooks/server_stdio_hooks.rst:141
 #: 01f82df1706142f9b266dc16e1b8b833 8cb364caa5d747078f597362f3936491
 msgid "``--hook-type``: Choose hook type (SummarizationHook, FileSaveHook)"
-msgstr "``--hook-type``：选择钩子类型（SummarizationHook，FileSaveHook）"
+msgstr "``--hook-type``\\ ：选择钩子类型（SummarizationHook，FileSaveHook）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:46
 #: ../../guide/hooks/server_stdio_hooks.rst:142
 #: 3bddb2782e604ec3bee6cc3e9d04202d 6bb27fb1ae3b43aabd6b625949257128
 msgid "``--hook-config-file``: Path to custom hook configuration JSON file"
-msgstr "``--hook-config-file``：自定义钩子配置 JSON 文件的路径"
+msgstr "``--hook-config-file``\\ ：自定义钩子配置 JSON 文件的路径"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:49
 #: 98cdb987e92644af962ecc1bab0cc2f4
@@ -168,7 +168,7 @@ msgstr "禁用或修改钩子行为："
 #: ../../guide/hooks/server_stdio_hooks.rst:140
 #: dc33570ab777494d8f9bb54b7b524b8f
 msgid "``--no-hooks``: Disable output processing hooks (default: enabled)"
-msgstr "``--no-hooks``：禁用输出处理钩子（默认：启用）"
+msgstr "``--no-hooks``\\ ：禁用输出处理钩子（默认：启用）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:145
 #: a32725e0a0dc4b7fbb412cc189ba168f
@@ -205,7 +205,7 @@ msgstr "当使用多种配置方法时，将遵循以下优先级："
 #: ../../guide/hooks/server_stdio_hooks.rst:228
 #: 2f2f404a73fe41db84610b714e36aa75
 msgid "**hook_config** (highest priority)"
-msgstr "**hook_config**（最高优先级）"
+msgstr "**hook_config**\\ （最高优先级）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:229
 #: 02ab42e613914dde82db58b16c654ad3
@@ -215,7 +215,7 @@ msgstr "**钩子类型**"
 #: ../../guide/hooks/server_stdio_hooks.rst:230
 #: a738e8ab28db47a494213f90e40c6a6d
 msgid "**hooks_enabled** (lowest priority)"
-msgstr "**hooks_enabled**（最低优先级）"
+msgstr "**hooks_enabled**\\ （最低优先级）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:232
 #: 8c1190d9ae374569a279673d03d86c96
@@ -285,22 +285,22 @@ msgstr "性能注意事项"
 #: ../../guide/hooks/server_stdio_hooks.rst:266
 #: 035145b74fb74c39923dd62c695eaeb0
 msgid "**SummarizationHook**: Adds processing time but reduces output size"
-msgstr "**SummarizationHook**：增加处理时间，但减小输出大小"
+msgstr "**SummarizationHook**\\ ：增加处理时间，但减小输出大小"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:267
 #: 05479687b3f040acb58ee558a207ab3b
 msgid "**FileSaveHook**: Minimal processing overhead, good for archiving"
-msgstr "**FileSaveHook**：处理开销极小，适合归档使用"
+msgstr "**FileSaveHook**\\ ：处理开销极小，适合归档使用"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:268
 #: 48fea58c51df4ae28685f125ca02101a
 msgid "**Thresholds**: Set appropriate output length thresholds"
-msgstr "**阈值**：设置适当的输出长度阈值"
+msgstr "**阈值**\\ ：设置适当的输出长度阈值"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:269
 #: 470f1c9c981e4438933257fcba3c4c74
 msgid "**Chunk Size**: Balance processing efficiency and context preservation"
-msgstr "**块大小**：平衡处理效率与上下文保留"
+msgstr "**块大小**\\ ：平衡处理效率与上下文保留"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:272
 #: 7e22a99e2c8f4a3ba62b058b549bfd43

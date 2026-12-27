@@ -1,0 +1,112 @@
+[
+  {
+    "name": "RxNav_approximate_match",
+    "description": "Fuzzy-match a free-text drug term to RxNorm concepts using the NLM RxNav approximateTerm API. Handles misspellings and partial names that exact RXCUI lookup cannot resolve (e.g. 'ibruprofen' -> ibuprofen RXCUI 5640; 'zocor' -> Zocor RXCUI 196503). Returns ranked candidates with RXCUI, RXAUI, score, rank, name, and source vocabulary. No API key required.",
+    "type": "RxNavNomenclatureTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string",
+          "description": "Free-text drug term to match, including possible misspellings or partial names. Examples: 'ibruprofen', 'zocor', 'metformn hcl'."
+        },
+        "max_entries": {
+          "type": ["integer", "null"],
+          "description": "Optional maximum number of candidate concepts to return (positive integer). Omit for the RxNav default."
+        }
+      },
+      "required": ["term"]
+    },
+    "fields": {
+      "operation": "approximate_match",
+      "endpoint": "https://rxnav.nlm.nih.gov/REST/approximateTerm.json"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "term": {"type": "string"},
+                "candidates": {"type": "array"},
+                "candidate_count": {"type": "integer"}
+              },
+              "required": ["term", "candidates", "candidate_count"]
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"term": "ibruprofen", "max_entries": 4},
+      {"term": "zocor", "max_entries": 3},
+      {"term": "metformn"}
+    ],
+    "label": ["RxNav", "RxNorm", "drug nomenclature", "fuzzy match", "NLM"]
+  },
+  {
+    "name": "RxNav_spelling_suggestions",
+    "description": "Get spelling-corrected drug-name suggestions for a possibly misspelled term from the NLM RxNav spellingsuggestions API. Example: 'metformn' -> ['metformin', 'metformine']. Returns a list of suggested RxNorm drug names (empty when RxNav has no confident correction). Use before RxNorm_find_rxcui when a name may be misspelled. No API key required.",
+    "type": "RxNavNomenclatureTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Possibly misspelled drug name to get spelling suggestions for. Examples: 'metformn', 'tylenol', 'amoxicilin'."
+        }
+      },
+      "required": ["name"]
+    },
+    "fields": {
+      "operation": "spelling_suggestions",
+      "endpoint": "https://rxnav.nlm.nih.gov/REST/spellingsuggestions.json"
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "name": {"type": "string"},
+                "suggestions": {"type": "array", "items": {"type": "string"}},
+                "suggestion_count": {"type": "integer"}
+              },
+              "required": ["name", "suggestions", "suggestion_count"]
+            }
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"name": "metformn"},
+      {"name": "atorvastain"},
+      {"name": "omeprazol"}
+    ],
+    "label": ["RxNav", "RxNorm", "drug nomenclature", "spelling", "NLM"]
+  }
+]

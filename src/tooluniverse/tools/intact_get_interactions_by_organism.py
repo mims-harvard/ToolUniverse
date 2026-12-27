@@ -9,25 +9,25 @@ from ._shared_client import get_shared_client
 
 
 def intact_get_interactions_by_organism(
-    taxid: str,
+    taxid: str | int,
     size: Optional[int] = 25,
     format: Optional[str] = "json",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get all interactions for a specific organism by taxonomy ID. Uses EBI Search API (IntAct domain) ...
 
     Parameters
     ----------
-    taxid : str
+    taxid : str | int
         NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Find taxonomy I...
     size : int
         Maximum number of results to return (default: 25, max: 100)
     format : str
-
+        Response format. Only 'json' is produced by this endpoint.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -37,7 +37,7 @@ def intact_get_interactions_by_organism(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "EPA_SRS_get_substance_by_cas",
+    "type": "EPASRSTool",
+    "description": "Look up substances in the US EPA Substance Registry Services (SRS) by CAS Registry Number. Returns full EPA substance records: EPA/systematic/IUPAC name, CASRN, DTXSID, PubChem CID, molecular formula/weight, InChI, SMILES, substanceType, classifications, and synonyms each annotated with the EPA regulatory list (e.g. TRI, Clean Water Act, CERCLA) it came from. Complements FDA GSRS with EPA's environmental-regulatory view. Example: cas='50-00-0' (formaldehyde).",
+    "fields": {"operation": "by_cas"},
+    "parameter": {
+      "type": "object",
+      "required": ["cas"],
+      "properties": {
+        "cas": {"type": "string", "description": "CAS Registry Number, e.g. '50-00-0'."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "note": {"type": "string"}
+          },
+          "required": ["status", "count", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"cas": "50-00-0"},
+      {"cas": "1912-24-9"}
+    ]
+  },
+  {
+    "name": "EPA_SRS_search_substance_by_name",
+    "type": "EPASRSTool",
+    "description": "Search the US EPA Substance Registry Services (SRS) by chemical name or synonym. Returns full EPA substance records (EPA/systematic/IUPAC name, CASRN, DTXSID, PubChem CID, molecular formula/weight, InChI, SMILES, classifications, and synonyms annotated with their source EPA regulatory list). Use when you have a name rather than a CASRN. Example: name='atrazine'.",
+    "fields": {"operation": "by_name"},
+    "parameter": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "description": "Chemical name or synonym, e.g. 'atrazine'."}
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "success"},
+            "query": {"type": "string"},
+            "count": {"type": "integer"},
+            "data": {"type": "array", "items": {"type": "object"}},
+            "note": {"type": "string"}
+          },
+          "required": ["status", "count", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    },
+    "test_examples": [
+      {"name": "atrazine"},
+      {"name": "formaldehyde"}
+    ]
+  }
+]

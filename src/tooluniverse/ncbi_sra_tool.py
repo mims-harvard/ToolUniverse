@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from typing import Any, Dict
 import requests
 from .ncbi_eutils_tool import NCBIEUtilsTool, esearch_query_disclosure
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -36,6 +37,7 @@ class NCBISRATool(NCBIEUtilsTool):
             return [accessions]
         return accessions
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the SRA tool with given arguments."""
         operation = arguments.get("operation") or self.get_schema_const_operation()
@@ -85,13 +87,34 @@ class NCBISRATool(NCBIEUtilsTool):
                     "error": "No search criteria provided. Use study, organism, strategy, platform, source, or query.",
                 }
 
+            limit = arguments.get("limit", 20)
+            offset = arguments.get("offset", 0)
+            if (
+                isinstance(limit, bool)
+                or not isinstance(limit, int)
+                or not 1 <= limit <= 100
+            ):
+                return {
+                    "status": "error",
+                    "error": "limit must be an integer between 1 and 100",
+                    "parameter": "limit",
+                }
+            if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+                return {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                    "parameter": "offset",
+                }
+
             # Build esearch parameters
             params = {
                 "db": self.db,
                 "term": search_term,
                 "retmode": "json",
-                "retmax": arguments.get("limit", 20),
-                "sort": arguments.get("sort", "relevance"),
+                "retmax": limit,
+                "retstart": offset,
+                # SRA's esearch has no sort schemas: every name but relevance was
+                # answered with "Unknown sort schema ... ignored", so none is sent.
                 "usehistory": "y",  # Store results on server for large queries
             }
 
@@ -107,11 +130,18 @@ class NCBISRATool(NCBIEUtilsTool):
                 esearch_result = data.get("esearchresult", {})
                 uids = esearch_result.get("idlist", [])
                 count = int(esearch_result.get("count", 0))
+                returned = len(uids)
+                has_more = offset + returned < count
 
                 payload = {
                     "uids": uids,
                     "count": count,
-                    "returned": len(uids),
+                    "returned": returned,
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": has_more,
+                    "next_offset": offset + returned if returned and has_more else None,
+                    "truncated": has_more,
                     "search_term": search_term,
                 }
                 # Fix-54A-1: ``search_term`` echoed the term as SUBMITTED, not
@@ -212,6 +242,16 @@ class NCBISRATool(NCBIEUtilsTool):
                 if experiment is not None:
                     run_info["experiment_accession"] = experiment.get("accession", "")
 
+                    # Experiment title and free-text design description are the
+                    # "experimental design" the tool's description promises;
+                    # they were parsed away before.
+                    exp_title = experiment.find("TITLE")
+                    if exp_title is not None and exp_title.text:
+                        run_info["experiment_title"] = exp_title.text
+                    design_desc = experiment.find(".//DESIGN_DESCRIPTION")
+                    if design_desc is not None and design_desc.text:
+                        run_info["design_description"] = design_desc.text
+
                     # Platform
                     platform = experiment.find(".//PLATFORM")
                     if platform is not None:
@@ -224,11 +264,14 @@ class NCBISRATool(NCBIEUtilsTool):
                     # Library
                     library = experiment.find(".//LIBRARY_DESCRIPTOR")
                     if library is not None:
+                        lib_name = library.find("LIBRARY_NAME")
                         lib_strategy = library.find("LIBRARY_STRATEGY")
                         lib_source = library.find("LIBRARY_SOURCE")
                         lib_selection = library.find("LIBRARY_SELECTION")
                         lib_layout = library.find("LIBRARY_LAYOUT")
 
+                        if lib_name is not None and lib_name.text:
+                            run_info["library_name"] = lib_name.text
                         if lib_strategy is not None:
                             run_info["library_strategy"] = lib_strategy.text
                         if lib_source is not None:
@@ -249,14 +292,43 @@ class NCBISRATool(NCBIEUtilsTool):
                     study_title = study.find(".//STUDY_TITLE")
                     if study_title is not None:
                         run_info["study_title"] = study_title.text
+                    study_abstract = study.find(".//STUDY_ABSTRACT")
+                    if study_abstract is not None and study_abstract.text:
+                        run_info["study_abstract"] = study_abstract.text
+                    study_type = study.find(".//STUDY_TYPE")
+                    if study_type is not None:
+                        existing = study_type.get("existing_study_type")
+                        if existing:
+                            run_info["study_type"] = existing
 
                 # Get SAMPLE information
                 sample = exp_pkg.find(".//SAMPLE")
                 if sample is not None:
                     run_info["sample_accession"] = sample.get("accession", "")
+                    sample_title = sample.find("TITLE")
+                    if sample_title is not None and sample_title.text:
+                        run_info["sample_title"] = sample_title.text
                     organism = sample.find(".//SCIENTIFIC_NAME")
                     if organism is not None:
                         run_info["organism"] = organism.text
+                    # SAMPLE_ATTRIBUTES hold the biological sample metadata
+                    # (cell line, tissue, disease, treatment, ...) -- the
+                    # "sample information" the tool's description promises and
+                    # the reason a caller inspects a run before downloading.
+                    # They were dropped entirely; the sibling link_to_biosample
+                    # returns only BioSample UIDs, not these values.
+                    sample_attributes = []
+                    for sa in sample.findall(".//SAMPLE_ATTRIBUTE"):
+                        tag = sa.find("TAG")
+                        value = sa.find("VALUE")
+                        tag_text = tag.text if tag is not None else None
+                        value_text = value.text if value is not None else None
+                        if tag_text or value_text:
+                            sample_attributes.append(
+                                {"tag": tag_text, "value": value_text}
+                            )
+                    if sample_attributes:
+                        run_info["sample_attributes"] = sample_attributes
 
                 runs.append(run_info)
 

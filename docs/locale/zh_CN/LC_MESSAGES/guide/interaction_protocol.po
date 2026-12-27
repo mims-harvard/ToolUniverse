@@ -42,7 +42,7 @@ msgid ""
 "abstracts away the complexity of 1000+ heterogeneous tools (machine learning "
 "models, databases, APIs, robotics systems) behind a unified interface."
 msgstr ""
-"正如 HTTP 标准化了整个网络中的客户端与服务器通信，ToolUniverse 实现了一种**AI工具交互协议**，标准化了 AI "
+"正如 HTTP 标准化了整个网络中的客户端与服务器通信，ToolUniverse 实现了一种**AI工具交互协议**\\ ，标准化了 AI "
 "模型与科学工具之间的交互方式。该协议将 600 多种异构工具（包括机器学习模型、数据库、API、机器人系统）的复杂性抽象为一个统一接口。"
 
 #: ../../guide/interaction_protocol.rst:32 5dc59c4dec004aa38bf6c11962f318dd
@@ -83,20 +83,20 @@ msgstr "**架构组件：**"
 msgid ""
 "**Name**: Unique tool identifier following `Database_action_description` "
 "format"
-msgstr "**名称**：遵循 `Database_action_description` 格式的唯一工具标识符"
+msgstr "**名称**\\ ：遵循 `Database_action_description` 格式的唯一工具标识符"
 
 #: ../../guide/interaction_protocol.rst:69 50ff34968cae49cfaca27989d6941019
 msgid "**Description**: Clear explanation of tool's purpose and functionality"
-msgstr "**描述**：清晰说明工具的用途和功能"
+msgstr "**描述**\\ ：清晰说明工具的用途和功能"
 
 #: ../../guide/interaction_protocol.rst:70 4ffe9e983e054709b83eb5950fcfdda6
 msgid ""
 "**Parameters**: Detailed argument specifications with types and requirements"
-msgstr "**参数**：详细的参数规范，包括类型和要求"
+msgstr "**参数**\\ ：详细的参数规范，包括类型和要求"
 
 #: ../../guide/interaction_protocol.rst:71 681fca5e595c4a43ac6229db7bd85662
 msgid "**Return Schema**: Structure of expected output data"
-msgstr "**返回模式**：预期输出数据的结构"
+msgstr "**返回模式**\\ ：预期输出数据的结构"
 
 #: ../../guide/interaction_protocol.rst:74 fdf5511f2afe47558f2d3f5d8d99560e
 msgid "2. Interaction Schema"
@@ -116,11 +116,11 @@ msgstr "3. 通信方式"
 
 #: ../../guide/interaction_protocol.rst:120 6f42da0f965a4615bdf3fa7e14c2c995
 msgid "**Local Communication** (Python):"
-msgstr "**本地通信**（Python）："
+msgstr "**本地通信**\\ （Python）："
 
 #: ../../guide/interaction_protocol.rst:135 070cca74288c43bba90bd5fd96047106
 msgid "**Remote Communication** (MCP):"
-msgstr "**远程通信**（MCP）："
+msgstr "**远程通信**\\ （MCP）："
 
 #: ../../guide/interaction_protocol.rst:146 5d425075f19e43929b012a662398cf2d
 msgid "Core Operations"
@@ -139,15 +139,15 @@ msgstr "查找工具操作"
 #: ../../guide/interaction_protocol.rst:153 1157d8e0216b4949b9dd3f536a14cb3e
 msgid ""
 "**Purpose**: Discover relevant tools based on natural language descriptions"
-msgstr "**目的**：根据自然语言描述发现相关工具"
+msgstr "**目的**\\ ：根据自然语言描述发现相关工具"
 
 #: ../../guide/interaction_protocol.rst:155 25d9b653a6714f05897de57c474710fb
 msgid "**Input**: Natural language query describing desired functionality"
-msgstr "**输入**：描述所需功能的自然语言查询"
+msgstr "**输入**\\ ：描述所需功能的自然语言查询"
 
 #: ../../guide/interaction_protocol.rst:157 d1fdc26b1bd34a01aabacf9384facb7b
 msgid "**Output**: List of relevant tool specifications"
-msgstr "**输出**：相关工具规格列表"
+msgstr "**输出**\\ ：相关工具规格列表"
 
 #: ../../guide/interaction_protocol.rst:171 cad944317bc4415ab75335cb13531d1d
 msgid "**Implementation Methods:**"
@@ -155,15 +155,15 @@ msgstr "**实现方法：**"
 
 #: ../../guide/interaction_protocol.rst:173 4532ae801eb344cda7dd661bb89f46cb
 msgid "**Keyword Search**: Fast TF-IDF matching with morphological processing"
-msgstr "**关键词搜索**：结合形态学处理的快速TF-IDF匹配"
+msgstr "**关键词搜索**\\ ：结合形态学处理的快速TF-IDF匹配"
 
 #: ../../guide/interaction_protocol.rst:174 cce2b37206654d3e9c4fefdb334cf5c7
 msgid "**LLM-based Search**: Contextual reasoning for complex queries"
-msgstr "**基于大型语言模型的搜索**：针对复杂查询的上下文推理"
+msgstr "**基于大型语言模型的搜索**\\ ：针对复杂查询的上下文推理"
 
 #: ../../guide/interaction_protocol.rst:175 ed1d3e27dc6342d49d42c505fea95a7d
 msgid "**Embedding Search**: Semantic similarity using fine-tuned models"
-msgstr "**嵌入式搜索**：使用微调模型进行语义相似度计算"
+msgstr "**嵌入式搜索**\\ ：使用微调模型进行语义相似度计算"
 
 #: ../../guide/interaction_protocol.rst:178 9da4b66ff3c44b51a3e63e547867c86b
 msgid "Call Tool Operation"
@@ -171,15 +171,15 @@ msgstr "呼叫工具操作"
 
 #: ../../guide/interaction_protocol.rst:180 82d94bb361da49d5ab1cc0ae92599ffe
 msgid "**Purpose**: Execute a selected tool with specified arguments"
-msgstr "**目的**：使用指定参数执行选定的工具"
+msgstr "**目的**\\ ：使用指定参数执行选定的工具"
 
 #: ../../guide/interaction_protocol.rst:182 4d8eb561f7684ff7993544b08e801cc0
 msgid "**Input**: Tool name and structured arguments"
-msgstr "**输入**：工具名称及结构化参数"
+msgstr "**输入**\\ ：工具名称及结构化参数"
 
 #: ../../guide/interaction_protocol.rst:184 302e01a55c7049ceab74ae619bc65e91
 msgid "**Output**: Structured results from tool execution"
-msgstr "**输出**：工具执行的结构化结果"
+msgstr "**输出**\\ ：工具执行的结构化结果"
 
 #: ../../guide/interaction_protocol.rst:211 c531dd7b42584c8ab38e107f59a8318a
 msgid "Tool Types & Backend Abstraction"
@@ -295,23 +295,23 @@ msgstr "该协议通过 ToolUniverse 的核心组件实现："
 
 #: ../../guide/interaction_protocol.rst:396 126658c7eec44450937ff8398ea08c7c
 msgid "**Tool Registry**: Maps tool names to implementation classes"
-msgstr "**工具注册表**：将工具名称映射到实现类"
+msgstr "**工具注册表**\\ ：将工具名称映射到实现类"
 
 #: ../../guide/interaction_protocol.rst:397 cdead133777b4e35bb34d483a8deec91
 msgid "**Tool Caller**: Handles protocol parsing and execution"
-msgstr "**工具调用器**：负责协议解析与执行"
+msgstr "**工具调用器**\\ ：负责协议解析与执行"
 
 #: ../../guide/interaction_protocol.rst:398 caf73972a58c4078bb3f02a923be3c49
 msgid "**Tool Finder**: Implements the three discovery strategies"
-msgstr "**工具查找器**：实现三种发现策略"
+msgstr "**工具查找器**\\ ：实现三种发现策略"
 
 #: ../../guide/interaction_protocol.rst:399 b539126545a2424e84c5fc3555a17718
 msgid "**Tool Manager**: Manages local and remote tool registration"
-msgstr "**工具管理器**：管理本地和远程工具的注册"
+msgstr "**工具管理器**\\ ：管理本地和远程工具的注册"
 
 #: ../../guide/interaction_protocol.rst:400 e1f92fb4eeb4487f9d09e0bb629c0209
 msgid "**Validation Engine**: Ensures request/response compliance"
-msgstr "**验证引擎**：确保请求/响应的合规性"
+msgstr "**验证引擎**\\ ：确保请求/响应的合规性"
 
 #: ../../guide/interaction_protocol.rst:403 586c74b16a1c44a5bf06aaf2805410b8
 msgid ""
@@ -319,4 +319,4 @@ msgid ""
 "tool orchestration, ToolUniverse creates a universal language for AI-tool "
 "interaction, similar to how HTTP enabled the modern web."
 msgstr ""
-"**该协议使ToolUniverse独树一帜**：虽然其他框架提供工具编排功能，ToolUniverse却创造了一种用于AI与工具交互的通用语言，类似于HTTP如何推动现代网络的发展。"
+"**该协议使ToolUniverse独树一帜**\\ ：虽然其他框架提供工具编排功能，ToolUniverse却创造了一种用于AI与工具交互的通用语言，类似于HTTP如何推动现代网络的发展。"

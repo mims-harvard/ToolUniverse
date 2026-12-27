@@ -9,24 +9,24 @@ from ._shared_client import get_shared_client
 
 
 def eBird_get_taxonomy(
-    species: Optional[str | Any] = None,
-    taxonType: Optional[str | Any] = None,
-    locale: Optional[str | Any] = None,
+    species: Optional[str] = None,
+    taxonType: Optional[str] = None,
+    locale: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get bird taxonomy data from eBird (Cornell Lab of Ornithology). Returns taxonomic information inc...
 
     Parameters
     ----------
-    species : str | Any
+    species : str
         eBird species code to filter to a single species (e.g., 'amerob' for American...
-    taxonType : str | Any
+    taxonType : str
         Taxonomic category filter. Values: 'species' (full species only), 'issf' (ide...
-    locale : str | Any
+    locale : str
         Language code for common names (e.g., 'en' for English, 'es' for Spanish, 'fr...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def eBird_get_taxonomy(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

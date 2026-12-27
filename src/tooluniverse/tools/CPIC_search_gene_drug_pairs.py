@@ -9,30 +9,30 @@ from ._shared_client import get_shared_client
 
 
 def CPIC_search_gene_drug_pairs(
-    genesymbol: Optional[str | Any] = None,
-    cpiclevel: Optional[str | Any] = None,
-    limit: Optional[int | Any] = None,
-    gene_symbol: Optional[str | Any] = None,
-    gene: Optional[str | Any] = None,
+    genesymbol: Optional[str] = None,
+    cpiclevel: Optional[str] = None,
+    limit: Optional[int] = None,
+    gene_symbol: Optional[str] = None,
+    gene: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Search CPIC gene-drug pairs by gene symbol and/or CPIC evidence level. Gene symbol should be the ...
 
     Parameters
     ----------
-    genesymbol : str | Any
+    genesymbol : str
         Gene symbol to filter by (e.g., 'CYP2D6', 'DPYD', 'TPMT'). Omit to search all...
-    cpiclevel : str | Any
+    cpiclevel : str
         CPIC evidence level to filter by (e.g., 'A', 'B', 'B/C', 'C', 'D'). Omit to i...
-    limit : int | Any
-        Maximum number of results to return (default 50)
-    gene_symbol : str | Any
+    limit : int
+        Maximum number of pairs to return. Omit to get every matching pair (CPIC publ...
+    gene_symbol : str
         Gene symbol alias (e.g., 'CYP2D6', 'VKORC1') — alternative to genesymbol
-    gene : str | Any
+    gene : str
         Gene symbol alias (e.g., 'CYP2D6') — alternative to genesymbol
     stream_callback : Callable, optional
         Callback for streaming output
@@ -43,7 +43,7 @@ def CPIC_search_gene_drug_pairs(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

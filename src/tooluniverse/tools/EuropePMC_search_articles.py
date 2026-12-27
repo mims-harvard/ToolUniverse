@@ -1,7 +1,7 @@
 """
 EuropePMC_search_articles
 
-Search for articles on Europe PMC including abstracts and metadata. Europe PMC supports fielded q...
+Search Europe PMC (PubMed/MEDLINE plus PMC full text and preprints) for published biomedical and ...
 """
 
 from typing import Any, Optional, Callable
@@ -20,9 +20,9 @@ def EuropePMC_search_articles(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
-    Search for articles on Europe PMC including abstracts and metadata. Europe PMC supports fielded q...
+    Search Europe PMC (PubMed/MEDLINE plus PMC full text and preprints) for published biomedical and ...
 
     Parameters
     ----------
@@ -49,7 +49,7 @@ def EuropePMC_search_articles(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

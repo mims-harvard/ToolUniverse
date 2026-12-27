@@ -14,9 +14,12 @@ API base: https://rxnav.nlm.nih.gov/REST/rxclass
 No authentication required. Free public NLM API.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 RXCLASS_BASE = "https://rxnav.nlm.nih.gov/REST/rxclass"
@@ -25,11 +28,66 @@ RXNORM_BASE = "https://rxnav.nlm.nih.gov/REST"
 # Supported relaSource values for byDrugName endpoint
 RELA_SOURCES = {
     "ATC": "WHO Anatomical Therapeutic Chemical classification",
-    "FDASPL": "FDA Pharmacologic Class (EPC, MoA, PE)",
-    "MESH": "MeSH pharmacological actions",
+    "FDASPL": "FDA Established Pharmacologic Class (EPC)",
+    "DAILYMED": "DailyMed EPC, mechanism of action and physiologic effect",
+    "MEDRT": "MED-RT mechanism of action, physiologic effect and disease relations",
     "VA": "VA Drug Classification",
-    "DAILYMED": "DailyMed drug classification",
+    "ATCPROD": "ATC codes of drug products",
+    "RXNORM": "Controlled substance schedule",
+    "SNOMEDCT": "SNOMED CT disposition and structure",
+    "CDC": "CDC vaccine codes",
+    "FMTSME": "Former FMTSME classes",
 }
+
+# Class kinds a caller may name instead of the source that holds them.
+_SOURCE_ALIASES = {
+    "EPC": "FDASPL",
+    "FDA": "FDASPL",
+    "MOA": "DAILYMED",
+    "PE": "DAILYMED",
+    "MESH": "MEDRT",
+}
+
+# classType -> where RxClass keeps the members: (source, relation, term types).
+_MEMBERS_OF = {
+    "EPC": ("FDASPL", None, None),
+    "MOA": ("DAILYMED", "has_moa", None),
+    "PE": ("DAILYMED", "has_pe", None),
+    "VA": ("VA", "has_vaclass", "SCD"),
+}
+
+
+def _source(value):
+    """The relaSource a caller means, or None when there is no such source."""
+    name = re.sub(r"[^A-Z]", "", str(value or "ATC").upper())
+    name = _SOURCE_ALIASES.get(name, name)
+    return name if name in RELA_SOURCES or name == "ALL" else None
+
+
+def _no_members_note(class_id, rela_source, found_class):
+    if not found_class:
+        return f"RxClass has no class with id '{class_id}'."
+    note = (
+        f"No drug members found for {found_class.get('className')} "
+        f"({found_class.get('classType')} class '{class_id}') in {rela_source}."
+    )
+    if found_class.get("classType") == "DISEASE":
+        note += " For the drugs of a disease use RxClass_get_disease_relations."
+    return note
+
+
+def _unknown_source(value):
+    return {
+        "status": "error",
+        "error": (
+            f"Unknown rela_source '{value}'. Use one of: "
+            + ", ".join([*RELA_SOURCES, "ALL"])
+        ),
+    }
+
+
+class _LookupFailed(Exception):
+    """A follow-up request failed; holds the answer of _api_get."""
 
 
 @register_tool("RxClassTool")
@@ -52,6 +110,7 @@ class RxClassTool(BaseTool):
             "operation", "get_drug_classes"
         )
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         op = self.operation
         if op == "get_drug_classes":
@@ -105,14 +164,15 @@ class RxClassTool(BaseTool):
     def _get_drug_classes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         drug_name = arguments.get("drug_name") or arguments.get("name")
         rxcui = arguments.get("rxcui")
-        rela_source = arguments.get("rela_source", "ATC")
+        rela_source = _source(arguments.get("rela_source"))
         limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
 
         if not drug_name and not rxcui:
             return {"status": "error", "error": "Provide 'drug_name' or 'rxcui'."}
 
-        if rela_source not in RELA_SOURCES and rela_source != "ALL":
-            rela_source = "ATC"
+        if rela_source is None:
+            return _unknown_source(arguments.get("rela_source"))
 
         try:
             if rxcui:
@@ -165,6 +225,12 @@ class RxClassTool(BaseTool):
                     "query": query_str,
                     "rela_source": rela_source,
                     "count": 0,
+                    "total_count": 0,
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": False,
+                    "next_offset": None,
+                    "result_set_complete": True,
                     "note": f"No drug classes found for '{query_str}' in source '{rela_source}'. Try rela_source='ALL' or a different source.",
                 },
             }
@@ -175,7 +241,8 @@ class RxClassTool(BaseTool):
             mc = item.get("rxclassMinConceptItem", {})
             drug_mc = item.get("minConcept", {})
             class_id = mc.get("classId", "")
-            class_key = (class_id, drug_mc.get("rxcui", ""))
+            # One disease can be both treated and contraindicated.
+            class_key = (class_id, drug_mc.get("rxcui", ""), item.get("rela", ""))
             if class_key in seen:
                 continue
             seen.add(class_key)
@@ -192,7 +259,13 @@ class RxClassTool(BaseTool):
                 }
             )
 
-        classes = classes[:limit]
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
+        total = len(classes)
+        classes = classes[offset : offset + limit]
+        has_more = offset + len(classes) < total
 
         return {
             "status": "success",
@@ -201,9 +274,45 @@ class RxClassTool(BaseTool):
                 "query": rxcui if rxcui else drug_name,
                 "rela_source": rela_source,
                 "count": len(classes),
+                "total_count": total,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(classes) if has_more else None,
+                "result_set_complete": offset == 0 and len(classes) == total,
                 "available_sources": list(RELA_SOURCES.keys()),
             },
         }
+
+    def _members_in_own_source(self, params):
+        """(class record, (source, ttys, members)) for a class with no members
+        in the source asked for."""
+        looked_up = self._api_get(
+            f"{RXCLASS_BASE}/class/byId.json", {"classId": params["classId"]}
+        )
+        if not looked_up["ok"]:
+            raise _LookupFailed(looked_up)
+        concepts = (
+            (looked_up.get("data") or {}).get("rxclassMinConceptList") or {}
+        ).get("rxclassMinConcept") or []
+        if not concepts:
+            return None, None
+        source, rela, ttys = _MEMBERS_OF.get(
+            concepts[0].get("classType"), (None, None, None)
+        )
+        if not source:
+            return concepts[0], None
+        ttys = ttys or params["ttys"]
+        query = {**params, "relaSource": source, "ttys": ttys}
+        if rela:
+            query["rela"] = rela
+        answer = self._api_get(f"{RXCLASS_BASE}/classMembers.json", query)
+        if not answer["ok"]:
+            raise _LookupFailed(answer)
+        members = ((answer.get("data") or {}).get("drugMemberGroup") or {}).get(
+            "drugMember"
+        )
+        return concepts[0], (source, ttys, members) if members else None
 
     # ------------------------------------------------------------------
     # operation: get_class_members
@@ -211,15 +320,19 @@ class RxClassTool(BaseTool):
 
     def _get_class_members(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         class_id = arguments.get("class_id") or arguments.get("classId")
-        rela_source = arguments.get("rela_source", "ATC")
-        ttys = arguments.get("ttys", "IN")
+        rela_source = _source(arguments.get("rela_source"))
+        ttys = arguments.get("ttys") or "IN"
         limit = arguments.get("limit", 50)
+        offset = arguments.get("offset", 0)
 
         if not class_id:
             return {
                 "status": "error",
                 "error": "Provide 'class_id' (e.g., 'M01AE', 'N02BA').",
             }
+        if rela_source in (None, "ALL"):
+            return _unknown_source(arguments.get("rela_source"))
+        requested_source, found_class = rela_source, None
 
         try:
             url = f"{RXCLASS_BASE}/classMembers.json"
@@ -259,6 +372,19 @@ class RxClassTool(BaseTool):
 
         members = data.get("drugMemberGroup", {}).get("drugMember", [])
         if not members:
+            # Members are listed only under the source that made the class.
+            try:
+                found_class, elsewhere = self._members_in_own_source(params)
+            except _LookupFailed as e:
+                failure = {k: v for k, v in e.args[0].items() if k != "ok"}
+                failure["error"] = (
+                    f"'{class_id}' has no members in {rela_source}, and the source "
+                    f"it belongs to could not be asked: {failure['error']}"
+                )
+                return {"status": "error", **failure}
+            if elsewhere:
+                rela_source, ttys, members = elsewhere
+        if not members:
             return {
                 "status": "success",
                 "data": [],
@@ -266,29 +392,76 @@ class RxClassTool(BaseTool):
                     "class_id": class_id,
                     "rela_source": rela_source,
                     "count": 0,
-                    "note": f"No drug members found for class '{class_id}'. Verify class ID and rela_source.",
+                    "total_count": 0,
+                    "offset": offset,
+                    "limit": limit,
+                    "has_more": False,
+                    "next_offset": None,
+                    "result_set_complete": True,
+                    "class": found_class,
+                    "note": _no_members_note(class_id, rela_source, found_class),
                 },
             }
 
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
+
+        total = len(members)
+        page_members = members[offset : offset + limit]
         drugs = []
-        for m in members[:limit]:
+        for m in page_members:
             mc = m.get("minConcept", {})
+            # RxClass states per member whether the membership is DIRECT or
+            # INDIRECT -- an indirect member belongs to a descendant class, not
+            # to this one -- along with the source's own id for the member
+            # (M01AE07 for suprofen under M01AE). None of it was read, so the
+            # two kinds of member arrived indistinguishable.
+            attributes = m.get("nodeAttr")
+            if isinstance(attributes, dict):
+                attributes = [attributes]
+            attributes = [a for a in (attributes or []) if isinstance(a, dict)]
+            by_name = {
+                str(a.get("attrName")): a.get("attrValue")
+                for a in attributes
+                if a.get("attrName")
+            }
             drugs.append(
                 {
                     "rxcui": mc.get("rxcui", ""),
                     "name": mc.get("name", ""),
                     "tty": mc.get("tty", ""),
+                    "relation": by_name.get("Relation"),
+                    "source_id": by_name.get("SourceId"),
+                    "source_name": by_name.get("SourceName"),
+                    "attributes": [
+                        {"name": a.get("attrName"), "value": a.get("attrValue")}
+                        for a in attributes
+                    ],
                 }
             )
 
+        has_more = offset + len(drugs) < total
         return {
             "status": "success",
             "data": drugs,
             "metadata": {
                 "class_id": class_id,
                 "rela_source": rela_source,
+                **(
+                    {"requested_rela_source": requested_source, "class": found_class}
+                    if found_class
+                    else {}
+                ),
                 "ttys": ttys,
                 "count": len(drugs),
+                "total_count": total,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(drugs) if has_more else None,
+                "result_set_complete": offset == 0 and len(drugs) == total,
             },
         }
 
@@ -300,6 +473,7 @@ class RxClassTool(BaseTool):
         query = arguments.get("query") or arguments.get("keyword")
         class_type = arguments.get("class_type", "")
         limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
 
         if not query:
             return {
@@ -336,15 +510,25 @@ class RxClassTool(BaseTool):
 
         all_classes = data.get("rxclassMinConceptList", {}).get("rxclassMinConcept", [])
         kw = query.strip().lower()
-        matches = [
+        all_matches = [
             {
                 "classId": c.get("classId", ""),
                 "className": c.get("className", ""),
                 "classType": c.get("classType", ""),
+                # 625 of the 22,667 classes carry a link to the vocabulary
+                # that defines them, e.g. http://snomed.info/id/1002243003.
+                "classUrl": c.get("classUrl"),
             }
             for c in all_classes
             if kw in c.get("className", "").lower()
-        ][:limit]
+        ]
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return {"status": "error", "error": "limit must be a positive integer"}
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
+        total = len(all_matches)
+        matches = all_matches[offset : offset + limit]
+        has_more = offset + len(matches) < total
 
         return {
             "status": "success",
@@ -353,6 +537,12 @@ class RxClassTool(BaseTool):
                 "query": query,
                 "class_type": class_type or "all",
                 "count": len(matches),
+                "total_count": total,
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "next_offset": offset + len(matches) if has_more else None,
+                "result_set_complete": offset == 0 and len(matches) == total,
             },
         }
 
@@ -492,12 +682,38 @@ class RxClassTool(BaseTool):
             drugs = []
             for m in members:
                 mc = m.get("minConcept", {}) or {}
+                # classMembers states per member whether the membership is
+                # DIRECT or INDIRECT -- an INDIRECT drug relates to a DESCENDANT
+                # disease class, not the one queried -- plus the source's own id
+                # and a resolvable URL, all in nodeAttr. The forward
+                # get_class_members operation reads these; this reverse
+                # disease-relations branch did not, so a drug that may_treat a
+                # subtype arrived indistinguishable from one that treats the
+                # queried disease. (For MEDRT the relation type itself is the
+                # query filter, echoed in `rela`, not carried per member.)
+                attributes = m.get("nodeAttr")
+                if isinstance(attributes, dict):
+                    attributes = [attributes]
+                attributes = [a for a in (attributes or []) if isinstance(a, dict)]
+                by_name = {
+                    str(a.get("attrName")): a.get("attrValue")
+                    for a in attributes
+                    if a.get("attrName")
+                }
                 drugs.append(
                     {
                         "rxcui": mc.get("rxcui", ""),
                         "name": mc.get("name", ""),
                         "tty": mc.get("tty", ""),
                         "rela": m.get("rela", "") or (rela or ""),
+                        "relation": by_name.get("Relation"),
+                        "source_id": by_name.get("SourceId"),
+                        "source_name": by_name.get("SourceName"),
+                        "source_url": by_name.get("SourceUrl"),
+                        "attributes": [
+                            {"name": a.get("attrName"), "value": a.get("attrValue")}
+                            for a in attributes
+                        ],
                     }
                 )
             return {
@@ -551,6 +767,10 @@ class RxClassTool(BaseTool):
                     "rela": it.get("rela", ""),
                     "rxcui": dmc.get("rxcui", ""),
                     "drugName": dmc.get("name", ""),
+                    # "albuterol sulfate" is a PIN, not the IN "albuterol",
+                    # and the row did not say which kind of concept it was.
+                    "tty": dmc.get("tty", ""),
+                    "relaSource": it.get("relaSource", ""),
                 }
             )
 

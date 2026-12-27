@@ -12,6 +12,7 @@ import requests
 from typing import Any
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 
@@ -34,6 +35,7 @@ class ImmPortTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.operation = fields.get("operation", "search_studies")
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search_studies":
@@ -71,10 +73,11 @@ class ImmPortTool(BaseTool):
         assay = arguments.get("assay_method")
         focus = arguments.get("research_focus")
         species = arguments.get("species")
-        limit = min(int(arguments.get("limit", 10)), 100)
+        limit = max(1, min(int(arguments.get("limit") or 10), 100))
+        from_record = max(0, int(arguments.get("from_record") or 0))
 
         pageSize = limit * 3 if (condition or assay or focus) else limit
-        params = {"term": query, "pageSize": pageSize}
+        params = {"term": query, "pageSize": pageSize, "fromRecord": from_record}
         if species:
             params["species"] = species
 
@@ -90,6 +93,9 @@ class ImmPortTool(BaseTool):
         hits_data = data.get("hits", {})
         total = hits_data.get("total", {}).get("value", 0)
         raw_hits = hits_data.get("hits", [])
+        next_from_record = from_record + len(raw_hits)
+        if next_from_record >= total or not raw_hits:
+            next_from_record = None
 
         filtered = []
         for hit in raw_hits:
@@ -123,10 +129,45 @@ class ImmPortTool(BaseTool):
                 "biosample_types": src.get("biosample_type"),
                 "actual_enrollment": src.get("actual_enrollment"),
                 "age_range": src.get("age_range"),
+                # The unit for age_range. "40.0-40.0" is unreadable without it;
+                # ImmPort sends "Years" (or "Months"/"Days" for paediatric
+                # cohorts) and the wrapper dropped it, leaving a bare number.
+                "age_unit": src.get("age_unit"),
                 "gender_included": src.get("gender_included"),
+                # The demographics of the enrolled subjects. gender_included is
+                # a one-word summary ("Female"); these are the actual subject
+                # sex, race and ethnicity distributions, which for clinical
+                # immunology/vaccine studies are substantive study metadata.
+                "gender": src.get("gender"),
+                "race": src.get("race"),
+                "ethnicity": src.get("ethnicity"),
+                # The study arms -- the cohorts/treatment groups the study is
+                # organised into ("Donors", "Vaccinated", "Placebo"). For a
+                # vaccine trial this is the structure of the study, and the
+                # accessions are the join key to ImmPort's arm-level data.
+                "arm_names": src.get("arm_name"),
+                "arm_accessions": src.get("arm_accession"),
+                # Whether the study is a controlled study, and the link out to
+                # its ClinicalTrials.gov registration -- the join key to the
+                # trial registry beside the clinical_trial Y/N flag.
+                "controlled_study": src.get("controlled_study"),
+                "clinicaltrials_links": src.get("clinicaltrials_link"),
+                # What kinds of data the study holds beyond assays: whether it
+                # has lab tests and assessments. The analyte list names which
+                # markers were measured, with per-marker counts ("CD8 (15)").
+                "has_lab_test": src.get("has_lab_test"),
+                "has_assessment": src.get("has_assessment"),
+                "analyte_preferred_counts": src.get("analyte_preferred_count"),
                 "pubmed_ids": src.get("pubmed_id"),
                 "doi": src.get("doi"),
                 "program_name": src.get("program_name"),
+                # The funding behind the study -- grant name and the external
+                # grant id (e.g. an NIH award number), the provenance of a
+                # NIAID-funded resource.
+                "contract_grant_names": src.get("contract_grant_name"),
+                "contract_grant_external_ids": src.get(
+                    "contract_grant_external_id"
+                ),
                 "study_pi": src.get("study_pi"),
                 "clinical_trial": src.get("clinical_trial"),
                 "latest_data_release_date": src.get("latest_data_release_date"),
@@ -140,6 +181,10 @@ class ImmPortTool(BaseTool):
             "metadata": {
                 "total_matches": total,
                 "returned": len(studies),
+                "raw_returned": len(raw_hits),
+                "from_record": from_record,
+                "has_more": next_from_record is not None,
+                "next_from_record": next_from_record,
                 "query": query,
                 "filters_applied": {
                     k: v

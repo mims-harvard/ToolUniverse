@@ -9,7 +9,8 @@ It creates a minimal SMCP server that exposes all ToolUniverse tools as MCP tool
 import argparse
 import os
 import sys
-from .smcp import SMCP
+from .blas_threads import one_blas_thread_unless_set
+from .smcp import DEFAULT_MAX_WORKERS, SMCP
 
 
 def _valid_port(value: str) -> int:
@@ -34,6 +35,16 @@ def _enforce_cli_bind_security(transport: str, host: str) -> None:
         from .server_security import enforce_bind_security
 
         enforce_bind_security(host)
+
+
+def _add_max_workers_arg(parser) -> None:
+    """Add the shared --max-workers option to a parser or argument group."""
+    parser.add_argument(
+        "--max-workers",
+        type=_positive_int,
+        default=DEFAULT_MAX_WORKERS,
+        help="Maximum worker threads for concurrent execution (default: %(default)s)",
+    )
 
 
 def _add_profile_args(parser: argparse.ArgumentParser) -> None:
@@ -142,10 +153,16 @@ Examples:
         default="ToolUniverse SMCP Server",
         help="Server name (default: ToolUniverse SMCP Server)",
     )
+    _add_max_workers_arg(server_group)
     parser.add_argument(
         "--compact-mode",
         action="store_true",
         help="Enable compact mode: only expose core tools (4 tools) to prevent context window overflow. All tools are still loaded in background for execute_tool to work.",
+    )
+    parser.add_argument(
+        "--expose-agentic-prompts",
+        action="store_true",
+        help="Expose AgenticTool prompt templates as host-executed MCP prompts without requiring backend LLM credentials.",
     )
 
     args = parser.parse_args()
@@ -194,14 +211,16 @@ Examples:
             use_global=args.use_global,
             auto_expose_tools=True,
             search_enabled=True,
-            max_workers=5,
+            max_workers=args.max_workers,
             hooks_enabled=hooks_enabled,
             hook_config=hook_config,
             hook_type=args.hook_type,
             compact_mode=args.compact_mode,
+            expose_agentic_prompts=args.expose_agentic_prompts,
         )
 
         # Run server with streamable-http transport
+        one_blas_thread_unless_set()
         server.run_simple(transport="http", host=args.host, port=args.port)
 
     except KeyboardInterrupt:
@@ -372,12 +391,7 @@ Examples:
         action="store_true",
         help="Disable intelligent search functionality",
     )
-    parser.add_argument(
-        "--max-workers",
-        type=_positive_int,
-        default=5,
-        help="Maximum worker threads for concurrent execution (default: 5)",
-    )
+    _add_max_workers_arg(parser)
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Enable verbose logging"
     )
@@ -385,6 +399,11 @@ Examples:
         "--compact-mode",
         action="store_true",
         help="Enable compact mode: only expose core tools (4 tools) to prevent context window overflow. All tools are still loaded in background for execute_tool to work.",
+    )
+    parser.add_argument(
+        "--expose-agentic-prompts",
+        action="store_true",
+        help="Expose AgenticTool prompt templates as host-executed MCP prompts without requiring backend LLM credentials.",
     )
 
     # Hook configuration options (default disabled for stdio)
@@ -633,9 +652,11 @@ Examples:
             hook_config=hook_config,
             hook_type=hook_type,
             compact_mode=args.compact_mode,
+            expose_agentic_prompts=args.expose_agentic_prompts,
         )
 
         # Run server with stdio transport (forced)
+        one_blas_thread_unless_set()
         server.run_simple(transport="stdio")
 
     except KeyboardInterrupt:
@@ -808,12 +829,7 @@ Examples:
         action="store_true",
         help="Disable intelligent search functionality",
     )
-    parser.add_argument(
-        "--max-workers",
-        type=_positive_int,
-        default=5,
-        help="Maximum worker threads for concurrent execution (default: 5)",
-    )
+    _add_max_workers_arg(parser)
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Enable verbose logging"
     )
@@ -839,6 +855,11 @@ Examples:
         "--compact-mode",
         action="store_true",
         help="Enable compact mode: only expose core tools (4 tools) to prevent context window overflow. All tools are still loaded in background for execute_tool to work.",
+    )
+    parser.add_argument(
+        "--expose-agentic-prompts",
+        action="store_true",
+        help="Expose AgenticTool prompt templates as host-executed MCP prompts without requiring backend LLM credentials.",
     )
 
     args = parser.parse_args()
@@ -1031,9 +1052,11 @@ Examples:
             hook_config=hook_config,
             hook_type=args.hook_type,
             compact_mode=args.compact_mode,
+            expose_agentic_prompts=args.expose_agentic_prompts,
         )
 
         # Run server
+        one_blas_thread_unless_set()
         server.run_simple(transport=args.transport, host=args.host, port=args.port)
 
     except KeyboardInterrupt:

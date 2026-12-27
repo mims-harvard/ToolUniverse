@@ -114,12 +114,25 @@ class ProtVarMapTool:
                 "codon_change": iso.get("codonChange"),
                 "protein_name": iso.get("proteinName"),
                 "cadd_score": gene.get("caddScore"),
+                # The Ensembl transcripts (ENST) / proteins (ENSP) / exons (ENSE)
+                # the variant falls on. ProtVar returns these per isoform and the
+                # wrapper dropped them; they are part of the "isoform mappings"
+                # the tool's description promises and the join to transcript-level
+                # resources. R175H in P04637 maps to six ENST/ENSP pairs.
+                "transcripts": iso.get("transcripts") or [],
             }
             am = iso.get("amScore")
             if am:
                 entry["alphamissense"] = {
                     "score": am.get("amPathogenicity"),
                     "class": am.get("amClass"),
+                    "classification_scope": "model_prediction",
+                    "is_clinical_classification": False,
+                    "class_thresholds": {
+                        "likely_benign": "score < 0.34",
+                        "ambiguous": "0.34 <= score <= 0.564",
+                        "likely_pathogenic": "score > 0.564",
+                    },
                 }
             # ProtVar 2.x merges EVE/ESM-1v into a single popEveScore object.
             pev = iso.get("popEveScore")
@@ -159,6 +172,23 @@ class ProtVarMapTool:
                 "genomic_coordinates": genomic,
                 "isoform_mappings": mappings,
                 "messages": messages,
+                "prediction_context": {
+                    "interpretation": (
+                        "AlphaMissense, EVE, ESM-1v, PopEVE, and CADD values are "
+                        "computational model scores, not retrieved clinical "
+                        "classifications or evidence of pathogenicity."
+                    ),
+                    "clinical_use_warning": (
+                        "Do not substitute these predictions for ClinVar/ACMG "
+                        "classification or professional clinical interpretation."
+                    ),
+                    "alphamissense_source": (
+                        "https://github.com/google-deepmind/alphamissense"
+                    ),
+                    "alphamissense_threshold_source": (
+                        "https://github.com/Ensembl/VEP_plugins/issues/668"
+                    ),
+                },
             },
         }
 
@@ -226,13 +256,38 @@ class ProtVarFunctionTool:
                 "error": f"No ProtVar function annotation for {acc} position {pos}",
             }
 
+        alternative_names = result.get("alternativeNames") or []
+        if isinstance(alternative_names, str):
+            # ProtVar 2.x currently serializes this field as a semicolon-delimited
+            # string, while older payloads and the conceptual model use a list.
+            # Normalize both forms to the documented list without losing names.
+            alternative_names = [
+                name.strip() for name in alternative_names.split(";") if name.strip()
+            ]
+        elif not isinstance(alternative_names, list):
+            alternative_names = [alternative_names]
+
         # Extract key information
         data = {
             "accession": result.get("accession"),
             "position": result.get("position"),
+            "variant_aa": variant_aa or None,
             "protein_name": result.get("name"),
-            "gene_names": result.get("geneNames") or [],
+            # ProtVar 2.x uses ``gene``; older payloads used ``geneNames``.
+            "gene_names": result.get("gene") or result.get("geneNames") or [],
             "protein_existence": result.get("proteinExistence"),
+            "alternative_names": alternative_names,
+            "database_references": result.get("dbReferences") or [],
+            # Preserve the structural and predictive annotations returned by
+            # /function. The former wrapper silently discarded all of these.
+            "pockets": result.get("pockets") or [],
+            "interactions": result.get("interactions") or [],
+            "conservation_score": result.get("conservScore"),
+            "esm_score": result.get("esmScore"),
+            "eve_score": result.get("eveScore"),
+            "population_eve_score": result.get("popEveScore"),
+            "foldx_predictions": result.get("foldxs") or [],
+            "m3d_predictions": result.get("m3dPred"),
         }
 
         # Extract features at this position. Use `or []` throughout: the upstream
@@ -267,7 +322,87 @@ class ProtVarFunctionTool:
                     comments.append({"type": ctype, "value": t.get("value")})
         data["comments"] = comments
 
-        return {"status": "success", "data": data}
+        metadata = {
+            "source": "ProtVar /function",
+            "pocket_count": len(data["pockets"]),
+            "interaction_count": len(data["interactions"]),
+            "foldx_prediction_count": len(data["foldx_predictions"]),
+            "variant_specific_predictions_requested": bool(variant_aa),
+            "prediction_fields_present": {
+                "conservation": data["conservation_score"] is not None,
+                "esm": data["esm_score"] is not None,
+                "eve": data["eve_score"] is not None,
+                "population_eve": data["population_eve_score"] is not None,
+                "foldx": bool(data["foldx_predictions"]),
+                "m3d": data["m3d_predictions"] is not None,
+            },
+        }
+        if not variant_aa:
+            metadata["warning"] = (
+                "variant_aa was not supplied. ProtVar returns position-level "
+                "context, but omits mutation-specific ESM, EVE, PopEVE, FoldX, "
+                "and M3D predictions. Pass variant_aa to request those scores."
+            )
+
+        return {
+            "status": "success",
+            "data": data,
+            "metadata": metadata,
+        }
+
+
+MAX_XREFS_PER_VARIANT = 25
+
+
+def _population_entry(v: Dict[str, Any]) -> Dict[str, Any]:
+    """Reduce one ProtVar population variant record to the fields users need."""
+    locations = v.get("genomicLocation")
+    if not isinstance(locations, list):
+        locations = [locations] if locations else []
+    predictions = []
+    for p in v.get("predictions") or []:
+        entry = {
+            "algorithm": p.get("predAlgorithmNameType"),
+            "prediction": p.get("predictionValType"),
+            "score": p.get("score"),
+        }
+        if entry not in predictions:
+            predictions.append(entry)
+    xrefs = [
+        {"database": x.get("name"), "id": x.get("id"), "url": x.get("url")}
+        for x in v.get("xrefs") or []
+    ]
+    diseases = []
+    for a in v.get("association") or []:
+        name = a.get("name")
+        if name and a.get("disease") is not False and name not in diseases:
+            diseases.append(name)
+    return {
+        "source": v.get("sourceType") or v.get("type"),
+        "wild_type": v.get("wildType"),
+        "alt_sequence": v.get("alternativeSequence"),
+        "consequence": v.get("consequenceType"),
+        "codon": v.get("codon"),
+        "genomic_location": locations[0] if locations else None,
+        "genomic_locations": locations,
+        "cytogenetic_band": v.get("cytogeneticBand"),
+        "clinical_significance": [
+            {"type": c.get("type"), "sources": c.get("sources") or []}
+            for c in v.get("clinicalSignificances") or []
+        ],
+        "frequencies": [
+            {
+                "population": pf.get("populationName"),
+                "frequency": pf.get("frequency"),
+                "source": pf.get("source"),
+            }
+            for pf in v.get("populationFrequencies") or []
+        ],
+        "predictions": predictions,
+        "diseases": diseases,
+        "xref_count": len(xrefs),
+        "xrefs": xrefs[:MAX_XREFS_PER_VARIANT],
+    }
 
 
 @register_tool(
@@ -276,10 +411,12 @@ class ProtVarFunctionTool:
         "name": "ProtVar_get_population",
         "type": "ProtVarPopulationTool",
         "description": (
-            "Get population observation data for a protein variant position from "
-            "ProtVar. Returns co-located variants with population allele "
-            "frequencies (gnomAD, 1000Genomes), clinical significance (ClinVar), "
-            "and computational predictions (SIFT, PolyPhen)."
+            "Get the known variants at a protein position from ProtVar's "
+            "population observations: one row per amino-acid change with its "
+            "consequence, clinical significance (ClinVar/UniProt/Ensembl), "
+            "population allele frequencies (gnomAD, ClinVar MAF), SIFT/PolyPhen "
+            "predictions, associated diseases and cross-references. Only "
+            "accession and position are needed."
         ),
         "parameter": {
             "type": "object",
@@ -295,12 +432,12 @@ class ProtVarFunctionTool:
                 "genomic_location": {
                     "type": "integer",
                     "description": (
-                        "Genomic coordinate (GRCh38) for the variant. "
-                        "Obtain from ProtVar_map_variant output."
+                        "Optional genomic coordinate (GRCh38); ProtVar answers "
+                        "for the whole protein position without it."
                     ),
                 },
             },
-            "required": ["accession", "position", "genomic_location"],
+            "required": ["accession", "position"],
         },
         "settings": {"base_url": _BASE, "timeout": 30},
     },
@@ -313,72 +450,31 @@ class ProtVarPopulationTool:
         acc = arguments.get("accession", "").strip()
         pos = arguments.get("position")
         gloc = arguments.get("genomic_location")
-        if not acc or pos is None or gloc is None:
+        if not acc or pos is None:
             return {
                 "status": "error",
-                "error": "accession, position, and genomic_location are required",
+                "error": "accession and position are required",
             }
 
         base = self.tool_config.get("settings", {}).get("base_url", _BASE)
         timeout = int(self.tool_config.get("settings", {}).get("timeout", 30))
 
-        url = f"{base}/population/{acc}/{pos}?genomicLocation={gloc}"
+        url = f"{base}/population/{acc}/{pos}"
+        if gloc is not None:
+            url += f"?genomicLocation={gloc}"
 
         try:
             result = _get_json(url, timeout=timeout)
         except Exception as e:
             return {"status": "error", "error": f"ProtVar API error: {e}"}
 
-        # Parse co-located variants
-        variants = []
+        # ProtVar 2.x returns one flat variants list for the position; the
+        # 1.x keys below are read too so an old-shape payload still parses.
+        items = list(result.get("variants") or [])
         for key in ("proteinColocatedVariant", "genomicColocatedVariant"):
-            items = result.get(key)
-            if not items:
-                continue
-            if not isinstance(items, list):
-                items = [items]
-            for v in items:
-                entry = {
-                    "source": key.replace("ColocatedVariant", ""),
-                    "wild_type": v.get("wildType"),
-                    "alt_sequence": v.get("alternativeSequence"),
-                    "genomic_location": v.get("genomicLocation"),
-                    "cytogenetic_band": v.get("cytogeneticBand"),
-                }
-                # Population frequencies
-                freqs = []
-                for pf in v.get("populationFrequencies", []):
-                    freqs.append(
-                        {
-                            "population": pf.get("populationName"),
-                            "frequency": pf.get("frequency"),
-                            "source": pf.get("source"),
-                        }
-                    )
-                entry["frequencies"] = freqs
-                # Predictions
-                preds = []
-                for p in v.get("predictions", []):
-                    preds.append(
-                        {
-                            "algorithm": p.get("predAlgorithmNameType"),
-                            "prediction": p.get("predictionValType"),
-                            "score": p.get("score"),
-                        }
-                    )
-                entry["predictions"] = preds
-                # Cross-references (ClinVar etc)
-                xrefs = []
-                for x in v.get("xrefs", []):
-                    xrefs.append(
-                        {
-                            "database": x.get("name"),
-                            "id": x.get("id"),
-                            "url": x.get("url"),
-                        }
-                    )
-                entry["xrefs"] = xrefs
-                variants.append(entry)
+            legacy = result.get(key) or []
+            items.extend(legacy if isinstance(legacy, list) else [legacy])
+        variants = [_population_entry(v) for v in items if isinstance(v, dict)]
 
         return {
             "status": "success",

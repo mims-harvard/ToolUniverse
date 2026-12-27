@@ -1,7 +1,7 @@
 """
 OpenNeuro_get_dataset_snapshots
 
-Get all version snapshots of a specific dataset on OpenNeuro. Returns snapshot tags, creation dat...
+Get all version snapshots of a specific dataset on OpenNeuro. Returns the snapshot id, tag, and c...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def OpenNeuro_get_dataset_snapshots(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get all version snapshots of a specific dataset on OpenNeuro. Returns snapshot tags, creation dat...
+    Get all version snapshots of a specific dataset on OpenNeuro. Returns the snapshot id, tag, and c...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def OpenNeuro_get_dataset_snapshots(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

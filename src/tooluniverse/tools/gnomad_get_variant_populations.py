@@ -15,14 +15,14 @@ def gnomad_get_variant_populations(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get per-ancestry (population-stratified) allele frequencies for a variant from gnomAD by `variant...
 
     Parameters
     ----------
     variant_id : str
-        Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA').
+        Variant ID (format 'chrom-pos-ref-alt', e.g., '1-55051215-G-GA'), genomic HGV...
     dataset : str
         gnomAD dataset ID. Allowed values: gnomad_r4, gnomad_r4_non_ukb, gnomad_r3, g...
     stream_callback : Callable, optional
@@ -34,7 +34,7 @@ def gnomad_get_variant_populations(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

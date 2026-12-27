@@ -10,12 +10,12 @@ from ._shared_client import get_shared_client
 
 def ENAPortal_count_records(
     query: str,
-    result_type: Optional[str | Any] = None,
+    result_type: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Count the number of records matching a query in the European Nucleotide Archive (ENA). Supports c...
 
@@ -23,7 +23,7 @@ def ENAPortal_count_records(
     ----------
     query : str
         ENA search query. Examples: 'description="cancer"', 'tax_tree(9606)', 'descri...
-    result_type : str | Any
+    result_type : str
         Type of records to count. Options: 'study', 'sample', 'read_run', 'analysis',...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def ENAPortal_count_records(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

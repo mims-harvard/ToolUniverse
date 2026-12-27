@@ -1,13 +1,16 @@
 [
   {
     "name": "UniProtTaxonomy_get_taxon",
-    "description": "Get detailed taxonomy information for a species by NCBI taxonomy ID from UniProt. Returns scientific name, common name, taxonomic rank, mnemonic code, full lineage (up to 30 levels), and protein statistics (reviewed/unreviewed counts). Essential for cross-referencing species in protein databases and understanding taxonomic relationships. Example: taxon 9606 returns Homo sapiens (Human), rank=species, mnemonic=HUMAN, 20,432 reviewed proteins (Swiss-Prot), 184,812 unreviewed (TrEMBL), with lineage from cellular organisms through Eumetazoa to Primates. Obsolete identifiers are answered with the current record, not an error: UniProt redirects a merged (retired) taxon to the node it was merged into, so always compare 'taxon_id' in the response against 'query_taxon_id'. When they differ the response also carries 'merged_from' and a metadata note -- e.g. taxon 46170 (Staphylococcus aureus subsp. aureus, the subspecies node many older MRSA records are filed under) resolves to 1280 (Staphylococcus aureus), whose protein counts cover the whole species rather than the subspecies asked for.",
+    "description": "Get detailed taxonomy information for a species by NCBI taxonomy ID from UniProt. Returns scientific name, common name, taxonomic rank, mnemonic code, full lineage (up to 30 levels), and protein statistics (reviewed/unreviewed protein counts plus the proteome and reference-proteome counts that say whether UniProt holds a reference proteome for the taxon). Essential for cross-referencing species in protein databases and understanding taxonomic relationships. Example: taxon 9606 returns Homo sapiens (Human), rank=species, mnemonic=HUMAN, 20,432 reviewed proteins (Swiss-Prot), 184,812 unreviewed (TrEMBL), with lineage from cellular organisms through Eumetazoa to Primates. Obsolete identifiers are answered with the current record, not an error: UniProt redirects a merged (retired) taxon to the node it was merged into, so always compare 'taxon_id' in the response against 'query_taxon_id'. When they differ the response also carries 'merged_from' and a metadata note -- e.g. taxon 46170 (Staphylococcus aureus subsp. aureus, the subspecies node many older MRSA records are filed under) resolves to 1280 (Staphylococcus aureus), whose protein counts cover the whole species rather than the subspecies asked for.",
     "parameter": {
       "type": "object",
       "properties": {
         "taxon_id": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 6239 (C. elegans), 559292 (S. cerevisiae), 562 (E. coli)."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 6239 (C. elegans), 559292 (S. cerevisiae), 562 (E. coli). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -88,6 +91,13 @@
                   },
                   "hidden": {
                     "type": "boolean"
+                  },
+                  "common_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The ancestor's common name where UniProt records one, e.g. 'primates'"
                   }
                 }
               }
@@ -106,8 +116,34 @@
                     "integer",
                     "number"
                   ]
+                },
+                "proteome_count": {
+                  "type": [
+                    "integer",
+                    "number"
+                  ]
+                },
+                "reference_proteome_count": {
+                  "type": [
+                    "integer",
+                    "number"
+                  ]
                 }
               }
+            },
+            "other_names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Every other name UniProt records for this taxon -- common names, authority forms and recorded misspellings. Taxon 9606 carries 17, including 'human'."
+            },
+            "external_links": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The taxon's external resource URLs as UniProt lists them (Wikipedia, Ensembl, ITIS, ...)"
             }
           },
           "required": [
@@ -130,7 +166,7 @@
   },
   {
     "name": "UniProtTaxonomy_search",
-    "description": "Search for taxonomic entries in UniProt by name, scientific name, or common name. Returns matching taxa with their IDs, names, ranks, and protein statistics. Useful for finding the correct NCBI taxonomy ID for a species or exploring taxonomic groups. Example: searching 'arabidopsis' returns Arabidopsis thaliana (3702), Arabidopsis lyrata (81972), and other Arabidopsis species with protein counts.",
+    "description": "Search UniProt taxonomy entries with official cursor pagination. Returns taxa, ranks, and protein statistics; metadata reports the true upstream total and next_cursor.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -141,6 +177,10 @@
         "size": {
           "type": "integer",
           "description": "Maximum number of results. Default 10, max 500."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Opaque cursor from metadata.next_cursor. Omit for the first page."
         }
       },
       "required": [
@@ -199,6 +239,60 @@
                   "integer",
                   "number"
                 ]
+              },
+              "proteome_count": {
+                "type": [
+                  "integer",
+                  "number"
+                ]
+              },
+              "reference_proteome_count": {
+                "type": [
+                  "integer",
+                  "number"
+                ]
+              },
+              "other_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Synonyms and misspellings UniProt records for the taxon, capped at OTHER_NAMES_PER_SEARCH_ROW. A query for 'human' can match on 'Homo sapien' or, for the Denisovan taxon, on 'Denisovan', and the row could not show why it matched"
+              },
+              "other_name_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "How many the taxon has, before the cap"
+              },
+              "active": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the taxon is current in UniProt"
+              },
+              "hidden": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether UniProt hides it from its own browse"
+              },
+              "parent_taxon_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Taxon id of the parent"
+              },
+              "parent_scientific_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "That parent's scientific name"
               }
             }
           }

@@ -132,6 +132,7 @@ class ELMTool(BaseTool):
             refs = row.get("References", "")
             methods = row.get("Methods", "")
             pdb = row.get("PDB", "")
+            accessions = row.get("Accessions", "")
 
             results.append(
                 {
@@ -139,6 +140,18 @@ class ELMTool(BaseTool):
                     "elm_identifier": elm_id,
                     "elm_type": elm_type,
                     "protein_name": row.get("ProteinName", ""),
+                    # The TSV carries the UniProt accession the instance is
+                    # defined on (Primary_Acc) and every UniProt accession it
+                    # maps to (Accessions). The record had no UniProt accession
+                    # at all -- only the ELM instance id and the UniProt entry
+                    # NAME -- so a caller could not link a returned motif back
+                    # to the protein it belongs to, nor tell when a hit matched
+                    # on an isoform/orthologue rather than the queried
+                    # accession. Both are surfaced from the row.
+                    "primary_acc": row.get("Primary_Acc", ""),
+                    "accessions": [a.strip() for a in accessions.split() if a.strip()]
+                    if accessions
+                    else [],
                     "start": int(start) if start.isdigit() else None,
                     "end": int(end) if end.isdigit() else None,
                     "references": [r.strip() for r in refs.split(" ") if r.strip()]
@@ -179,6 +192,7 @@ class ELMTool(BaseTool):
         elm_identifier = arguments.get("elm_identifier")
         query = arguments.get("query")
         max_results = arguments.get("max_results", 100)
+        offset = arguments.get("offset", 0)
 
         resp = self.session.get(
             "{}/interactiondomains.tsv".format(ELM_BASE_URL),
@@ -220,7 +234,10 @@ class ELMTool(BaseTool):
             )
 
         total = len(results)
-        results = results[:max_results]
+        max_results = max(1, min(int(max_results), 500))
+        offset = max(0, int(offset))
+        results = results[offset : offset + max_results]
+        has_more = offset + len(results) < total
 
         return {
             "status": "success",
@@ -228,6 +245,10 @@ class ELMTool(BaseTool):
             "metadata": {
                 "total_mappings": total,
                 "returned": len(results),
+                "offset": offset,
+                "limit": max_results,
+                "has_more": has_more,
+                "next_offset": offset + len(results) if has_more else None,
                 "filter_elm_identifier": elm_identifier,
                 "filter_query": query,
             },
@@ -238,6 +259,7 @@ class ELMTool(BaseTool):
         motif_type = arguments.get("motif_type")
         query = arguments.get("query")
         max_results = arguments.get("max_results", 50)
+        offset = arguments.get("offset", 0)
 
         resp = self.session.get(
             "{}/elms/elms_index.tsv".format(ELM_BASE_URL),
@@ -287,7 +309,10 @@ class ELMTool(BaseTool):
             )
 
         total = len(results)
-        results = results[:max_results]
+        max_results = max(1, min(int(max_results), 400))
+        offset = max(0, int(offset))
+        results = results[offset : offset + max_results]
+        has_more = offset + len(results) < total
 
         return {
             "status": "success",
@@ -295,6 +320,10 @@ class ELMTool(BaseTool):
             "metadata": {
                 "total_classes": total,
                 "returned": len(results),
+                "offset": offset,
+                "limit": max_results,
+                "has_more": has_more,
+                "next_offset": offset + len(results) if has_more else None,
                 "filter_type": motif_type,
                 "filter_query": query,
             },

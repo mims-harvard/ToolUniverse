@@ -1,7 +1,7 @@
 [
   {
     "name": "FoodDataCentral_search_foods",
-    "description": "Search USDA FoodData Central for foods by keyword. Returns matching foods with nutrient data, brand info, and ingredients. Covers Foundation, Branded, SR Legacy, and Survey data. Example: 'banana' finds all banana products.",
+    "description": "Search USDA FoodData Central for foods by keyword. Each food includes the complete nutrient array supplied by the search API plus the legacy first-10 topNutrients summary and nutrientCount. Use page_number and metadata.nextPage while metadata.hasMore is true to retrieve all result pages.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -19,10 +19,17 @@
         "page_number": {
           "type": "integer",
           "description": "Page number for pagination (starts at 1).",
-          "default": 1
+          "default": 1,
+          "minimum": 1
         },
         "data_type": {
           "type": "string",
+          "enum": [
+            "Foundation",
+            "Branded",
+            "SR Legacy",
+            "Survey (FNDDS)"
+          ],
           "description": "Filter by data type. Options: 'Foundation' (reference foods), 'Branded' (commercial products), 'SR Legacy' (USDA standard reference), 'Survey (FNDDS)' (national dietary survey)."
         }
       },
@@ -98,7 +105,128 @@
                 ]
               },
               "topNutrients": {
-                "type": "array"
+                "type": "array",
+                "description": "The first ten of `nutrients`. The API does not rank the array, so these are not the most important ten.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nutrient_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "nutrient_number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The USDA nutrient number, which is the stable identifier a name is not"
+                    },
+                    "derivation_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "How the value was obtained, e.g. LCCS"
+                    },
+                    "derivation_description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The same in words, e.g. 'Calculated from value per serving size measure' -- the difference between a measurement and an estimate"
+                    },
+                    "percent_daily_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "nutrients": {
+                "type": "array",
+                "description": "Complete nutrient list returned by the USDA search API",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nutrient_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "nutrient_number": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The USDA nutrient number, which is the stable identifier a name is not"
+                    },
+                    "derivation_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "How the value was obtained, e.g. LCCS"
+                    },
+                    "derivation_description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The same in words, e.g. 'Calculated from value per serving size measure' -- the difference between a measurement and an estimate"
+                    },
+                    "percent_daily_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "nutrientCount": {
+                "type": "integer",
+                "description": "Number of entries in nutrients"
               }
             }
           }
@@ -119,16 +247,14 @@
   },
   {
     "name": "FoodDataCentral_get_food",
-    "description": "Get detailed food information by FDC ID from USDA FoodData Central. Returns complete nutrient profile, ingredients, serving size, and food attributes. Example: FDC ID 2344723 returns 'Bananas, raw' with 70+ nutrients.",
+    "description": "Get detailed food information by a positive integer FDC ID from USDA FoodData Central. The wrapper verifies that the response fdcId exactly matches the request and that foodNutrients is present before reporting success. Returns complete nutrient profile, ingredients, serving size, and food attributes. Example: FDC ID 1105073 returns 'Bananas, overripe, raw' with 70+ nutrients.",
     "parameter": {
       "type": "object",
       "properties": {
         "fdc_id": {
-          "type": [
-            "integer",
-            "string"
-          ],
-          "description": "FoodData Central food ID (e.g., 2344723 for bananas, 2012128 for branded banana product). Get IDs from FoodDataCentral_search_foods."
+          "type": "integer",
+          "description": "FoodData Central food ID (e.g., 1105073 for raw bananas, 2012128 for a branded banana product). Get IDs from FoodDataCentral_search_foods.",
+          "minimum": 1
         }
       },
       "required": [
@@ -144,7 +270,7 @@
     ],
     "test_examples": [
       {
-        "fdc_id": 2344723
+        "fdc_id": 1105073
       },
       {
         "fdc_id": 2012128
@@ -229,9 +355,115 @@
                   "string",
                   "null"
                 ]
+              },
+              "nutrient_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "USDA internal nutrient id, the stable identifier a name is not."
+              },
+              "derivation_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How the value was obtained, e.g. 'A' (Analytical, a measurement) or 'LCCD' (calculated from a daily-value percentage)."
+              },
+              "derivation_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The derivation in words -- the difference between a measurement and an estimate."
+              },
+              "data_points": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Number of analyses the amount was derived from (Foundation/SR Legacy foods); null for Branded foods."
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Minimum analysed value across data points; null when not reported."
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Maximum analysed value across data points; null when not reported."
+              },
+              "median": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Median analysed value across data points; null when not reported."
               }
             }
           }
+        },
+        "foodCategory": {
+          "type": [
+            "object",
+            "string",
+            "null"
+          ],
+          "description": "USDA food category: a {id, code, description} object for Foundation/SR Legacy foods, a plain string for Branded foods."
+        },
+        "scientificName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Scientific (binomial) name of the food organism, e.g. 'Musa acuminata Colla' (Foundation foods)."
+        },
+        "brandName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Brand name of a Branded food."
+        },
+        "brandedFoodCategory": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manufacturer's category for a Branded food."
+        },
+        "gtinUpc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "GTIN/UPC barcode of a Branded food -- a stable product identifier."
+        },
+        "marketCountry": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Country where a Branded food is marketed."
+        },
+        "householdServingFullText": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Human-readable household serving, e.g. '1 cup'."
+        },
+        "labelNutrients": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The manufacturer's Nutrition Facts panel per labelled serving (Branded foods): the consumer-facing values, distinct from the analytical nutrients array."
         }
       }
     }

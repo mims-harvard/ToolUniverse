@@ -9,18 +9,18 @@ from ._shared_client import get_shared_client
 
 
 def MetaboAnalyst_get_pathway_library(
-    organism: str,
+    organism: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     List available KEGG metabolic pathways for a species with compound counts. Returns all pathways w...
 
     Parameters
     ----------
-    organism : str
+    organism : str | int
         KEGG organism code. Default 'hsa' (human). Common codes: hsa=human, mmu=mouse...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -31,7 +31,7 @@ def MetaboAnalyst_get_pathway_library(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

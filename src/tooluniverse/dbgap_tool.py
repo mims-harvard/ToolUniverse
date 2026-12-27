@@ -29,7 +29,57 @@ _CONTENT_EXTENSION_SUFFIXES = {
     "NumMolecularDatasets": "molecular_dataset_count",
     "NumVariables": "variable_count",
     "NumDocuments": "document_count",
+    # Sibling counts the Content extension carries beside the four above.
+    # NumSubjects/NumSamples are the study's size -- phs000681 has 2535 of
+    # each -- which a researcher sizing a dataset needs and which was dropped.
+    "NumAnalyses": "analysis_count",
+    "NumSubjects": "subject_count",
+    "NumSamples": "sample_count",
+    "NumSubStudies": "substudy_count",
 }
+
+
+# dbGaP's FHIR CodeableConcepts expand every MeSH term into its entry
+# terms, so phs000681's 34 `condition` entries are ONE real coding --
+# D003924, "Diabetes Mellitus, Type 2" -- and 32 synonym rows whose own
+# "code" is a sentence ("D003924 entry term: Adult-Onset Diabetes Mellitus").
+# `_unique_texts` already drops the duplicate text; this keeps the coding
+# that is an identifier and leaves the pseudo-codings out.
+_ENTRY_TERM_SYSTEM_MARKER = "MeshEntryTerm"
+
+
+def _concept_codes(
+    codeable_concepts: List[Dict[str, Any]], limit: int = 10
+) -> List[Dict[str, Any]]:
+    """The real codings of a CodeableConcept list, entry terms excluded.
+
+    A study's condition as free text cannot be joined to anything; MeSH
+    D003924 can, and it was the one thing in those 34 entries that was an
+    identifier.
+    """
+    out: List[Dict[str, Any]] = []
+    seen: set = set()
+    for concept in codeable_concepts or []:
+        for coding in concept.get("coding") or []:
+            if not isinstance(coding, dict):
+                continue
+            system = coding.get("system") or ""
+            if _ENTRY_TERM_SYSTEM_MARKER in system:
+                continue
+            code = coding.get("code")
+            if not code or (system, code) in seen:
+                continue
+            seen.add((system, code))
+            out.append(
+                {
+                    "system": system or None,
+                    "code": code,
+                    "display": coding.get("display"),
+                }
+            )
+            if len(out) >= limit:
+                return out
+    return out
 
 
 def _unique_texts(
@@ -65,6 +115,105 @@ def _content_counts(extensions: List[Dict[str, Any]]) -> Dict[str, Any]:
                 for suffix, field in _CONTENT_EXTENSION_SUFFIXES.items()
             }
     return {field: None for field in _CONTENT_EXTENSION_SUFFIXES.values()}
+
+
+def _nested_codings(
+    extensions: List[Dict[str, Any]], outer_suffix: str, inner_suffix: str
+) -> List[Dict[str, Any]]:
+    """Codings carried by a nested dbGaP extension (consent groups, molecular
+    data types, markersets).
+
+    Each is a top-level extension whose inner extensions hold either a direct
+    ``valueCoding`` (StudyConsents) or a ``valueCodeableConcept`` with a
+    ``coding`` list (MolecularDataTypes, StudyMarkersets). These describe what
+    consent a study requires and what data it holds -- the facts that decide
+    whether a controlled-access study is worth applying for -- and none of
+    them reached the caller.
+    """
+    out: List[Dict[str, Any]] = []
+    seen: set = set()
+    for ext in extensions or []:
+        if not ext.get("url", "").endswith(outer_suffix):
+            continue
+        for inner in ext.get("extension") or []:
+            if not inner.get("url", "").endswith(inner_suffix):
+                continue
+            codings: List[Dict[str, Any]] = []
+            if isinstance(inner.get("valueCoding"), dict):
+                codings = [inner["valueCoding"]]
+            elif isinstance(inner.get("valueCodeableConcept"), dict):
+                codings = inner["valueCodeableConcept"].get("coding") or []
+            for coding in codings:
+                if not isinstance(coding, dict):
+                    continue
+                code = coding.get("code")
+                if not code or code in seen:
+                    continue
+                seen.add(code)
+                out.append({"code": code, "display": coding.get("display")})
+    return out
+
+
+def _computed_ancestry(extensions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The computed-ancestry breakdown: per population, how many subjects.
+
+    phs000681 is EUR 1312, AFR ..., etc. For a genotype-phenotype archive the
+    ancestry composition is first-order study metadata, and the whole
+    extension was dropped.
+    """
+    out: List[Dict[str, Any]] = []
+    for ext in extensions or []:
+        if not ext.get("url", "").endswith("ResearchStudy-ComputedAncestry"):
+            continue
+        for count_ext in ext.get("extension") or []:
+            if not count_ext.get("url", "").endswith(
+                "ComputedAncestry-AncestryCount"
+            ):
+                continue
+            ancestry = None
+            count = None
+            for sub in count_ext.get("extension") or []:
+                url = sub.get("url", "")
+                if url.endswith("AncestryCount-Ancestry"):
+                    vcc = sub.get("valueCodeableConcept") or {}
+                    for coding in vcc.get("coding") or []:
+                        if isinstance(coding, dict) and coding.get("code"):
+                            ancestry = coding["code"]
+                            break
+                elif url.endswith("AncestryCount-Count"):
+                    value = sub.get("valueCount")
+                    count = (
+                        value.get("value") if isinstance(value, dict) else value
+                    )
+            if ancestry is not None or count is not None:
+                out.append({"ancestry": ancestry, "count": count})
+    return out
+
+
+def _study_version(identifiers: List[Dict[str, Any]]) -> Any:
+    """The versioned dbGaP accession (e.g. phs000681.v2.p1).
+
+    The resource ``id`` is the unversioned 'phs000681'; the version and
+    participant-set suffix live in ``identifier`` and matter because consent
+    groups and dataset counts are stated against a specific version.
+    """
+    for ident in identifiers or []:
+        if isinstance(ident, dict) and ident.get("value"):
+            return ident["value"]
+    return None
+
+
+def _sponsor(study: Dict[str, Any]) -> Any:
+    """The study's sponsoring organization (name + FHIR reference)."""
+    sponsor = study.get("sponsor")
+    if isinstance(sponsor, dict) and (
+        sponsor.get("display") or sponsor.get("reference")
+    ):
+        return {
+            "display": sponsor.get("display"),
+            "reference": sponsor.get("reference"),
+        }
+    return None
 
 
 @register_tool("DbGaPTool")
@@ -153,6 +302,11 @@ class DbGaPTool(BaseTool):
                     "title": study.get("title"),
                     "status": study.get("status"),
                     "conditions": _unique_texts(study.get("condition"), limit=5),
+                    # The MeSH coding behind those strings, so a hit can be
+                    # joined to an ontology rather than only read.
+                    "condition_codes": _concept_codes(
+                        study.get("condition"), limit=5
+                    ),
                 }
             )
 
@@ -198,7 +352,30 @@ class DbGaPTool(BaseTool):
                 "title": study.get("title"),
                 "status": study.get("status"),
                 "description": study.get("description"),
+                "study_version": _study_version(study.get("identifier")),
                 "conditions": _unique_texts(study.get("condition")),
+                "condition_codes": _concept_codes(study.get("condition")),
+                "keywords": _unique_texts(study.get("keyword")),
+                "keyword_codes": _concept_codes(study.get("keyword")),
+                # Top-level FHIR study-design category, e.g. "Clinical Trial".
+                "study_design": _unique_texts(study.get("category")),
+                "sponsor": _sponsor(study),
+                # Which consent each access group requires (e.g. DS-DHD-IRB):
+                # the defining attribute of a controlled-access study.
+                "consent_groups": _nested_codings(
+                    extensions, "ResearchStudy-StudyConsents", "StudyConsent"
+                ),
+                # What molecular data the study holds, e.g. "SNP Genotypes
+                # (Array)" -- the substance behind molecular_dataset_count.
+                "molecular_data_types": _nested_codings(
+                    extensions,
+                    "ResearchStudy-MolecularDataTypes",
+                    "MolecularDataType",
+                ),
+                "markersets": _nested_codings(
+                    extensions, "ResearchStudy-StudyMarkersets", "StudyMarkerset"
+                ),
+                "computed_ancestry": _computed_ancestry(extensions),
                 "study_overview_url": _extension_value(
                     extensions, "StudyOverviewUrl"
                 ),

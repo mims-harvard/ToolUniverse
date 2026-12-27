@@ -37,41 +37,96 @@ from .tool_registry import register_tool
 
 HUBMAP_SEARCH_URL = "https://search.api.hubmapconsortium.org/v3/search"
 
-# 2-letter RUI organ codes used by HuBMAP origin_samples.organ
+# 2-letter organ codes used by HuBMAP origin_samples.organ, from
+# https://ontology.api.hubmapconsortium.org/organs?application_context=HUBMAP
 ORGAN_CODE_NAMES = {
+    "AD": "Adipose Tissue",
+    "BL": "Bladder",
+    "BD": "Blood",
+    "BV": "Blood Vasculature",
+    "BM": "Bone Marrow",
+    "BR": "Brain",
+    "LE": "Left Eye",
+    "RE": "Right Eye",
+    "LF": "Left Fallopian Tube",
+    "RF": "Right Fallopian Tube",
+    "HT": "Heart",
+    "ID": "Intervertebral Disc",
     "LK": "Left Kidney",
     "RK": "Right Kidney",
+    "LN": "Left Knee",
+    "RN": "Right Knee",
     "LI": "Large Intestine",
-    "SI": "Small Intestine",
-    "HT": "Heart",
+    "LA": "Larynx",
     "LV": "Liver",
     "LL": "Left Lung",
     "RL": "Right Lung",
-    "LU": "Lung",
-    "SP": "Spleen",
-    "TH": "Thymus",
     "LY": "Lymph Node",
-    "LN": "Lymph Node",
-    "BL": "Bladder",
-    "PA": "Pancreas",
-    "SK": "Skin",
-    "BR": "Brain",
-    "BM": "Bone Marrow",
-    "MU": "Muscle",
-    "UT": "Uterus",
-    "PL": "Placenta",
-    "LE": "Left Eye",
-    "RE": "Right Eye",
-    "RF": "Right Fallopian Tube",
-    "LF": "Left Fallopian Tube",
+    "VL": "Lymphatic Vasculature",
+    "LB": "Left Main Bronchus",
+    "RB": "Right Main Bronchus",
+    "ML": "Left Mammary Gland",
+    "MR": "Right Mammary Gland",
+    "MB": "Manubrium",
+    "MH": "Mouth",
     "LO": "Left Ovary",
     "RO": "Right Ovary",
-    "BD": "Blood",
-    "BV": "Blood Vasculature",
-    "RB": "Right Bronchus",
-    "LB": "Left Bronchus",
-    "RN": "Right Kidney (RN)",
+    "PA": "Pancreas",
+    "PV": "Pelvis",
+    "PL": "Placenta",
+    "PR": "Prostate",
+    "SK": "Skin",
+    "SI": "Small Intestine",
+    "SC": "Spinal Cord",
+    "SP": "Spleen",
+    "ST": "Sternum",
+    "TH": "Thymus",
+    "LT": "Left Tonsil",
+    "RT": "Right Tonsil",
+    "TR": "Trachea",
+    "LU": "Left Ureter",
+    "RU": "Right Ureter",
+    "UT": "Uterus",
+    "MU": "Muscle",
 }
+
+# Everyday words for organs that the list above names differently.
+_ORGAN_ALIASES = {
+    "fat": ["AD"],
+    "adipose": ["AD"],
+    "bronchus": ["LB", "RB"],
+    "breast": ["ML", "MR"],
+    "colon": ["LI"],
+    "large bowel": ["LI"],
+    "small bowel": ["SI"],
+    "vasculature": ["BV", "VL"],
+    "blood vessel": ["BV"],
+}
+
+
+def organ_codes(organ: str) -> list[str]:
+    """Organ codes for a code, an organ name ("left kidney") or a paired organ
+    named without its side ("kidney"). Empty when nothing matches."""
+    text = " ".join(str(organ).lower().replace("(", " ").replace(")", " ").split())
+    if text.upper() in ORGAN_CODE_NAMES:
+        return [text.upper()]
+    for word in (text, text[:-1] if text.endswith("s") else text):
+        if word in _ORGAN_ALIASES:
+            return list(_ORGAN_ALIASES[word])
+        words = set(word.split())
+        exact = [
+            c for c, n in ORGAN_CODE_NAMES.items() if set(n.lower().split()) == words
+        ]
+        if exact:
+            return exact
+        sided = [
+            c
+            for c, n in ORGAN_CODE_NAMES.items()
+            if set(n.lower().split()) - {"left", "right"} == words
+        ]
+        if sided:
+            return sided
+    return []
 
 
 @register_tool("HuBMAPSampleTool")
@@ -129,6 +184,46 @@ class HuBMAPSampleTool(BaseTool):
         return resp.json()
 
     @staticmethod
+    def _paging(arguments: dict[str, Any]) -> tuple[int, int, dict[str, Any] | None]:
+        limit = arguments.get("limit", 10)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 50
+        ):
+            return (
+                0,
+                0,
+                {
+                    "status": "error",
+                    "error": "limit must be an integer between 1 and 50",
+                    "parameter": "limit",
+                },
+            )
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return (
+                0,
+                0,
+                {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                    "parameter": "offset",
+                },
+            )
+        return limit, offset, None
+
+    @staticmethod
+    def _total_value(data: dict[str, Any]) -> int:
+        total = data.get("hits", {}).get("total", 0)
+        if isinstance(total, dict):
+            total = total.get("value", 0)
+        try:
+            return int(total)
+        except (TypeError, ValueError):
+            return 0
+
+    @staticmethod
     def _first_organ_code(src: dict[str, Any]) -> str | None:
         """Return the first mapped organ code from origin_samples, or None."""
         for s in src.get("origin_samples", []):
@@ -164,7 +259,12 @@ class HuBMAPSampleTool(BaseTool):
     def _donor_demographics(src: dict[str, Any]) -> dict[str, Any]:
         """Normalize metadata.organ_donor_data UMLS rows into age/sex/race/bmi/etc."""
         demo: dict[str, Any] = {}
-        rows = (src.get("metadata") or {}).get("organ_donor_data") or []
+        metadata = src.get("metadata") or {}
+        # A living donor's attributes are under `living_donor_data`, not
+        # `organ_donor_data`, so reading only the latter returned an empty
+        # demographics dict for every living donor in the index.
+        rows = list(metadata.get("organ_donor_data") or [])
+        rows += list(metadata.get("living_donor_data") or [])
         for row in rows:
             if not isinstance(row, dict):
                 continue
@@ -184,6 +284,42 @@ class HuBMAPSampleTool(BaseTool):
                 demo[key] = value
         return demo
 
+    @staticmethod
+    def _donor_demographic_codes(src: dict[str, Any]) -> list[dict[str, Any]]:
+        """The same attributes with the codes that define them.
+
+        The flat label->value map loses the coded form -- "Race: White" is
+        SNOMEDCT_US 413773004 in the record -- and the provenance tool reports
+        the code while this one did not. Returned beside `demographics` rather
+        than inside it, so the flat map keeps its shape.
+        """
+        metadata = src.get("metadata") or {}
+        rows = list(metadata.get("organ_donor_data") or [])
+        rows += list(metadata.get("living_donor_data") or [])
+        out = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            label = (
+                row.get("grouping_concept_preferred_term")
+                or row.get("preferred_term")
+                or ""
+            )
+            if not label:
+                continue
+            out.append(
+                {
+                    "attribute": label.strip(),
+                    "value": row.get("data_value"),
+                    "units": row.get("units") or None,
+                    "data_type": row.get("data_type"),
+                    "code": row.get("code"),
+                    "concept_id": row.get("concept_id"),
+                    "vocabulary": row.get("sab"),
+                }
+            )
+        return out
+
     # ------------------------------------------------------------------ #
     # operations
     # ------------------------------------------------------------------ #
@@ -191,11 +327,31 @@ class HuBMAPSampleTool(BaseTool):
         organ = arguments.get("organ")
         sample_category = arguments.get("sample_category")
         registered_only = arguments.get("registered_only", False)
-        limit = min(int(arguments.get("limit", 10) or 10), 50)
+        limit, offset, paging_error = self._paging(arguments)
+        if paging_error:
+            return paging_error
 
         must: list[dict[str, Any]] = [{"match": {"entity_type": "Sample"}}]
+        codes: list[str] = []
         if organ:
-            must.append({"match": {"origin_samples.organ": str(organ).upper()}})
+            codes = organ_codes(organ)
+            if not codes:
+                known = ", ".join(f"{c} {n}" for c, n in ORGAN_CODE_NAMES.items())
+                return {
+                    "status": "error",
+                    "error": f"HuBMAP has no organ '{organ}'. Codes: {known}.",
+                    "parameter": "organ",
+                }
+            must.append(
+                {
+                    "bool": {
+                        "should": [
+                            {"match": {"origin_samples.organ": code}} for code in codes
+                        ],
+                        "minimum_should_match": 1,
+                    }
+                }
+            )
         if sample_category:
             must.append({"match": {"sample_category": str(sample_category).lower()}})
         if registered_only:
@@ -203,6 +359,7 @@ class HuBMAPSampleTool(BaseTool):
 
         body = {
             "size": limit,
+            "from": offset,
             "query": {"bool": {"must": must}},
             "_source": [
                 "hubmap_id",
@@ -218,7 +375,7 @@ class HuBMAPSampleTool(BaseTool):
         }
         data = self._post(body)
         hits = data.get("hits", {}).get("hits", [])
-        total = data.get("hits", {}).get("total", {}).get("value", 0)
+        total = self._total_value(data)
 
         samples = []
         for h in hits:
@@ -244,6 +401,19 @@ class HuBMAPSampleTool(BaseTool):
                 "total": total,
                 "returned": len(samples),
                 "samples": samples,
+            },
+            "metadata": {
+                **({"organ_codes_searched": codes} if codes else {}),
+                "offset": offset,
+                "limit": limit,
+                "returned": len(samples),
+                "total_results": total,
+                "total_results_is_exact": True,
+                "has_more": offset + len(samples) < total,
+                "next_offset": offset + len(samples)
+                if len(samples) and offset + len(samples) < total
+                else None,
+                "result_set_complete": offset == 0 and len(samples) == total,
             },
         }
 
@@ -282,6 +452,10 @@ class HuBMAPSampleTool(BaseTool):
                 "uuid": src.get("uuid"),
                 "entity_type": src.get("entity_type"),
                 "sample_category": src.get("sample_category"),
+                # The specimen's own free-text description, e.g. "Tissue block
+                # from right upper lobe, embedded and frozen in OCT." The tool
+                # promises the "full record" but dropped it on every call.
+                "description": src.get("description"),
                 "organ_code": code,
                 "organ_name": ORGAN_CODE_NAMES.get(code) if code else None,
                 "group_name": src.get("group_name"),
@@ -290,13 +464,65 @@ class HuBMAPSampleTool(BaseTool):
                 "donor_hubmap_id": donor.get("hubmap_id"),
                 "rui_location": self._parse_rui(src.get("rui_location")),
                 "created_timestamp": src.get("created_timestamp"),
+                "donor_demographics": self._donor_demographics(donor),
+                "donor_demographics_coded": self._donor_demographic_codes(donor),
+                # What was made from this sample. The record lists 67
+                # descendant ids and 45 descendant entities for HBM554.HDXT.966
+                # and the answer named none of them, so "which datasets exist
+                # for this tissue" needed a separate search.
+                # This index stores a descendant as {uuid, dataset_type} --
+                # 31 of the 45 for HBM658.BXNB.873 have the type -- so the row
+                # is whichever of these keys the record actually carries,
+                # rather than six keys padded with nulls.
+                "descendants": [
+                    {
+                        key: descendant[key]
+                        for key in (
+                            "uuid",
+                            "hubmap_id",
+                            "entity_type",
+                            "dataset_type",
+                            "status",
+                            "sample_category",
+                        )
+                        if key in descendant
+                    }
+                    for descendant in (src.get("descendants") or [])
+                    if isinstance(descendant, dict)
+                ],
+                "descendant_count": len(src.get("descendant_ids") or []),
+                "immediate_descendant_ids": src.get("immediate_descendant_ids") or [],
+                # Upstream provenance, the mirror of `descendants`: the Donor,
+                # Organ and parent Block/Section this specimen was derived
+                # from. The tool could navigate down the biospecimen hierarchy
+                # but not up, so a Section's parent Block was unreachable. Same
+                # whichever-key-exists shape as `descendants`.
+                "ancestors": [
+                    {
+                        key: ancestor[key]
+                        for key in (
+                            "uuid",
+                            "hubmap_id",
+                            "entity_type",
+                            "sample_category",
+                            "organ",
+                        )
+                        if key in ancestor
+                    }
+                    for ancestor in (src.get("ancestors") or [])
+                    if isinstance(ancestor, dict)
+                ],
+                "ancestor_count": len(src.get("ancestor_ids") or []),
+                "immediate_ancestor_ids": src.get("immediate_ancestor_ids") or [],
             },
         }
 
     def _search_donors(self, arguments: dict[str, Any]) -> dict[str, Any]:
         group_name = arguments.get("group_name")
         query_text = arguments.get("query")
-        limit = min(int(arguments.get("limit", 10) or 10), 50)
+        limit, offset, paging_error = self._paging(arguments)
+        if paging_error:
+            return paging_error
 
         must: list[dict[str, Any]] = [{"match": {"entity_type": "Donor"}}]
         if group_name:
@@ -311,13 +537,19 @@ class HuBMAPSampleTool(BaseTool):
                             "group_name",
                             "metadata.organ_donor_data.data_value",
                             "metadata.organ_donor_data.preferred_term",
+                            "metadata.living_donor_data.data_value",
+                            "metadata.living_donor_data.preferred_term",
                         ],
+                        # Every word must occur, in whichever field.
+                        "type": "cross_fields",
+                        "operator": "and",
                     }
                 }
             )
 
         body = {
             "size": limit,
+            "from": offset,
             "query": {"bool": {"must": must}},
             "_source": [
                 "hubmap_id",
@@ -330,7 +562,7 @@ class HuBMAPSampleTool(BaseTool):
         }
         data = self._post(body)
         hits = data.get("hits", {}).get("hits", [])
-        total = data.get("hits", {}).get("total", {}).get("value", 0)
+        total = self._total_value(data)
 
         donors = []
         for h in hits:
@@ -341,6 +573,7 @@ class HuBMAPSampleTool(BaseTool):
                     "uuid": src.get("uuid"),
                     "group_name": src.get("group_name"),
                     "demographics": self._donor_demographics(src),
+                    "demographics_coded": self._donor_demographic_codes(src),
                 }
             )
 
@@ -350,5 +583,17 @@ class HuBMAPSampleTool(BaseTool):
                 "total": total,
                 "returned": len(donors),
                 "donors": donors,
+            },
+            "metadata": {
+                "offset": offset,
+                "limit": limit,
+                "returned": len(donors),
+                "total_results": total,
+                "total_results_is_exact": True,
+                "has_more": offset + len(donors) < total,
+                "next_offset": offset + len(donors)
+                if len(donors) and offset + len(donors) < total
+                else None,
+                "result_set_complete": offset == 0 and len(donors) == total,
             },
         }

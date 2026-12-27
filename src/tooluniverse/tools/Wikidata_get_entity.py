@@ -10,13 +10,13 @@ from ._shared_client import get_shared_client
 
 def Wikidata_get_entity(
     ids: str,
-    languages: Optional[str | Any] = None,
-    props: Optional[str | Any] = None,
+    languages: Optional[str] = None,
+    props: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get detailed structured data for one or more specific Wikidata entities by their Q-numbers. Retur...
 
@@ -24,9 +24,9 @@ def Wikidata_get_entity(
     ----------
     ids : str
         Wikidata entity ID(s) to retrieve. Use pipe | separator for multiple. Example...
-    languages : str | Any
+    languages : str
         Language code(s) for labels and descriptions. Default: 'en'. Pipe-separated f...
-    props : str | Any
+    props : str
         Which properties to return (pipe-separated). Options: 'labels', 'descriptions...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -37,7 +37,7 @@ def Wikidata_get_entity(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -54,7 +54,7 @@ msgstr "**步骤 1：创建工具文件**"
 #: ../../expand_tooluniverse/quick_start.rst:16
 #: 383cfd02b63e4fa0999a994a910014f8
 msgid "Create ``my_text_tool.py`` in your project directory:"
-msgstr "在您的项目目录中创建 ``my_text_tool.py``："
+msgstr "在您的项目目录中创建 ``my_text_tool.py``\\ ："
 
 #: ../../expand_tooluniverse/quick_start.rst:69
 #: 3290fd1140434a1ebf44ce4fb0defdaf
@@ -117,24 +117,24 @@ msgstr "您已成功创建并使用了您的第一个 ToolUniverse 工具！以�
 msgid ""
 "**Tool Definition**: The ``@register_tool`` decorator registered your "
 "tool with ToolUniverse"
-msgstr "**工具定义**：``@register_tool`` 装饰器将您的工具注册到 ToolUniverse"
+msgstr "**工具定义**\\ ：``@register_tool`` 装饰器将您的工具注册到 ToolUniverse"
 
 #: ../../expand_tooluniverse/quick_start.rst:140
 #: 4c570130a7ad4c068cdce71890337c17
 msgid ""
 "**Configuration**: The config dictionary defined the tool's interface and"
 " parameters"
-msgstr "**配置**：配置字典定义了工具的界面和参数"
+msgstr "**配置**\\ ：配置字典定义了工具的界面和参数"
 
 #: ../../expand_tooluniverse/quick_start.rst:141
 #: 1dac4707eb6f432cbab66e15ac6e2ac0
 msgid "**Implementation**: The ``run()`` method contained your tool's logic"
-msgstr "**实现**：``run()`` 方法包含了工具的逻辑"
+msgstr "**实现**\\ ：``run()`` 方法包含了工具的逻辑"
 
 #: ../../expand_tooluniverse/quick_start.rst:142
 #: 083f98e902784e7d88d946d7ac04496e
 msgid "**Usage**: ToolUniverse automatically discovered and loaded your tool"
-msgstr "**使用说明**：ToolUniverse 已自动发现并加载您的工具"
+msgstr "**使用说明**\\ ：ToolUniverse 已自动发现并加载您的工具"
 
 #: ../../expand_tooluniverse/quick_start.rst:145
 #: 44b056c5528540828ba1ec2f9b716137
@@ -263,7 +263,7 @@ msgid ""
 "``enum`` list in the config and implement them in the ``run()`` method."
 msgstr ""
 "**问：如果我想添加更多操作怎么办？**  \n"
-"**答：只需将它们添加到配置中的``enum``列表，并在``run()``方法中实现即可。**"
+"**答：只需将它们添加到配置中的``enum``\\ 列表，并在``run()``\\ 方法中实现即可。**"
 
 #: ../../expand_tooluniverse/quick_start.rst:202
 #: 3bd6a32a29844c07963b779564726227
@@ -281,7 +281,7 @@ msgid ""
 "method to your tool class for custom validation."
 msgstr ""
 "**问：如何更好地处理错误？**  \n"
-"答：在您的工具类中添加一个``validate_input()``方法，用于自定义验证。"
+"答：在您的工具类中添加一个``validate_input()``\\ 方法，用于自定义验证。"
 
 #: ../../expand_tooluniverse/quick_start.rst:208
 #: 5d7739240283412bbccf3e93e3ad4878

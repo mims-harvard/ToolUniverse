@@ -15,37 +15,37 @@ Usage Patterns
 
 Quick Start:
 
-```python
-# High-performance server with custom configuration
-server = SMCP(
-    name="Production Scientific API",
-    tool_categories=["uniprot", "ChEMBL", "opentarget", "hpa"],
-    max_workers=20,
-    search_enabled=True
-)
-server.run_simple(
-    transport="http",
-    host="127.0.0.1",
-    port=7000
-)
-```
+.. code-block:: python
+
+    # High-performance server with custom configuration
+    server = SMCP(
+        name="Production Scientific API",
+        tool_categories=["uniprot", "ChEMBL", "opentarget", "hpa"],
+        max_workers=20,
+        search_enabled=True
+    )
+    server.run_simple(
+        transport="http",
+        host="127.0.0.1",
+        port=7000
+    )
 
 Client Integration:
-```python
-# Using MCP client to discover and use tools
-import json
+.. code-block:: python
 
-# Discover protein analysis tools
-response = await client.call_tool("find_tools", {
-    "query": "protein structure analysis",
-    "limit": 5
-})
+    # Using MCP client to discover and use tools
+    import json
 
-# Use discovered tool
-result = await client.call_tool("UniProt_get_entry_by_accession", {
-    "arguments": json.dumps({"accession": "P05067"})
-})
-```
+    # Discover protein analysis tools
+    response = await client.call_tool("find_tools", {
+        "query": "protein structure analysis",
+        "limit": 5
+    })
+
+    # Use discovered tool
+    result = await client.call_tool("UniProt_get_entry_by_accession", {
+        "arguments": json.dumps({"accession": "P05067"})
+    })
 
 Architecture
 ------------
@@ -63,6 +63,7 @@ Architecture
                        └──────────────────┘
 
 The SMCP server acts as an intelligent middleware layer that:
+
 1. Receives MCP requests from AI agents/clients
 2. Translates requests to ToolUniverse tool calls
 3. Executes tools against scientific databases/services
@@ -73,18 +74,21 @@ Integration Points
 ------------------
 
 MCP Protocol Layer:
+
     - Standard MCP methods (tools/list, tools/call, etc.)
     - Custom scientific methods (tools/find, tools/search)
     - Transport-agnostic communication (stdio, HTTP, SSE)
     - Proper error codes and JSON-RPC 2.0 compliance
 
 ToolUniverse Integration:
+
     - Dynamic tool loading and configuration
     - Schema transformation and validation
     - Execution wrapper with error handling
     - Category-based tool organization
 
 AI Agent Interface:
+
     - Natural language tool discovery
     - Contextual tool recommendations
     - Structured parameter schemas
@@ -96,15 +100,102 @@ import copy
 import functools
 import json
 import os
+import re
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from json.encoder import encode_basestring
 from typing import Any, Dict, List, Optional, Union, Callable, Literal
 
 from fastmcp import FastMCP
 
 FASTMCP_AVAILABLE = True
 
+# FastMCP's banner checks PyPI and says "Update available: 4.x -- Run: pip install --upgrade
+# fastmcp". ToolUniverse requires fastmcp<4, so following that advice breaks the install it was
+# printed by -- shown to everyone who ran `tu serve my_tool.py --share`. Someone who wants the
+# check can still ask for it with FASTMCP_CHECK_FOR_UPDATES.
+if not os.environ.get("FASTMCP_CHECK_FOR_UPDATES"):
+    import fastmcp as _fastmcp
+
+    _fastmcp.settings.check_for_updates = "off"
+
+
+def _json_default(value: Any) -> Any:
+    """Turn the values scientific code returns into JSON, not their str().
+
+    json.dumps(default=_json_default) turned a numpy array into the text "[0. 3. 6. 9.]" -- measured with
+    a @remote_tool returning an embedding -- so the caller received a string where it expected
+    numbers. numpy arrays and scalars, and pandas frames and series, all have exact JSON forms.
+    Anything else keeps the old fallback.
+    """
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict) and hasattr(value, "columns"):
+        return to_dict(orient="records")
+    tolist = getattr(value, "tolist", None)
+    if callable(tolist):
+        return tolist()
+    if isinstance(value, (set, frozenset)):
+        return sorted(value, key=str)
+    return str(value)
+
+
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _sendable(text: str) -> str:
+    """``text`` with each half of a surrogate pair written as its JSON escape.
+
+    Web services sometimes cut a text in the middle of an emoji, and json.loads accepts the
+    half that is left. It has no UTF-8 form, so a reply holding one stopped the stdio server,
+    and with it the user's whole session. In JSON text the escape means the same value.
+    """
+    if text.isascii():
+        return text
+    return _SURROGATE.sub(lambda half: f"\\u{ord(half[0]):04x}", text)
+
+
+def _dump(value: Any) -> str:
+    """Write a value as the JSON text of a reply.
+
+    A model pays for every token of a reply. Without a space after each comma and colon the
+    same JSON takes about 13 to 15% fewer, depending on the tokenizer (208 recorded tool
+    replies), and non-ASCII text is written as itself because an escape such as ``\\u00e9``
+    costs several.
+    """
+    return _sendable(
+        json.dumps(
+            value, ensure_ascii=False, separators=(",", ":"), default=_json_default
+        )
+    )
+
+
+# A JSON string, or a run of anything else that is not white space.
+_JSON_PIECE = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"|[^\s"]+')
+
+
+def _compact_json_text(text: str) -> str:
+    """Drop the layout of a reply that is JSON text already; ``text`` must be valid JSON.
+
+    Works on the text instead of parsing and writing it again, so numbers keep the digits
+    they were given (``0.10``, or more digits than a float holds) and repeated keys stay.
+    """
+    text = text.strip()
+    if text[:1] not in ("{", "["):
+        return text
+    pieces = _JSON_PIECE.findall(text)
+    if "\\u" in text:
+        pieces = [_unescape_piece(p) if "\\u" in p else p for p in pieces]
+    return "".join(pieces)
+
+
+def _unescape_piece(piece: str) -> str:
+    """``piece``, a JSON string, with its non-ASCII characters written as themselves."""
+    return _sendable(json.dumps(json.loads(piece), ensure_ascii=False))
+
+
 from .execute_function import ToolUniverse
+from .tool_record import is_filled, peek
+from .agentic_tool import render_agentic_instruction
+from .credentials import ContextThreadPoolExecutor
 from .logging_config import (
     get_logger,
 )
@@ -117,11 +208,219 @@ def _save_full_response(serialized: str) -> str:
     fd, path = tempfile.mkstemp(suffix=".json", prefix="tooluniverse_result_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(serialized)
+            f.write(_sendable(serialized))
     except Exception:
         os.close(fd)
         raise
     return path
+
+
+# The ceiling a tool response is held to before it reaches an LLM's context.
+# It was written as a bare `100_000` at both call sites; one number governing
+# one contract belongs in one place.
+MAX_RESPONSE_CHARS = 100_000
+
+
+def _fit_preview(envelope: Dict[str, Any], serialized: str, max_chars: int) -> str:
+    """``envelope`` carrying as much of ``serialized`` in ``_preview`` as fits.
+
+    The budget is measured rather than estimated: ``json.dumps`` escapes the
+    preview, so how many characters of ``serialized`` fit is not a subtraction.
+    When even the empty envelope is over ``max_chars`` it is returned anyway --
+    the metadata is the floor, and naming the overflow beats returning nothing.
+    """
+    best = _dump({**envelope, "_preview": ""})
+    if len(best) > max_chars:
+        return best
+    lo, hi = 0, min(len(serialized), max_chars)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        trial = _dump({**envelope, "_preview": serialized[:mid]})
+        if len(trial) <= max_chars:
+            lo, best = mid, trial
+        else:
+            hi = mid - 1
+    return best
+
+
+# A list of at most this many plain values, no longer than this in all, is one value to a
+# reader (a coordinate, a table row, an interval), so half of it would be a wrong value.
+_ONE_VALUE_ITEMS = 16
+_ONE_VALUE_CHARS = 400
+# How many cut lists a shortened answer names, longest first.
+_NAMED_CUTS = 20
+
+
+class _TooLong(Exception):
+    pass
+
+
+def _plain(value: Any) -> Any:
+    """``value`` as something JSON has: arrays, tables and sets become lists."""
+    if value is None or isinstance(value, (str, int, float, dict, list, tuple)):
+        return value
+    return _plain(_json_default(value))
+
+
+def _is_one_value(items: Any) -> bool:
+    return (
+        len(items) <= _ONE_VALUE_ITEMS
+        and all(v is None or isinstance(v, (str, int, float)) for v in items)
+        and len(_dump(items)) <= _ONE_VALUE_CHARS
+    )
+
+
+class _RowCounter:
+    """The length of an answer when every list keeps its first ``n`` rows, for n = 1, 2, ...
+
+    It adds up the length of what each further row brings instead of writing the answer
+    again, and stops at the first ``n`` that is over ``room``. So it looks at about as much
+    as will be shown, however long the answer is.
+    """
+
+    def __init__(self, value: Any, room: int, spare_short: bool):
+        self.room = room
+        self.spare_short = spare_short
+        self.length = 0
+        self.lengths = [0]  # lengths[n]: characters with n rows per list
+        self.lists = []  # (n at which the list comes into view, its path, its full length)
+        self._open = []
+        self._n = 1
+        try:
+            self._add(value, "")
+            self.lengths.append(self.length)
+            while self._open:
+                self._n += 1
+                still_open, self._open = self._open, []
+                for path, items in still_open:
+                    self._add_row(items, self._n - 1, path)
+                    if len(items) > self._n:
+                        self._open.append((path, items))
+                self.lengths.append(self.length)
+        except _TooLong:
+            pass
+
+    def _count(self, chars: int) -> None:
+        self.length += chars
+        if self.length > self.room:
+            raise _TooLong
+
+    def _add_row(self, items: Any, index: int, path: str) -> None:
+        self._count(1 if index else 0)
+        self._add(items[index], path + "[]")
+
+    def _add(self, value: Any, path: str) -> None:
+        value = _plain(value)
+        if isinstance(value, dict):
+            self._count(2 + max(0, len(value) - 1))
+            for key, child in value.items():
+                if isinstance(key, str):
+                    self._count(len(_sendable(encode_basestring(key))) + 1)
+                else:
+                    self._count(len(_dump({key: 0})) - 3)
+                self._add(child, f"{path}.{key}" if path else str(key))
+        elif isinstance(value, (list, tuple)):
+            if self.spare_short and _is_one_value(value):
+                self._count(len(_dump(value)))
+                return
+            self._count(2)
+            self.lists.append((self._n, path, len(value)))
+            for index in range(min(self._n, len(value))):
+                self._add_row(value, index, path)
+            if len(value) > self._n:
+                self._open.append((path, value))
+        elif isinstance(value, str):
+            self._count(len(value))
+            self._count(len(_sendable(encode_basestring(value))) - len(value))
+        else:
+            self._count(len(_dump(value)))
+
+    def cut_lists(self, n: int) -> Dict[str, int]:
+        """Path -> full length of the lists that lose rows at ``n``.
+
+        ``[]`` in a path stands for every row, so many lists can share a path; the longest
+        counts.
+        """
+        cut = {}
+        for since, path, length in self.lists:
+            if since <= n < length:
+                cut[path] = max(length, cut.get(path, 0))
+        return cut
+
+
+def _keep_rows(value: Any, n: int, spare_short: bool) -> Any:
+    """A copy of ``value`` with only the first ``n`` rows of every list in it."""
+    value = _plain(value)
+    if isinstance(value, dict):
+        return {k: _keep_rows(v, n, spare_short) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        if spare_short and _is_one_value(value):
+            return value
+        return [_keep_rows(v, n, spare_short) for v in value[:n]]
+    return value
+
+
+def _cut_fields(
+    result: Any, n: int, cut: Dict[str, int], full_chars: int
+) -> Dict[str, Any]:
+    """What a reply says about the rows that were left out of it."""
+    named = sorted((p for p in cut if len(p) < 200), key=cut.get, reverse=True)
+    named = named[:_NAMED_CUTS]
+    fields = {"_truncated": True}
+    note = (
+        f"Response truncated: {full_chars:,} chars is too long, so every list longer than "
+        f"{n} shows only its first {n}. `_full_lengths` gives how many there were"
+        " ([] = each row; the longest list counts). Counts given by the tool itself"
+        " are for its full answer."
+    )
+    if isinstance(result, dict):
+        for key, value in result.items():
+            if key in named and isinstance(value, (list, tuple)):
+                fields[f"_{key}_showing"] = n
+                fields[f"_{key}_total"] = len(value)
+    else:
+        total = len(result)
+        fields["_showing"] = min(n, total)
+        fields["_total"] = total
+        note = f"Showing {min(n, total)} of {total} items. {note}"
+        named = [p for p in named if p]
+    if not (isinstance(result, dict) and "_note" in result):
+        fields["_note"] = note
+    fields["_rows_per_list"] = n
+    fields["_full_lengths"] = {path or "[]": cut[path] for path in named}
+    unnamed = len(cut.keys() - {""}) - len(named)
+    if unnamed:  # past the first 20, or with a path too long to print
+        fields["_more_cut_lists"] = unnamed
+    return fields
+
+
+def _cut_lists_to_fit(
+    result: Any, full_chars: int, max_chars: int, extra: Dict[str, Any]
+) -> Optional[str]:
+    """``result`` with every list, at any depth, cut to the same number of rows.
+
+    One number for all lists keeps lists that belong together (names beside values) in step,
+    and leaves lists that are no longer than that alone. It is the largest number that fits.
+    Returns None when even one row per list is too long.
+    """
+    is_dict = isinstance(result, dict)
+    for spare_short in (True, False):
+        counter = _RowCounter(result, max_chars, spare_short)
+        n = len(counter.lengths) - 1
+        while n:
+            fields = {
+                **_cut_fields(result, n, counter.cut_lists(n), full_chars),
+                **extra,
+            }
+            # The braces of `fields` make up for its comma; a list goes under "data".
+            room = max_chars - len(_dump(fields)) - (0 if is_dict else len('"data":'))
+            if counter.lengths[n] <= room:
+                rows = _keep_rows(result, n, spare_short)
+                out = _dump({**(rows if is_dict else {"data": rows}), **fields})
+                return out if len(out) <= max_chars else None
+            while n and counter.lengths[n] > room:
+                n -= 1
+    return None
 
 
 def _truncate_response(
@@ -136,7 +435,7 @@ def _truncate_response(
     When ``persist_full_result`` is enabled, saves the full response to a temp
     file and includes that path. Remote providers disable persistence because
     a server-local path is unusable to callers and can retain sensitive data.
-    Lists are truncated intelligently before falling back to raw text.
+    Lists lose rows first; only when that does not help is the answer sent as cut-off text.
     """
     full_path = None
     if persist_full_result:
@@ -154,59 +453,54 @@ def _truncate_response(
         else {}
     )
 
-    # If result is a list, binary-search for the max number of items that fit
-    if isinstance(result, list) and len(result) > 1:
-        total = len(result)
-        lo, hi = 1, total
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            trial = json.dumps(result[:mid], ensure_ascii=False, default=str)
-            if len(trial) <= max_chars - 500:  # leave room for metadata
-                lo = mid
-            else:
-                hi = mid - 1
-        return json.dumps(
-            {
-                "data": result[:lo],
-                "_truncated": True,
-                "_showing": lo,
-                "_total": total,
-                "_note": f"Response truncated: showing {lo} of {total} items.",
-                **truncation_meta,
-            },
-            ensure_ascii=False,
-            default=str,
-        )
+    try:
+        rows = _plain(result)
+        if not isinstance(rows, (dict, list)):
+            # JSON text, or a value the caller put under a key of its own.
+            rows = json.loads(serialized)
+        shortened = _cut_lists_to_fit(rows, len(serialized), max_chars, truncation_meta)
+    except (ValueError, RecursionError):
+        shortened = None
+    if shortened is not None:
+        return shortened
 
-    # If result is a dict, try to truncate the largest list value
-    if isinstance(result, dict):
-        largest_key = max(
-            (k for k, v in result.items() if isinstance(v, list)),
-            key=lambda k: len(result[k]),
-            default=None,
-        )
-        if largest_key and len(result[largest_key]) > 2:
-            total = len(result[largest_key])
-            keep = max(1, total // 4)
-            while keep >= 1:
-                trimmed = {
-                    **result,
-                    largest_key: result[largest_key][:keep],
-                    "_truncated": True,
-                    f"_{largest_key}_showing": keep,
-                    f"_{largest_key}_total": total,
-                    **truncation_meta,
-                }
-                trial = json.dumps(trimmed, ensure_ascii=False, default=str)
-                if len(trial) <= max_chars:
-                    return trial
-                keep = keep // 2
+    # Fallback: a JSON envelope carrying the head of the response as text.
+    #
+    # This was `serialized[:max_chars] + suffix`, which cut a JSON document at
+    # an arbitrary character and appended to it, so the answer was neither
+    # valid JSON nor under the cap. Measured on four shapes -- a bare huge
+    # string, a dict whose bulk is one string, a single-item list, and a dict
+    # with a big list beside a huge sibling string -- every one came back
+    # 100,039 chars and unparseable. A caller holding the tool to its declared
+    # JSON return therefore got NOTHING from a response that had been
+    # truncated precisely so that it could get something.
+    envelope = {
+        "_truncated": True,
+        "_total_chars": len(serialized),
+        "_note": (
+            f"Response truncated: {len(serialized):,} chars exceeded the "
+            f"{max_chars:,} character limit, and cutting its lists would not "
+            f"make it fit. `_preview` holds the head of the JSON response as text."
+        ),
+        **truncation_meta,
+    }
+    return _fit_preview(envelope, serialized, max_chars)
 
-    # Fallback: raw string truncation
-    suffix = f"\n... [TRUNCATED: {len(serialized):,} chars total]"
-    if full_path:
-        suffix += f"\nFull response saved to: {full_path}"
-    return serialized[:max_chars] + suffix
+
+def _readable_tool_title(name: str) -> str:
+    """Human-readable title for a tool that declares none.
+
+    The directory requires ``title`` on every tool. Registered names read
+    ``Vendor_verb_what``, so replacing the separators is enough to give a
+    reviewer and a user something legible without inventing wording that could
+    drift from the description.
+    """
+    return name.replace("_", " ").strip() or name
+
+
+# Tool calls mostly wait for web services, so a thread is cheap and too few of them make an instant
+# lookup wait behind slow calls. The HTTP API (http_api_server.py) uses the same number.
+DEFAULT_MAX_WORKERS = 20
 
 
 class SMCP(FastMCP):
@@ -230,23 +524,27 @@ class SMCP(FastMCP):
        chemical informatics, and AI-powered analysis capabilities.
 
     🧠 **AI-Powered Tool Discovery**: Multi-tiered intelligent search system using:
+
        - ToolFinderLLM: Cost-optimized LLM-based semantic understanding with pre-filtering
        - Tool_RAG: Embedding-based similarity search
        - Keyword Search: Simple text matching as reliable fallback
 
     📡 **Full MCP Protocol Support**: Complete implementation of MCP specification with:
+
        - Standard methods (tools/list, tools/call, resources/*, prompts/*)
        - Custom scientific methods (tools/find, tools/search)
        - Multi-transport support (stdio, HTTP, SSE)
        - JSON-RPC 2.0 compliance with proper error handling
 
     ⚡ **High-Performance Architecture**: Production-ready features including:
+
        - Configurable thread pools for concurrent tool execution
        - Intelligent tool loading and caching
        - Resource management and graceful degradation
        - Comprehensive error handling and recovery
 
     🔧 **Developer-Friendly**: Simplified configuration and deployment with:
+
        - Sensible defaults for scientific computing
        - Flexible customization options
        - Comprehensive documentation and examples
@@ -277,6 +575,7 @@ class SMCP(FastMCP):
     tool_categories : list of str, optional
         Specific ToolUniverse categories to load. If None and auto_expose_tools=True,
         loads all available tools. Common combinations:
+
         - Scientific: ["ChEMBL", "uniprot", "opentarget", "pubchem", "hpa"]
         - Literature: ["EuropePMC", "semantic_scholar", "pubtator", "agents"]
         - Clinical: ["fda_drug_label", "clinical_trials", "adverse_events"]
@@ -318,6 +617,7 @@ class SMCP(FastMCP):
     profile : str or list of str, optional
         Profile configuration URI(s) to load. Can be a single URI string or a list
         of URIs for loading multiple Profile configurations. Supported formats:
+
         - Local file: "./config.yaml" or "/path/to/config.yaml"
         - HuggingFace: "hf:username/repo" or "hf:username/repo/file.yaml"
         - HTTP URL: "https://example.com/config.yaml"
@@ -335,15 +635,21 @@ class SMCP(FastMCP):
         When True, all loaded tools become available via the MCP interface
         with automatic schema conversion and execution wrapping.
 
+    expose_agentic_prompts : bool, default False
+        Whether to expose loaded AgenticTool prompt templates as MCP prompts for
+        execution by the connected host model. This path only renders instructions;
+        it does not initialize or call a ToolUniverse backend LLM client. The legacy
+        AgenticTool execution path remains available when credentials are configured.
+
     search_enabled : bool, default True
         Enable AI-powered tool search functionality via tools/find method.
         Includes ToolFinderLLM (cost-optimized LLM-based), Tool_RAG (embedding-based),
         and simple keyword search capabilities with intelligent fallback.
 
-    max_workers : int, default 5
+    max_workers : int, default 20
         Maximum number of concurrent worker threads for tool execution.
         Higher values allow more parallel tool calls but use more resources.
-        Recommended: 5-20 depending on server capacity and expected load.
+        Set a lower number for tools that compute on this machine.
 
     hooks_enabled : bool, default False
         Whether to enable output processing hooks for intelligent post-processing
@@ -363,6 +669,7 @@ class SMCP(FastMCP):
     compact_mode : bool, default False
         Enable compact mode that only exposes core tools to prevent context window overflow.
         When True:
+
         - Only exposes search tools (find_tools), execute tool (execute_tool),
           and tool discovery tools (list_tools, grep_tools, get_tool_info)
         - All tools are still loaded in background for execute_tool to work
@@ -408,8 +715,9 @@ class SMCP(FastMCP):
         workspace: Optional[str] = None,
         use_global: bool = False,
         auto_expose_tools: bool = True,
+        expose_agentic_prompts: bool = False,
         search_enabled: bool = True,
-        max_workers: int = 5,
+        max_workers: int = DEFAULT_MAX_WORKERS,
         hooks_enabled: bool = False,
         hook_config: Optional[Dict[str, Any]] = None,
         hook_type: Optional[str] = None,
@@ -456,7 +764,8 @@ class SMCP(FastMCP):
         self.logger = get_logger("SMCP")
 
         # Initialize ToolUniverse with hook support
-        if isinstance(tooluniverse_config, ToolUniverse):
+        self._owns_tooluniverse = not isinstance(tooluniverse_config, ToolUniverse)
+        if not self._owns_tooluniverse:
             self.tooluniverse = tooluniverse_config
         else:
             self.tooluniverse = ToolUniverse(
@@ -489,6 +798,7 @@ class SMCP(FastMCP):
         self.strict_input_schemas = strict_input_schemas
         # In compact mode, don't auto-expose all tools
         self.auto_expose_tools = False if compact_mode else auto_expose_tools
+        self.expose_agentic_prompts = expose_agentic_prompts
         self.search_enabled = search_enabled
         self.max_workers = max_workers
         self.hooks_enabled = hooks_enabled
@@ -500,10 +810,14 @@ class SMCP(FastMCP):
         self.profile_metadata = None
 
         # Thread pool for concurrent tool execution
-        self.executor = ThreadPoolExecutor(max_workers=max_workers)
+        # Preserve request-scoped credentials and tracing context across the async-to-sync
+        # boundary. Standard ThreadPoolExecutor drops ContextVars and can therefore make a hosted
+        # request silently fall back to process-global credentials.
+        self.executor = ContextThreadPoolExecutor(max_workers=max_workers)
 
         # Track exposed tools to avoid duplicates
         self._exposed_tools = set()
+        self._exposed_agentic_prompts = set()
 
         # Initialize TaskManager for MCP Tasks support
         from .task_manager import TaskManager
@@ -520,6 +834,107 @@ class SMCP(FastMCP):
 
         # Register custom MCP methods
         self._register_custom_mcp_methods()
+
+        # Tell the host model what this server is for. FastMCP's `instructions`
+        # is the one piece of text an MCP host puts verbatim into the model's
+        # context at session start, and this server never set it (#875). With
+        # deferred tools -- Claude Code lists MCP tools by name only -- the
+        # model otherwise sees `find_tools`, `grep_tools`, `execute_tool` and
+        # nothing that says those names lead to genes, drugs, trials or
+        # variants. A caller-supplied value flows through **kwargs to FastMCP
+        # and is left alone; this is a floor, not a ceiling.
+        if not getattr(self, "instructions", None):
+            try:
+                self.instructions = self._default_instructions()
+            except Exception as exc:  # pragma: no cover - never fail a server start
+                self.logger.debug("Could not derive server instructions: %s", exc)
+
+    def _default_instructions(self) -> str:
+        """Describe this server from what it actually loaded, not from a fixed list.
+
+        Deriving the text keeps it true as the catalogue grows and as a
+        deployment's own category filters narrow it, which a hard-coded
+        paragraph does not.
+        """
+        registered = set(self._exposed_tools)
+        if getattr(self, "_find_tools_registered", False):
+            # find_tools is registered straight onto FastMCP by
+            # _register_search_tools, so it never enters _exposed_tools.
+            registered.add("find_tools")
+        entry_points = [
+            name
+            for name in (
+                "find_tools",
+                "list_tools",
+                "grep_tools",
+                "get_tool_info",
+                "execute_tool",
+            )
+            if name in registered
+        ]
+        # compact_mode and tool_finder are this server's own plumbing, not
+        # subject areas; naming them would tell the model to look for a
+        # "compact_mode" database.
+        plumbing = {"compact_mode", "tool_finder", "special_tools", "mcp_clients"}
+        categories = sorted(
+            str(name)
+            for name, configs in (
+                getattr(self.tooluniverse, "tool_category_dicts", {}) or {}
+            ).items()
+            if configs and str(name) not in plumbing
+        )
+        total = len(getattr(self.tooluniverse, "all_tool_dict", {}) or {})
+
+        lines = []
+        if total:
+            lines.append(
+                f"ToolUniverse exposes {total} scientific and biomedical tools "
+                "through this server."
+            )
+        else:
+            lines.append(
+                "ToolUniverse exposes scientific and biomedical tools through "
+                "this server."
+            )
+        if {"find_tools", "execute_tool"} <= registered:
+            # Codex shows only about the first 250 characters of this text, so
+            # when to call and what to do next come before everything else.
+            lines.append(
+                "For any factual question whose answer lives in a scientific or "
+                "biomedical resource, not in your own knowledge, call find_tools "
+                "FIRST, then execute_tool directly."
+            )
+            text = "The find_tools reply already holds each tool's inputs."
+            listers = [n for n in ("list_tools", "grep_tools") if n in registered]
+            if "get_tool_info" in registered:
+                source = (
+                    f"for a name from {' or '.join(listers)}, or " if listers else ""
+                )
+                text += (
+                    f" Use get_tool_info only {source}to see the shape of the answer."
+                )
+            lines.append(text)
+            lines.append(
+                "Such questions: identifiers, nomenclature, reference sequences, "
+                "catalogue codes, measured values, annotations, approvals, trials "
+                "and literature."
+            )
+        elif entry_points:
+            lines.append("Entry points: " + ", ".join(entry_points) + ".")
+            first = "find_tools" if "find_tools" in entry_points else entry_points[0]
+            lines.append(
+                f"Call {first} FIRST for any factual question whose answer lives in a "
+                "scientific or biomedical resource rather than in your own knowledge: "
+                "identifiers, nomenclature, reference sequences, catalogue codes, "
+                "measured values, annotations, approvals, trials and literature."
+            )
+        if categories:
+            shown = categories[:60]
+            text = ", ".join(shown)
+            if len(categories) > len(shown):
+                text += f", and {len(categories) - len(shown)} more"
+            lines.append(f"Subject areas loaded on this server: {text}.")
+        return "\n\n".join(lines)
 
     def _load_profile_configs(self, profile: Union[str, List[str]]):
         """
@@ -541,12 +956,7 @@ class SMCP(FastMCP):
             # Pass filtering parameters from SMCP to load_profile
             config = self.tooluniverse.load_profile(
                 uri,
-                exclude_tools=self.exclude_tools,
-                exclude_categories=self.exclude_categories,
-                include_tools=self.include_tools,
-                tools_file=self.tools_file,  # KEY FIX: Pass tools_file filter
-                include_tool_types=self.include_tool_types,
-                exclude_tool_types=self.exclude_tool_types,
+                **self._own_filters(),
             )
 
             # Get configurations from ToolUniverse (complete reuse)
@@ -634,11 +1044,21 @@ class SMCP(FastMCP):
             self.logger.error(f"Error getting valid categories: {e}")
             return set()
 
-    def _load_tools_with_filters(self, tool_type=None):
+    def _load_tools_with_filters(self, tool_type=None, clear_existing=True):
         """Load tools with the common set of filter parameters.
 
         Centralizes the repeated pattern of calling load_tools with the same
         exclude/include/tools_file/config kwargs used across _setup_smcp_tools.
+
+        ``clear_existing`` defaults to True because this server's filters
+        describe what it is to serve, not what to add to whatever is loaded.
+        Something usually IS loaded by the time this runs: a workspace
+        profile.yaml is applied when ToolUniverse is constructed, and it loads
+        the whole catalogue unless it says otherwise. Before this was explicit,
+        `self.include_tools` being `[]` made load_tools infer "add", so the
+        server's own filters quietly kept every tool that profile had loaded.
+        The compact-mode step below is the one caller that really does mean
+        "as well", and says so.
         """
         self.tooluniverse.load_tools(
             tool_type=tool_type,
@@ -649,6 +1069,7 @@ class SMCP(FastMCP):
             tool_config_files=self.tool_config_files,
             include_tool_types=self.include_tool_types,
             exclude_tool_types=self.exclude_tool_types,
+            clear_existing=clear_existing,
         )
 
     def _ensure_compact_mode_categories(self):
@@ -657,7 +1078,10 @@ class SMCP(FastMCP):
             return
         for category in ("tool_finder", "compact_mode"):
             try:
-                self._load_tools_with_filters(tool_type=[category])
+                # ADDED to the selection above, not loaded instead of it.
+                self._load_tools_with_filters(
+                    tool_type=[category], clear_existing=False
+                )
             except Exception as e:
                 self.logger.debug(f"Could not load category {category}: {e}")
 
@@ -877,7 +1301,7 @@ class SMCP(FastMCP):
             "content": [
                 {
                     "type": "text",
-                    "text": json.dumps(result, ensure_ascii=False),
+                    "text": _dump(result),
                 }
             ],
             "_meta": {
@@ -947,20 +1371,16 @@ class SMCP(FastMCP):
             if isinstance(result, str):
                 try:
                     json.loads(result)
-                    serialized = result
+                    serialized = _compact_json_text(result)
                 except (json.JSONDecodeError, ValueError):
-                    serialized = json.dumps(
-                        {"tools": [], "result": result}, ensure_ascii=False
-                    )
+                    serialized = _dump({"tools": [], "result": result})
             elif isinstance(result, dict) or isinstance(result, list):
-                serialized = json.dumps(result, ensure_ascii=False, default=str)
+                serialized = _dump(result)
             else:
-                serialized = json.dumps(
-                    {"tools": [], "result": str(result)}, ensure_ascii=False
-                )
+                serialized = _dump({"tools": [], "result": str(result)})
 
             # Guard against oversized responses
-            max_chars = 100_000
+            max_chars = MAX_RESPONSE_CHARS
             if len(serialized) > max_chars:
                 serialized = _truncate_response(
                     result,
@@ -968,21 +1388,20 @@ class SMCP(FastMCP):
                     max_chars,
                     persist_full_result=self.persist_oversized_results,
                 )
-            return serialized
+            return _sendable(serialized)
 
         except Exception as e:
             error_msg = f"Search error: {str(e)}"
             self.logger.error(
                 f"_perform_tool_search failed: {error_msg}", exc_info=True
             )
-            return json.dumps(
+            return _dump(
                 {
                     "error": error_msg,
                     "error_type": type(e).__name__,
                     "query": query,
                     "tools": [],
-                },
-                ensure_ascii=False,
+                }
             )
 
     def _select_search_tool(self, search_method: str, use_advanced_search: bool) -> str:
@@ -993,7 +1412,7 @@ class SMCP(FastMCP):
             str: Tool name to use for search
         """
         # Get available tools
-        all_tools = self.tooluniverse.return_all_loaded_tools()
+        all_tools = self.tooluniverse.return_all_loaded_tools(copy_tools=False)
         available_tool_names = [tool.get("name", "") for tool in all_tools]
 
         # Handle specific method requests
@@ -1016,6 +1435,39 @@ class SMCP(FastMCP):
             # Invalid method or method not available, fallback to keyword
             return "Tool_Finder_Keyword"
 
+    def _narrow_profile_to_filters(self):
+        """Apply this server's own filters to what a Profile has already loaded.
+
+        ToolUniverse loads a workspace profile.yaml while it is constructed, and one is
+        written for the user on first use. The tools were then taken as they were, so
+        ``--categories uniprot`` served the whole catalogue and ``--exclude-tools`` left
+        the tool in. A ToolUniverse the caller loaded and handed over stays as it is.
+        """
+        source = getattr(self.tooluniverse, "_current_profile_source", None)
+        # A Profile given to this server was loaded with the filters already.
+        if not source or self.profile or not getattr(self, "_owns_tooluniverse", False):
+            return
+        filters = self._own_filters()
+        if filters:
+            uri, merge_workspace = source
+            self.tooluniverse.load_profile(
+                uri, _merge_workspace=merge_workspace, **filters
+            )
+
+    def _own_filters(self) -> Dict[str, Any]:
+        """The filters this server was given, as ``load_profile`` takes them."""
+        filters = {
+            "tool_type": self.tool_categories,
+            "exclude_tools": self.exclude_tools,
+            "exclude_categories": self.exclude_categories,
+            "include_tools": self.include_tools,
+            "tools_file": self.tools_file,
+            "tool_config_files": self.tool_config_files,
+            "include_tool_types": self.include_tool_types,
+            "exclude_tool_types": self.exclude_tool_types,
+        }
+        return {name: value for name, value in filters.items() if value}
+
     def _setup_smcp_tools(self):
         """Initialize ToolUniverse tools, expose them as MCP tools, and set up search.
 
@@ -1023,6 +1475,8 @@ class SMCP(FastMCP):
         fallback, compact mode discovery categories, tool exposure to MCP,
         search initialization, and utility tool registration.
         """
+        self._narrow_profile_to_filters()
+
         # Determine if ToolUniverse already has tools loaded
         preloaded_tools = getattr(self.tooluniverse, "all_tools", [])
         preloaded_count = (
@@ -1049,7 +1503,11 @@ class SMCP(FastMCP):
             self._load_by_categories()
         elif (
             preloaded_count == 0
-            and (self.auto_expose_tools or self.compact_mode)
+            and (
+                self.auto_expose_tools
+                or self.compact_mode
+                or self.expose_agentic_prompts
+            )
             and not profile_loaded
         ):
             # Load all tools by default (unless Profile already handled it)
@@ -1064,6 +1522,12 @@ class SMCP(FastMCP):
         # In compact mode, _expose_tooluniverse_tools will call _expose_core_discovery_tools
         if self.auto_expose_tools or self.compact_mode:
             self._expose_tooluniverse_tools()
+
+        # AgenticTool configs can also be exposed as host-executed MCP prompts.
+        # This path is independent of backend LLM credentials and intentionally
+        # opt-in so existing servers retain their current surface area.
+        if self.expose_agentic_prompts:
+            self._expose_agentic_tool_prompts()
 
         # Add search functionality if enabled
         if self.search_enabled:
@@ -1133,6 +1597,159 @@ class SMCP(FastMCP):
         exposed_count = len(self._exposed_tools)
         self.logger.info(f"Successfully exposed {exposed_count} tools to MCP interface")
 
+    def _iter_agentic_prompt_configs(self):
+        """Yield filtered AgenticTool configs, including configs hidden for no API key.
+
+        ``ToolUniverse.load_tools`` retains the raw per-category configurations in
+        ``tool_category_dicts`` before availability filtering removes AgenticTools
+        from ``all_tools``. Reading both collections lets SMCP expose instructions
+        even when the backend-executed tool cannot initialize an LLM client.
+        """
+        candidates = []
+        category_dicts = getattr(self.tooluniverse, "tool_category_dicts", {}) or {}
+        for configs in category_dicts.values():
+            if isinstance(configs, list):
+                candidates.extend(configs)
+        candidates.extend(getattr(self.tooluniverse, "all_tools", []) or [])
+
+        include_names = set(self.include_tools or [])
+        if self.tools_file:
+            try:
+                include_names.update(
+                    self.tooluniverse._load_tool_names_from_file(self.tools_file)
+                )
+            except Exception as e:
+                self.logger.warning(
+                    f"Could not apply tools-file filtering to AgenticTool prompts: {e}"
+                )
+
+        exclude_names = set(self.exclude_tools or [])
+        include_types = set(self.include_tool_types or [])
+        exclude_types = set(self.exclude_tool_types or [])
+        seen = set()
+
+        for tool_config in candidates:
+            if not isinstance(tool_config, dict):
+                continue
+            tool_name = tool_config.get("name")
+            tool_type = tool_config.get("type")
+            if not tool_name or tool_name in seen or tool_type != "AgenticTool":
+                continue
+            if tool_name in exclude_names:
+                continue
+            if include_names and tool_name not in include_names:
+                continue
+            if include_types and tool_type not in include_types:
+                continue
+            if tool_type in exclude_types:
+                continue
+            if not tool_config.get("prompt") or not is_filled(
+                tool_config, "input_arguments"
+            ):
+                self.logger.warning(
+                    f"Skipping invalid AgenticTool prompt config: {tool_name}"
+                )
+                continue
+
+            seen.add(tool_name)
+            yield tool_config
+
+    def _expose_agentic_tool_prompts(self):
+        """Register loaded AgenticTool prompt templates as MCP prompts."""
+        exposed_count = 0
+        for tool_config in self._iter_agentic_prompt_configs():
+            tool_name = tool_config["name"]
+            if tool_name in self._exposed_agentic_prompts:
+                continue
+            try:
+                self._create_mcp_prompt_from_agentic_tool(tool_config)
+                self._exposed_agentic_prompts.add(tool_name)
+                exposed_count += 1
+            except Exception as e:
+                self.logger.error(
+                    f"Failed to expose AgenticTool prompt {tool_name}: {e}"
+                )
+
+        self.logger.info(
+            f"Successfully exposed {exposed_count} AgenticTool prompts to MCP interface"
+        )
+
+    def _create_mcp_prompt_from_agentic_tool(self, tool_config: Dict[str, Any]):
+        """Create a typed, host-executed MCP prompt from an AgenticTool config."""
+        import inspect
+        from typing import Annotated
+
+        from pydantic import Field
+
+        tool_name = tool_config["name"]
+        tool_description = tool_config.get("description", "")
+        prompt_description = (
+            "Host-executed instruction derived from the ToolUniverse AgenticTool "
+            f"'{tool_name}'. {tool_description}"
+        ).strip()
+        parameters = peek(tool_config, "parameter", {}) or {}
+        properties = parameters.get("properties", {}) or {}
+        input_arguments = peek(tool_config, "input_arguments", []) or []
+        required_params = parameters.get("required", []) or []
+
+        func_params = []
+        param_annotations = {}
+        for is_required_phase in (True, False):
+            for param_name in input_arguments:
+                param_info = properties.get(param_name, {}) or {}
+                is_required = param_name in required_params
+                if is_required != is_required_phase:
+                    continue
+
+                python_type, extra_kwargs = self._resolve_param_type(param_info)
+                field = Field(
+                    description=param_info.get(
+                        "description", f"{param_name} parameter"
+                    ),
+                    **extra_kwargs,
+                )
+                if is_required:
+                    annotated_type = Annotated[python_type, field]
+                    default = inspect.Parameter.empty
+                else:
+                    annotated_type = Annotated[Union[python_type, type(None)], field]
+                    default = None
+
+                param_annotations[param_name] = annotated_type
+                func_params.append(
+                    inspect.Parameter(
+                        param_name,
+                        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                        default=default,
+                        annotation=annotated_type,
+                    )
+                )
+
+        def dynamic_prompt_function(**kwargs) -> str:
+            prompt_arguments = {
+                key: value for key, value in kwargs.items() if value is not None
+            }
+            return render_agentic_instruction(tool_config, prompt_arguments)
+
+        dynamic_prompt_function.__name__ = tool_name
+        dynamic_prompt_function.__signature__ = inspect.Signature(func_params)
+        annotations = param_annotations.copy()
+        annotations["return"] = str
+        dynamic_prompt_function.__annotations__ = annotations
+        dynamic_prompt_function.__doc__ = prompt_description
+
+        self.prompt(
+            name=tool_name,
+            description=prompt_description,
+            tags={"tooluniverse", "agentic-instruction"},
+            meta={
+                "tooluniverse": {
+                    "source_type": "AgenticTool",
+                    "execution": "host",
+                }
+            },
+        )(dynamic_prompt_function)
+
     def _expose_core_discovery_tools(self):
         """
         Expose only core tool discovery tools in compact mode.
@@ -1182,9 +1799,13 @@ class SMCP(FastMCP):
 
         @self.tool(
             annotations=ToolAnnotations(
+                title="Find tools by description",
                 readOnlyHint=True,  # Search tool is read-only
                 destructiveHint=False,
-            )
+            ),
+            # From the return annotation FastMCP would declare {"result": string} and send
+            # the whole answer a second time, escaped, as structuredContent.
+            output_schema=None,
         )
         async def find_tools(
             query: str,
@@ -1194,9 +1815,8 @@ class SMCP(FastMCP):
             search_method: str = "auto",
         ) -> str:
             """
-            Find and search available ToolUniverse tools using AI-powered search.
-
-            This tool provides the same functionality as the tools/find MCP method.
+            Find ToolUniverse tools for a task. Returns each tool's name, description and
+            full inputs: enough to run it without get_tool_info.
 
             Args:
                 query: Search query describing the desired functionality
@@ -1236,6 +1856,8 @@ class SMCP(FastMCP):
         #     """
         #     return await self._perform_tool_search(query, categories, limit, use_advanced_search, search_method)
 
+        self._find_tools_registered = True
+
     def _init_tool_finder(self):
         """Initialize the best available tool finder (LLM > RAG > keyword).
 
@@ -1248,7 +1870,7 @@ class SMCP(FastMCP):
 
         # Check if ToolFinderLLM is available in loaded tools
         try:
-            all_tools = self.tooluniverse.return_all_loaded_tools()
+            all_tools = self.tooluniverse.return_all_loaded_tools(copy_tools=False)
             available_tool_names = [tool.get("name", "") for tool in all_tools]
 
             # Try ToolFinderLLM first (more advanced)
@@ -1289,12 +1911,17 @@ class SMCP(FastMCP):
                     "Attempting to load tool_finder category for search functionality"
                 )
                 try:
-                    self._load_tools_with_filters(tool_type=["tool_finder"])
+                    # ADDED to whatever is serving, like the compact-mode step:
+                    # this is a search capability the server lacked, not a new
+                    # selection of what to serve.
+                    self._load_tools_with_filters(
+                        tool_type=["tool_finder"], clear_existing=False
+                    )
                 except Exception as e:
                     self.logger.debug(f"Could not load tool_finder category: {e}")
 
             # Re-check availability after potential loading
-            all_tools = self.tooluniverse.return_all_loaded_tools()
+            all_tools = self.tooluniverse.return_all_loaded_tools(copy_tools=False)
             available_tool_names = [tool.get("name", "") for tool in all_tools]
 
             if "Tool_Finder_LLM" in available_tool_names:
@@ -1372,7 +1999,7 @@ class SMCP(FastMCP):
         """
         # Check if annotations are already in tool_config (preferred)
         if "mcp_annotations" in tool_config:
-            return tool_config["mcp_annotations"]
+            return peek(tool_config, "mcp_annotations")
 
         # Fallback: compute annotations if not present (backward compatibility)
         from .tool_defaults import get_annotations_for_tool
@@ -1678,9 +2305,11 @@ class SMCP(FastMCP):
                 for option in alternatives
                 if isinstance(option, dict)
             ]
-            return Union[tuple(types)] if len(types) > 1 else (types[0] if types else Any)
+            return (
+                Union[tuple(types)] if len(types) > 1 else (types[0] if types else Any)
+            )
 
-        param_type = param_info.get("type", "string")
+        param_type = param_info.get("type")
         if isinstance(param_type, list):
             types = [
                 type(None)
@@ -1710,6 +2339,19 @@ class SMCP(FastMCP):
         """Translate common JSON Schema limits into Pydantic Field limits."""
         constraints: Dict[str, Any] = {}
         param_type = param_info.get("type")
+        # "type" may be a list. ["integer", "null"] is how an optional parameter
+        # is spelled across the shipped configs, and it is also what
+        # mcp_tool_registry._py_type_to_json_schema infers for Optional[int].
+        # The set membership test below hashes its left operand, so a list
+        # raised TypeError: unhashable type: 'list'. Narrow to the first
+        # non-null member, the same way _resolve_param_type does in its
+        # non-strict branch, so the limits are still applied. The first
+        # non-null member is the right one to read: of the 1674 list typed
+        # parameters under data/, the 59 that carry a limit are either nullable
+        # or ["array", "string"], so that member is what the limit describes.
+        if isinstance(param_type, list):
+            non_null = [item for item in param_type if item != "null"]
+            param_type = non_null[0] if non_null else None
         if param_type == "string":
             mapping = {
                 "minLength": "min_length",
@@ -1835,7 +2477,7 @@ class SMCP(FastMCP):
             description = tool_config.get(
                 "description", f"ToolUniverse tool: {tool_name}"
             )
-            parameters = tool_config.get("parameter", {})
+            parameters = peek(tool_config, "parameter", {})
 
             # Extract parameter information from the schema
             # Handle case where properties might be None (like in Finish tool)
@@ -1872,6 +2514,12 @@ class SMCP(FastMCP):
             from typing import Annotated
             from pydantic import Field
 
+            from .mcp_schema_adapter import (
+                SignatureParameter,
+                register_schema_passthrough_tool,
+                register_signature_tool,
+            )
+
             def _sanitize_param_name(name: str) -> str:
                 """Convert an API param name to a valid Python identifier."""
                 safe = name.replace("-", "_")
@@ -1882,8 +2530,10 @@ class SMCP(FastMCP):
             # Create parameter signature for the function
             func_params = []
             param_annotations = {}
+            schema_parameters = {}
             # Maps safe Python name → original API param name (only populated when different)
             _param_name_map: dict[str, str] = {}
+            preserve_none = set(required_params)
 
             # Process parameters in two phases: required first, then optional
             # This ensures Python function signature validity (no default args before non-default)
@@ -1910,7 +2560,8 @@ class SMCP(FastMCP):
 
                     if is_required:
                         # Required parameter with description and schema info
-                        annotated_type = Annotated[python_type, pydantic_field]
+                        schema_type = python_type
+                        annotated_type = Annotated[schema_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
                         func_params.append(
                             inspect.Parameter(
@@ -1921,25 +2572,35 @@ class SMCP(FastMCP):
                         )
                     else:
                         # Optional parameter with description, schema info and default value
-                        optional_type = (
+                        schema_type = (
                             python_type
                             if self.strict_input_schemas
                             else Union[python_type, type(None)]
                         )
-                        annotated_type = Annotated[optional_type, pydantic_field]
+                        annotated_type = Annotated[schema_type, pydantic_field]
                         param_annotations[safe_name] = annotated_type
+                        default = (
+                            param_info.get("default")
+                            if self.strict_input_schemas
+                            else None
+                        )
+                        # With a non-null default, None can only be an explicit input.
+                        if default is not None and _schema_allows_null(param_info):
+                            preserve_none.add(param_name)
                         func_params.append(
                             inspect.Parameter(
                                 safe_name,
                                 inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                                default=(
-                                    param_info.get("default")
-                                    if self.strict_input_schemas
-                                    else None
-                                ),
+                                default=default,
                                 annotation=annotated_type,
                             )
                         )
+                    schema_parameters[safe_name] = SignatureParameter(
+                        schema_type,
+                        is_required,
+                        param_description,
+                        extra_kwargs.get("json_schema_extra"),
+                    )
 
             # Add _tooluniverse_stream as an optional parameter for streaming support
             # This parameter is NOT exposed in the MCP schema (it's in kwargs but not in param_annotations)
@@ -1960,12 +2621,12 @@ class SMCP(FastMCP):
                         kwargs.pop("_task", None) if "_task" in kwargs else None
                     )
 
-                    # Filter out None values for optional parameters and reverse-map
+                    # Drop None placeholders for omitted arguments and reverse-map
                     # sanitized param names (e.g. from_ → from, phys_par → phys-par)
                     args_dict = {
                         _param_name_map.get(k, k): v
                         for k, v in kwargs.items()
-                        if v is not None or _param_name_map.get(k, k) in required_params
+                        if v is not None or _param_name_map.get(k, k) in preserve_none
                     }
                     # FastMCP validates a required nullable input before this
                     # function, but its Pydantic invocation drops the explicit
@@ -1997,7 +2658,7 @@ class SMCP(FastMCP):
                         )
 
                         # Return task creation response
-                        return json.dumps(
+                        return _dump(
                             {
                                 "_meta": {
                                     "task": {
@@ -2007,16 +2668,14 @@ class SMCP(FastMCP):
                                         "pollInterval": 5000,
                                     }
                                 }
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     elif task_request and task_support == "forbidden":
-                        return json.dumps(
+                        return _dump(
                             {
                                 "error": f"Tool {tool_name} does not support task execution"
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     # Validate required parameters (check against args_dict, not filtered_args)
@@ -2024,13 +2683,12 @@ class SMCP(FastMCP):
                         param for param in required_params if param not in args_dict
                     ]
                     if missing_required:
-                        return json.dumps(
+                        return _dump(
                             {
                                 "error": f"Missing required parameters: {missing_required}",
                                 "required": required_params,
                                 "provided": list(args_dict.keys()),
-                            },
-                            ensure_ascii=False,
+                            }
                         )
 
                     function_call = {"name": tool_name, "arguments": args_dict}
@@ -2047,7 +2705,7 @@ class SMCP(FastMCP):
                                 return
                             try:
                                 future = asyncio.run_coroutine_threadsafe(
-                                    ctx.info(chunk), loop
+                                    ctx.info(_sendable(chunk)), loop
                                 )
 
                                 def _log_future_result(fut) -> None:
@@ -2119,22 +2777,18 @@ class SMCP(FastMCP):
                         # Try to parse as JSON to validate, if fails wrap it
                         try:
                             json.loads(result)
-                            serialized = result
+                            serialized = _compact_json_text(result)
                         except (json.JSONDecodeError, ValueError):
                             # Not valid JSON, wrap it
-                            serialized = json.dumps(
-                                {"result": result}, ensure_ascii=False
-                            )
+                            serialized = _dump({"result": result})
                     elif isinstance(result, (dict, list)):
-                        serialized = json.dumps(result, ensure_ascii=False, default=str)
+                        serialized = _dump(result)
                     else:
                         # For other types, convert to JSON
-                        serialized = json.dumps(
-                            {"result": str(result)}, ensure_ascii=False
-                        )
+                        serialized = _dump({"result": result})
 
                     # Guard against oversized responses that overflow LLM context
-                    max_chars = 100_000
+                    max_chars = MAX_RESPONSE_CHARS
                     if len(serialized) > max_chars:
                         serialized = _truncate_response(
                             result,
@@ -2142,17 +2796,14 @@ class SMCP(FastMCP):
                             max_chars,
                             persist_full_result=self.persist_oversized_results,
                         )
-                    return serialized
+                    return _sendable(serialized)
 
                 except Exception as e:
                     error_msg = f"Error executing {tool_name}: {str(e)}"
                     self.logger.error(
                         f"{tool_name} execution failed: {error_msg}", exc_info=True
                     )
-                    return json.dumps(
-                        {"error": error_msg, "error_type": type(e).__name__},
-                        ensure_ascii=False,
-                    )
+                    return _dump({"error": error_msg, "error_type": type(e).__name__})
 
             # Set function metadata (use exposed_name for MCP registration)
             dynamic_tool_function.__name__ = exposed_name
@@ -2186,18 +2837,33 @@ Returns:
             from mcp.types import ToolAnnotations
 
             tool_annotations = ToolAnnotations(
+                # The connectors directory requires a title on every tool, and
+                # rejects a submission without one. Tools that set their own in
+                # ``mcp_annotations`` keep it; the rest get their registered
+                # name made readable, which beats shipping no title at all.
+                title=annotations_dict.get("title")
+                or _readable_tool_title(
+                    tool_config.get("original_name") or tool_config.get("name", "")
+                ),
                 readOnlyHint=annotations_dict.get("readOnlyHint"),
                 destructiveHint=annotations_dict.get("destructiveHint"),
             )
 
             if tool_config.get("mcp_schema_mode") == "passthrough":
-                from .mcp_schema_adapter import register_schema_passthrough_tool
-
                 register_schema_passthrough_tool(
                     self,
                     name=exposed_name,
                     description=description,
                     parameters=parameters,
+                    annotations=tool_annotations,
+                    fn=dynamic_tool_function,
+                )
+            elif not self.strict_input_schemas:
+                register_signature_tool(
+                    self,
+                    name=exposed_name,
+                    description=description,
+                    parameters=schema_parameters,
                     annotations=tool_annotations,
                     fn=dynamic_tool_function,
                 )
@@ -2207,35 +2873,32 @@ Returns:
                 registered_tool = self.tool(
                     description=description, annotations=tool_annotations
                 )(dynamic_tool_function)
-                if self.strict_input_schemas:
-                    # FastMCP derives discovery metadata from the Python signature.
-                    # Preserve the reviewed provider contract verbatim so omitted
-                    # optional fields are not incorrectly advertised as nullable
-                    # and bounds/enums remain visible to TOU clients.
-                    # FunctionTool is a Pydantic model whose normal assignment path
-                    # re-normalizes the schema and reintroduces nullable/default
-                    # metadata. Bypass that normalization after construction; the
-                    # callable's strict signature remains the runtime validator.
-                    strict_parameters = copy.deepcopy(parameters)
+                # FastMCP derives discovery metadata from the Python signature.
+                # Preserve the reviewed provider contract verbatim so omitted
+                # optional fields are not incorrectly advertised as nullable
+                # and bounds/enums remain visible to TOU clients.
+                # FunctionTool is a Pydantic model whose normal assignment path
+                # re-normalizes the schema and reintroduces nullable/default
+                # metadata. Bypass that normalization after construction; the
+                # callable's strict signature remains the runtime validator.
+                strict_parameters = copy.deepcopy(parameters)
+                object.__setattr__(registered_tool, "parameters", strict_parameters)
+                # FastMCP 3 stores a validated copy in its local provider.
+                # Update that copy as well; get_tool()/tools/list read it.
+                local_provider = getattr(self, "_local_provider", None)
+                components = getattr(local_provider, "_components", {})
+                stored_tools = [
+                    component
+                    for component in components.values()
+                    if getattr(component, "name", None) == exposed_name
+                    and hasattr(component, "parameters")
+                ]
+                for stored_tool in stored_tools:
                     object.__setattr__(
-                        registered_tool, "parameters", strict_parameters
+                        stored_tool,
+                        "parameters",
+                        copy.deepcopy(strict_parameters),
                     )
-                    # FastMCP 3 stores a validated copy in its local provider.
-                    # Update that copy as well; get_tool()/tools/list read it.
-                    local_provider = getattr(self, "_local_provider", None)
-                    components = getattr(local_provider, "_components", {})
-                    stored_tools = [
-                        component
-                        for component in components.values()
-                        if getattr(component, "name", None) == exposed_name
-                        and hasattr(component, "parameters")
-                    ]
-                    for stored_tool in stored_tools:
-                        object.__setattr__(
-                            stored_tool,
-                            "parameters",
-                            copy.deepcopy(strict_parameters),
-                        )
 
         except Exception as e:
             self.logger.error(f"Error creating MCP tool from config: {e}")

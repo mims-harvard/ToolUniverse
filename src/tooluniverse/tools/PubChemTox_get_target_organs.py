@@ -9,21 +9,21 @@ from ._shared_client import get_shared_client
 
 
 def PubChemTox_get_target_organs(
-    cid: Optional[int | Any] = None,
-    compound_name: Optional[str | Any] = None,
+    cid: Optional[int] = None,
+    compound_name: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get the target organs affected by a toxic chemical compound from PubChem. Returns the organs and ...
 
     Parameters
     ----------
-    cid : int | Any
+    cid : int
         PubChem Compound ID. Examples: 5359596 (arsenic), 5352425 (lead), 23978 (merc...
-    compound_name : str | Any
+    compound_name : str
         Compound name (used if cid is not provided). Examples: 'arsenic', 'lead', 'me...
     stream_callback : Callable, optional
         Callback for streaming output
@@ -34,7 +34,7 @@ def PubChemTox_get_target_organs(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

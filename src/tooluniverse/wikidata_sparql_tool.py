@@ -58,6 +58,14 @@ class WikidataSPARQLTool(BaseTool):
                 "suggestion": "Wikidata SPARQL endpoint may be under maintenance. Retry in a few minutes.",
             }
 
+        # A SPARQL ASK query answers with a boolean, not a result set
+        # (`{"head": {}, "boolean": true}`). Falling through to the bindings
+        # path returned an empty list for every ASK query, so a definite
+        # `true`/`false` was reported as success with no answer in it --
+        # indistinguishable from a SELECT that matched nothing.
+        if "boolean" in data:
+            return {"boolean": bool(data["boolean"])}
+
         bindings = data.get("results", {}).get("bindings", [])
         # Normalize by unwrapping "value" fields
         normalized = []
@@ -66,4 +74,7 @@ class WikidataSPARQLTool(BaseTool):
             for k, v in b.items():
                 row[k] = v.get("value")
             normalized.append(row)
+        if max_results:
+            # A LIMIT already in the query would otherwise win over max_results.
+            normalized = normalized[: max(1, int(max_results))]
         return normalized

@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def phykit_batch_analysis(
-    operation: str,
+    operation: Optional[str] = "single",
     function: Optional[str] = None,
     file: Optional[str] = None,
     directory: Optional[str] = None,
@@ -30,7 +30,7 @@ def phykit_batch_analysis(
     operation : str
         single: one file, batch: all files in directory, gap_percentage: compute gap ...
     function : str
-        PhyKIT function to run
+        PhyKIT function to run. 'treeness_over_rcv' (treeness/RCV) is distinct from '...
     file : str
         Path to single tree/alignment file (for operation=single)
     directory : str

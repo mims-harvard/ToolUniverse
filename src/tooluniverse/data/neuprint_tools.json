@@ -1,0 +1,344 @@
+[
+  {
+    "name": "NeuPrint_list_datasets",
+    "type": "NeuPrintTool",
+    "description": "List the EM connectome datasets served by neuPrint (Janelia FlyEM), e.g. hemibrain, MANC (male adult nerve cord), optic-lobe and male-CNS. Each entry gives the dataset name and version (e.g. 'hemibrain:v1.2.1'), its UUID, last-modified date, description and the list of brain regions (ROIs) it covers. Public metadata: needs no API token. Pass a dataset name to NeuPrint_find_neurons or NeuPrint_get_connectivity.",
+    "fields": {
+      "operation": "list_datasets"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "Datasets",
+          "items": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": ["string", "null"],
+                "description": "Dataset name and version, e.g. 'hemibrain:v1.2.1'"
+              },
+              "uuid": {
+                "type": ["string", "null"],
+                "description": "DVID UUID of the reconstruction"
+              },
+              "last_modified": {
+                "type": ["string", "null"]
+              },
+              "description": {
+                "type": ["string", "null"]
+              },
+              "info": {
+                "type": ["string", "null"],
+                "description": "Project info URL"
+              },
+              "hidden": {
+                "type": ["boolean", "null"]
+              },
+              "ROIs": {
+                "type": ["array", "null"],
+                "description": "Brain regions (ROIs) covered by the dataset",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": ["error"],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "name": "NeuPrint_get_version",
+    "type": "NeuPrintTool",
+    "description": "Get the version of the neuPrint (Janelia FlyEM) connectome server, e.g. '1.9.8'. Public metadata endpoint: needs no API token. Useful to confirm neuPrint is reachable and to record the server version alongside connectome query results.",
+    "fields": {
+      "operation": "get_version"
+    },
+    "parameter": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Server version",
+          "not": {
+            "required": ["error"]
+          },
+          "properties": {
+            "version": {
+              "type": ["string", "null"],
+              "description": "neuPrint server version, e.g. '1.9.8'"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": ["error"],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {}
+    ]
+  },
+  {
+    "name": "NeuPrint_find_neurons",
+    "type": "NeuPrintTool",
+    "description": "Find neurons in a neuPrint connectome dataset by cell type, instance name substring and/or reconstruction status. Returns each matching neuron's body ID, type, instance name, status and presynaptic/postsynaptic site counts (pre/post), ordered by pre count. Provide at least one filter, e.g. type='EPG', name='PEN' or status='Traced'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Pass a returned bodyId to NeuPrint_get_connectivity.",
+    "required_api_keys": ["NEUPRINT_TOKEN"],
+    "api_key_info": {
+      "NEUPRINT_TOKEN": {
+        "domain": "Models & Infrastructure",
+        "type": "secret",
+        "register_url": "https://neuprint.janelia.org",
+        "purpose": "Personal neuPrint (Janelia FlyEM) bearer token authorizing connectome graph queries (neuron search and connectivity). Obtained from the signed-in account page at https://neuprint.janelia.org/account.",
+        "without": "NeuPrint_find_neurons and NeuPrint_get_connectivity are unavailable; the public NeuPrint_list_datasets and NeuPrint_get_version tools still work."
+      }
+    },
+    "fields": {
+      "operation": "find_neurons"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["dataset"],
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "description": "neuPrint dataset name and version from NeuPrint_list_datasets, e.g. 'hemibrain:v1.2.1' or 'manc:v1.0'."
+        },
+        "type": {
+          "type": ["string", "null"],
+          "description": "Exact cell type to match, e.g. 'EPG' or 'MBON01'."
+        },
+        "name": {
+          "type": ["string", "null"],
+          "description": "Substring to match against the neuron instance name, e.g. 'PEN'."
+        },
+        "status": {
+          "type": ["string", "null"],
+          "description": "Reconstruction status to match, e.g. 'Traced' or 'Roughly traced'."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Maximum neurons to return (default 50, max 500)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "Matching neurons",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bodyId": {
+                "type": ["integer", "null"],
+                "description": "Neuron body ID"
+              },
+              "type": {
+                "type": ["string", "null"]
+              },
+              "instance": {
+                "type": ["string", "null"],
+                "description": "Instance name"
+              },
+              "status": {
+                "type": ["string", "null"]
+              },
+              "pre": {
+                "type": ["integer", "null"],
+                "description": "Presynaptic site count"
+              },
+              "post": {
+                "type": ["integer", "null"],
+                "description": "Postsynaptic site count"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": ["error"],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "dataset": "hemibrain:v1.2.1",
+        "type": "EPG",
+        "limit": 10
+      },
+      {
+        "dataset": "hemibrain:v1.2.1",
+        "status": "Traced",
+        "name": "PEN",
+        "limit": 5
+      }
+    ]
+  },
+  {
+    "name": "NeuPrint_get_connectivity",
+    "type": "NeuPrintTool",
+    "description": "Get the synaptic partners of a neuron in a neuPrint connectome dataset: the downstream neurons it connects to and/or the upstream neurons that connect onto it, each with partner body ID, type, instance name and synapse weight (number of synapses), ordered by weight. Set direction to 'downstream' (default), 'upstream' or 'both'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Get a body ID from NeuPrint_find_neurons.",
+    "required_api_keys": ["NEUPRINT_TOKEN"],
+    "api_key_info": {
+      "NEUPRINT_TOKEN": {
+        "domain": "Models & Infrastructure",
+        "type": "secret",
+        "register_url": "https://neuprint.janelia.org",
+        "purpose": "Personal neuPrint (Janelia FlyEM) bearer token authorizing connectome graph queries (neuron search and connectivity). Obtained from the signed-in account page at https://neuprint.janelia.org/account.",
+        "without": "NeuPrint_find_neurons and NeuPrint_get_connectivity are unavailable; the public NeuPrint_list_datasets and NeuPrint_get_version tools still work."
+      }
+    },
+    "fields": {
+      "operation": "get_connectivity"
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["dataset", "body_id"],
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "description": "neuPrint dataset name and version from NeuPrint_list_datasets, e.g. 'hemibrain:v1.2.1'."
+        },
+        "body_id": {
+          "type": "integer",
+          "description": "Neuron body ID from NeuPrint_find_neurons, e.g. 1700946756."
+        },
+        "direction": {
+          "type": ["string", "null"],
+          "enum": ["upstream", "downstream", "both", null],
+          "description": "Which partners to return: 'downstream' (default, targets), 'upstream' (sources), or 'both'."
+        },
+        "limit": {
+          "type": ["integer", "null"],
+          "description": "Maximum partners per direction (default 50, max 500)."
+        }
+      }
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Connectivity partners",
+          "not": {
+            "required": ["error"]
+          },
+          "properties": {
+            "body_id": {
+              "type": "integer",
+              "description": "The queried neuron body ID"
+            },
+            "downstream": {
+              "type": "array",
+              "description": "Downstream (target) partners (present unless direction='upstream')",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "partnerId": {
+                    "type": ["integer", "null"]
+                  },
+                  "type": {
+                    "type": ["string", "null"]
+                  },
+                  "instance": {
+                    "type": ["string", "null"]
+                  },
+                  "weight": {
+                    "type": ["integer", "null"],
+                    "description": "Number of synapses"
+                  }
+                }
+              }
+            },
+            "upstream": {
+              "type": "array",
+              "description": "Upstream (source) partners (present unless direction='downstream')",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "partnerId": {
+                    "type": ["integer", "null"]
+                  },
+                  "type": {
+                    "type": ["string", "null"]
+                  },
+                  "instance": {
+                    "type": ["string", "null"]
+                  },
+                  "weight": {
+                    "type": ["integer", "null"],
+                    "description": "Number of synapses"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Error response",
+          "required": ["error"],
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Human-readable error message"
+            }
+          }
+        }
+      ]
+    },
+    "test_examples": [
+      {
+        "dataset": "hemibrain:v1.2.1",
+        "body_id": 1700946756,
+        "direction": "downstream",
+        "limit": 10
+      },
+      {
+        "dataset": "hemibrain:v1.2.1",
+        "body_id": 1700946756,
+        "direction": "both",
+        "limit": 5
+      }
+    ]
+  }
+]

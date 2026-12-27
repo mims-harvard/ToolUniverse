@@ -14,6 +14,7 @@ import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 EBI_TAXONOMY_BASE = "https://www.ebi.ac.uk/ena/taxonomy/rest"
@@ -38,6 +39,7 @@ class EBITaxonomyTool(BaseTool):
             "endpoint_type", "tax_by_id"
         )
 
+    @species_params(tax_id=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the EBI Taxonomy API call."""
         try:
@@ -110,6 +112,7 @@ class EBITaxonomyTool(BaseTool):
                 "submittable": data.get("submittable"),
                 "binomial": data.get("binomial"),
                 "formal_name": data.get("formalName"),
+                "metagenome": data.get("metagenome"),
             },
             "metadata": {
                 "query_tax_id": str(tax_id),
@@ -164,7 +167,13 @@ class EBITaxonomyTool(BaseTool):
                     "division": item.get("division"),
                     "lineage": item.get("lineage"),
                     "genetic_code": item.get("geneticCode"),
+                    "mitochondrial_genetic_code": item.get("mitochondrialGeneticCode"),
                     "authority": item.get("authority"),
+                    "other_names": item.get("otherNames", []),
+                    "submittable": item.get("submittable"),
+                    "binomial": item.get("binomial"),
+                    "formal_name": item.get("formalName"),
+                    "metagenome": item.get("metagenome"),
                 }
             )
 
@@ -202,7 +211,14 @@ class EBITaxonomyTool(BaseTool):
                     "rank": item.get("rank"),
                     "division": item.get("division"),
                     "lineage": item.get("lineage"),
+                    "genetic_code": item.get("geneticCode"),
+                    "mitochondrial_genetic_code": item.get("mitochondrialGeneticCode"),
                     "authority": item.get("authority"),
+                    "other_names": item.get("otherNames", []),
+                    "submittable": item.get("submittable"),
+                    "binomial": item.get("binomial"),
+                    "formal_name": item.get("formalName"),
+                    "metagenome": item.get("metagenome"),
                 }
             )
 
@@ -229,6 +245,13 @@ class EBITaxonomyTool(BaseTool):
         response.raise_for_status()
         data = response.json()
 
+        # The suggest-for-search endpoint answers a narrower record than the
+        # tax-id / scientific-name / any-name lookups: it carries authority,
+        # otherNames, binomial and the metagenome flag, but no `rank` and no
+        # `displayName`. The previous mapping read `rank` and `displayName`
+        # (returning null on every suggestion, since the endpoint never sends
+        # them) and dropped the synonyms in `otherNames` -- which are exactly
+        # what distinguishes one type-ahead candidate from another.
         results = data if isinstance(data, list) else [data]
         items = []
         for item in results:
@@ -237,8 +260,10 @@ class EBITaxonomyTool(BaseTool):
                     "tax_id": item.get("taxId"),
                     "scientific_name": item.get("scientificName"),
                     "common_name": item.get("commonName"),
-                    "rank": item.get("rank"),
-                    "display_name": item.get("displayName"),
+                    "authority": item.get("authority"),
+                    "other_names": item.get("otherNames", []),
+                    "binomial": item.get("binomial"),
+                    "metagenome": item.get("metagenome"),
                 }
             )
 

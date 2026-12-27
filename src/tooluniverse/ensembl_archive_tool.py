@@ -168,6 +168,16 @@ class EnsemblArchiveTool(BaseTool):
                         "assembly": entry.get("assembly"),
                         "is_current": bool(entry.get("is_current")),
                         "type": entry.get("type"),
+                        # The single-ID handler surfaces these three; the batch
+                        # handler used to drop them, so a batch answer could not
+                        # say which version an ID is at, what replaced a retired
+                        # ID (the very thing this tool's description promises:
+                        # "identifying deprecated IDs, and finding their
+                        # replacements"), or carry a peptide sequence for ENSP
+                        # IDs. Read them so both handlers return the same record.
+                        "version": entry.get("version"),
+                        "possible_replacement": entry.get("possible_replacement"),
+                        "peptide": entry.get("peptide"),
                     }
                 )
 

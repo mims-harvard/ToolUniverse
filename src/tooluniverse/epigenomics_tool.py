@@ -15,13 +15,16 @@ but the GEO_* endpoints will burst-throttle (HTTP 429) under load.
 """
 
 import json
-import os
 import random
+import re
 import time
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .credentials import get_credential
+from .http_utils import upstream_reason
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
+from .species_forms import SCIENTIFIC, SLUG, species_params
 from .tool_registry import register_tool
 
 ENCODE_BASE_URL = "https://www.encodeproject.org"
@@ -33,19 +36,150 @@ ENSEMBL_REST_URL = "https://rest.ensembl.org"
 # occasionally 503. Exponential backoff with jitter.
 _RETRY_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 _MAX_RETRIES = 3
+_GEO_SEARCH_ENDPOINTS = {
+    "geo_methylation_search",
+    "geo_chipseq_search",
+    "geo_rnaseq_search",
+    "geo_atacseq_search",
+}
 
 
-def _encode_empty_result_note(biosample: Any = None) -> str:
+def _ucsc_csv(value):
+    """UCSC packs repeated bigBed columns as one comma-joined string."""
+    if value is None or value == "":
+        return []
+    if isinstance(value, list):
+        return [str(part) for part in value]
+    return [part for part in str(value).split(",") if part]
+
+
+BIOSAMPLE_FIELD = "biosample_ontology.term_name"
+ORGAN_FIELD = "biosample_ontology.organ_slims"
+
+# A search listing leaves out most properties unless they are asked for by name
+# (date_released, annotation_type and assembly among them), and sends about
+# 40 kB an experiment when nothing is asked for.
+_EXPERIMENT_FIELDS = [
+    "accession",
+    "assay_title",
+    "assembly",
+    "biosample_summary",
+    BIOSAMPLE_FIELD,
+    "date_released",
+    "description",
+    "lab.title",
+    "status",
+    "target.label",
+]
+_ANNOTATION_FIELDS = [
+    "accession",
+    "annotation_type",
+    "assembly",
+    BIOSAMPLE_FIELD,
+    "date_released",
+    "description",
+    "status",
+    "software_used.software.name",
+]
+
+_UCSC_ASSEMBLIES = {
+    "grch38": "hg38",
+    "grch37": "hg19",
+    "grcm38": "mm10",
+    "grcm39": "mm39",
+}
+
+_UCSC_TRACK_GENOMES = {
+    "cpgIslandExt": "most assemblies",
+    "cCREregistry": "hg38 and mm10",
+    "encRegTfbsClustered": "hg38 and hg19",
+}
+
+# GEO's UID is the accession number plus an offset per record type.
+_GEO_UID_OFFSETS = {"GSE": 200000000, "GPL": 100000000, "GSM": 300000000, "GDS": 0}
+
+
+def _ucsc_assembly(genome: Any) -> str:
+    text = str(genome or "hg38").strip()
+    return _UCSC_ASSEMBLIES.get(text.lower(), text)
+
+
+def _geo_uid(geo_id: Any) -> str:
+    """Turn a GEO accession (GSE291249) into the UID esummary takes (200291249)."""
+    text = str(geo_id).strip().upper()
+    match = re.fullmatch(r"(GSE|GPL|GSM|GDS)(\d+)", text)
+    if match:
+        return str(_GEO_UID_OFFSETS[match.group(1)] + int(match.group(2)))
+    return text
+
+
+def _lab_title(exp: Dict[str, Any]) -> str:
+    lab = exp.get("lab", {})
+    return lab.get("title", "") if isinstance(lab, dict) else str(lab)
+
+
+def _biosample_term(item: Dict[str, Any]) -> Optional[str]:
+    ontology = item.get("biosample_ontology")
+    return ontology.get("term_name") if isinstance(ontology, dict) else None
+
+
+def _experiment_row(
+    exp: Dict[str, Any], target_key: Optional[str] = None
+) -> Dict[str, Any]:
+    row = {
+        "accession": exp.get("accession", ""),
+        "assay_title": exp.get("assay_title", ""),
+        "biosample_term_name": _biosample_term(exp),
+        "biosample_summary": exp.get("biosample_summary", ""),
+        "assembly": exp.get("assembly") or [],
+        "description": exp.get("description", ""),
+        "status": exp.get("status", ""),
+        "lab": _lab_title(exp),
+        "date_released": exp.get("date_released"),
+    }
+    if target_key:
+        target = exp.get("target", {})
+        row[target_key] = (
+            target.get("label", "") if isinstance(target, dict) else str(target)
+        )
+    return row
+
+
+def _annotation_row(ann: Dict[str, Any]) -> Dict[str, Any]:
+    term = _biosample_term(ann)
+    software = {
+        (used.get("software") or {}).get("name")
+        for used in ann.get("software_used") or []
+        if isinstance(used, dict)
+    }
+    return {
+        "accession": ann.get("accession", ""),
+        "annotation_type": ann.get("annotation_type"),
+        "description": ann.get("description", ""),
+        "biosample_term_name": term,
+        "biosample_summary": ann.get("biosample_summary") or term,
+        "assembly": ann.get("assembly") or [],
+        "software": sorted(name for name in software if name),
+        "status": ann.get("status", ""),
+        "date_released": ann.get("date_released"),
+    }
+
+
+def _encode_empty_result_note(biosample: Any = None, extra: Any = None) -> str:
     """Explain a genuinely empty ENCODE result, hinting at ontology spelling."""
-    note = (
-        "No matching ENCODE experiments. The filters are applied as given -- "
-        "this is a real zero-result answer, not a dropped filter."
-    )
+    extra = extra or {}
+    note = "No matching ENCODE experiments; this is a real zero-result answer. "
+    if extra.get("corrected_filters"):
+        note += (
+            "Only the spelling in corrected_filters was changed; no filter was dropped."
+        )
+    else:
+        note += "The filters are applied as given; none was dropped."
     if biosample:
         note += (
-            f" ENCODE requires exact ontology names, so check biosample='{biosample}' "
-            "(e.g. 'K562', 'HepG2', 'liver', 'brain', 'breast epithelium', 'MCF-7'; "
-            "'breast' must be spelled 'breast epithelium' or 'mammary gland'). "
+            f" ENCODE requires exact biosample names, so check '{biosample}' "
+            "(e.g. 'K562', 'HepG2', 'liver', 'breast epithelium', 'MCF-7'). A whole "
+            "organ such as 'brain' or 'breast' goes in the organ parameter. "
             "Use GEO_search_chipseq_datasets for disease-based searches."
         )
     return note
@@ -56,7 +190,7 @@ def _inject_ncbi_api_key(params: Dict[str, Any]) -> Dict[str, Any]:
 
     Returns the same params dict (mutated) for chaining.
     """
-    key = os.environ.get("NCBI_API_KEY")
+    key = get_credential("NCBI_API_KEY")
     if key:
         params["api_key"] = key
     return params
@@ -70,6 +204,8 @@ def _request_with_backoff(url: str, *, timeout: int, **kwargs) -> requests.Respo
     """
     last_resp = None
     for attempt in range(_MAX_RETRIES + 1):
+        if url.startswith(NCBI_EUTILS_URL):
+            wait_for_ncbi((kwargs.get("params") or {}).get("api_key"))
         last_resp = requests.get(url, timeout=timeout, **kwargs)
         if last_resp.status_code not in _RETRY_STATUS_CODES:
             return last_resp
@@ -84,6 +220,41 @@ def _request_with_backoff(url: str, *, timeout: int, **kwargs) -> requests.Respo
         time.sleep(delay)
     last_resp.raise_for_status()
     return last_resp
+
+
+# How many GSM rows a search result carries per series. A ChIP-seq search
+# returns 20 series and GEO's esummary answers every sample of each -- 82 for
+# GSE313540 alone -- so the whole list would be the bulk of the response for a
+# tool whose job is to find series. Capped and disclosed, per the row-axis
+# convention: `n_samples` is the true count, `samples_truncated` says the list
+# is a prefix, and GEO_get_dataset_info returns the rest.
+SAMPLES_PER_DATASET = 20
+
+
+def _geo_sample_rows(uid_data, cap):
+    """The series' GSM accessions and titles, capped when `cap` is set.
+
+    GEO's esummary answers `samples: [{accession, title}]` per series and the
+    search tools returned only `n_samples`, the count. The accession is what
+    identifies a run to download, so a ChIP-seq search that reports "82
+    samples" and no accessions ends at a number. The tools' own description
+    said GSM records were "excluded upstream", which is true of the esearch
+    entry-type filter (`gse[ETYP]`) and not of this list.
+    """
+    samples = uid_data.get("samples")
+    if not isinstance(samples, list):
+        return {"samples": [], "samples_returned": 0, "samples_truncated": False}
+    rows = [
+        {"accession": s.get("accession"), "title": s.get("title")}
+        for s in samples
+        if isinstance(s, dict)
+    ]
+    page = rows if cap is None else rows[:cap]
+    return {
+        "samples": page,
+        "samples_returned": len(page),
+        "samples_truncated": len(page) < len(rows),
+    }
 
 
 def _geo_search_metadata(query, term, organism, esearch):
@@ -133,24 +304,30 @@ class EpigenomicsTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "histone_chipseq")
 
-    _ORGANISM_ALIASES = {
-        "human": "Homo sapiens",
-        "homo sapiens": "Homo sapiens",
-        "mouse": "Mus musculus",
-        "mus musculus": "Mus musculus",
-        "rat": "Rattus norvegicus",
-        "zebrafish": "Danio rerio",
-        "fly": "Drosophila melanogaster",
-        "worm": "Caenorhabditis elegans",
-    }
-
+    @species_params(organism=SCIENTIFIC, species=SLUG)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the epigenomics API call."""
-        # Normalize organism aliases to scientific names required by ENCODE API
-        if "organism" in arguments:
-            org = arguments["organism"].lower()
-            if org in self._ORGANISM_ALIASES:
-                arguments = dict(arguments, organism=self._ORGANISM_ALIASES[org])
+        if self.endpoint in _GEO_SEARCH_ENDPOINTS:
+            limit = arguments.get("limit")
+            if limit is None:
+                limit = arguments.get("max_results", 20)
+            offset = arguments.get("offset", 0)
+            if (
+                isinstance(limit, bool)
+                or not isinstance(limit, int)
+                or not 1 <= limit <= 100
+            ):
+                return {
+                    "status": "error",
+                    "error": "limit must be an integer between 1 and 100",
+                    "parameter": "limit",
+                }
+            if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+                return {
+                    "status": "error",
+                    "error": "offset must be a non-negative integer",
+                    "parameter": "offset",
+                }
         try:
             result = self._dispatch(arguments)
             if isinstance(result, dict) and "status" not in result:
@@ -223,7 +400,12 @@ class EpigenomicsTool(BaseTool):
         as encode_tool.py::_http_get already does.
         """
         url = f"{ENCODE_BASE_URL}/search/"
-        params["format"] = "json"
+        params = {**params, "format": "json"}
+        params["field"] = (
+            _ANNOTATION_FIELDS
+            if params.get("type") == "Annotation"
+            else _EXPERIMENT_FIELDS
+        )
         response = _request_with_backoff(
             url,
             params=params,
@@ -242,11 +424,113 @@ class EpigenomicsTool(BaseTool):
         return response.json()
 
     @staticmethod
+    def _add_biosample(params: Dict[str, Any], arguments: Dict[str, Any]):
+        """Put the biosample and organ filters into params; return the biosample."""
+        biosample = next(
+            (
+                arguments[name]
+                for name in (
+                    "biosample_term_name",
+                    "biosample",
+                    "biosample_term",
+                    "cell_type",
+                    "tissue",
+                )
+                if arguments.get(name)
+            ),
+            None,
+        )
+        if biosample:
+            params[BIOSAMPLE_FIELD] = biosample
+        if arguments.get("organ"):
+            params[ORGAN_FIELD] = arguments["organ"]
+        return biosample
+
+    # Filters whose values ENCODE lists as facets of a search.
+    _NAMED_FILTERS = (
+        BIOSAMPLE_FIELD,
+        ORGAN_FIELD,
+        "target.label",
+        "assay_title",
+        "annotation_type",
+        "assembly",
+    )
+
+    def _encode_find(self, params: Dict[str, Any]):
+        """Search; when nothing matches, find out whether a filter was misspelt.
+
+        ENCODE matches names exactly, so 'k562' finds nothing. A value that
+        differs from ENCODE's only in case is corrected and searched again.
+        If there is still nothing, asking without one filter gives the values
+        of that filter that do have results. No filter is ever dropped from
+        the answer. Returns (raw answer, extra metadata).
+        """
+        raw = self._encode_search(params)
+        named = [f for f in self._NAMED_FILTERS if params.get(f)]
+        if raw.get("total") or raw.get("@graph") or not named:
+            return raw, {}
+        extra: Dict[str, Any] = {}
+
+        known = self._encode_terms({k: v for k, v in params.items() if k not in named})
+        corrected = {}
+        for field in named:
+            asked = str(params[field])
+            terms = known.get(field, [])
+            same = [t for t in terms if t.casefold() == asked.casefold()]
+            if same and asked not in same:
+                corrected[field] = same[0]
+        if corrected:
+            extra["corrected_filters"] = {
+                str(params[f]): value for f, value in corrected.items()
+            }
+            params = {**params, **corrected}
+            raw = self._encode_search(params)
+            if raw.get("total"):
+                return raw, extra
+
+        for field in named:
+            asked = str(params[field]).casefold()
+            without = {k: v for k, v in params.items() if k != field}
+            terms = self._encode_terms(without).get(field, [])
+            if field == BIOSAMPLE_FIELD and asked in known.get(ORGAN_FIELD, []):
+                # 'brain' is an organ in ENCODE, not one of its biosamples.
+                in_organ = self._encode_terms({**without, ORGAN_FIELD: asked})
+                if in_organ.get(field):
+                    terms = in_organ[field]
+                    extra["organ_hint"] = (
+                        f"'{asked}' is an organ in ENCODE: search again with "
+                        f"organ='{asked}' instead of the biosample."
+                    )
+            words = [w for w in re.split(r"[\W_]+", asked) if len(w) > 2] + [asked]
+            close = [t for t in terms if any(w in t.casefold() for w in words)]
+            if terms:
+                values = close or terms
+                extra.setdefault("values_with_results", {})[field] = values[:25]
+                if len(values) > 25:
+                    extra.setdefault("values_with_results_total", {})[field] = len(
+                        values
+                    )
+        return raw, extra
+
+    def _encode_terms(self, params: Dict[str, Any]) -> Dict[str, list]:
+        """The values each field takes over the results of a search."""
+        try:
+            raw = self._encode_search({**params, "limit": 0})
+        except (requests.RequestException, ValueError):
+            return {}
+        return {
+            facet.get("field"): [
+                str(term["key"])
+                for term in facet.get("terms") or []
+                if term.get("doc_count")
+            ]
+            for facet in raw.get("facets") or []
+        }
+
+    @staticmethod
     def _is_histone_mark(target: str) -> bool:
         """Return True if target looks like a histone modification (e.g. H3K27ac, H3K4me3)."""
-        import re
-
-        return bool(re.match(r"^H[1-4][A-Za-z0-9]", target))
+        return bool(re.match(r"^H[1-4][A-Z0-9]", target, re.IGNORECASE))
 
     def _encode_histone_search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search ENCODE histone or TF ChIP-seq experiments."""
@@ -267,15 +551,7 @@ class EpigenomicsTool(BaseTool):
         if histone_mark:
             params["target.label"] = histone_mark
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("biosample_term")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        biosample = self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -289,7 +565,7 @@ class EpigenomicsTool(BaseTool):
         # "human midbrain H3K4me3" with four Mus musculus embryo experiments
         # while still reporting organism="Homo sapiens", so no filter is
         # dropped here -- an empty answer is reported as empty.
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
         if not raw.get("@graph"):
             return {
                 "status": "success",
@@ -298,27 +574,15 @@ class EpigenomicsTool(BaseTool):
                     "source": "ENCODE",
                     "total": 0,
                     "organism": organism,
-                    "note": _encode_empty_result_note(biosample),
+                    "note": _encode_empty_result_note(biosample, extra),
+                    **extra,
                 },
             }
 
-        experiments = []
-        for exp in raw.get("@graph", []):
-            target = exp.get("target", {})
-            mark = target.get("label", "") if isinstance(target, dict) else str(target)
-            lab = exp.get("lab", {})
-            lab_name = lab.get("title", "") if isinstance(lab, dict) else str(lab)
-
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "histone_mark": mark,
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "status": exp.get("status", ""),
-                    "lab": lab_name,
-                    "date_released": exp.get("date_released"),
-                }
-            )
+        experiments = [
+            _experiment_row(exp, target_key="histone_mark")
+            for exp in raw.get("@graph", [])
+        ]
 
         return {
             "status": "success",
@@ -328,6 +592,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "assay": assay_title,
                 "histone_mark_filter": histone_mark,
                 "organism": organism,
@@ -343,15 +608,7 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("biosample_term")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -360,22 +617,9 @@ class EpigenomicsTool(BaseTool):
         limit = arguments.get("limit", 25)
         params["limit"] = min(int(limit), 100)
 
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        experiments = []
-        for exp in raw.get("@graph", []):
-            lab = exp.get("lab", {})
-            lab_name = lab.get("title", "") if isinstance(lab, dict) else str(lab)
-
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "assay_title": exp.get("assay_title", ""),
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "status": exp.get("status", ""),
-                    "lab": lab_name,
-                }
-            )
+        experiments = [_experiment_row(exp) for exp in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -385,6 +629,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "assay": assay_type,
                 "organism": organism,
             },
@@ -401,15 +646,7 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("biosample_term")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        biosample = self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -419,7 +656,7 @@ class EpigenomicsTool(BaseTool):
         params["limit"] = min(int(limit), 100)
 
         # No filter is dropped on an empty result -- see _encode_search.
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
         if not raw.get("@graph"):
             return {
                 "status": "success",
@@ -428,24 +665,12 @@ class EpigenomicsTool(BaseTool):
                     "source": "ENCODE",
                     "total": 0,
                     "organism": organism,
-                    "note": _encode_empty_result_note(biosample),
+                    "note": _encode_empty_result_note(biosample, extra),
+                    **extra,
                 },
             }
 
-        experiments = []
-        for exp in raw.get("@graph", []):
-            lab = exp.get("lab", {})
-            lab_name = lab.get("title", "") if isinstance(lab, dict) else str(lab)
-
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "assay_title": exp.get("assay_title", ""),
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "status": exp.get("status", ""),
-                    "lab": lab_name,
-                }
-            )
+        experiments = [_experiment_row(exp) for exp in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -455,6 +680,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "assay": assay_type,
                 "organism": organism,
             },
@@ -471,40 +697,29 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("biosample_term")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
             params["organism.scientific_name"] = organism
 
-        assembly = arguments.get("assembly", "GRCh38")
+        assembly = arguments.get("assembly")
+        if assembly is None:
+            # Human annotations exist on two builds, mouse ones on one: asking
+            # for GRCh38 whatever the organism found nothing for mouse.
+            assembly = {"Homo sapiens": "GRCh38", "Mus musculus": "mm10"}.get(organism)
+        assembly = {"hg38": "GRCh38", "grcm38": "mm10", "grcm39": "mm39"}.get(
+            str(assembly).lower(), assembly
+        )
         if assembly:
             params["assembly"] = assembly
 
         limit = arguments.get("limit", 25)
         params["limit"] = min(int(limit), 100)
 
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        annotations = []
-        for ann in raw.get("@graph", []):
-            annotations.append(
-                {
-                    "accession": ann.get("accession", ""),
-                    "annotation_type": ann.get("annotation_type"),
-                    "description": ann.get("description", ""),
-                    "biosample_summary": ann.get("biosample_summary"),
-                    "status": ann.get("status", ""),
-                }
-            )
+        annotations = [_annotation_row(ann) for ann in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -514,6 +729,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "annotation_type": annotation_type,
                 "organism": organism,
                 "assembly": assembly,
@@ -530,15 +746,7 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("biosample_term")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -547,19 +755,9 @@ class EpigenomicsTool(BaseTool):
         limit = arguments.get("limit", 25)
         params["limit"] = min(int(limit), 100)
 
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        annotations = []
-        for ann in raw.get("@graph", []):
-            annotations.append(
-                {
-                    "accession": ann.get("accession", ""),
-                    "annotation_type": ann.get("annotation_type"),
-                    "description": ann.get("description", ""),
-                    "biosample_summary": ann.get("biosample_summary"),
-                    "status": ann.get("status", ""),
-                }
-            )
+        annotations = [_annotation_row(ann) for ann in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -569,6 +767,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "annotation_type": "chromatin state",
                 "organism": organism,
             },
@@ -578,7 +777,9 @@ class EpigenomicsTool(BaseTool):
     # GEO Search Tools
     # =========================================================================
 
-    def _geo_esearch(self, term: str, limit: int = 20) -> Dict[str, Any]:
+    def _geo_esearch(
+        self, term: str, limit: int = 20, offset: int = 0
+    ) -> Dict[str, Any]:
         """Search GEO datasets via NCBI E-utilities.
 
         Uses NCBI_API_KEY from env when set (lifts the rate cap from 3 to
@@ -589,13 +790,35 @@ class EpigenomicsTool(BaseTool):
             {
                 "db": "gds",
                 "term": term,
-                "retmax": min(int(limit), 100),
+                "retmax": limit,
+                "retstart": offset,
                 "retmode": "json",
             }
         )
         response = _request_with_backoff(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         return response.json()
+
+    @staticmethod
+    def _geo_page_fields(
+        total: int, ids: list, datasets: list, limit: int, offset: int
+    ) -> Dict[str, Any]:
+        """Describe the exact GSE candidate page and ESummary parse completeness."""
+        candidate_returned = len(ids)
+        returned = len(datasets)
+        has_more = offset + candidate_returned < total
+        return {
+            "returned": returned,
+            "candidate_returned": candidate_returned,
+            "omitted_records": candidate_returned - returned,
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": (
+                offset + candidate_returned if candidate_returned and has_more else None
+            ),
+            "truncated": has_more,
+        }
 
     def _geo_esummary(self, ids: list) -> Dict[str, Any]:
         """Get summary for GEO dataset IDs via NCBI E-utilities.
@@ -621,6 +844,7 @@ class EpigenomicsTool(BaseTool):
         query = arguments.get("query", "")
         organism = arguments.get("organism", "Homo sapiens")
         limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
 
         # Feature-70A-008: avoid double-adding "methylation" if query already contains it
         term_parts = [query]
@@ -628,9 +852,10 @@ class EpigenomicsTool(BaseTool):
             term_parts.append("methylation")
         if organism:
             term_parts.append(f"{organism}[Organism]")
+        term_parts.append("gse[ETYP]")
         term = " AND ".join(term_parts)
 
-        search_result = self._geo_esearch(term, limit)
+        search_result = self._geo_esearch(term, limit, offset)
         esearch = search_result.get("esearchresult", {})
         total = int(esearch.get("count", 0))
         ids = esearch.get("idlist", [])
@@ -645,9 +870,10 @@ class EpigenomicsTool(BaseTool):
                 uid_data = result.get(str(uid), {})
                 if not isinstance(uid_data, dict) or "accession" not in uid_data:
                     continue
-                # Filter out platform records (GPL) — only return dataset series (GSE)
+                # Defensive check: the ESearch term already restricts to GSE,
+                # but never relabel any unexpected GSM/GPL record as a dataset.
                 acc = uid_data.get("accession", "")
-                if acc.startswith("GPL"):
+                if not acc.startswith("GSE"):
                     continue
                 datasets.append(
                     {
@@ -656,8 +882,10 @@ class EpigenomicsTool(BaseTool):
                         "summary": uid_data.get("summary", "")[:500],
                         "platform": uid_data.get("gpl"),
                         "organism": uid_data.get("taxon", ""),
-                        "n_samples": uid_data.get("n_samples", 0),
+                        "n_samples": uid_data.get("n_samples") or 0,
                         "date_published": uid_data.get("pdat"),
+                        "pubmed_ids": uid_data.get("pubmedids") or [],
+                        **_geo_sample_rows(uid_data, SAMPLES_PER_DATASET),
                     }
                 )
 
@@ -666,6 +894,7 @@ class EpigenomicsTool(BaseTool):
             "data": {
                 "total": total,
                 "datasets": datasets,
+                **self._geo_page_fields(total, ids, datasets, limit, offset),
             },
             "metadata": metadata,
         }
@@ -675,14 +904,16 @@ class EpigenomicsTool(BaseTool):
         query = arguments.get("query", "")
         organism = arguments.get("organism", "Homo sapiens")
         limit = arguments.get("limit", 20)
+        offset = arguments.get("offset", 0)
 
         # Build search term with ChIP-seq context
         term_parts = [query, "ChIP-seq"]
         if organism:
             term_parts.append(f"{organism}[Organism]")
+        term_parts.append("gse[ETYP]")
         term = " AND ".join(term_parts)
 
-        search_result = self._geo_esearch(term, limit)
+        search_result = self._geo_esearch(term, limit, offset)
         esearch = search_result.get("esearchresult", {})
         total = int(esearch.get("count", 0))
         ids = esearch.get("idlist", [])
@@ -697,9 +928,9 @@ class EpigenomicsTool(BaseTool):
                 uid_data = result.get(str(uid), {})
                 if not isinstance(uid_data, dict) or "accession" not in uid_data:
                     continue
-                # Filter out platform records (GPL) — only return dataset series (GSE)
+                # Defensive check against an upstream type-filter regression.
                 acc = uid_data.get("accession", "")
-                if acc.startswith("GPL"):
+                if not acc.startswith("GSE"):
                     continue
                 datasets.append(
                     {
@@ -707,8 +938,10 @@ class EpigenomicsTool(BaseTool):
                         "title": uid_data.get("title", ""),
                         "summary": uid_data.get("summary", "")[:500],
                         "organism": uid_data.get("taxon", ""),
-                        "n_samples": uid_data.get("n_samples", 0),
+                        "n_samples": uid_data.get("n_samples") or 0,
                         "date_published": uid_data.get("pdat"),
+                        "pubmed_ids": uid_data.get("pubmedids") or [],
+                        **_geo_sample_rows(uid_data, SAMPLES_PER_DATASET),
                     }
                 )
 
@@ -717,6 +950,7 @@ class EpigenomicsTool(BaseTool):
             "data": {
                 "total": total,
                 "datasets": datasets,
+                **self._geo_page_fields(total, ids, datasets, limit, offset),
             },
             "metadata": metadata,
         }
@@ -727,17 +961,19 @@ class EpigenomicsTool(BaseTool):
         if not geo_id:
             return {
                 "status": "error",
-                "error": "geo_id parameter is required (e.g., '200291249')",
+                "error": "geo_id parameter is required (e.g., 'GSE291249')",
             }
 
-        summary_result = self._geo_esummary([geo_id])
+        uid = _geo_uid(geo_id)
+        summary_result = self._geo_esummary([uid])
         result = summary_result.get("result", {})
-        uid_data = result.get(str(geo_id), {})
+        uid_data = result.get(uid, {})
 
         if not isinstance(uid_data, dict) or "accession" not in uid_data:
             return {
                 "status": "error",
-                "error": f"Dataset with ID '{geo_id}' not found in GEO",
+                "error": f"Dataset with ID '{geo_id}' not found in GEO. Expected a "
+                "GEO accession such as 'GSE291249'.",
             }
 
         ftplink = uid_data.get("ftplink", "")
@@ -757,8 +993,18 @@ class EpigenomicsTool(BaseTool):
                 "experiment_type": uid_data.get("gdstype"),
                 "platform": uid_data.get("gpl"),
                 "organism": uid_data.get("taxon", ""),
-                "n_samples": uid_data.get("n_samples", 0),
+                "n_samples": uid_data.get("n_samples") or 0,
                 "date_published": uid_data.get("pdat"),
+                "pubmed_ids": uid_data.get("pubmedids") or [],
+                # The NCBI BioProject accession (e.g. PRJNA1373229). GEO's
+                # esummary answers it on every sequencing series and it is the
+                # cross-reference into SRA, where the raw reads behind a
+                # methylation/ChIP dataset actually live. Dropping it left the
+                # "details" with no route to the underlying data.
+                "bioproject": uid_data.get("bioproject") or None,
+                # No cap here: this call names one series, so the whole sample
+                # list is what was asked for.
+                **_geo_sample_rows(uid_data, None),
                 "supplementary_data": supp_data if supp_data else None,
             },
             "metadata": {
@@ -772,13 +1018,15 @@ class EpigenomicsTool(BaseTool):
         query = arguments.get("query", "")
         organism = arguments.get("organism", "Homo sapiens")
         limit = arguments.get("limit") or arguments.get("max_results") or 20
+        offset = arguments.get("offset", 0)
 
         term_parts = [query, "RNA-seq"]
         if organism:
             term_parts.append(f"{organism}[Organism]")
+        term_parts.append("gse[ETYP]")
         term = " AND ".join(t for t in term_parts if t)
 
-        search_result = self._geo_esearch(term, limit)
+        search_result = self._geo_esearch(term, limit, offset)
         esearch = search_result.get("esearchresult", {})
         total = int(esearch.get("count", 0))
         ids = esearch.get("idlist", [])
@@ -794,7 +1042,7 @@ class EpigenomicsTool(BaseTool):
                 if not isinstance(uid_data, dict) or "accession" not in uid_data:
                     continue
                 acc = uid_data.get("accession", "")
-                if acc.startswith("GPL"):
+                if not acc.startswith("GSE"):
                     continue
                 datasets.append(
                     {
@@ -802,8 +1050,10 @@ class EpigenomicsTool(BaseTool):
                         "title": uid_data.get("title", ""),
                         "summary": uid_data.get("summary", "")[:500],
                         "organism": uid_data.get("taxon", ""),
-                        "n_samples": uid_data.get("n_samples", 0),
+                        "n_samples": uid_data.get("n_samples") or 0,
                         "date_published": uid_data.get("pdat"),
+                        "pubmed_ids": uid_data.get("pubmedids") or [],
+                        **_geo_sample_rows(uid_data, SAMPLES_PER_DATASET),
                     }
                 )
 
@@ -812,6 +1062,7 @@ class EpigenomicsTool(BaseTool):
             "data": {
                 "total": total,
                 "datasets": datasets,
+                **self._geo_page_fields(total, ids, datasets, limit, offset),
             },
             "metadata": metadata,
         }
@@ -821,13 +1072,15 @@ class EpigenomicsTool(BaseTool):
         query = arguments.get("query", "")
         organism = arguments.get("organism", "Homo sapiens")
         limit = arguments.get("limit") or arguments.get("max_results") or 20
+        offset = arguments.get("offset", 0)
 
         term_parts = [query, "ATAC-seq"]
         if organism:
             term_parts.append(f"{organism}[Organism]")
+        term_parts.append("gse[ETYP]")
         term = " AND ".join(t for t in term_parts if t)
 
-        search_result = self._geo_esearch(term, limit)
+        search_result = self._geo_esearch(term, limit, offset)
         esearch = search_result.get("esearchresult", {})
         total = int(esearch.get("count", 0))
         ids = esearch.get("idlist", [])
@@ -843,7 +1096,7 @@ class EpigenomicsTool(BaseTool):
                 if not isinstance(uid_data, dict) or "accession" not in uid_data:
                     continue
                 acc = uid_data.get("accession", "")
-                if acc.startswith("GPL"):
+                if not acc.startswith("GSE"):
                     continue
                 datasets.append(
                     {
@@ -851,8 +1104,10 @@ class EpigenomicsTool(BaseTool):
                         "title": uid_data.get("title", ""),
                         "summary": uid_data.get("summary", "")[:500],
                         "organism": uid_data.get("taxon", ""),
-                        "n_samples": uid_data.get("n_samples", 0),
+                        "n_samples": uid_data.get("n_samples") or 0,
                         "date_published": uid_data.get("pdat"),
+                        "pubmed_ids": uid_data.get("pubmedids") or [],
+                        **_geo_sample_rows(uid_data, SAMPLES_PER_DATASET),
                     }
                 )
 
@@ -861,18 +1116,13 @@ class EpigenomicsTool(BaseTool):
             "data": {
                 "total": total,
                 "datasets": datasets,
+                **self._geo_page_fields(total, ids, datasets, limit, offset),
             },
             "metadata": metadata,
         }
 
     def _encode_rnaseq_search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search ENCODE RNA-seq experiments by biosample, organism, or assay type."""
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
         organism = arguments.get("organism", "Homo sapiens")
         assay_type = arguments.get("assay_type", "total RNA-seq")
         limit = arguments.get("limit", 25)
@@ -894,45 +1144,33 @@ class EpigenomicsTool(BaseTool):
             "assay_title": assay_type,
             "status": "released",
         }
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        biosample = self._add_biosample(params, arguments)
         if organism:
             params["replicates.library.biosample.organism.scientific_name"] = organism
         params["limit"] = min(int(limit), 100)
 
         # No filter is dropped on an empty result -- see _encode_search.
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        # If no results and assay was 'total RNA-seq', retry with 'polyA plus RNA-seq'
-        # Some cell lines (e.g. HeLa-S3) have no total RNA-seq but have polyA plus RNA-seq.
+        # Some cell lines (e.g. HeLa-S3) have no total RNA-seq but do have
+        # polyA plus RNA-seq.
         if raw.get("total", 0) == 0 and biosample and assay_type == "total RNA-seq":
-            polya_params = dict(params)
-            polya_params["assay_title"] = "polyA plus RNA-seq"
-            try:
-                polya_raw = self._encode_search(polya_params)
-                if polya_raw.get("total", 0) > 0:
-                    raw = polya_raw
-                    assay_type = "polyA plus RNA-seq"
-            except Exception:
-                pass
-
-        experiments = []
-        for exp in raw.get("@graph", []):
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "assay_title": exp.get("assay_title", ""),
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "status": exp.get("status", ""),
-                    "lab": exp.get("lab", {}).get("title", "")
-                    if isinstance(exp.get("lab"), dict)
-                    else "",
-                    "date_released": exp.get("date_released"),
-                }
+            polya_raw, polya_extra = self._encode_find(
+                {**params, "assay_title": "polyA plus RNA-seq"}
             )
+            if polya_raw.get("total", 0) > 0:
+                raw, assay_type = polya_raw, "polyA plus RNA-seq"
+                extra = {
+                    **polya_extra,
+                    "assay_substituted": "No total RNA-seq for this biosample; "
+                    "these are its polyA plus RNA-seq experiments.",
+                }
+
+        experiments = [_experiment_row(exp) for exp in raw.get("@graph", [])]
 
         metadata: Dict[str, Any] = {
             "source": "ENCODE Project (encodeproject.org)",
+            **extra,
             "assay_type": assay_type,
             "organism": organism,
             "note": "Available assay types: 'total RNA-seq', 'polyA plus RNA-seq', 'small RNA-seq', 'microRNA-seq'.",
@@ -996,6 +1234,14 @@ class EpigenomicsTool(BaseTool):
                     "end": feat.get("end"),
                     "strand": feat.get("strand", 0),
                     "seq_region_name": feat.get("seq_region_name", ""),
+                    # Which build asserted the element, and its flanking
+                    # bounds. The Regulatory Build gives a core start/end and
+                    # an extended pair; an overlap test against the core
+                    # alone is a different question from one against the
+                    # extended region.
+                    "source": feat.get("source", ""),
+                    "extended_start": feat.get("extended_start"),
+                    "extended_end": feat.get("extended_end"),
                 }
             )
 
@@ -1027,14 +1273,7 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -1043,24 +1282,9 @@ class EpigenomicsTool(BaseTool):
         limit = arguments.get("limit", 25)
         params["limit"] = min(int(limit), 100)
 
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        experiments = []
-        for exp in raw.get("@graph", []):
-            lab = exp.get("lab", {})
-            lab_name = lab.get("title", "") if isinstance(lab, dict) else str(lab)
-
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "assay_title": exp.get("assay_title", ""),
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "description": exp.get("description", ""),
-                    "status": exp.get("status", ""),
-                    "lab": lab_name,
-                    "date_released": exp.get("date_released", ""),
-                }
-            )
+        experiments = [_experiment_row(exp) for exp in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -1070,6 +1294,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "assay": assay_type,
                 "organism": organism,
             },
@@ -1087,14 +1312,7 @@ class EpigenomicsTool(BaseTool):
             "status": "released",
         }
 
-        biosample = (
-            arguments.get("biosample_term_name")
-            or arguments.get("biosample")
-            or arguments.get("cell_type")
-            or arguments.get("tissue")
-        )
-        if biosample:
-            params["biosample_ontology.term_name"] = biosample
+        self._add_biosample(params, arguments)
 
         organism = arguments.get("organism", "Homo sapiens")
         if organism:
@@ -1103,23 +1321,9 @@ class EpigenomicsTool(BaseTool):
         limit = arguments.get("limit", 25)
         params["limit"] = min(int(limit), 100)
 
-        raw = self._encode_search(params)
+        raw, extra = self._encode_find(params)
 
-        experiments = []
-        for exp in raw.get("@graph", []):
-            lab = exp.get("lab", {})
-            lab_name = lab.get("title", "") if isinstance(lab, dict) else str(lab)
-
-            experiments.append(
-                {
-                    "accession": exp.get("accession", ""),
-                    "assay_title": exp.get("assay_title", ""),
-                    "biosample_summary": exp.get("biosample_summary", ""),
-                    "status": exp.get("status", ""),
-                    "lab": lab_name,
-                    "date_released": exp.get("date_released", ""),
-                }
-            )
+        experiments = [_experiment_row(exp) for exp in raw.get("@graph", [])]
 
         return {
             "status": "success",
@@ -1129,6 +1333,7 @@ class EpigenomicsTool(BaseTool):
             },
             "metadata": {
                 "source": "ENCODE Project (encodeproject.org)",
+                **extra,
                 "assay": "microRNA-seq",
                 "organism": organism,
             },
@@ -1168,6 +1373,8 @@ class UCSCEpigenomicsTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             status = e.response.status_code if e.response is not None else "unknown"
             return {"status": "error", "error": f"UCSC API HTTP error: {status}"}
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
@@ -1186,17 +1393,31 @@ class UCSCEpigenomicsTool(BaseTool):
         self, genome: str, track: str, chrom: str, start: int, end: int
     ) -> Dict[str, Any]:
         """Helper to fetch UCSC track data."""
-        url = (
-            f"{UCSC_API_URL}/getData/track"
-            f"?genome={genome}&track={track}&chrom={chrom}&start={start}&end={end}"
+        response = requests.get(
+            f"{UCSC_API_URL}/getData/track",
+            params={
+                "genome": genome,
+                "track": track,
+                "chrom": chrom,
+                "start": start,
+                "end": end,
+            },
+            timeout=self.timeout,
         )
-        response = requests.get(url, timeout=self.timeout)
+        if response.status_code == 400:
+            reason = upstream_reason(response)
+            if "can not find track" in reason:
+                reason = (
+                    f"UCSC has no {track} track for genome {genome}; "
+                    f"it exists for {_UCSC_TRACK_GENOMES[track]}"
+                )
+            raise ValueError(reason or "UCSC refused the request (HTTP 400)")
         response.raise_for_status()
         return response.json()
 
     def _get_cpg_islands(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get CpG island annotations for a genomic region."""
-        genome = arguments.get("genome", "hg38")
+        genome = _ucsc_assembly(arguments.get("genome"))
         chrom = arguments.get("chrom", "")
         start = arguments.get("start")
         end = arguments.get("end")
@@ -1246,7 +1467,7 @@ class UCSCEpigenomicsTool(BaseTool):
 
     def _get_encode_ccres(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get ENCODE4 candidate cis-Regulatory Elements for a genomic region."""
-        genome = arguments.get("genome", "hg38")
+        genome = _ucsc_assembly(arguments.get("genome"))
         chrom = arguments.get("chrom", "")
         start = arguments.get("start")
         end = arguments.get("end")
@@ -1295,7 +1516,7 @@ class UCSCEpigenomicsTool(BaseTool):
 
     def _get_tf_binding_clusters(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get TF binding site clusters from ENCODE3."""
-        genome = arguments.get("genome", "hg38")
+        genome = _ucsc_assembly(arguments.get("genome"))
         chrom = arguments.get("chrom", "")
         start = arguments.get("start")
         end = arguments.get("end")
@@ -1321,6 +1542,13 @@ class UCSCEpigenomicsTool(BaseTool):
                     "chromEnd": item.get("chromEnd"),
                     "score": item.get("score", 0),
                     "sourceCount": item.get("sourceCount", 0),
+                    # `sourceCount: 1` said how many ENCODE experiments support
+                    # the cluster and not which, nor how strongly each one
+                    # scored it. UCSC answers both as comma-joined strings on
+                    # the same row; a count with no sources behind it cannot be
+                    # traced to a cell type or an assay.
+                    "sourceIds": _ucsc_csv(item.get("sourceIds")),
+                    "sourceScores": _ucsc_csv(item.get("sourceScores")),
                 }
             )
 

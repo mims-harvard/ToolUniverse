@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def GTEx_get_finemapping_and_independent_eqtl(
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_finemapping_and_independent_eqtl",
     result_type: Optional[str] = "finemapping",
     gencode_id: Optional[str | list[str]] = None,
     gene_symbol: Optional[str] = None,
@@ -21,7 +21,7 @@ def GTEx_get_finemapping_and_independent_eqtl(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> list[Any] | dict[str, Any]:
     """
     Get GTEx statistical fine-mapping credible sets and conditionally-independent eQTLs - identifying...
 
@@ -42,7 +42,7 @@ def GTEx_get_finemapping_and_independent_eqtl(
     items_per_page : int
         Results per page
     dataset_id : str
-        GTEx dataset version (default gtex_v8)
+        GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,7 +52,7 @@ def GTEx_get_finemapping_and_independent_eqtl(
 
     Returns
     -------
-    Any
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

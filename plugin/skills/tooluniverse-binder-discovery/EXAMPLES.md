@@ -13,10 +13,10 @@ Detailed workflow examples for common discovery scenarios.
 uniprot_result = tu.tools.UniProt_search(query="EGFR human", organism="human", limit=5)
 # → P00533 (EGFR_HUMAN)
 
-gene_result = tu.tools.MyGene_query_genes(q="EGFR", species="human")
+gene_result = tu.tools.MyGene_query_genes(query="EGFR", species="human")
 # → ENSG00000146648, NCBI: 1956
 
-chembl_result = tu.tools.ChEMBL_search_targets(query="EGFR", organism="Homo sapiens")
+chembl_result = tu.tools.ChEMBL_search_targets(pref_name__contains="Epidermal growth factor receptor", organism="Homo sapiens")
 # → CHEMBL203
 
 # Step 1.2: Assess druggability
@@ -56,7 +56,7 @@ activities = tu.tools.ChEMBL_get_target_activities(
 # → 4,847 activity records
 
 # Step 2.2: Filter to potent compounds
-potent = [a for a in activities['activities'] 
+potent = [a for a in activities['data']['activities'] 
           if a['standard_type'] in ['IC50', 'Ki'] 
           and a['standard_value'] and float(a['standard_value']) < 100]
 # → 312 compounds with IC50/Ki < 100 nM
@@ -70,8 +70,8 @@ for activity in potent[:20]:
     top_actives.append({
         'chembl_id': activity['molecule_chembl_id'],
         'ic50': activity['standard_value'],
-        'smiles': mol['molecule_structures']['canonical_smiles'],
-        'max_phase': mol['max_phase']
+        'smiles': mol['data']['molecule_structures']['canonical_smiles'],
+        'max_phase': mol['data']['max_phase']
     })
 
 # Step 2.4: Get chemical probes
@@ -112,12 +112,14 @@ probes = tu.tools.OpenTargets_get_chemical_probes_by_target_ensemblID(
 ### Phase 3: Structure Analysis
 
 ```python
-# Step 3.1: Find PDB structures
+# Step 3.1: Find PDB structures (the tool takes a PDB ID, a raw sequence, or text -- not a UniProt accession)
+egfr_sequence = tu.tools.UniProt_get_sequence_by_accession(accession="P00533")  # returns the sequence string
 pdb_list = tu.tools.PDB_search_similar_structures(
-    query="P00533",
-    type="sequence"
+    query=egfr_sequence,
+    search_type="sequence",
+    max_results=100
 )
-# → 156 structures
+# → pdb_list['data']['results'] = [{'pdb_id', 'rank', 'score'}, ...]; pdb_list['data']['total_found'] = total hits
 
 # Step 3.2: Get metadata for key structures
 key_pdbs = ["1M17", "4HJO", "5UG9", "6JX4"]
@@ -159,10 +161,11 @@ seeds = [
 all_similar = []
 for seed_id, seed_smiles in seeds:
     similar = tu.tools.ChEMBL_search_similar_molecules(
-        molecule=seed_smiles,
-        similarity=75
+        query=seed_smiles,
+        similarity_threshold=75
     )
-    all_similar.extend(similar['molecules'])
+    for hit in similar:  # the tool returns a list (empty when nothing is similar enough)
+        all_similar.extend(hit['similar_molecules'])
 # → 892 similar compounds
 
 # Step 4.3: PubChem expansion
@@ -210,8 +213,9 @@ passed_tox = [c for c in toxicity if c['AMES'] < 0.5 and c['hERG'] < 0.5]
 # Structural alerts
 final_candidates = []
 for c in passed_tox:
-    alerts = tu.tools.ChEMBL_search_compound_structural_alerts(smiles=c['smiles'])
-    if not alerts.get('pains', []):
+    # Takes a ChEMBL molecule ID (not SMILES); returns data.compound_structural_alerts[]
+    alerts = tu.tools.ChEMBL_search_compound_structural_alerts(molecule_chembl_id=c['chembl_id'])
+    if not alerts['data']['compound_structural_alerts']:
         final_candidates.append(c)
 # → 678 pass all filters
 ```
@@ -283,9 +287,10 @@ activities = tu.tools.ChEMBL_get_target_activities(target_chembl_id="CHEMBL45235
 # → Only 23 activity records, best IC50 = 2.5 µM
 
 # Phase 2b: Check related targets (SLC7 family)
-related_targets = ["SLC7A1", "SLC7A5", "SLC7A8"]  # Similar transporters
+# ChEMBL_search_targets filters on the preferred target NAME, not the gene symbol
+related_targets = ["Large neutral amino acids transporter", "Cationic amino acid transporter"]  # Similar transporters
 for target in related_targets:
-    activities = tu.tools.ChEMBL_search_targets(query=target)
+    activities = tu.tools.ChEMBL_search_targets(pref_name__contains=target, organism="Homo sapiens")
     # Look for ligands that might cross-react
 
 # Phase 3: Structure - AlphaFold only
@@ -328,15 +333,16 @@ ref_admet = tu.tools.ADMETAI_predict_toxicity(smiles=[ref_smiles])
 # Known issue: hERG = 0.72 (liability)
 
 # Step 2: Tight similarity search (85-95%)
-similar = tu.tools.ChEMBL_search_similar_molecules(molecule=ref_smiles, similarity=85)
+similar = tu.tools.ChEMBL_search_similar_molecules(query=ref_smiles, similarity_threshold=85)
 # → 156 close analogs
 
 # Step 3: Predict ADMET for all
-all_smiles = [m['smiles'] for m in similar['molecules']]
+similar_mols = similar['result'][0]['similar_molecules']
+all_smiles = [m['smiles'] for m in similar_mols]
 admet_results = tu.tools.ADMETAI_predict_toxicity(smiles=all_smiles)
 
 # Step 4: Filter for improved hERG
-improved = [m for m, a in zip(similar['molecules'], admet_results) 
+improved = [m for m, a in zip(similar_mols, admet_results) 
             if a['hERG'] < 0.5]  # Improved from 0.72
 # → 34 analogs with improved hERG
 
@@ -387,26 +393,23 @@ print(f"NVIDIA NIM tools: {'Available' if nvidia_available else 'Unavailable'}")
 uniprot_result = tu.tools.UniProt_search(query="CDK4 human", organism="human", limit=5)
 # → P11802 (CDK4_HUMAN)
 
-gene_result = tu.tools.MyGene_query_genes(q="CDK4", species="human")
+gene_result = tu.tools.MyGene_query_genes(query="CDK4", species="human")
 # → ENSG00000135446
 
-chembl_result = tu.tools.ChEMBL_search_targets(query="CDK4", organism="Homo sapiens")
-# → CHEMBL3116
+chembl_result = tu.tools.ChEMBL_search_targets(pref_name__contains="Cyclin-dependent kinase 4", organism="Homo sapiens")
+# → CHEMBL331 (SINGLE PROTEIN; CHEMBL1907601 is the CDK4/cyclin D1 complex)
 
 # Step 1.2: Get protein sequence
-uniprot_details = tu.tools.UniProt_get_entry(accession="P11802")
-cdk4_sequence = uniprot_details['sequence']
+cdk4_sequence = tu.tools.UniProt_get_sequence_by_accession(accession="P11802")  # returns the sequence string
 
 # Step 1.3: Check for existing PDB structures
-pdb_structures = tu.tools.PDB_search_similar_structures(query="P11802", type="sequence")
+pdb_structures = tu.tools.PDB_search_similar_structures(query=cdk4_sequence, search_type="sequence")
 # → 25 structures, best: 2W9Z (2.0 Å, with palbociclib)
 
 # Step 1.4: Predict structure with NVIDIA NIM for comparison
 if nvidia_available:
-    predicted_structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=cdk4_sequence,
-        algorithm="mmseqs2",
-        relax_prediction=False
+    predicted_structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=cdk4_sequence
     )
     # → PDB content with pLDDT scores
     # Mean pLDDT: 88.5 (high confidence)
@@ -416,7 +419,7 @@ if nvidia_available:
 ```markdown
 ### 1.4 Structure Prediction Quality
 
-**Method**: AlphaFold2 via NVIDIA NIM
+**Method**: OpenFold2 via NVIDIA NIM
 **Mean pLDDT**: 88.5 (high confidence)
 
 | Confidence Level | Range | Fraction | Interpretation |
@@ -437,7 +440,7 @@ if nvidia_available:
 **Recommendation**: Use experimental structure 2W9Z (2.0 Å) for docking,
 predicted structure validates binding pocket geometry.
 
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2`*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2`*
 ```
 
 ### Phase 3.5: Docking Validation
@@ -448,7 +451,10 @@ ref_compound = tu.tools.ChEMBL_get_molecule(molecule_chembl_id="CHEMBL1906")
 palbociclib_smiles = ref_compound['molecule_structures']['canonical_smiles']
 
 # Step 3.5.2: Get PDB structure content
-pdb_content = tu.tools.get_pdb_structure_file(pdb_id="2W9Z", format="pdb")
+# (no dedicated PDB-download tool; fetch the file from RCSB)
+pdb_content = tu.tools.download_text_content(
+    url="https://files.rcsb.org/download/2W9Z.pdb"
+)['content']
 
 # Step 3.5.3: Dock reference compound to validate binding pocket
 if nvidia_available:
@@ -622,7 +628,7 @@ if nvidia_available:
 | Step | Tool | Purpose |
 |------|------|---------|
 | Sequence retrieval | UniProt_search | Get CDK4 sequence |
-| Structure prediction | NvidiaNIM_alphafold2 | Validate binding pocket |
+| Structure prediction | NvidiaNIM_openfold2 | Validate binding pocket |
 | Docking validation | NvidiaNIM_diffdock | Confirm pose accuracy |
 | Known ligands | ChEMBL_get_target_activities | Mining actives |
 | De novo generation | NvidiaNIM_genmol | Novel scaffold exploration |
@@ -638,16 +644,16 @@ if nvidia_available:
 
 ### Pitfall 1: Silent Tool Failures
 
-**Problem**: ChEMBL returns empty for wrong parameter name
+**Problem**: A wrong parameter name is rejected with a validation error ("unrecognized parameter(s)")
 ```python
-# WRONG - returns empty
+# WRONG - rejected
 tu.tools.ChEMBL_get_target_activities(chembl_target_id="CHEMBL203")
 
 # CORRECT
 tu.tools.ChEMBL_get_target_activities(target_chembl_id="CHEMBL203")
 ```
 
-**Solution**: Always verify tool parameters before first use.
+**Solution**: Use the parameter names that `find_tools` returned (or `get_tool_info`, for a tool you did not find that way).
 
 ### Pitfall 2: ADMET Batch Size
 
@@ -699,7 +705,7 @@ for candidate in candidates:
 **Problem**: Tools fail silently or return errors
 ```python
 # WRONG - No fallback when NIM unavailable
-result = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+result = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 # → Error: NVIDIA_API_KEY not set
 
 # CORRECT - Check availability first
@@ -707,7 +713,7 @@ import os
 nvidia_available = bool(os.environ.get("NVIDIA_API_KEY"))
 
 if nvidia_available:
-    result = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+    result = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 else:
     print("NVIDIA NIM unavailable, using AlphaFold DB")
     result = tu.tools.alphafold_get_prediction(accession=uniprot_id)
@@ -770,11 +776,11 @@ ranked = sorted(candidates, key=calculate_score, reverse=True)
 **Problem**: Using predicted structure without confidence assessment
 ```python
 # WRONG - Use structure without quality check
-structure = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+structure = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 # Immediately use for docking...
 
 # CORRECT - Parse and report confidence
-structure = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+structure = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 plddt_scores = parse_plddt_from_pdb(structure['pdb_content'])
 mean_plddt = sum(plddt_scores) / len(plddt_scores)
 

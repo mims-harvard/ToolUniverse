@@ -1,7 +1,7 @@
 """
 PubChemBioAssay_get_assay
 
-Get detailed description of a PubChem BioAssay by its AID (Assay ID). PubChem BioAssay stores ove...
+Get the complete detailed description of a PubChem BioAssay by its AID (Assay ID), including ever...
 """
 
 from typing import Any, Optional, Callable
@@ -14,9 +14,9 @@ def PubChemBioAssay_get_assay(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get detailed description of a PubChem BioAssay by its AID (Assay ID). PubChem BioAssay stores ove...
+    Get the complete detailed description of a PubChem BioAssay by its AID (Assay ID), including ever...
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def PubChemBioAssay_get_assay(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

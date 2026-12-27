@@ -57,7 +57,7 @@
   {
     "name": "NCATSTranslator_query_associations",
     "type": "NCATSTranslatorTool",
-    "description": "One-hop biolink association query across ~15 NCATS Translator knowledge providers via the Aragorn reasoner. Given a known entity (entity_id) and a target category and predicate, returns connected entities ranked by score with the primary knowledge source and publication count behind each. Example: entity_id='MONDO:0004975' (Alzheimer disease), target_category='ChemicalEntity', predicate='treats' finds chemicals that treat it. Set target_role='object' to instead find entities the known one acts as subject upon.",
+    "description": "One-hop biolink association query across ~15 NCATS Translator knowledge providers via the Aragorn reasoner. Given a known entity (entity_id) and a target category and predicate, returns connected entities ranked by score with the primary knowledge source, publication count, the actual predicate(s), the knowledge level (curated assertion vs inference vs literature co-occurrence), the clinical approval status (e.g. approved_for_condition) and the highest research phase behind each. Example: entity_id='MONDO:0004975' (Alzheimer disease), target_category='ChemicalEntity', predicate='treats' finds chemicals that treat it. Set target_role='object' to instead find entities the known one acts as subject upon.",
     "fields": {
       "operation": "query_associations"
     },
@@ -99,7 +99,11 @@
               "categories": {"type": "array", "items": {"type": "string"}},
               "score": {"type": ["number", "null"]},
               "knowledge_sources": {"type": "array", "items": {"type": "string"}},
-              "publication_count": {"type": "integer"}
+              "publication_count": {"type": "integer"},
+              "predicates": {"type": "array", "items": {"type": "string"}, "description": "The actual Biolink predicate(s) on the edges supporting this association, e.g. biolink:treats"},
+              "knowledge_levels": {"type": "array", "items": {"type": "string"}, "description": "How each supporting edge was established: knowledge_assertion (curated), logical_entailment (inferred), statistical_association (literature co-occurrence). Lets a curated treatment be told from an inference"},
+              "clinical_approval_status": {"type": "array", "items": {"type": "string"}, "description": "Clinical approval status where asserted, e.g. ['approved_for_condition'] marks a chemical actually approved to treat the condition; empty when no edge asserts one"},
+              "max_research_phase": {"type": "array", "items": {"type": "string"}, "description": "Highest clinical research phase reached where asserted, e.g. clinical_trial_phase_4; empty when none is asserted"}
             }
           }
         },

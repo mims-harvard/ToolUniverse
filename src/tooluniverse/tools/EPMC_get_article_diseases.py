@@ -1,7 +1,7 @@
 """
 EPMC_get_article_diseases
 
-Get diseases mentioned in a biomedical article, identified by text mining from Europe PMC. Return...
+Get the complete deduplicated set of diseases mentioned in a biomedical article, identified by Eu...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def EPMC_get_article_diseases(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Get diseases mentioned in a biomedical article, identified by text mining from Europe PMC. Return...
+    Get the complete deduplicated set of diseases mentioned in a biomedical article, identified by Eu...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def EPMC_get_article_diseases(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

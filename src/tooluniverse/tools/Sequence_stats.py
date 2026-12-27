@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def Sequence_stats(
-    operation: str,
+    operation: Optional[str] = "stats",
     sequence: Optional[str] = None,
     uniprot_id: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Compute basic statistics for a DNA, RNA, or protein sequence. Auto-detects sequence type, reports...
 
@@ -37,7 +37,7 @@ def Sequence_stats(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

@@ -39,7 +39,7 @@ msgid ""
 "caller receives chunks (text fragments, structured updates, etc.) in real "
 "time. This is useful when:"
 msgstr ""
-"*流式处理*允许工具在任务仍在运行时将部分结果返回给调用方。调用方无需等待完整的响应，而是可以实时接收数据块（文本片段、结构化更新等）。这种功能在以下情况下非常有用："
+"*流式处理*\\ 允许工具在任务仍在运行时将部分结果返回给调用方。调用方无需等待完整的响应，而是可以实时接收数据块（文本片段、结构化更新等）。这种功能在以下情况下非常有用："
 
 #: ../../guide/streaming_tools.rst:16 b3cb55facd3244f89b6b78243d784786
 msgid "Responses are long or detailed and you want early insight"
@@ -77,7 +77,7 @@ msgid ""
 "snippet below shows how to run it with a streaming callback using "
 "``ToolUniverse.run``:"
 msgstr ""
-"ToolUniverse 的发行版附带了许多 Agentic 工具，例如 ``ScientificTextSummarizer``（定义在 "
+"ToolUniverse 的发行版附带了许多 Agentic 工具，例如 ``ScientificTextSummarizer``\\ （定义在 "
 "``agentic_tools.json`` 中）。以下代码片段展示了如何使用 ``ToolUniverse.run`` 配合流式回调运行该工具："
 
 #: ../../guide/streaming_tools.rst:68 9c0baa6288fe47ce9e5589c9cc997e98
@@ -91,7 +91,7 @@ msgstr ""
 msgid ""
 "Passing ``stream_callback`` tells ToolUniverse that the caller can accept "
 "streamed chunks."
-msgstr "通过传递 ``stream_callback``，通知 ToolUniverse 调用方可以接受流式数据块。"
+msgstr "通过传递 ``stream_callback``\\ ，通知 ToolUniverse 调用方可以接受流式数据块。"
 
 #: ../../guide/streaming_tools.rst:72 e1997891a874440d9086e90260703ab4
 msgid ""
@@ -101,7 +101,7 @@ msgid ""
 "streaming was requested."
 msgstr ""
 "``ToolUniverse.run`` 接受与 MCP 调用中使用的相同 JSON 结构。当存在回调函数时，框架会自动在参数字典中设置 "
-"``AgenticTool.STREAM_FLAG_KEY``，以便 AgenticTool 知道已请求流式处理。"
+"``AgenticTool.STREAM_FLAG_KEY``\\ ，以便 AgenticTool 知道已请求流式处理。"
 
 #: ../../guide/streaming_tools.rst:76 e71d3ebc87d34748bc55866f298eb522
 msgid ""
@@ -129,8 +129,8 @@ msgid ""
 "based tools):"
 msgstr ""
 "当客户端无法传递 Python 回调（例如 MCP 或纯 HTTP JSON）时，可以通过使用工具定义的标志 "
-"``STREAM_FLAG_KEY``（对于基于 AgenticTool 的工具为 "
-"``_tooluniverse_stream``）在参数中切换到流模式。"
+"``STREAM_FLAG_KEY``\\ （对于基于 AgenticTool 的工具为 "
+"``_tooluniverse_stream``\\ ）在参数中切换到流模式。"
 
 #: ../../guide/streaming_tools.rst:105 500673100e9346c0b4df080d0c931355
 msgid ""
@@ -150,7 +150,7 @@ msgstr "任何自定义工具只需进行三个小改动即可启用流式处理
 msgid ""
 "**Declare a flag key** on the class so ToolUniverse knows which argument to "
 "populate when a callback is provided."
-msgstr "**在类上声明一个标志键**，以便 ToolUniverse 在提供回调时知道要填充哪个参数。"
+msgstr "**在类上声明一个标志键**\\ ，以便 ToolUniverse 在提供回调时知道要填充哪个参数。"
 
 #: ../../guide/streaming_tools.rst:123 e437741a6f7247a895719d84ac3b1aad
 msgid ""
@@ -168,7 +168,7 @@ msgstr "如果该工具由于某种原因无法传递数据块，请回退到非
 msgid ""
 "**Optional** – document the flag in the tool's schema if external callers "
 "should be able to toggle streaming without relying on ``stream_callback``."
-msgstr "**可选** – 如果需要允许外部调用者在不依赖``stream_callback``的情况下切换流式处理，请在工具的模式中记录该标志。"
+msgstr "**可选** – 如果需要允许外部调用者在不依赖``stream_callback``\\ 的情况下切换流式处理，请在工具的模式中记录该标志。"
 
 #: ../../guide/streaming_tools.rst:155 817f4ab96bdd4bc9b55ac05b4b37926c
 msgid "Testing"

@@ -105,9 +105,21 @@ class OpenTreeTool(BaseTool):
                         "query_name": best.get("search_string", ""),
                         "matched_name": best.get("matched_name"),
                         "ott_id": taxon.get("ott_id"),
+                        "rank": taxon.get("rank"),
                         "is_synonym": best.get("is_synonym", False),
+                        # Whether the returned match is a fuzzy/approximate hit
+                        # rather than an exact one. Without it an approximate
+                        # match (a misspelling resolved to the nearest name)
+                        # was indistinguishable from an exact match.
+                        "is_approximate_match": best.get(
+                            "is_approximate_match", False
+                        ),
                         "score": best.get("score", 0),
                         "nomenclature_code": best.get("nomenclature_code"),
+                        # How many matches TNRS returned for this name; only the
+                        # best is reported here, so >1 flags an ambiguous name
+                        # (homonym) whose alternatives were not surfaced.
+                        "num_matches": len(matches),
                     }
                 )
             else:
@@ -116,9 +128,12 @@ class OpenTreeTool(BaseTool):
                         "query_name": result.get("name", ""),
                         "matched_name": None,
                         "ott_id": None,
+                        "rank": None,
                         "is_synonym": False,
+                        "is_approximate_match": False,
                         "score": 0,
                         "nomenclature_code": None,
+                        "num_matches": 0,
                     }
                 )
 
@@ -182,16 +197,34 @@ class OpenTreeTool(BaseTool):
 
         data = response.json()
         mrca = data.get("mrca", {})
-        nearest_taxon = data.get("nearest_taxon", {})
+
+        # The MRCA node's own taxon is carried under mrca.taxon when the node
+        # maps to a named taxon (node_id like "ott93302"). Only when the MRCA
+        # is an UNNAMED internal node (node_id like "mrcaott83926ott84217")
+        # does the API omit mrca.taxon and instead report the nearest named
+        # ancestor under the top-level `nearest_taxon`. Reading only
+        # nearest_taxon returned null name/ott_id/rank for every named-taxon
+        # MRCA -- the common case: e.g. human+mouse resolves to Mammalia and
+        # came back with all three fields null while reporting success.
+        mrca_taxon = mrca.get("taxon") or {}
+        nearest_taxon = data.get("nearest_taxon") or {}
+        taxon = mrca_taxon or nearest_taxon
+        mrca_is_named_node = bool(mrca_taxon)
 
         return {
             "status": "success",
             "data": {
-                "mrca_name": nearest_taxon.get("name"),
-                "mrca_ott_id": nearest_taxon.get("ott_id"),
-                "mrca_rank": nearest_taxon.get("rank"),
+                "mrca_name": taxon.get("name"),
+                "mrca_ott_id": taxon.get("ott_id"),
+                "mrca_rank": taxon.get("rank"),
+                "mrca_unique_name": taxon.get("unique_name"),
                 "mrca_node_id": mrca.get("node_id"),
                 "num_tips": mrca.get("num_tips"),
+                # True when mrca_name is the MRCA node's own taxon; False when
+                # the MRCA is an unnamed node and mrca_name is instead the
+                # nearest named ancestor (nearest_taxon). Without this the two
+                # cases were indistinguishable.
+                "mrca_is_named_node": mrca_is_named_node,
             },
             "metadata": {
                 "source": "Open Tree of Life Synthetic Tree",
@@ -219,15 +252,25 @@ class OpenTreeTool(BaseTool):
 
         data = response.json()
 
+        # `broken` maps each requested OTT ID that is "broken" in the synthetic
+        # tree (its taxon is not monophyletic there) to the synth-tree node it
+        # was reattached to. Such taxa are still placed in the returned Newick,
+        # but at a surrogate node -- so a caller comparing branch lengths or
+        # topology needs to know which inputs were remapped. Dropping it let a
+        # remapped taxon pass as a clean placement.
+        broken = data.get("broken", {})
+
         return {
             "status": "success",
             "data": {
                 "newick": data.get("newick", ""),
                 "supporting_studies": data.get("supporting_studies", []),
+                "broken": broken,
             },
             "metadata": {
                 "source": "Open Tree of Life Synthetic Tree",
                 "input_ott_ids": ott_ids,
                 "num_taxa": len(ott_ids),
+                "num_broken": len(broken) if isinstance(broken, dict) else 0,
             },
         }

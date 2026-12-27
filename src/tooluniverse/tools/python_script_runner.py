@@ -15,7 +15,6 @@ def python_script_runner(
     working_directory: Optional[str] = None,
     env_vars: Optional[dict[str, Any]] = None,
     dependencies: Optional[list[str]] = None,
-    auto_install_dependencies: Optional[bool] = False,
     require_confirmation: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -39,8 +38,6 @@ def python_script_runner(
         Environment variables to set for script execution
     dependencies : list[str]
         List of exact Python distribution package names, as accepted by pip, that the...
-    auto_install_dependencies : bool
-        Whether to automatically install missing dependencies without user confirmation
     require_confirmation : bool
         Whether to require user confirmation before installing packages
     stream_callback : Callable, optional
@@ -66,7 +63,6 @@ def python_script_runner(
             "working_directory": working_directory,
             "env_vars": env_vars,
             "dependencies": dependencies,
-            "auto_install_dependencies": auto_install_dependencies,
             "require_confirmation": require_confirmation,
         }.items()
         if v is not None

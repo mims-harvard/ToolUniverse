@@ -124,7 +124,16 @@ class MobiDBTool(BaseTool):
         # Extract key disorder data
         prediction = data.get("prediction-disorder-mobidb_lite", {})
         curated_disorder = data.get("curated-disorder-disprot", {})
-        curated_lip = data.get("curated-lip-disprot", {})
+        # Linear interacting peptides: read the merged curated set, not the
+        # single DisProt source. MobiDB aggregates curated LIPs from DisProt,
+        # DIBS, ELM, IDEAL, LMPID, MFIB and MoMAP into "curated-lip-merge";
+        # "curated-lip-disprot" is one source among those and is often a strict
+        # subset -- e.g. P04637 has 2 DisProt LIP regions but 4 merged, and
+        # Q9Y6K9 has no DisProt LIP entry at all yet 5 merged regions, so the
+        # DisProt-only read reported zero curated LIPs for a protein MobiDB
+        # curates. The field is described generically as "linear interacting
+        # peptides", so the complete merged set is what it promises.
+        curated_lip = data.get("curated-lip-merge", {})
 
         # Extract PTM info
         ptms = data.get("ptms", {})
@@ -132,9 +141,32 @@ class MobiDBTool(BaseTool):
         if isinstance(ptms, dict):
             ptm_names = ptms.get("names", [])
             ptm_positions = ptms.get("positions", [])
+            if not isinstance(ptm_names, list):
+                ptm_names = []
+            if not isinstance(ptm_positions, list):
+                ptm_positions = []
+            ptm_total = max(len(ptm_names), len(ptm_positions))
+            ptm_offset = max(int(arguments.get("ptm_offset") or 0), 0)
+            ptm_limit = max(1, min(int(arguments.get("ptm_limit") or 10), 500))
+            page_end = min(ptm_offset + ptm_limit, ptm_total)
+            ptm_entries = [
+                {
+                    "type": ptm_names[index] if index < len(ptm_names) else None,
+                    "position": (
+                        ptm_positions[index] if index < len(ptm_positions) else None
+                    ),
+                }
+                for index in range(ptm_offset, page_end)
+            ]
+            next_ptm_offset = page_end if page_end < ptm_total else None
             ptm_summary = {
-                "count": len(ptm_positions) if isinstance(ptm_positions, list) else 0,
-                "types": ptm_names[:10] if isinstance(ptm_names, list) else [],
+                "count": ptm_total,
+                "returned": len(ptm_entries),
+                "truncated": next_ptm_offset is not None,
+                "next_offset": next_ptm_offset,
+                "types": [entry["type"] for entry in ptm_entries],
+                "positions": [entry["position"] for entry in ptm_entries],
+                "entries": ptm_entries,
             }
 
         return {
@@ -158,6 +190,7 @@ class MobiDBTool(BaseTool):
                 "curated_lip": {
                     "regions": curated_lip.get("regions", []),
                     "content_count": curated_lip.get("content_count"),
+                    "content_fraction": curated_lip.get("content_fraction"),
                 },
                 "ptm_summary": ptm_summary,
                 "localization": data.get("localization", []),

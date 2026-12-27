@@ -20,6 +20,15 @@ from .tool_registry import register_tool
 EFSERVICE = "https://data.epa.gov/efservice"
 
 
+def _clean(value: Any) -> Any:
+    """Normalise Envirofacts' 'NA'/empty sentinels to None."""
+    if value is None:
+        return None
+    if isinstance(value, str) and value.strip().upper() in ("", "NA"):
+        return None
+    return value
+
+
 class _EnvirofactsBase(BaseTool):
     table = ""
     state_col = ""
@@ -53,17 +62,33 @@ class _EnvirofactsBase(BaseTool):
             limit = max(1, min(int(arguments.get("limit") or 10), 100))
         except (TypeError, ValueError):
             limit = 10
+        try:
+            offset = max(0, int(arguments.get("offset") or 0))
+        except (TypeError, ValueError):
+            offset = 0
 
-        path = f"{EFSERVICE}/{table}/{column}/{quote(value)}/rows/0:{limit - 1}/JSON"
+        filter_path = f"{EFSERVICE}/{table}/{column}/{quote(value)}"
+        path = f"{filter_path}/rows/{offset}:{offset + limit - 1}/JSON"
 
+        total = self._fetch_count(filter_path)
         rows = self._fetch(path)
         if isinstance(rows, dict) and rows.get("status") == "error":
             return rows
+        next_offset = offset + len(rows)
+        total_is_exact = total is not None
+        if total is None:
+            total = next_offset
+        has_more = next_offset < total if total_is_exact else len(rows) == limit
         return {
             "status": "success",
             "data": [self._summarize(r) for r in rows if isinstance(r, dict)],
             "metadata": {
-                "total_results": len(rows),
+                "total_results": total,
+                "total_is_exact": total_is_exact,
+                "returned": len(rows),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "table": table,
                 "query": {param: value},
                 "source": "EPA Envirofacts",
@@ -96,20 +121,35 @@ class _EnvirofactsBase(BaseTool):
             limit = max(1, min(int(arguments.get("limit") or 10), 100))
         except (TypeError, ValueError):
             limit = 10
+        try:
+            offset = max(0, int(arguments.get("offset") or 0))
+        except (TypeError, ValueError):
+            offset = 0
 
-        path = f"{EFSERVICE}/{self.table}/{self.state_col}/{quote(state)}"
+        filter_path = f"{EFSERVICE}/{self.table}/{self.state_col}/{quote(state)}"
         if city:
-            path += f"/{self.city_col}/{quote(city.upper())}"
-        path += f"/rows/0:{limit - 1}/JSON"
+            filter_path += f"/{self.city_col}/{quote(city.upper())}"
+        path = f"{filter_path}/rows/{offset}:{offset + limit - 1}/JSON"
 
+        total = self._fetch_count(filter_path)
         rows = self._fetch(path)
         if isinstance(rows, dict) and rows.get("status") == "error":
             return rows
+        next_offset = offset + len(rows)
+        total_is_exact = total is not None
+        if total is None:
+            total = next_offset
+        has_more = next_offset < total if total_is_exact else len(rows) == limit
         return {
             "status": "success",
             "data": [self._summarize(r) for r in rows if isinstance(r, dict)],
             "metadata": {
-                "total_results": len(rows),
+                "total_results": total,
+                "total_is_exact": total_is_exact,
+                "returned": len(rows),
+                "offset": offset,
+                "has_more": has_more,
+                "next_offset": next_offset if has_more else None,
                 "table": self.table,
                 "query": {"state": state, "city": city or None},
                 "source": "EPA Envirofacts",
@@ -139,6 +179,21 @@ class _EnvirofactsBase(BaseTool):
         if not isinstance(rows, list):
             return []
         return rows
+
+    def _fetch_count(self, filter_path: str) -> int | None:
+        """Return Envirofacts' exact count without failing an otherwise valid page."""
+        count_rows = self._fetch(f"{filter_path}/count/JSON")
+        if (
+            isinstance(count_rows, list)
+            and count_rows
+            and isinstance(count_rows[0], dict)
+        ):
+            raw_count = count_rows[0].get("TOTALQUERYRESULTS")
+            try:
+                return int(raw_count)
+            except (TypeError, ValueError):
+                pass
+        return None
 
     @staticmethod
     def _summarize(
@@ -177,6 +232,20 @@ class EPATRIFacilitiesTool(_EnvirofactsBase):
             "zip_code": r.get("zip_code"),
             "epa_region": r.get("region"),
             "closed": r.get("fac_closed_ind"),
+            # Where the facility is, who owns it, and how to find its full FRS
+            # record -- all answered by Envirofacts and all previously dropped.
+            # pref_latitude/pref_longitude are the preferred decimal-degree
+            # coordinates (longitude is reported as degrees West, i.e. a
+            # positive value in the Americas); fac_latitude/fac_longitude are a
+            # packed DDMMSS integer, so the pref_* pair is surfaced instead.
+            "latitude": r.get("pref_latitude"),
+            "longitude": r.get("pref_longitude"),
+            "parent_company": _clean(r.get("standardized_parent_company"))
+            or _clean(r.get("parent_co_name")),
+            # epa_registry_id is the FRS Registry ID -- the join key into the
+            # Facility Registry Service record that EPA_search_frs_facilities
+            # returns as `registry_id`. (frs_id is null on nearly every row.)
+            "frs_registry_id": r.get("epa_registry_id"),
         }
 
     @staticmethod
@@ -218,6 +287,14 @@ class EPAFRSFacilitiesTool(_EnvirofactsBase):
             # parent_registry_id, which is null for nearly every row) is the
             # real FRS identifier confirmed present in live API responses.
             "state": r.get("state_code"),
+            # ZIP, county and EPA region are standard address fields that
+            # Envirofacts answers and the sibling TRI search already returns;
+            # site_type_name says whether the site is stationary, a vessel, etc.
+            # All four were dropped here. std_* are the FRS-standardised forms.
+            "zip_code": r.get("std_postal_code") or r.get("postal_code"),
+            "county": r.get("std_county_name") or r.get("county_name"),
+            "epa_region": r.get("epa_region_code"),
+            "site_type": r.get("site_type_name"),
             "registry_id": r.get("registry_id"),
             "federal_facility": r.get("federal_facility_code"),
             "tribal_land": r.get("tribal_land_name"),

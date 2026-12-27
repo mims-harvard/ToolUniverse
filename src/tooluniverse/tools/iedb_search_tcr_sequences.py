@@ -17,7 +17,7 @@ def iedb_search_tcr_sequences(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Search T-cell receptor (TCR) sequence data from the IEDB. Returns TCR sequences paired with their...
 
@@ -30,7 +30,7 @@ def iedb_search_tcr_sequences(
     select : str | list[str]
         Columns to return.
     filters : dict[str, Any]
-        PostgREST filters. Key columns: receptor_group_id, receptor_type, receptor_na...
+        PostgREST filters, e.g. {"chain2_cdr3_seq": "eq.ASSQDRDTQY"}. Key columns: re...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +40,7 @@ def iedb_search_tcr_sequences(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

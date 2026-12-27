@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``rcsb_pdb_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 39"
 msgstr ""
-"**配置文件**：``rcsb_pdb_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：39"
+"**配置文件**\\ ：``rcsb_pdb_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：39"
 
 #: ../../tools/rcsb_pdb_tools.rst:8 4fa3e9bf9a28476c874aba5c6188cdff
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/rcsb_pdb_tools.rst:14 8f46f5630ca5451cb5bea86704575cea
 msgid "**get_assembly_info_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_assembly_info_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_assembly_info_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:16 b6127f71cf814ca393ab9bd6f3bd8ba8
 msgid ""
@@ -101,7 +101,7 @@ msgstr "**工具信息：**"
 
 #: ../../tools/rcsb_pdb_tools.rst:22 668ad66f1b8d4006880aadcf0538dc80
 msgid "**Name**: ``get_assembly_info_by_pdb_id``"
-msgstr "**名称**：``get_assembly_info_by_pdb_id``"
+msgstr "**名称**\\ ：``get_assembly_info_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:23 ../../tools/rcsb_pdb_tools.rst:54
 #: ../../tools/rcsb_pdb_tools.rst:85 ../../tools/rcsb_pdb_tools.rst:116
@@ -143,13 +143,13 @@ msgstr "**名称**：``get_assembly_info_by_pdb_id``"
 #: dbbf411a69874843b98591624f43d147 eaa7500f43264c20bd980e2aedb0886f
 #: ee791e9159e44bd89d71c608106c2f7b f4edc5dcbe444509bcccfc66ff80c875
 msgid "**Type**: ``RCSBTool``"
-msgstr "**类型**：``RCSBTool``"
+msgstr "**类型**\\ ：``RCSBTool``"
 
 #: ../../tools/rcsb_pdb_tools.rst:24 e6bda53e1c304717961af4bc22beb2e5
 msgid ""
 "**Description**: Retrieve all associated biological assembly details for "
 "a given PDB structure."
-msgstr "**描述**：检索给定PDB结构的所有相关生物组装详细信息。"
+msgstr "**描述**\\ ：检索给定PDB结构的所有相关生物组装详细信息。"
 
 #: ../../tools/rcsb_pdb_tools.rst:26 ../../tools/rcsb_pdb_tools.rst:57
 #: ../../tools/rcsb_pdb_tools.rst:88 ../../tools/rcsb_pdb_tools.rst:119
@@ -204,7 +204,7 @@ msgstr "**参数：**"
 #: e7b7601ed927445d8ea5d430210c5c3b f330e72e89c74df393d67dbf0db6de4f
 #, fuzzy
 msgid "``pdb_id`` (string) (required) 4-character RCSB PDB ID"
-msgstr "``pdb_id``（字符串）（可选）4 个字符的 RCSB PDB ID"
+msgstr "``pdb_id``\\ （字符串）（可选）4 个字符的 RCSB PDB ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:31 ../../tools/rcsb_pdb_tools.rst:62
 #: ../../tools/rcsb_pdb_tools.rst:93 ../../tools/rcsb_pdb_tools.rst:124
@@ -250,7 +250,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/rcsb_pdb_tools.rst:45 7c80a359b1be412bb553fced3ba1363e
 msgid "**get_assembly_summary** (Type: RCSBTool)"
-msgstr "**get_assembly_summary**（类型：RCSBTool）"
+msgstr "**get_assembly_summary**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:47 aeb4de3fe2064608b88e771a90d8a174
 msgid ""
@@ -270,18 +270,18 @@ msgstr "**名称**: ``get_assembly_summary``"
 msgid ""
 "**Description**: Get key assembly composition and symmetry summary for an"
 " assembly associated with a PDB entry."
-msgstr "**描述**：获取与PDB条目相关的装配的关键组成和对称性摘要。"
+msgstr "**描述**\\ ：获取与PDB条目相关的装配的关键组成和对称性摘要。"
 
 #: ../../tools/rcsb_pdb_tools.rst:59 e6a7d18168334ebcb56a68de0bfc93e7
 #, fuzzy
 msgid ""
 "``assembly_id`` (string) (required) Assembly ID in format 'PDBID-"
 "assemblyNumber' (e.g., '1A8M-1')"
-msgstr "``assembly_id``（字符串）（可选）装配 ID，格式为“PDBID-assemblyNumber”（例如：“1A8M-1”）"
+msgstr "``assembly_id``\\ （字符串）（可选）装配 ID，格式为“PDBID-assemblyNumber”（例如：“1A8M-1”）"
 
 #: ../../tools/rcsb_pdb_tools.rst:76 a0ae77275aa6419285acc84e9ae15c1e
 msgid "**get_binding_affinity_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_binding_affinity_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_binding_affinity_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:78 5427ae9740ae4cdf846adeda4e8107eb
 msgid ""
@@ -301,16 +301,16 @@ msgstr "**名称**: ``get_binding_affinity_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve binding affinity constants (Kd, Ki, IC50) "
 "associated with ligands in a PDB entry."
-msgstr "**描述**：检索与PDB条目中的配体相关的结合亲和常数（Kd、Ki、IC50）。"
+msgstr "**描述**\\ ：检索与PDB条目中的配体相关的结合亲和常数（Kd、Ki、IC50）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:90 62c7ea13779d459ab7651cf6e80642f5
 #, fuzzy
 msgid "``pdb_id`` (string) (required) RCSB PDB ID (e.g., 1A8M)"
-msgstr "``pdb_id``（字符串）（可选）RCSB PDB ID（例如：1A8M）"
+msgstr "``pdb_id``\\ （字符串）（可选）RCSB PDB ID（例如：1A8M）"
 
 #: ../../tools/rcsb_pdb_tools.rst:107 fe9854c2bbfb406a93e7140cf0e3060b
 msgid "**get_chem_comp_audit_info** (Type: RCSBTool)"
-msgstr "**get_chem_comp_audit_info**（类型：RCSBTool）"
+msgstr "**get_chem_comp_audit_info**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:109 c06a2cb4e64d41b9ac56d297ce949925
 msgid ""
@@ -330,18 +330,18 @@ msgstr "**名称**: ``get_chem_comp_audit_info``"
 msgid ""
 "**Description**: Fetch audit history for a chemical component: action "
 "type, date, details, ordinal, and processing site."
-msgstr "**描述**：获取化学成分的审计历史记录，包括操作类型、日期、详细信息、序号及处理地点。"
+msgstr "**描述**\\ ：获取化学成分的审计历史记录，包括操作类型、日期、详细信息、序号及处理地点。"
 
 #: ../../tools/rcsb_pdb_tools.rst:121 4312c2027b204d22bfd23b07bd565c6f
 #, fuzzy
 msgid ""
 "``pdb_id`` (string) (required) Chemical component ID to retrieve audit "
 "info for"
-msgstr "``pdb_id``（字符串）（可选）用于检索审核信息的化学组分ID"
+msgstr "``pdb_id``\\ （字符串）（可选）用于检索审核信息的化学组分ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:138 d2868e1ac0584f2b9005bae31bbf0655
 msgid "**get_chem_comp_charge_and_ambiguity** (Type: RCSBTool)"
-msgstr "**get_chem_comp_charge_and_ambiguity**（类型：RCSBTool）"
+msgstr "**get_chem_comp_charge_and_ambiguity**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:140 2f45e9b38cfc4b0eb62dd31ed4ceee47
 msgid "Retrieve the formal charge and ambiguity flag of a chemical component."
@@ -353,24 +353,24 @@ msgstr "get_chem_comp_charge_and_ambiguity 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:146 5db70f66b3f041ebb8f6737c23155006
 msgid "**Name**: ``get_chem_comp_charge_and_ambiguity``"
-msgstr "**名称**：``get_chem_comp_charge_and_ambiguity``"
+msgstr "**名称**\\ ：``get_chem_comp_charge_and_ambiguity``"
 
 #: ../../tools/rcsb_pdb_tools.rst:148 d6bb8619191e4c6d96f8ca4742e1e53d
 msgid ""
 "**Description**: Retrieve the formal charge and ambiguity flag of a "
 "chemical component."
-msgstr "**描述**：获取化学组分的形式电荷和不确定性标志。"
+msgstr "**描述**\\ ：获取化学组分的形式电荷和不确定性标志。"
 
 #: ../../tools/rcsb_pdb_tools.rst:152 04def956ce9048309770d1793e7a59ae
 #, fuzzy
 msgid ""
 "``pdb_id`` (string) (required) Chemical component ID to query charge and "
 "ambiguity"
-msgstr "``pdb_id``（字符串）（可选）用于查询电荷和歧义的化学组分ID"
+msgstr "``pdb_id``\\ （字符串）（可选）用于查询电荷和歧义的化学组分ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:169 c97ca6eeb6a6438d88bf5b66f105c4cb
 msgid "**get_citation_info_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_citation_info_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_citation_info_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:171 ef66de69c7ad4444ac6c991b70d923c4
 msgid ""
@@ -384,17 +384,17 @@ msgstr "get_citation_info_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:177 564537114a1a46d6bad4b1af12b192c6
 msgid "**Name**: ``get_citation_info_by_pdb_id``"
-msgstr "**名称**：``get_citation_info_by_pdb_id``"
+msgstr "**名称**\\ ：``get_citation_info_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:179 6a81981360724c709c56171de64efa68
 msgid ""
 "**Description**: Retrieve citation information (authors, journal, year) "
 "for a given PDB structure."
-msgstr "**描述**：检索给定PDB结构的引文信息（作者、期刊、年份）。"
+msgstr "**描述**\\ ：检索给定PDB结构的引文信息（作者、期刊、年份）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:200 4aaea0d91d0047ee8883a2f69951b85d
 msgid "**get_core_refinement_statistics** (Type: RCSBTool)"
-msgstr "**get_core_refinement_statistics**（类型：RCSBTool）"
+msgstr "**get_core_refinement_statistics**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:202 cf96228cf6a44289ba83c4a03297217b
 msgid ""
@@ -408,23 +408,23 @@ msgstr "get_core_refinement_statistics 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:208 13d4a237e8ad47b391f5c14b0493866f
 msgid "**Name**: ``get_core_refinement_statistics``"
-msgstr "**名称**：``get_core_refinement_statistics``"
+msgstr "**名称**\\ ：``get_core_refinement_statistics``"
 
 #: ../../tools/rcsb_pdb_tools.rst:210 d9746f38ac294ee98c2e028c5f41bf54
 msgid ""
 "**Description**: Retrieve essential refinement statistics for a given PDB"
 " structure including R-factors, occupancy, phase errors, and solvent "
 "model parameters."
-msgstr "**描述**：检索指定PDB结构的关键精修统计数据，包括R因子、占有率、相位误差及溶剂模型参数。"
+msgstr "**描述**\\ ：检索指定PDB结构的关键精修统计数据，包括R因子、占有率、相位误差及溶剂模型参数。"
 
 #: ../../tools/rcsb_pdb_tools.rst:214 9c4b7902f6864f668a68f49e367ed3bf
 #, fuzzy
 msgid "``pdb_id`` (string) (required) PDB entry ID (e.g., '1ABC')"
-msgstr "``pdb_id``（字符串）（可选）PDB 条目 ID（例如，'1ABC'）"
+msgstr "``pdb_id``\\ （字符串）（可选）PDB 条目 ID（例如，'1ABC'）"
 
 #: ../../tools/rcsb_pdb_tools.rst:231 af26b4b505a64a1d92c586b8fb3f3c40
 msgid "**get_crystal_growth_conditions_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_crystal_growth_conditions_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_crystal_growth_conditions_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:233 b7ff1d11827f4ff494b9f2dda76c07b4
 msgid ""
@@ -438,24 +438,24 @@ msgstr "get_crystal_growth_conditions_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:239 c83c929a65704dc59876ee948e55a787
 msgid "**Name**: ``get_crystal_growth_conditions_by_pdb_id``"
-msgstr "**名称**：``get_crystal_growth_conditions_by_pdb_id``"
+msgstr "**名称**\\ ：``get_crystal_growth_conditions_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:241 901ccf3ccc7f421785346aa15bd1233c
 msgid ""
 "**Description**: Get information about the crystallization method and "
 "conditions for a structure."
-msgstr "**描述**：获取有关结构的结晶方法及条件的信息。"
+msgstr "**描述**\\ ：获取有关结构的结晶方法及条件的信息。"
 
 #: ../../tools/rcsb_pdb_tools.rst:245 ../../tools/rcsb_pdb_tools.rst:307
 #: ../../tools/rcsb_pdb_tools.rst:1113 9d11a675da3b4c5bb823b5ff6c24d263
 #: e5d790e93015435e906bd9220181038a f387b6d2321d4a2e8240394d0ed0d858
 #, fuzzy
 msgid "``pdb_id`` (string) (required) PDB ID of the structure"
-msgstr "``pdb_id``（字符串）（可选）结构的PDB编号"
+msgstr "``pdb_id``\\ （字符串）（可选）结构的PDB编号"
 
 #: ../../tools/rcsb_pdb_tools.rst:262 3b24de5fdf824ec4ba9ecc22351765b4
 msgid "**get_crystallization_ph_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_crystallization_ph_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_crystallization_ph_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:264 60e6a7aa9f2543188b16a18bb4a854bf
 msgid "Fetch the pH used during crystallization of the sample."
@@ -467,20 +467,20 @@ msgstr "get_crystallization_ph_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:270 80bf75378b814af0b7ddfb345d510126
 msgid "**Name**: ``get_crystallization_ph_by_pdb_id``"
-msgstr "**名称**：``get_crystallization_ph_by_pdb_id``"
+msgstr "**名称**\\ ：``get_crystallization_ph_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:272 6fc5bca8b07d418693052b2a0b4ce603
 msgid "**Description**: Fetch the pH used during crystallization of the sample."
-msgstr "**描述**：获取样品结晶过程中使用的pH值。"
+msgstr "**描述**\\ ：获取样品结晶过程中使用的pH值。"
 
 #: ../../tools/rcsb_pdb_tools.rst:276 ba092c129936446cbfb5855a3f1c8107
 #, fuzzy
 msgid "``pdb_id`` (string) (required) RCSB PDB ID of the structure"
-msgstr "``pdb_id``（字符串）（可选）结构的 RCSB PDB 编号"
+msgstr "``pdb_id``\\ （字符串）（可选）结构的 RCSB PDB 编号"
 
 #: ../../tools/rcsb_pdb_tools.rst:293 ba6e5ebd2a4e4f40a5925dfc17a48ec6
 msgid "**get_crystallographic_properties_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_crystallographic_properties_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_crystallographic_properties_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:295 ada8a38970ab404c82281819e26ba2ad
 msgid ""
@@ -494,17 +494,17 @@ msgstr "get_crystallographic_properties_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:301 7fb4f0560d6b49d9818d4a90919e354a
 msgid "**Name**: ``get_crystallographic_properties_by_pdb_id``"
-msgstr "**名称**：``get_crystallographic_properties_by_pdb_id``"
+msgstr "**名称**\\ ：``get_crystallographic_properties_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:303 ec0bb27df92d4ae5bdf7aeaaa541b187
 msgid ""
 "**Description**: Retrieve crystallographic properties such as unit cell "
 "dimensions and space group for a PDB entry."
-msgstr "**描述**：检索PDB条目的晶体学属性，如晶胞参数和空间群。"
+msgstr "**描述**\\ ：检索PDB条目的晶体学属性，如晶胞参数和空间群。"
 
 #: ../../tools/rcsb_pdb_tools.rst:324 276e5057ee194010aa2a31c2d6d0ce08
 msgid "**get_ec_number_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_ec_number_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_ec_number_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:326 f8850ccd370642ab956efe9b41fe313b
 msgid "Retrieve the Enzyme Commission (EC) number(s) for an entity."
@@ -516,23 +516,23 @@ msgstr "get_ec_number_by_entity_id 工具规范"
 
 #: ../../tools/rcsb_pdb_tools.rst:332 6255294d98e24c3e9b0f5c74dc63776c
 msgid "**Name**: ``get_ec_number_by_entity_id``"
-msgstr "**名称**：``get_ec_number_by_entity_id``"
+msgstr "**名称**\\ ：``get_ec_number_by_entity_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:334 38ba3d1fe7b3442a9e2059d282832ca6
 msgid ""
 "**Description**: Retrieve the Enzyme Commission (EC) number(s) for an "
 "entity."
-msgstr "**描述**：获取实体的酶委托号（EC号）。"
+msgstr "**描述**\\ ：获取实体的酶委托号（EC号）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:338 ../../tools/rcsb_pdb_tools.rst:1206
 #: 137ffaa5b49b4cf7a2e91b132cf39e24 622dae46ce9448dea8631a11d2f8856d
 #, fuzzy
 msgid "``entity_id`` (string) (required) Polymer entity ID (e.g., '1A8M_1')"
-msgstr "``entity_id``（字符串）（可选）Polymer 实体 ID（例如，'1A8M_1'）"
+msgstr "``entity_id``\\ （字符串）（可选）Polymer 实体 ID（例如，'1A8M_1'）"
 
 #: ../../tools/rcsb_pdb_tools.rst:355 1e8282e81dc74faaa223902354d54678
 msgid "**get_em_3d_fitting_and_reconstruction_details** (Type: RCSBTool)"
-msgstr "**get_em_3d_fitting_and_reconstruction_details**（类型：RCSBTool）"
+msgstr "**get_em_3d_fitting_and_reconstruction_details**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:357 58fef09ebf2f4f4c8260ac9011075770
 msgid ""
@@ -546,17 +546,17 @@ msgstr "get_em_3d_fitting_and_reconstruction_details 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:363 d0c11b7c622a4d4c8278becd04611814
 msgid "**Name**: ``get_em_3d_fitting_and_reconstruction_details``"
-msgstr "**名称**：``get_em_3d_fitting_and_reconstruction_details``"
+msgstr "**名称**\\ ：``get_em_3d_fitting_and_reconstruction_details``"
 
 #: ../../tools/rcsb_pdb_tools.rst:365 8cf0fc53964548e2bdb58434734b7515
 msgid ""
 "**Description**: Retrieve EM 3D fitting model details and associated 3D "
 "reconstruction info for a given PDB entry."
-msgstr "**描述**：检索指定PDB条目的电镜三维拟合模型详情及相关三维重建信息。"
+msgstr "**描述**\\ ：检索指定PDB条目的电镜三维拟合模型详情及相关三维重建信息。"
 
 #: ../../tools/rcsb_pdb_tools.rst:386 6917235c72e84c7da8bac51cbc34c211
 msgid "**get_emdb_ids_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_emdb_ids_by_pdb_id**（类型：RCSB工具）"
+msgstr "**get_emdb_ids_by_pdb_id**\\ （类型：RCSB工具）"
 
 #: ../../tools/rcsb_pdb_tools.rst:388 158af203703e4d988ed7278b47f21cb5
 msgid ""
@@ -570,13 +570,13 @@ msgstr "get_emdb_ids_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:394 29e0a3b9880a43d18fee9636dd72550f
 msgid "**Name**: ``get_emdb_ids_by_pdb_id``"
-msgstr "**名称**：``get_emdb_ids_by_pdb_id``"
+msgstr "**名称**\\ ：``get_emdb_ids_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:396 7a8715d2647742a897c472cd88470005
 msgid ""
 "**Description**: Retrieve Electron Microscopy Data Bank (EMDB) "
 "identifiers linked to a PDB entry."
-msgstr "**描述**：检索与PDB条目关联的电子显微镜数据银行（EMDB）标识符。"
+msgstr "**描述**\\ ：检索与PDB条目关联的电子显微镜数据银行（EMDB）标识符。"
 
 #: ../../tools/rcsb_pdb_tools.rst:400 ../../tools/rcsb_pdb_tools.rst:462
 #: ../../tools/rcsb_pdb_tools.rst:648 ../../tools/rcsb_pdb_tools.rst:1082
@@ -584,11 +584,11 @@ msgstr "**描述**：检索与PDB条目关联的电子显微镜数据银行（EM
 #: 6cdf045d7f8d4de293a46dcdaeb1b19d 7a40cb0f261547c2b5278334a30cf86d
 #, fuzzy
 msgid "``pdb_id`` (string) (required) 4-character PDB ID"
-msgstr "``pdb_id``（字符串）（可选）4字符的PDB编号"
+msgstr "``pdb_id``\\ （字符串）（可选）4字符的PDB编号"
 
 #: ../../tools/rcsb_pdb_tools.rst:417 6497a07382ba41a5819ab47d42975d64
 msgid "**get_gene_name_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_gene_name_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_gene_name_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:419 2d33826841e34fa98a8cb0df8c53b467
 msgid "Retrieve gene name(s) associated with a polymer entity."
@@ -600,20 +600,20 @@ msgstr "get_gene_name_by_entity_id 工具规范"
 
 #: ../../tools/rcsb_pdb_tools.rst:425 0bb299bb26f242b19f13189aada745f6
 msgid "**Name**: ``get_gene_name_by_entity_id``"
-msgstr "**名称**：``get_gene_name_by_entity_id``"
+msgstr "**名称**\\ ：``get_gene_name_by_entity_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:427 f85f900f7f2c487b900c8966f21baec5
 msgid "**Description**: Retrieve gene name(s) associated with a polymer entity."
-msgstr "**描述**：检索与聚合物实体相关的基因名称。"
+msgstr "**描述**\\ ：检索与聚合物实体相关的基因名称。"
 
 #: ../../tools/rcsb_pdb_tools.rst:431 39950b2fc99a48a5b56b3e54c62c7a24
 #, fuzzy
 msgid "``entity_id`` (string) (required) Entity ID like '1A8M_1'"
-msgstr "``entity_id``（字符串）（可选）实体ID，例如 '1A8M_1'"
+msgstr "``entity_id``\\ （字符串）（可选）实体ID，例如 '1A8M_1'"
 
 #: ../../tools/rcsb_pdb_tools.rst:448 a6c7190ffb62400dac1d4d91a72e452a
 msgid "**get_host_organism_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_host_organism_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_host_organism_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:450 ed7f75f9a50c4c789821d8f26935c7bf
 msgid "Get the host organism used for protein expression in a PDB entry."
@@ -625,17 +625,17 @@ msgstr "get_host_organism_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:456 1f700a6052844431b72f2b6b1e8c3912
 msgid "**Name**: ``get_host_organism_by_pdb_id``"
-msgstr "**名称**：``get_host_organism_by_pdb_id``"
+msgstr "**名称**\\ ：``get_host_organism_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:458 862488ece6ca498db638097d29f562a5
 msgid ""
 "**Description**: Get the host organism used for protein expression in a "
 "PDB entry."
-msgstr "**描述**：获取PDB条目中用于蛋白质表达的宿主生物。"
+msgstr "**描述**\\ ：获取PDB条目中用于蛋白质表达的宿主生物。"
 
 #: ../../tools/rcsb_pdb_tools.rst:479 800ae56412e1466080195289093ba3a7
 msgid "**get_ligand_bond_count_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_ligand_bond_count_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_ligand_bond_count_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:481 13b7222f2f92436e89437019c21f0d5f
 msgid "Get the number of bonds for each ligand in a given PDB structure."
@@ -647,23 +647,23 @@ msgstr "get_ligand_bond_count_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:487 6aeea4a9e1f5463e8a2ea7d94c84264b
 msgid "**Name**: ``get_ligand_bond_count_by_pdb_id``"
-msgstr "**名称**：``get_ligand_bond_count_by_pdb_id``"
+msgstr "**名称**\\ ：``get_ligand_bond_count_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:489 d9c3912b0cb54bbcb720e49c99207c38
 msgid ""
 "**Description**: Get the number of bonds for each ligand in a given PDB "
 "structure."
-msgstr "**描述**：获取给定PDB结构中每个配体的键数。"
+msgstr "**描述**\\ ：获取给定PDB结构中每个配体的键数。"
 
 #: ../../tools/rcsb_pdb_tools.rst:493 ../../tools/rcsb_pdb_tools.rst:772
 #: 298a144c53c8475d91f377e1359ea03d e23879493b2a44c8a39ccdd4f09fae8e
 #, fuzzy
 msgid "``pdb_id`` (string) (required) PDB ID of the entry"
-msgstr "``pdb_id``（字符串）（可选）条目的PDB编号"
+msgstr "``pdb_id``\\ （字符串）（可选）条目的PDB编号"
 
 #: ../../tools/rcsb_pdb_tools.rst:510 661e53a4f95644ec9e14496a13392354
 msgid "**get_ligand_smiles_by_chem_comp_id** (Type: RCSBTool)"
-msgstr "**get_ligand_smiles_by_chem_comp_id**（类型：RCSBTool）"
+msgstr "**get_ligand_smiles_by_chem_comp_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:512 03a3bf1593aa4a57a0487f1140868a4d
 msgid ""
@@ -677,22 +677,22 @@ msgstr "get_ligand_smiles_by_chem_comp_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:518 18ccb7e287f64bbfa363d5942d2aff3d
 msgid "**Name**: ``get_ligand_smiles_by_chem_comp_id``"
-msgstr "**名称**：``get_ligand_smiles_by_chem_comp_id``"
+msgstr "**名称**\\ ：``get_ligand_smiles_by_chem_comp_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:520 5c9e10fc953e42418d040903abed2685
 msgid ""
 "**Description**: Retrieve the SMILES chemical structure string for a "
 "given chemical component (ligand) ID."
-msgstr "**描述**：检索指定化学成分（配体）ID对应的SMILES化学结构字符串。"
+msgstr "**描述**\\ ：检索指定化学成分（配体）ID对应的SMILES化学结构字符串。"
 
 #: ../../tools/rcsb_pdb_tools.rst:524 b22d33f83a684770bd93888c6191401f
 #, fuzzy
 msgid "``chem_comp_id`` (string) (required) Chemical component ID (e.g., 'ATP')"
-msgstr "``chem_comp_id``（字符串）（可选）化学成分编号（例如，'ATP'）"
+msgstr "``chem_comp_id``\\ （字符串）（可选）化学成分编号（例如，'ATP'）"
 
 #: ../../tools/rcsb_pdb_tools.rst:541 fb8662667fec4ea5bd8a621a15f81f94
 msgid "**get_mutation_annotations_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_mutation_annotations_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_mutation_annotations_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:543 6941abe52b2742fe8c73adf3286c8418
 msgid "Retrieve mutation annotations for a given PDB structure."
@@ -704,15 +704,15 @@ msgstr "get_mutation_annotations_by_pdb_id 工具规范"
 
 #: ../../tools/rcsb_pdb_tools.rst:549 75b324b2326b4120a72d03f3c29951cb
 msgid "**Name**: ``get_mutation_annotations_by_pdb_id``"
-msgstr "**名称**：``get_mutation_annotations_by_pdb_id``"
+msgstr "**名称**\\ ：``get_mutation_annotations_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:551 e3e209f57e4346a7bd9dec71385c216a
 msgid "**Description**: Retrieve mutation annotations for a given PDB structure."
-msgstr "**描述**：检索指定PDB结构的突变注释。"
+msgstr "**描述**\\ ：检索指定PDB结构的突变注释。"
 
 #: ../../tools/rcsb_pdb_tools.rst:572 f2147ebddb314c1cb225093574ceee2e
 msgid "**get_oligosaccharide_descriptors_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_oligosaccharide_descriptors_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_oligosaccharide_descriptors_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:574 7bb5222ca5eb4424a663f973b75a5098
 msgid ""
@@ -726,22 +726,22 @@ msgstr "get_oligosaccharide_descriptors_by_entity_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:580 abdb97fb8bca4335bdff7f2cd4fa0862
 msgid "**Name**: ``get_oligosaccharide_descriptors_by_entity_id``"
-msgstr "**名称**：``get_oligosaccharide_descriptors_by_entity_id``"
+msgstr "**名称**\\ ：``get_oligosaccharide_descriptors_by_entity_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:582 525d3a02101d4fa080d3d6199f829692
 msgid ""
 "**Description**: Retrieve structural descriptors for branched entities "
 "(e.g., oligosaccharides) in a PDB entry."
-msgstr "**描述**：检索PDB条目中分支实体（例如寡糖）的结构描述符。"
+msgstr "**描述**\\ ：检索PDB条目中分支实体（例如寡糖）的结构描述符。"
 
 #: ../../tools/rcsb_pdb_tools.rst:586 5ff89a47ae5347ef9f4a52938163d29b
 #, fuzzy
 msgid "``entity_id`` (string) (required) Branched entity ID like '5FMB_2'"
-msgstr "``entity_id``（字符串）（可选）分支实体ID，例如 '5FMB_2'"
+msgstr "``entity_id``\\ （字符串）（可选）分支实体ID，例如 '5FMB_2'"
 
 #: ../../tools/rcsb_pdb_tools.rst:603 c0d33672f04a4461ade06095b4292205
 msgid "**get_polymer_entity_annotations** (Type: RCSBTool)"
-msgstr "**get_polymer_entity_annotations**（类型：RCSBTool）"
+msgstr "**get_polymer_entity_annotations**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:605 459fc89ba5f54d73acb430d6abe3036e
 msgid ""
@@ -755,24 +755,24 @@ msgstr "get_polymer_entity_annotations 工具规范"
 
 #: ../../tools/rcsb_pdb_tools.rst:611 49e921700d4c4b20aab666bff1b3d7f9
 msgid "**Name**: ``get_polymer_entity_annotations``"
-msgstr "**名称**：``get_polymer_entity_annotations``"
+msgstr "**名称**\\ ：``get_polymer_entity_annotations``"
 
 #: ../../tools/rcsb_pdb_tools.rst:613 a8dbb8bcd10641f998fe6c671581a588
 msgid ""
 "**Description**: Retrieve functional annotations (Pfam domains, GO terms)"
 " and associated UniProt accession IDs for a polymer entity."
-msgstr "**描述**：检索聚合物实体的功能注释（Pfam结构域、GO术语）及相关的UniProt登录号。"
+msgstr "**描述**\\ ：检索聚合物实体的功能注释（Pfam结构域、GO术语）及相关的UniProt登录号。"
 
 #: ../../tools/rcsb_pdb_tools.rst:617 ../../tools/rcsb_pdb_tools.rst:710
 #: ../../tools/rcsb_pdb_tools.rst:741 1da9262274cf4c90a9cd2d7aee85c886
 #: c1fd15063a2a4a57b5ba92521615828e ebb408ae032c4c1780fbc7452be2eea6
 #, fuzzy
 msgid "``entity_id`` (string) (required) Polymer entity ID like '1A8M_1'"
-msgstr "``entity_id``（字符串）（可选）聚合物实体ID，例如 '1A8M_1'"
+msgstr "``entity_id``\\ （字符串）（可选）聚合物实体ID，例如 '1A8M_1'"
 
 #: ../../tools/rcsb_pdb_tools.rst:634 eb26c1eeb2c44d2a99bdb22fbf87c53c
 msgid "**get_polymer_entity_count_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_polymer_entity_count_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_polymer_entity_count_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:636 865d648854c74460bfa40660865ee29e
 msgid "Get the number of distinct polymer entities (chains) in a structure."
@@ -784,17 +784,17 @@ msgstr "get_polymer_entity_count_by_pdb_id 工具规格说明"
 
 #: ../../tools/rcsb_pdb_tools.rst:642 389383ecdc5a45b38ea55d2c772cc1c8
 msgid "**Name**: ``get_polymer_entity_count_by_pdb_id``"
-msgstr "**名称**：``get_polymer_entity_count_by_pdb_id``"
+msgstr "**名称**\\ ：``get_polymer_entity_count_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:644 c7ab198fce1845d7a89dfe44a9e0d62d
 msgid ""
 "**Description**: Get the number of distinct polymer entities (chains) in "
 "a structure."
-msgstr "**描述**：获取结构中不同聚合物实体（链）的数量。"
+msgstr "**描述**\\ ：获取结构中不同聚合物实体（链）的数量。"
 
 #: ../../tools/rcsb_pdb_tools.rst:665 aa3073cf56854f54866aad678e501d7c
 msgid "**get_polymer_entity_ids_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_polymer_entity_ids_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_polymer_entity_ids_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:667 708c8615b2c7482b80e115fbc469bfa2
 msgid ""
@@ -814,17 +814,17 @@ msgstr "**名称**: ``get_polymer_entity_ids_by_pdb_id``"
 msgid ""
 "**Description**: List polymer entity IDs for a given PDB ID. Useful for "
 "building further queries on individual polymer entities."
-msgstr "**描述**：列出给定 PDB ID 的聚合物实体 ID。可用于进一步查询单个聚合物实体。"
+msgstr "**描述**\\ ：列出给定 PDB ID 的聚合物实体 ID。可用于进一步查询单个聚合物实体。"
 
 #: ../../tools/rcsb_pdb_tools.rst:679 ../../tools/rcsb_pdb_tools.rst:803
 #: 4fa652d3fd0047ba8435a4261f167b73 925d109652e041a2957bb379e68f3563
 #, fuzzy
 msgid "``pdb_id`` (string) (required) 4-character RCSB PDB ID of the protein"
-msgstr "``pdb_id``（字符串）（可选）蛋白质的4字符RCSB PDB ID"
+msgstr "``pdb_id``\\ （字符串）（可选）蛋白质的4字符RCSB PDB ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:696 90acc951ddb54c75997f590509cda05b
 msgid "**get_polymer_entity_type_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_polymer_entity_type_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_polymer_entity_type_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:698 9794212f5384432bbf832e8645730e22
 msgid ""
@@ -844,11 +844,11 @@ msgstr "**名称**: ``get_polymer_entity_type_by_entity_id``"
 msgid ""
 "**Description**: Get the polymer entity type (e.g., Protein, DNA) using "
 "the polymer entity ID."
-msgstr "**描述**：使用聚合物实体ID获取聚合物实体类型（例如，蛋白质、DNA）。"
+msgstr "**描述**\\ ：使用聚合物实体ID获取聚合物实体类型（例如，蛋白质、DNA）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:727 85ae9a9079e244db8923504f4aca8885
 msgid "**get_polymer_molecular_weight_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_polymer_molecular_weight_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_polymer_molecular_weight_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:729 47ab4c11a5dd4608aa432ac67a1b01b7
 msgid "Retrieve the molecular weight of a polymer entity."
@@ -864,11 +864,11 @@ msgstr "**名称**: ``get_polymer_molecular_weight_by_entity_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:737 9f73974099794a88a6fb6b1446aca35a
 msgid "**Description**: Retrieve the molecular weight of a polymer entity."
-msgstr "**描述**：获取聚合物实体的分子量。"
+msgstr "**描述**\\ ：获取聚合物实体的分子量。"
 
 #: ../../tools/rcsb_pdb_tools.rst:758 f9981ea8cd2241569637a470c3686623
 msgid "**get_protein_classification_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_protein_classification_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_protein_classification_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:760 19f20a4f6fd047d79c114a5aef03e390
 msgid ""
@@ -888,11 +888,11 @@ msgstr "**名称**: ``get_protein_classification_by_pdb_id``"
 msgid ""
 "**Description**: Get the classification of the protein structure (e.g., "
 "transferase, oxidoreductase)."
-msgstr "**描述**：获取蛋白质结构的分类（例如：转移酶、氧化还原酶）。"
+msgstr "**描述**\\ ：获取蛋白质结构的分类（例如：转移酶、氧化还原酶）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:789 5a882949f74b4892a5e08aa921b8dbc1
 msgid "**get_protein_metadata_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_protein_metadata_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_protein_metadata_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:791 d77afa4a685b42bb8f279666058fdc1e
 msgid ""
@@ -913,11 +913,11 @@ msgid ""
 "**Description**: Retrieve basic protein structure metadata, including "
 "structure title, experimental method, resolution, and initial release "
 "date."
-msgstr "**描述**：检索基本的蛋白质结构元数据，包括结构标题、实验方法、分辨率和初始发布日期。"
+msgstr "**描述**\\ ：检索基本的蛋白质结构元数据，包括结构标题、实验方法、分辨率和初始发布日期。"
 
 #: ../../tools/rcsb_pdb_tools.rst:820 606cfedb7eb24d55887d5c81155a9556
 msgid "**get_refinement_resolution_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_refinement_resolution_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_refinement_resolution_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:822 9f7ec5145ac84e85acf989e6c168ff1c
 msgid ""
@@ -937,16 +937,16 @@ msgstr "**名称**: ``get_refinement_resolution_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve the reported resolution from refinement data "
 "for X-ray structures."
-msgstr "**描述**：从精修数据中获取X射线结构的报告分辨率。"
+msgstr "**描述**\\ ：从精修数据中获取X射线结构的报告分辨率。"
 
 #: ../../tools/rcsb_pdb_tools.rst:834 8b2d39d64b074371b04fd91664d1410a
 #, fuzzy
 msgid "``pdb_id`` (string) (required) PDB entry ID"
-msgstr "``pdb_id``（字符串）（可选）PDB 条目 ID"
+msgstr "``pdb_id``\\ （字符串）（可选）PDB 条目 ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:851 4ba3881b596e4569a91cf78dec0de844
 msgid "**get_release_deposit_dates_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_release_deposit_dates_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_release_deposit_dates_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:853 14efe214794845868387255ba9d46353
 msgid "Get the release and deposition dates for a PDB entry."
@@ -962,11 +962,11 @@ msgstr "**名称**: ``get_release_deposit_dates_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:861 85612819cf424bc6b56fc75b76a9c308
 msgid "**Description**: Get the release and deposition dates for a PDB entry."
-msgstr "**描述**：获取 PDB 条目的发布日期和提交日期。"
+msgstr "**描述**\\ ：获取 PDB 条目的发布日期和提交日期。"
 
 #: ../../tools/rcsb_pdb_tools.rst:882 55819d5c728845dfa67cccfb4bcf83ac
 msgid "**get_sequence_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_sequence_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_sequence_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:884 8c99d10e0db14871942400b084f18e67
 msgid ""
@@ -989,11 +989,11 @@ msgstr "**名称**: ``get_sequence_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve amino acid or nucleotide sequence of polymer "
 "entities for a given PDB structure."
-msgstr "**描述**：检索指定PDB结构中聚合物实体的氨基酸或核苷酸序列。"
+msgstr "**描述**\\ ：检索指定PDB结构中聚合物实体的氨基酸或核苷酸序列。"
 
 #: ../../tools/rcsb_pdb_tools.rst:913 c8e7fd9b34344431a38824f17d43e535
 msgid "**get_sequence_lengths_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_sequence_lengths_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_sequence_lengths_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:915 ecb0fd09ec5c40deba9c3efac8c9a73f
 msgid ""
@@ -1013,11 +1013,11 @@ msgstr "**名称**: ``get_sequence_lengths_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve the sequence lengths of polymer entities for a "
 "given PDB structure."
-msgstr "**描述**：检索指定PDB结构中聚合物实体的序列长度。"
+msgstr "**描述**\\ ：检索指定PDB结构中聚合物实体的序列长度。"
 
 #: ../../tools/rcsb_pdb_tools.rst:944 6bd15bcef1c8467db95c01f1062567bf
 msgid "**get_sequence_positional_features_by_instance_id** (Type: RCSBTool)"
-msgstr "**get_sequence_positional_features_by_instance_id**（类型：RCSBTool）"
+msgstr "**get_sequence_positional_features_by_instance_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:946 8767c2d4e2db468f9ae7d42d93c65eb2
 msgid ""
@@ -1037,18 +1037,18 @@ msgstr "**名称**: ``get_sequence_positional_features_by_instance_id``"
 msgid ""
 "**Description**: Retrieve sequence positional features (e.g., binding "
 "sites, motifs) for a polymer entity instance."
-msgstr "**描述**：检索聚合物实体实例的序列位置特征（例如，结合位点、基序）。"
+msgstr "**描述**\\ ：检索聚合物实体实例的序列位置特征（例如，结合位点、基序）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:958 e32c9967de284fba876ed33301ce86df
 #, fuzzy
 msgid ""
 "``instance_id`` (string) (required) Polymer entity instance ID like "
 "'1NDO.A'"
-msgstr "``instance_id``（字符串）（可选）聚合物实体实例 ID，例如 '1NDO.A'"
+msgstr "``instance_id``\\ （字符串）（可选）聚合物实体实例 ID，例如 '1NDO.A'"
 
 #: ../../tools/rcsb_pdb_tools.rst:975 908df6a948d6497cb0d4c7d024eb8709
 msgid "**get_source_organism_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_source_organism_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_source_organism_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:977 f7b90f290dec4e96bf18652a64bbd837
 msgid ""
@@ -1068,16 +1068,16 @@ msgstr "**名称**: ``get_source_organism_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve the scientific name of the source organism for "
 "a given PDB structure."
-msgstr "**描述**：检索给定PDB结构的来源生物的学名。"
+msgstr "**描述**\\ ：检索给定PDB结构的来源生物的学名。"
 
 #: ../../tools/rcsb_pdb_tools.rst:989 da823d92107649e0853eec2535e7f675
 #, fuzzy
 msgid "``pdb_id`` (string) (required) 4-character RCSB PDB ID of the structure"
-msgstr "``pdb_id``（字符串）（可选）结构的 4 个字符 RCSB PDB ID"
+msgstr "``pdb_id``\\ （字符串）（可选）结构的 4 个字符 RCSB PDB ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:1006 6f27065178974f1cb2120e77220bbbbd
 msgid "**get_space_group_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_space_group_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_space_group_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1008 d79ac7329fed455dbb9619ddc4438ac2
 msgid "Get the crystallographic space group of the structure."
@@ -1093,11 +1093,11 @@ msgstr "**名称**: ``get_space_group_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:1016 69b20af0da7a439082743a138ff43532
 msgid "**Description**: Get the crystallographic space group of the structure."
-msgstr "**描述**：获取结构的晶体学空间群。"
+msgstr "**描述**\\ ：获取结构的晶体学空间群。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1037 b6c7682aa854476c8880169c5d4adddb
 msgid "**get_structure_determination_software_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_structure_determination_software_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_structure_determination_software_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1039 4e761298cef1469abe3c4acea3964677
 msgid "Retrieve names of software used during structure determination."
@@ -1115,16 +1115,16 @@ msgstr "**名称**: ``get_structure_determination_software_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve names of software used during structure "
 "determination."
-msgstr "**描述**：检索用于结构测定的软件名称。"
+msgstr "**描述**\\ ：检索用于结构测定的软件名称。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1051 10bfba43e5dd479aaf78e4dc3af16529
 #, fuzzy
 msgid "``pdb_id`` (string) (required) RCSB PDB entry ID"
-msgstr "``pdb_id``（字符串）（可选）RCSB PDB 条目 ID"
+msgstr "``pdb_id``\\ （字符串）（可选）RCSB PDB 条目 ID"
 
 #: ../../tools/rcsb_pdb_tools.rst:1068 f34fe46198da4acfbe0f1d90a05367bd
 msgid "**get_structure_title_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_structure_title_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_structure_title_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1070 c1cbcb19f25341729dcb2eadd1a714dd
 msgid "Retrieve the structure title for a given PDB entry."
@@ -1140,11 +1140,11 @@ msgstr "**名称**: ``get_structure_title_by_pdb_id``"
 
 #: ../../tools/rcsb_pdb_tools.rst:1078 ecb020e127fa4260bf831ae049b7a435
 msgid "**Description**: Retrieve the structure title for a given PDB entry."
-msgstr "**描述**：检索指定 PDB 条目的结构标题。"
+msgstr "**描述**\\ ：检索指定 PDB 条目的结构标题。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1099 760e383ad55942e88d44429de122ab4a
 msgid "**get_structure_validation_metrics_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_structure_validation_metrics_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_structure_validation_metrics_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1101 a0de89767f8743de8f3e8d56823a22a3
 msgid ""
@@ -1164,11 +1164,11 @@ msgstr "**名称**: ``get_structure_validation_metrics_by_pdb_id``"
 msgid ""
 "**Description**: Retrieve structure validation metrics such as R-free, "
 "R-work, and clashscore for a PDB entry."
-msgstr "**描述**：检索 PDB 条目的结构验证指标，例如 R-free、R-work 和冲突评分（clashscore）。"
+msgstr "**描述**\\ ：检索 PDB 条目的结构验证指标，例如 R-free、R-work 和冲突评分（clashscore）。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1130 5b738aa5763442ecb24108704dee777e
 msgid "**get_target_cofactor_info** (Type: RCSBTool)"
-msgstr "**get_target_cofactor_info**（类型：RCSBTool）"
+msgstr "**get_target_cofactor_info**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1132 088f0b115ad846319e1425e38ea6f9b4
 msgid ""
@@ -1189,18 +1189,18 @@ msgid ""
 "**Description**: Retrieve essential cofactor information for a given "
 "target including cofactor IDs, mechanism of action, literature "
 "references, and resource metadata."
-msgstr "**描述**：检索指定目标的关键辅因子信息，包括辅因子ID、作用机制、文献参考以及资源元数据。"
+msgstr "**描述**\\ ：检索指定目标的关键辅因子信息，包括辅因子ID、作用机制、文献参考以及资源元数据。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1144 196e6ba7002e4ca99486948d0c6b789e
 #, fuzzy
 msgid ""
 "``pdb_id`` (string) (required) Target ID or entity identifier (e.g., "
 "UniProt ID or internal target id)"
-msgstr "``pdb_id``（字符串）（可选）目标ID或实体标识符（例如，UniProt ID或内部目标ID）"
+msgstr "``pdb_id``\\ （字符串）（可选）目标ID或实体标识符（例如，UniProt ID或内部目标ID）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1161 3501d659335c4b079fcc0ffb351b4de1
 msgid "**get_taxonomy_by_pdb_id** (Type: RCSBTool)"
-msgstr "**get_taxonomy_by_pdb_id**（类型：RCSBTool）"
+msgstr "**get_taxonomy_by_pdb_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1163 291e262dd682411fb6b896dd8bba7034
 msgid ""
@@ -1220,11 +1220,11 @@ msgstr "**名称**: ``get_taxonomy_by_pdb_id``"
 msgid ""
 "**Description**: Get the scientific name and taxonomy of the organism(s) "
 "associated with a PDB entry."
-msgstr "**描述**：获取与 PDB 条目相关的生物体的学名和分类信息。"
+msgstr "**描述**\\ ：获取与 PDB 条目相关的生物体的学名和分类信息。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1192 fbb683aadde3498ba9b6560237c88899
 msgid "**get_uniprot_accession_by_entity_id** (Type: RCSBTool)"
-msgstr "**get_uniprot_accession_by_entity_id**（类型：RCSBTool）"
+msgstr "**get_uniprot_accession_by_entity_id**\\ （类型：RCSBTool）"
 
 #: ../../tools/rcsb_pdb_tools.rst:1194 3df3c690c7ba438cb36b6da7e20c11e3
 msgid "Fetch UniProt accession numbers associated with a specific polymer entity."
@@ -1242,7 +1242,7 @@ msgstr "**名称**: ``get_uniprot_accession_by_entity_id``"
 msgid ""
 "**Description**: Fetch UniProt accession numbers associated with a "
 "specific polymer entity."
-msgstr "**描述**：获取与特定聚合物实体相关的UniProt登录号。"
+msgstr "**描述**\\ ：获取与特定聚合物实体相关的UniProt登录号。"
 
 #: ../../tools/rcsb_pdb_tools.rst:1223 316471fe592a478dbcf65c53af4152dc
 msgid "Navigation"

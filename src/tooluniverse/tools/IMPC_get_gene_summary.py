@@ -1,7 +1,7 @@
 """
 IMPC_get_gene_summary
 
-Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and MP/H...
+Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and the ...
 """
 
 from typing import Any, Optional, Callable
@@ -15,9 +15,9 @@ def IMPC_get_gene_summary(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> dict[str, Any]:
+) -> Optional[dict[str, Any]]:
     """
-    Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and MP/H...
+    Get mouse gene summary from IMPC including phenotyping status, viability, ortholog info, and the ...
 
     Parameters
     ----------
@@ -34,7 +34,7 @@ def IMPC_get_gene_summary(
 
     Returns
     -------
-    dict[str, Any]
+    Optional[dict[str, Any]]
     """
     # Handle mutable defaults to avoid B006 linting error
 

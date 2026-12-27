@@ -29,9 +29,9 @@ msgid ""
 "**Configuration File**: ``url_fetch_tools.json`` **Tool Type**: Local "
 "**Tools Count**: 2"
 msgstr ""
-"**配置文件**：``url_fetch_tools.json``  \n"
-"**工具类型**：本地  \n"
-"**工具数量**：2"
+"**配置文件**\\ ：``url_fetch_tools.json``  \n"
+"**工具类型**\\ ：本地  \n"
+"**工具数量**\\ ：2"
 
 #: ../../tools/url_fetch_tools.rst:8 b4fcf0cd2e474c74bfa274e76319d971
 msgid ""
@@ -45,7 +45,7 @@ msgstr "可用工具"
 
 #: ../../tools/url_fetch_tools.rst:14 a784a74e07ea4764928a137419c027f2
 msgid "**get_webpage_text_from_url** (Type: URLToPDFTextTool)"
-msgstr "**get_webpage_text_from_url**（类型：URLToPDFTextTool）"
+msgstr "**get_webpage_text_from_url**\\ （类型：URLToPDFTextTool）"
 
 #: ../../tools/url_fetch_tools.rst:16 e6461e25cc914fc0802909efa4015101
 msgid "Render a URL as PDF and extract its text (JavaScript supported)."
@@ -62,17 +62,17 @@ msgstr "**工具信息：**"
 
 #: ../../tools/url_fetch_tools.rst:22 adbe2aa15f4c419fa95ae9d6f2975f37
 msgid "**Name**: ``get_webpage_text_from_url``"
-msgstr "**名称**：``get_webpage_text_from_url``"
+msgstr "**名称**\\ ：``get_webpage_text_from_url``"
 
 #: ../../tools/url_fetch_tools.rst:23 cb2ee1846c874e389860425066099012
 msgid "**Type**: ``URLToPDFTextTool``"
-msgstr "**类型**：``URLToPDFTextTool``"
+msgstr "**类型**\\ ：``URLToPDFTextTool``"
 
 #: ../../tools/url_fetch_tools.rst:24 449195b8642643628123b37757f6ba8b
 msgid ""
 "**Description**: Render a URL as PDF and extract its text (JavaScript "
 "supported)."
-msgstr "**描述**：将 URL 渲染为 PDF 并提取其文本（支持 JavaScript）。"
+msgstr "**描述**\\ ：将 URL 渲染为 PDF 并提取其文本（支持 JavaScript）。"
 
 #: ../../tools/url_fetch_tools.rst:26 ../../tools/url_fetch_tools.rst:61
 #: 600602f24a0045c69b3614f08e68262e cab23c5ba80b40a89799db5da327da93
@@ -81,13 +81,13 @@ msgstr "**参数：**"
 
 #: ../../tools/url_fetch_tools.rst:28 2e61ab1d69da4495bb2b1e95176a46d6
 msgid "``url`` (string) (required) Webpage URL to fetch and render"
-msgstr "``url``（字符串）（必填）要获取和渲染的网页 URL"
+msgstr "``url``\\ （字符串）（必填）要获取和渲染的网页 URL"
 
 #: ../../tools/url_fetch_tools.rst:31 ../../tools/url_fetch_tools.rst:66
 #: 7af43a753c0943dfae5f7257344b0aff dff2866a28a44ed6ad7d6e6a077d3231
 #, fuzzy
 msgid "``timeout`` (integer) (required) Request timeout in seconds"
-msgstr "``timeout``（整数）（可选）请求超时时间（单位：秒）"
+msgstr "``timeout``\\ （整数）（可选）请求超时时间（单位：秒）"
 
 #: ../../tools/url_fetch_tools.rst:34 ../../tools/url_fetch_tools.rst:69
 #: b831ea502f4e4ecbae3c39605c3c1f94 f3dff6ea5b9442a3844c8ed18942d6fb
@@ -96,7 +96,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/url_fetch_tools.rst:49 daad5a08b4dd40d0b9a6ab253c2b0710
 msgid "**get_webpage_title** (Type: URLHTMLTagTool)"
-msgstr "**get_webpage_title**（类型：URLHTMLTagTool）"
+msgstr "**get_webpage_title**\\ （类型：URLHTMLTagTool）"
 
 #: ../../tools/url_fetch_tools.rst:51 0102cdb957bc4dd2b8f294ea591269e0
 msgid "Fetch a webpage and return the content of its <title> tag."
@@ -118,13 +118,13 @@ msgstr "**类型**: ``URLHTMLTagTool``"
 msgid ""
 "**Description**: Fetch a webpage and return the content of its <title> "
 "tag."
-msgstr "**描述**：获取网页并返回其<title>标签的内容。"
+msgstr "**描述**\\ ：获取网页并返回其<title>标签的内容。"
 
 #: ../../tools/url_fetch_tools.rst:63 851b85db3db24e3480b6c565185cf164
 msgid ""
 "``url`` (string) (required) HTTP or HTTPS URL to fetch (e.g. "
 "https://www.example.com)"
-msgstr "``url``（字符串）（必填）要获取的 HTTP 或 HTTPS URL（例如：https://www.example.com）"
+msgstr "``url``\\ （字符串）（必填）要获取的 HTTP 或 HTTPS URL（例如：https://www.example.com）"
 
 #: ../../tools/url_fetch_tools.rst:84 e2aa64564aa048c18eefe755690cd8b3
 msgid "Navigation"

@@ -69,6 +69,81 @@ def _flatten_parameters(params: List[Dict[str, Any]]) -> Dict[str, Any]:
     return flat
 
 
+_PROPERTY_VALUE_KEYS = (
+    "valueCode",
+    "valueString",
+    "valueBoolean",
+    "valueDateTime",
+    "valueDecimal",
+    "valueInteger",
+)
+
+PROPERTIES_LIMIT = 100
+
+
+def _properties(params: List[Dict[str, Any]], limit: int = PROPERTIES_LIMIT):
+    """Extract the concept properties from a $lookup response.
+
+    Each ``property`` parameter carries a ``code`` (the property name, e.g.
+    'parent', 'child', 'inactive', 'moduleId', or a SNOMED attribute concept
+    id such as '116676008'), its ``value``, an optional ``description`` (the
+    display of the target concept) and, for attribute relationships, a
+    ``code-display`` naming the attribute. These include the direct
+    parent/child hierarchy links the server reports for the concept, which
+    the tool previously dropped entirely. Returns the (capped) list and the
+    total count so truncation is disclosed.
+    """
+    out: List[Dict[str, Any]] = []
+    total = 0
+    for p in params:
+        if p.get("name") != "property":
+            continue
+        total += 1
+        if len(out) >= limit:
+            continue
+        parts = {d.get("name"): d for d in p.get("part") or []}
+        code = (parts.get("code") or {}).get("valueCode")
+        value_part = parts.get("value") or {}
+        value = None
+        for key in _PROPERTY_VALUE_KEYS:
+            if key in value_part:
+                value = value_part[key]
+                break
+        entry: Dict[str, Any] = {"code": code, "value": value}
+        description = (parts.get("description") or {}).get("valueString")
+        if description:
+            entry["description"] = description
+        code_display = (parts.get("code-display") or {}).get("valueString")
+        if code_display:
+            entry["code_display"] = code_display
+        out.append(entry)
+    return out, total
+
+
+def _inactive_from_properties(params: List[Dict[str, Any]]) -> Any:
+    """Read the concept's active/inactive flag from its properties.
+
+    The FHIR $lookup response reports this as a ``property`` whose code is
+    'inactive' (a boolean), not as a top-level 'abstract' parameter -- the
+    tool used to read 'abstract', which SNOMED never sends, so inactive came
+    back null on every call. 'abstract' is honoured as a fallback for code
+    systems that use it instead.
+    """
+    inactive = None
+    abstract = None
+    for p in params:
+        if p.get("name") != "property":
+            continue
+        parts = {d.get("name"): d for d in p.get("part") or []}
+        code = (parts.get("code") or {}).get("valueCode")
+        value_part = parts.get("value") or {}
+        if code == "inactive" and "valueBoolean" in value_part:
+            inactive = value_part["valueBoolean"]
+        elif code == "abstract" and "valueBoolean" in value_part:
+            abstract = value_part["valueBoolean"]
+    return inactive if inactive is not None else abstract
+
+
 def _designations(
     params: List[Dict[str, Any]], limit: int = 10
 ) -> List[Dict[str, Any]]:
@@ -103,9 +178,7 @@ class FHIRTerminologyTool(BaseTool):
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 30)
-        self.operation = tool_config.get("fields", {}).get(
-            "operation", "lookup_code"
-        )
+        self.operation = tool_config.get("fields", {}).get("operation", "lookup_code")
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the FHIR terminology lookup."""
@@ -121,8 +194,7 @@ class FHIRTerminologyTool(BaseTool):
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
-                "error": f"FHIR terminology request timed out after "
-                f"{self.timeout}s",
+                "error": f"FHIR terminology request timed out after {self.timeout}s",
             }
         except requests.exceptions.ConnectionError:
             return {
@@ -174,9 +246,7 @@ class FHIRTerminologyTool(BaseTool):
         )
         if response.status_code in (404, 422):
             outcome = response.json()
-            detail = (
-                (outcome.get("issue") or [{}])[0].get("details", {}).get("text")
-            )
+            detail = (outcome.get("issue") or [{}])[0].get("details", {}).get("text")
             return {
                 "status": "error",
                 "error": detail or f"No concept found for {system}:{code}.",
@@ -185,6 +255,7 @@ class FHIRTerminologyTool(BaseTool):
         payload = response.json()
         params = payload.get("parameter") or []
         flat = _flatten_parameters(params)
+        properties, total_properties = _properties(params)
 
         return {
             "status": "success",
@@ -194,12 +265,20 @@ class FHIRTerminologyTool(BaseTool):
                 "system": flat.get("system", resolved_system),
                 "system_version": flat.get("version"),
                 "code_system_name": flat.get("name"),
-                "inactive": flat.get("abstract"),
+                "inactive": _inactive_from_properties(params),
                 "alternate_names": _designations(params),
+                # Direct parent/child hierarchy links and attribute
+                # relationships the server reports for this concept; these
+                # were dropped entirely before.
+                "properties": properties,
             },
             "metadata": {
                 "system": system,
                 "code": code,
+                "total_properties": total_properties,
+                "returned_properties": len(properties),
+                "properties_truncated": total_properties > len(properties),
+                "properties_limit": PROPERTIES_LIMIT,
                 "source": "HL7 FHIR Terminology Service (tx.fhir.org)",
             },
         }
@@ -232,9 +311,7 @@ class FHIRTerminologyTool(BaseTool):
         )
         if response.status_code in (404, 422):
             outcome = response.json()
-            detail = (
-                (outcome.get("issue") or [{}])[0].get("details", {}).get("text")
-            )
+            detail = (outcome.get("issue") or [{}])[0].get("details", {}).get("text")
             return {
                 "status": "error",
                 "error": detail or f"No value set found for '{value_set_url}'.",
@@ -247,8 +324,7 @@ class FHIRTerminologyTool(BaseTool):
         if not contains:
             return {
                 "status": "error",
-                "error": f"Value set '{value_set_url}' expanded to zero "
-                "concepts.",
+                "error": f"Value set '{value_set_url}' expanded to zero concepts.",
             }
 
         rows = [

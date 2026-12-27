@@ -8,15 +8,18 @@
       "properties": {
         "assay_title": {
           "type": "string",
-          "description": "Assay name filter (e.g., 'TF ChIP-seq', 'Histone ChIP-seq', 'ATAC-seq', 'RNA-seq', 'Hi-C'). Leave empty to search all assays. Use 'TF ChIP-seq' for transcription factor binding experiments."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "target": {
           "type": "string",
           "description": "Target protein/factor filter (e.g., 'CTCF', 'H3K4me3', 'POLR2A'). Use for TF ChIP-seq experiments."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila melanogaster'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "status": {
           "type": "string",
@@ -320,11 +323,11 @@
       "properties": {
         "file_type": {
           "type": "string",
-          "description": "File format filter (e.g., 'fastq', 'bam', 'bigWig', 'bed'). Common formats: fastq (raw reads), bam (alignments), bigWig (coverage), bed (peaks/regions)."
+          "description": "File format filter: 'fastq' (raw reads), 'bam' (alignments), 'bigWig' (coverage), 'bed' (peaks/regions), 'bigBed', 'tsv', 'hic'. A detailed subtype such as 'bed narrowPeak' or 'bed bed12' is also accepted and is matched against ENCODE's file_type."
         },
         "assay_title": {
           "type": "string",
-          "description": "Assay filter (e.g., 'ChIP-seq', 'RNA-seq'). Filters files by the experimental assay that generated them."
+          "description": "Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histone ChIP-seq', 'total RNA-seq', 'polyA plus RNA-seq', 'ATAC-seq', 'DNase-seq', 'intact Hi-C'). A family name such as 'ChIP-seq' or 'RNA-seq' is read as ENCODE's assay_term_name instead, and the answer's `note` says so. ENCODE's 'RNA-seq' family is total RNA-seq only: ask for 'polyA plus RNA-seq' separately. 'Hi-C' names a few experiments; most are 'intact Hi-C' or 'in situ Hi-C'. Leave empty to search all assays."
         },
         "limit": {
           "type": "integer",
@@ -559,7 +562,10 @@
               "type": "string"
             },
             "documents": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "references": {
               "type": "array",
@@ -574,7 +580,10 @@
               "type": "string"
             },
             "alternate_accessions": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "analyses": {
               "type": "array",
@@ -637,7 +646,10 @@
               }
             },
             "supersedes": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "related_files": {
               "type": "array"
@@ -661,13 +673,22 @@
               "type": "string"
             },
             "objective_slims": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "type_slims": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "category_slims": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "assay_title": {
               "type": "string"
@@ -724,7 +745,10 @@
               }
             },
             "revoked_files": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "assembly": {
               "type": "array",
@@ -745,7 +769,10 @@
               }
             },
             "superseded_by": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "related_annotations": {
               "type": "array",
@@ -815,7 +842,10 @@
               "type": "string"
             },
             "aliases": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "schema_version": {
               "type": "string"
@@ -833,7 +863,10 @@
               "type": "string"
             },
             "alternate_accessions": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "file_format": {
               "type": "string"
@@ -851,7 +884,10 @@
               "type": "string"
             },
             "fastq_signature": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "file_size": {
               "type": [
@@ -869,7 +905,24 @@
               "type": "string"
             },
             "flowcell_details": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "barcode": {
+                    "type": "string"
+                  },
+                  "flowcell": {
+                    "type": "string"
+                  },
+                  "lane": {
+                    "type": "string"
+                  },
+                  "machine": {
+                    "type": "string"
+                  }
+                }
+              }
             },
             "output_type": {
               "type": "string"
@@ -890,7 +943,10 @@
               "type": "string"
             },
             "dbxrefs": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "@id": {
               "type": "string"
@@ -941,13 +997,19 @@
               "type": "string"
             },
             "quality_metrics": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "file_type": {
               "type": "string"
             },
             "superseded_by": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "cloud_metadata": {
               "type": "object",
@@ -976,16 +1038,31 @@
               "type": "string"
             },
             "assay_term_name": {
-              "type": "string"
+              "type": [
+                "string",
+                "array"
+              ],
+              "description": "A string for one assay and a list when the file belongs to several -- 'PRO-cap' against ['ChIP-seq', 'RNA-seq', 'HiC']. 26 strings and 23 lists over 50 files measured.",
+              "items": {
+                "type": "string"
+              }
             },
             "biosample_ontology": {
-              "type": "string"
+              "type": [
+                "string",
+                "array"
+              ],
+              "description": "A path string, or a list of them for a file spanning several biosample types. 46 strings and 1 list over 50 files measured."
             },
             "simple_biosample_summary": {
               "type": "string"
             },
             "target": {
-              "type": "string"
+              "type": [
+                "string",
+                "array"
+              ],
+              "description": "A target path, or a list -- empty on the one file measured carrying one. Absent on 47 of the 50 files measured."
             },
             "analyses": {
               "type": "array",
@@ -1028,8 +1105,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Organism filter (e.g., 'Homo sapiens', 'Mus musculus')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism filter, matched on the biosample's own organism. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "biosample_type": {
           "type": "string",
@@ -1037,7 +1117,7 @@
         },
         "treatment": {
           "type": "string",
-          "description": "Treatment filter (e.g., 'interferon gamma', 'ethanol'). Use '*' to find any treated samples."
+          "description": "Treatment filter, matched on the biosample's treatment term name (e.g. 'dexamethasone', 'ethanol', 'Interleukin-2', '17β-estradiol'). Use '*' to find any treated sample."
         },
         "limit": {
           "type": "integer",
@@ -1314,7 +1394,10 @@
               }
             },
             "references": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "source": {
               "type": "string"
@@ -1326,16 +1409,25 @@
               "type": "string"
             },
             "genetic_modifications": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "alternate_accessions": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "description": {
               "type": "string"
             },
             "treatments": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "dbxrefs": {
               "type": "array",
@@ -1356,7 +1448,10 @@
               ]
             },
             "internal_tags": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "culture_harvest_date": {
               "type": "string"
@@ -1392,13 +1487,22 @@
               "type": "string"
             },
             "applied_modifications": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "characterizations": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "parent_of": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "age_display": {
               "type": "string"
@@ -1431,7 +1535,10 @@
               "type": "string"
             },
             "model_organism_donor_modifications": {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [

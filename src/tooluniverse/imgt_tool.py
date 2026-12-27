@@ -14,6 +14,7 @@ import requests
 from typing import Dict, Any, Optional, List
 from urllib.parse import urljoin
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # IMGT related URLs
@@ -27,6 +28,7 @@ class IMGTTool(BaseTool):
     Tool for accessing IMGT immunoglobulin/TCR data.
 
     IMGT provides:
+
     - Immunoglobulin gene sequences
     - T cell receptor sequences
     - MHC/HLA sequences
@@ -40,6 +42,7 @@ class IMGTTool(BaseTool):
         self.timeout: int = tool_config.get("timeout", 30)
         self.parameter = tool_config.get("parameter", {})
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute IMGT query based on operation type."""
         operation = arguments.get("operation", "")
@@ -94,6 +97,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - gene_type: IG/TR gene type, e.g. IGHV, IGHD, IGHJ, IGKV,
                   IGLV, TRAV, TRBV, TRBD, TRBJ (alias: query when it is a gene type)
                 - species: species name (default: Homo sapiens)
@@ -162,7 +166,8 @@ class IMGTTool(BaseTool):
                     "species": species,
                     "query": query_value,
                     "fasta": fasta_text,
-                    "record_count": len(headers),
+                    "record_count": len(headers[:5]),
+                    "total_first_records": len(headers),
                     "first_records": headers[:5],
                 },
                 "metadata": {
@@ -186,6 +191,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - accession: IMGT/LIGM-DB accession or EMBL/GenBank accession
                 - format: Output format (fasta, embl). Default: fasta
         """
@@ -255,6 +261,7 @@ class IMGTTool(BaseTool):
 
         Args:
             arguments: Dict containing:
+
                 - query: Search query (gene name, species)
                 - gene_type: Gene type filter (IGHV, IGKV, IGLV, TRAV, TRBV, etc.)
                 - species: Species filter (e.g., Homo sapiens)

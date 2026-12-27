@@ -1,7 +1,7 @@
 """
 OpenTargets_get_evidence_by_datasource
 
-Get target-disease evidence from Open Targets filtered by configurable data sources. Unlike OpenT...
+Get target-disease evidence from Open Targets filtered by configurable data sources. Each row car...
 """
 
 from typing import Any, Optional, Callable
@@ -15,18 +15,19 @@ def OpenTargets_get_evidence_by_datasource(
     disease_name: Optional[str] = None,
     datasourceIds: Optional[list[str]] = None,
     size: Optional[int] = 50,
+    cursor: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get target-disease evidence from Open Targets filtered by configurable data sources. Unlike OpenT...
+    Get target-disease evidence from Open Targets filtered by configurable data sources. Each row car...
 
     Parameters
     ----------
     efoId : str
-        Disease EFO ID (e.g., 'MONDO_0005011' for Crohn disease). Alternative to dise...
+        Disease EFO/MONDO ID (e.g., 'MONDO_0005011' for Crohn disease). Alternative t...
     ensemblId : str
         Target Ensembl gene ID (e.g., 'ENSG00000141510' for TP53). Alternative to gen...
     gene_symbol : str
@@ -34,9 +35,11 @@ def OpenTargets_get_evidence_by_datasource(
     disease_name : str
         Disease or phenotype name (e.g., 'Crohn disease'). Auto-resolved to efoId.
     datasourceIds : list[str]
-        List of datasource IDs to filter evidence. Examples: ['clinical_precedence', 'europepmc'],...
+        List of datasource IDs to filter evidence. Examples: ['gwas_credible_sets', '...
     size : int
-        Maximum evidence rows to return (default: 50)
+        Maximum evidence rows per page (default 50, max 3000).
+    cursor : str
+        Continue after a previous page: pass the `cursor` value that page returned, w...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def OpenTargets_get_evidence_by_datasource(
             "disease_name": disease_name,
             "datasourceIds": datasourceIds,
             "size": size,
+            "cursor": cursor,
         }.items()
         if v is not None
     }

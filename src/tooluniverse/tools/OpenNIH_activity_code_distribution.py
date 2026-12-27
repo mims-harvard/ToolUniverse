@@ -16,16 +16,16 @@ def OpenNIH_activity_code_distribution(
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Break NIH or one Institute/Center portfolio into research, career, training, center, contract, in...
 
     Parameters
     ----------
     fiscal_year_start : int
-
+        First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
-
+        Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
     ic : str
         NIH Institute/Center filter.
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def OpenNIH_activity_code_distribution(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

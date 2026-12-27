@@ -40,6 +40,11 @@
     "return_schema": {
       "oneOf": [
         {
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
           "type": "object",
           "description": "DDBJ record summary",
           "properties": {
@@ -128,6 +133,34 @@
               },
               "description": "Library sources (DRA)"
             },
+            "library_selection": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Library selection methods, e.g. 'cDNA', 'PCR', 'RANDOM' (DRA experiment)"
+            },
+            "library_layout": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Library layout, 'SINGLE' or 'PAIRED' (DRA experiment)"
+            },
+            "library_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Submitter's library name (DRA experiment)"
+            },
+            "library_construction_protocol": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Library construction protocol text (DRA experiment)"
+            },
             "instrument_model": {
               "type": "array",
               "items": {
@@ -142,6 +175,92 @@
               },
               "description": "Sequencing platforms (DRA)"
             },
+            "strain": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Strain name (BioSample / DRA sample)"
+            },
+            "isolate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Isolate name (BioSample / DRA sample)"
+            },
+            "host": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Host organism the sample was taken from (BioSample)"
+            },
+            "sample_model": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "BioSample package/model, e.g. 'MIGS.ba'"
+            },
+            "collection_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sample collection date (BioSample / DRA sample)"
+            },
+            "geo_location": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Geographic origin of the sample (BioSample / DRA sample)"
+            },
+            "publication": {
+              "type": "array",
+              "description": "Linked publications; id is a DOI or PubMed id and url resolves it.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "DOI or PubMed id"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publication title, when provided"
+                  },
+                  "date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publication date, when provided"
+                  },
+                  "reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Citation text, when provided"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Resolvable URL for the publication"
+                  }
+                }
+              }
+            },
             "url": {
               "type": [
                 "string",
@@ -153,6 +272,8 @@
               "type": "integer",
               "description": "Number of linked DDBJ records"
             },
+            "cross_reference_types": {"type": "object", "description": "How many linked records of each type, e.g. {\"bioproject\": 1, \"sra-run\": 1}. The count alone did not say what was counted."},
+            "cross_references_tool": {"type": "string", "description": "Names the sibling tool that returns the linked records themselves."},
             "taxonomy_id": {
               "type": [
                 "string",
@@ -328,7 +449,7 @@
         },
         "organism_taxid": {
           "type": ["string", "integer", "null"],
-          "description": "Optional NCBI taxonomy ID filter, e.g. 9606 (human)."
+          "description": "Optional NCBI taxonomy ID filter, e.g. 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": ["integer", "null"],

@@ -1,0 +1,211 @@
+[
+  {
+    "name": "UNICEF_list_dataflows",
+    "description": "List datasets (dataflows) in the UNICEF Data Warehouse SDMX API (https://sdmx.data.unicef.org), the authoritative source for UNICEF global child and maternal health statistics: child mortality (UN IGME estimates), immunization, nutrition, early childhood development, water/sanitation, child protection, demography. No authentication. Returns an array of {dataflow_id, name, version, agency_id}. Pass the optional keyword to filter by dataset name/id (e.g. 'mortality', 'nutrition', 'immun'). Use the returned dataflow_id with UNICEF_get_dimensions and UNICEF_get_data.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "type": ["string", "null"],
+          "description": "Optional case-insensitive substring to filter datasets by name or id. Examples: 'mortality', 'nutrition', 'immunization', 'demography'. Omit to list all datasets."
+        }
+      },
+      "required": []
+    },
+    "fields": {"operation": "list_dataflows"},
+    "type": "UNICEFSDMXTool",
+    "test_examples": [
+      {"keyword": "mortality"},
+      {"keyword": "nutrition"},
+      {}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "List of UNICEF dataflows (datasets)",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "dataflow_id": {"type": ["string", "null"], "description": "Dataflow id, e.g. 'CME', 'NUTRITION', 'IMMUNISATION'. Use with UNICEF_get_data."},
+                  "name": {"type": ["string", "null"], "description": "Human-readable dataset name, e.g. 'Child Mortality'."},
+                  "version": {"type": ["string", "null"], "description": "Dataflow version, usually '1.0'."},
+                  "agency_id": {"type": ["string", "null"], "description": "Maintaining agency, usually 'UNICEF'."},
+                  "description": {"type": ["string", "null"], "description": "Optional dataset description."}
+                }
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "UNICEF_get_dimensions",
+    "description": "Return the ordered key dimensions of a UNICEF Data Warehouse dataflow and the dimension codes actually used in it, so a correct data `key` can be built for UNICEF_get_data. For dataflow 'CME' (Child Mortality) the dimensions are REF_AREA (country, ISO3), INDICATOR, SEX, WEALTH_QUINTILE with time dimension TIME_PERIOD. Returns dimension positions, the codes present in this dataflow (capped at 500 each with a flag), a key_template, and a key_hint explaining the dot-separated positional key format. No authentication.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "dataflow_id": {
+          "type": "string",
+          "description": "Dataflow id from UNICEF_list_dataflows. Examples: 'CME' (child mortality), 'NUTRITION', 'IMMUNISATION', 'DM' (demography)."
+        },
+        "version": {
+          "type": ["string", "null"],
+          "description": "Dataflow version (default '1.0')."
+        }
+      },
+      "required": ["dataflow_id"]
+    },
+    "fields": {"operation": "get_dimensions"},
+    "type": "UNICEFSDMXTool",
+    "test_examples": [
+      {"dataflow_id": "CME"},
+      {"dataflow_id": "NUTRITION"},
+      {"dataflow_id": "DM"}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Dimensions and usable codes for a UNICEF dataflow",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "object",
+              "properties": {
+                "dataflow_id": {"type": "string"},
+                "version": {"type": "string"},
+                "dimensions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": {"type": ["integer", "null"], "description": "1-based position of this dimension in the key."},
+                      "id": {"type": ["string", "null"], "description": "Dimension id, e.g. 'REF_AREA', 'INDICATOR', 'SEX'."},
+                      "codelist": {"type": ["string", "null"], "description": "URN of the codelist backing this dimension, if present."},
+                      "n_values_in_dataflow": {"type": ["integer", "null"], "description": "Number of codes actually used in this dataflow for this dimension."},
+                      "values_in_dataflow": {"type": "array", "description": "Codes actually used in this dataflow for this dimension (capped at 500).", "items": {"type": "string"}},
+                      "values_truncated": {"type": ["boolean", "null"], "description": "True if more than 500 codes exist and the list was capped."}
+                    }
+                  }
+                },
+                "time_dimension": {"type": "array", "items": {"type": "string"}, "description": "Time dimension id(s), usually ['TIME_PERIOD']."},
+                "key_template": {"type": ["string", "null"], "description": "Dimension ids joined with '.', the order the get_data key must follow."},
+                "key_hint": {"type": ["string", "null"], "description": "How to construct the get_data key."}
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "UNICEF_get_data",
+    "description": "Retrieve observation rows for a UNICEF Data Warehouse dataflow as clean labelled records (code AND human label for every dimension, plus value and UNICEF's confidence bounds / metadata). No authentication. `key` is the dot-separated positional dimension key (order from UNICEF_get_dimensions); leave a position empty to match all, e.g. for CME 'AFG...' = Afghanistan all indicators, 'AFG.CME_MRY0..' = Afghanistan infant mortality rate. Omit `key` (or 'all') to pull the whole dataflow (can be large/slow). Filter years with start_year/end_year. Rows are capped at `top` (default 1000, max 10000); the response reports count, total_available and a truncated flag with a truncation_note. Example: dataflow_id='CME', key='AFG', start_year=2018, end_year=2020 returns Afghanistan child-mortality series with LOWER_BOUND/UPPER_BOUND.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "dataflow_id": {
+          "type": "string",
+          "description": "Dataflow id from UNICEF_list_dataflows, e.g. 'CME' (child mortality), 'NUTRITION', 'IMMUNISATION'."
+        },
+        "key": {
+          "type": ["string", "null"],
+          "description": "Dot-separated positional dimension key (order from UNICEF_get_dimensions). Examples for CME (REF_AREA.INDICATOR.SEX.WEALTH_QUINTILE): 'AFG' or 'AFG...' (Afghanistan, all indicators), 'AFG.CME_MRY0..' (Afghanistan infant mortality rate). Omit or 'all' for the whole dataflow."
+        },
+        "start_year": {
+          "type": ["integer", "null"],
+          "description": "Earliest year to include (SDMX startPeriod). Example: 2015."
+        },
+        "end_year": {
+          "type": ["integer", "null"],
+          "description": "Latest year to include (SDMX endPeriod). Example: 2020."
+        },
+        "top": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 1000,
+          "description": "Maximum observation rows to return (default 1000, max 10000). When truncated=true, narrow `key`/years or raise `top`."
+        },
+        "version": {
+          "type": ["string", "null"],
+          "description": "Dataflow version (default '1.0')."
+        }
+      },
+      "required": ["dataflow_id"]
+    },
+    "fields": {"operation": "get_data"},
+    "type": "UNICEFSDMXTool",
+    "test_examples": [
+      {"dataflow_id": "CME", "key": "AFG", "start_year": 2018, "end_year": 2020, "top": 50},
+      {"dataflow_id": "CME", "key": "BGD.CME_MRY0..", "start_year": 2015, "end_year": 2020},
+      {"dataflow_id": "NUTRITION", "key": "IND", "start_year": 2015, "end_year": 2020, "top": 50}
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "UNICEF observation rows",
+          "properties": {
+            "status": {"const": "success"},
+            "data": {
+              "type": "array",
+              "description": "Observation rows. Each row carries every CSV column, including both the code and its human label for each dimension (e.g. REF_AREA + 'Geographic area', INDICATOR + 'Indicator'), TIME_PERIOD, OBS_VALUE, LOWER_BOUND, UPPER_BOUND, UNIT_MEASURE, DATA_SOURCE, OBS_STATUS.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "REF_AREA": {"type": ["string", "null"], "description": "Country/area ISO3 code."},
+                  "Geographic area": {"type": ["string", "null"], "description": "Country/area label."},
+                  "INDICATOR": {"type": ["string", "null"], "description": "Indicator code."},
+                  "Indicator": {"type": ["string", "null"], "description": "Indicator label."},
+                  "SEX": {"type": ["string", "null"], "description": "Sex code (_T/F/M)."},
+                  "TIME_PERIOD": {"type": ["string", "null"], "description": "Year."},
+                  "OBS_VALUE": {"type": ["string", "null"], "description": "Observed value."},
+                  "LOWER_BOUND": {"type": ["string", "null"], "description": "Lower uncertainty bound, when published."},
+                  "UPPER_BOUND": {"type": ["string", "null"], "description": "Upper uncertainty bound, when published."},
+                  "Unit of measure": {"type": ["string", "null"], "description": "Unit label."}
+                }
+              }
+            },
+            "metadata": {"type": "object"}
+          },
+          "required": ["status", "data"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "error"},
+            "error": {"type": "string"}
+          },
+          "required": ["status", "error"]
+        }
+      ]
+    }
+  }
+]

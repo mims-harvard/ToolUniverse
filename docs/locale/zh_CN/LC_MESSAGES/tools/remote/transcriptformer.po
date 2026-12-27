@@ -204,19 +204,19 @@ msgstr "基因标识符格式"
 
 #: ../../tools/remote/transcriptformer.md:79 55a82944f2e341fda99d4f5aba91f04b
 msgid "**Gene symbols**: `[\"TP53\", \"BRCA1\", \"EGFR\", \"MYC\"]`"
-msgstr "**基因符号**：`[\"TP53\", \"BRCA1\", \"EGFR\", \"MYC\"]`"
+msgstr "**基因符号**\\ ：`[\"TP53\", \"BRCA1\", \"EGFR\", \"MYC\"]`"
 
 #: ../../tools/remote/transcriptformer.md:80 d773223ad390414188fb45fdc0b94a3b
 msgid "**Ensembl IDs**: `[\"ENSG00000141510\", \"ENSG00000139618\"]`"
-msgstr "**Ensembl ID**：`[\"ENSG00000141510\", \"ENSG00000139618\"]`"
+msgstr "**Ensembl ID**\\ ：`[\"ENSG00000141510\", \"ENSG00000139618\"]`"
 
 #: ../../tools/remote/transcriptformer.md:81 d39f82ec7cb64261a8d98142aabc3487
 msgid "**Mixed formats**: Supported in the same request"
-msgstr "**混合格式**：支持在同一请求中使用"
+msgstr "**混合格式**\\ ：支持在同一请求中使用"
 
 #: ../../tools/remote/transcriptformer.md:82 38cb39ccc2634dcbba0f48e0eb3ed821
 msgid "**Empty list**: Retrieves all available genes"
-msgstr "**空列表**：检索所有可用基因"
+msgstr "**空列表**\\ ：检索所有可用基因"
 
 #: ../../tools/remote/transcriptformer.md:84 255d95f166564661974cc0234079272f
 msgid "Output Format"
@@ -240,19 +240,19 @@ msgstr "嵌入属性"
 
 #: ../../tools/remote/transcriptformer.md:118 604d5754585244e9bc458626aee27c5e
 msgid "**Dimensionality**: 512-dimensional vectors per gene"
-msgstr "**维度**：每个基因512维向量"
+msgstr "**维度**\\ ：每个基因512维向量"
 
 #: ../../tools/remote/transcriptformer.md:119 62bddde7b6c44aed86fdc132e28060db
 msgid "**Format**: Dense numerical vectors (list of float32 values)"
-msgstr "**格式**：密集数值向量（float32 值列表）"
+msgstr "**格式**\\ ：密集数值向量（float32 值列表）"
 
 #: ../../tools/remote/transcriptformer.md:120 19eb65b7057447cb80d28ba749192d20
 msgid "**Context-specific**: Embeddings vary by cell type and disease state"
-msgstr "**特定上下文**：嵌入表示因细胞类型和疾病状态而异"
+msgstr "**特定上下文**\\ ：嵌入表示因细胞类型和疾病状态而异"
 
 #: ../../tools/remote/transcriptformer.md:121 26259ac061074795be7b268c7846a1e8
 msgid "**Precision**: Float32 for optimal balance of accuracy and efficiency"
-msgstr "**精度**：使用 Float32 实现准确性与效率的最佳平衡"
+msgstr "**精度**\\ ：使用 Float32 实现准确性与效率的最佳平衡"
 
 #: ../../tools/remote/transcriptformer.md:123 6437ba5d2f0b48db97ebdb2d60afef19
 msgid "MCP Server Setup"
@@ -268,11 +268,11 @@ msgstr "配置"
 
 #: ../../tools/remote/transcriptformer.md:136 9617ae2899c84a459797a6664e673f35
 msgid "**Set up the environment**:"
-msgstr "**设置环境**："
+msgstr "**设置环境**\\ ："
 
 #: ../../tools/remote/transcriptformer.md:142 44bf7ef79fee49e4b41c0a53779f2936
 msgid "**Verify embedding files exist**:"
-msgstr "**验证嵌入文件是否存在**："
+msgstr "**验证嵌入文件是否存在**\\ ："
 
 #: ../../tools/remote/transcriptformer.md:148 0373efbc88114470bb76bda2629a50a4
 msgid "Running the MCP Server"
@@ -284,17 +284,17 @@ msgstr "服务器配置"
 
 #: ../../tools/remote/transcriptformer.md:157 242fafcf820a46ac93c01d8ee83b7107
 msgid "**Host**: `0.0.0.0` (accepts connections from any IP)"
-msgstr "**主机**：`0.0.0.0`（接受来自任何 IP 的连接）"
+msgstr "**主机**\\ ：`0.0.0.0`\\ （接受来自任何 IP 的连接）"
 
 #: ../../tools/remote/transcriptformer.md:158 bf4e640de45040638cb36a0d0312773a
 msgid "**Port**: `7002` (configured to avoid conflicts with other tools)"
-msgstr "**端口**：`7002`（配置以避免与其他工具冲突）"
+msgstr "**端口**\\ ：`7002`\\ （配置以避免与其他工具冲突）"
 
 #: ../../tools/remote/transcriptformer.md:159 37a6373c716d403faf337440281142a8
 msgid "**Transport**: `streamable-http`"
-msgstr "**传输**：`streamable-http`"
+msgstr "**传输**\\ ：`streamable-http`"
 
 #: ../../tools/remote/transcriptformer.md:160 b47ca5df0af8447fa4d44cc637e6071c
 msgid "**Mode**: Stateless HTTP for scalability"
-msgstr "**模式**：无状态 HTTP 以实现可扩展性"
+msgstr "**模式**\\ ：无状态 HTTP 以实现可扩展性"
 

@@ -13,11 +13,12 @@ def ensembl_get_overlap_features(
     region: str,
     feature: Optional[str] = "gene",
     biotype: Optional[str] = None,
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> list[Any]:
+) -> list[Any] | dict[str, Any]:
     """
     Get genomic features (genes, transcripts, repeats) overlapping a region. Returns comprehensive an...
 
@@ -31,6 +32,8 @@ def ensembl_get_overlap_features(
         Feature type to retrieve
     biotype : str
         Filter by biotype (optional, e.g., 'protein_coding', 'lincRNA', 'miRNA')
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +43,7 @@ def ensembl_get_overlap_features(
 
     Returns
     -------
-    list[Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +55,7 @@ def ensembl_get_overlap_features(
             "region": region,
             "feature": feature,
             "biotype": biotype,
+            "assembly": assembly,
         }.items()
         if v is not None
     }

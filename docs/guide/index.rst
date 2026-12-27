@@ -9,7 +9,7 @@ Core Concepts
 * **Loading Tools** → :doc:`loading_tools` - Complete tutorial to loading tools with Python API and MCP terminal commands
 * **Listing Tools** → :doc:`listing_tools` - Discover and filter tools by capability, domain, and IO
 * **Tool Caller** → :doc:`tool_caller` - Primary execution engine with dynamic loading, validation, and MCP server integration
-* **Tool Composition** → :doc:`tool_composition` - Chain ToolUniverse's 1000+ tools into powerful scientific workflows using Tool Composer
+* **Tool Composition** → :doc:`tool_composition` - Chain ToolUniverse's 2,700+ tools into powerful scientific workflows using Tool Composer
 * **Coding API** → :doc:`coding_api` - Import and call tools like normal Python functions with type safety
 * **Scientific Workflows** → :doc:`scientific_workflows` - Real-world research scenarios: drug discovery, safety analysis, literature review
 * **MCP Support** → :doc:`building_ai_scientists/mcp_support` - Model Context Protocol integration and server setup
@@ -26,7 +26,13 @@ Tool Discovery & Usage
 ----------------------
 
 * **Tool Discovery** → :doc:`finding_tools` - Tutorial to ToolUniverse's three tool finder methods: keyword, LLM, and embedding search
+* **Protein Model Outputs** → :doc:`protein_model_outputs` - Read NVIDIA sequence and structure predictions, preserve all samples, and distinguish model failures
 * **Tools Overview** → :doc:`tools` - Comprehensive overview of all available tools
+
+Comparing & Benchmarking Models
+-------------------------------
+
+* **Unified Model Interface** → :doc:`unified_model_interface` - One input/output contract per prediction task (variant effect, protein structure, ADMET, binding affinity) with many interchangeable model backends behind it: swap models without rewriting the call, or run them all at once and see where they agree, disagree, and cannot answer
 
 AI Agent Platform Setup
 -----------------------

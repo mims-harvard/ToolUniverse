@@ -4,7 +4,9 @@ This directory contains examples and documentation for ToolUniverse's Python cod
 
 ## Overview
 
-The Python Code Executor Tools provide secure execution of Python code snippets and script files within the ToolUniverse framework. These tools are designed with security in mind, featuring sandboxed execution environments and controlled access to system resources.
+The Python Code Executor Tools provide execution of Python code snippets and script files within the ToolUniverse framework. They run in a restricted sandbox, but because their purpose is to run caller-supplied code the sandbox is the only trust boundary.
+
+> **Disabled by default.** Both tools ship off and are not loaded unless you opt in by setting `TOOLUNIVERSE_ENABLE_CODE_EXECUTOR=1` in the environment before starting ToolUniverse. The example scripts here set it for you via `os.environ.setdefault(...)`. **Leave it unset on any deployment reachable by untrusted callers or untrusted content** (e.g. an agent that reads web pages) — a sandbox escape there is remote code execution on the host.
 
 ## Tools
 
@@ -61,7 +63,6 @@ result = tu.run({
     "arguments": {
         "script_path": "my_script.py",
         "dependencies": ["requests", "pandas"],
-        "auto_install_dependencies": False,  # Require user confirmation
         "require_confirmation": True,
         "timeout": 30
     }
@@ -71,7 +72,7 @@ result = tu.run({
 if result.get("requires_confirmation"):
     print(f"Missing packages: {result['missing_packages']}")
     print(f"Install command: {result['install_command']}")
-    # User can then run the install command or set auto_install_dependencies=True
+    # The user can run the install command, or the administrator can enable the tool_config opt-in
 ```
 
 ## Security Features
@@ -140,8 +141,8 @@ The simple demo shows:
 - `working_directory`: Working directory for script execution
 - `env_vars`: Environment variables to set for script execution
 - **NEW**: `dependencies`: List of Python packages that the script depends on
-- **NEW**: `auto_install_dependencies`: Whether to automatically install missing dependencies (default: false)
 - **NEW**: `require_confirmation`: Whether to require user confirmation before installing packages (default: true)
+- `auto_install_dependencies` is not a call parameter: missing dependencies are installed automatically only when the server administrator sets it to `true` in the tool configuration
 
 ## Error Handling
 

@@ -28,13 +28,13 @@ msgstr "文献检索工具"
 msgid ""
 "**Configuration File**: ``literature_search_tools.json`` **Tool Type**: "
 "Local **Tools Count**: 6"
-msgstr "**配置文件**: ``literature_search_tools.json`` **工具类型**: 本地 **工具数量**: 6"
+msgstr "**配置文件**: ``literature_search_tools.json`` **\\ 工具类型**: 本地 **\\ 工具数量**: 6"
 
 #: ../../tools/literature_search_tools.rst:8 15ae0e17c0a24dfbbd1b4c428dfe5904
 msgid ""
 "This page contains all tools defined in the "
 "``literature_search_tools.json`` configuration file."
-msgstr "此页面包含在``literature_search_tools.json``配置文件中定义的所有工具。"
+msgstr "此页面包含在``literature_search_tools.json``\\ 配置文件中定义的所有工具。"
 
 #: ../../tools/literature_search_tools.rst:11 af0a5326911046bc93e11289b166a60f
 msgid "Available Tools"
@@ -42,7 +42,7 @@ msgstr "可用工具"
 
 #: ../../tools/literature_search_tools.rst:14 90cdbaac178a40f1a36ab0b753f7e344
 msgid "**IntentAnalyzerAgent** (Type: AgenticTool)"
-msgstr "**IntentAnalyzerAgent**（类型：AgenticTool）"
+msgstr "**IntentAnalyzerAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/literature_search_tools.rst:16 2ac9e62c1b4543aa8d64b1b16e9d8cf5
 msgid ""
@@ -87,7 +87,7 @@ msgstr "**类型**: ``AgenticTool``"
 msgid ""
 "**Description**: AI agent that analyzes user research intent and creates "
 "comprehensive search plans"
-msgstr "**描述**：分析用户研究意图并生成全面搜索计划的AI代理"
+msgstr "**描述**\\ ：分析用户研究意图并生成全面搜索计划的AI代理"
 
 #: ../../tools/literature_search_tools.rst:26
 #: ../../tools/literature_search_tools.rst:60
@@ -103,7 +103,7 @@ msgstr "**参数：**"
 
 #: ../../tools/literature_search_tools.rst:28 fb8c1f444cbe4380b5575407b3a54014
 msgid "``user_query`` (string) (required) The research query to analyze"
-msgstr "``user_query``（字符串）（必填）要分析的研究查询"
+msgstr "``user_query``\\ （字符串）（必填）要分析的研究查询"
 
 #: ../../tools/literature_search_tools.rst:31
 #: ../../tools/literature_search_tools.rst:71
@@ -113,7 +113,7 @@ msgstr "``user_query``（字符串）（必填）要分析的研究查询"
 #: 1adc7f074d1b472ba7f2c0512d3965f4 22d85640b3a84fd1a164fef74dbf2426
 #: 4ff68f6732894e07a49515eba22dd7a7 bd215d44a82d413fa385267de8f78faf
 msgid "``context`` (string) (optional) Context information from previous steps"
-msgstr "``context``（字符串）（可选）来自前序步骤的上下文信息"
+msgstr "``context``\\ （字符串）（可选）来自前序步骤的上下文信息"
 
 #: ../../tools/literature_search_tools.rst:34
 #: ../../tools/literature_search_tools.rst:74
@@ -129,7 +129,7 @@ msgstr "**示例用法：**"
 
 #: ../../tools/literature_search_tools.rst:48 5b10e0ddeb2040139a5471a19f58da6a
 msgid "**KeywordExtractorAgent** (Type: AgenticTool)"
-msgstr "**KeywordExtractorAgent**（类型：AgenticTool）"
+msgstr "**KeywordExtractorAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/literature_search_tools.rst:50 41bcc46304ab4853b55b5c0400817950
 msgid "AI agent that extracts and refines search keywords for research plans"
@@ -147,13 +147,13 @@ msgstr "**名称**: ``KeywordExtractorAgent``"
 msgid ""
 "**Description**: AI agent that extracts and refines search keywords for "
 "research plans"
-msgstr "**描述**：用于提取和优化研究计划搜索关键词的AI代理"
+msgstr "**描述**\\ ：用于提取和优化研究计划搜索关键词的AI代理"
 
 #: ../../tools/literature_search_tools.rst:62
 #: ../../tools/literature_search_tools.rst:231 04cb208104ae4db4b777c90e2f7a2ad1
 #: b75bc15d026d41b399432b7db4e99889
 msgid "``plan_title`` (string) (required) The title of the search plan"
-msgstr "``plan_title``（字符串）（必填）搜索计划的标题"
+msgstr "``plan_title``\\ （字符串）（必填）搜索计划的标题"
 
 #: ../../tools/literature_search_tools.rst:65
 #: ../../tools/literature_search_tools.rst:234 00e6f160cd564b2287857e6f1e89f744
@@ -161,17 +161,17 @@ msgstr "``plan_title``（字符串）（必填）搜索计划的标题"
 msgid ""
 "``plan_description`` (string) (required) The description of the search "
 "plan"
-msgstr "``plan_description``（字符串）（必填）搜索计划的描述"
+msgstr "``plan_description``\\ （字符串）（必填）搜索计划的描述"
 
 #: ../../tools/literature_search_tools.rst:68 d144343a7fab49b78664256d628e606f
 msgid ""
 "``current_keywords`` (string) (required) Current keywords for the plan "
 "(comma-separated)"
-msgstr "``current_keywords``（字符串）（必填）计划的当前关键词（以逗号分隔）"
+msgstr "``current_keywords``\\ （字符串）（必填）计划的当前关键词（以逗号分隔）"
 
 #: ../../tools/literature_search_tools.rst:90 ea3f7f6d2de846089b87d20859a3b444
 msgid "**MultiAgentLiteratureSearch** (Type: ComposeTool)"
-msgstr "**MultiAgentLiteratureSearch**（类型：ComposeTool）"
+msgstr "**MultiAgentLiteratureSearch**\\ （类型：ComposeTool）"
 
 #: ../../tools/literature_search_tools.rst:92 5efb7fd3c86c4010b85bb0042cfdd7af
 msgid ""
@@ -189,36 +189,36 @@ msgstr "**名称**: ``MultiAgentLiteratureSearch``"
 
 #: ../../tools/literature_search_tools.rst:99 abc0cfe061e34226b5da6bd0f2e51e97
 msgid "**Type**: ``ComposeTool``"
-msgstr "**类型**：``ComposeTool``"
+msgstr "**类型**\\ ：``ComposeTool``"
 
 #: ../../tools/literature_search_tools.rst:100 66685abbf1404279bbf4c90644d6fa5e
 msgid ""
 "**Description**: Multi-agent literature search system that uses AI agents"
 " to analyze intent, extract keywords, execute parallel searches, "
 "summarize results, and check quality iteratively"
-msgstr "**描述**：多代理文献检索系统，利用AI代理分析意图、提取关键词、执行并行检索、汇总结果，并迭代检查质量"
+msgstr "**描述**\\ ：多代理文献检索系统，利用AI代理分析意图、提取关键词、执行并行检索、汇总结果，并迭代检查质量"
 
 #: ../../tools/literature_search_tools.rst:104 99f0d19063234b0aa0bef86d62e4cac3
 msgid "``query`` (string) (required) The research query to search for"
-msgstr "``query``（字符串）（必填）用于搜索的研究查询"
+msgstr "``query``\\ （字符串）（必填）用于搜索的研究查询"
 
 #: ../../tools/literature_search_tools.rst:107 35223df35db342ab926fb3a5eb34a3b9
 #, fuzzy
 msgid ""
 "``max_iterations`` (integer) (required) Maximum number of iterations "
 "(default: 3)"
-msgstr "``max_iterations``（整数）（可选）最大迭代次数（默认值：3）"
+msgstr "``max_iterations``\\ （整数）（可选）最大迭代次数（默认值：3）"
 
 #: ../../tools/literature_search_tools.rst:110 cef2d2444d234976919840595f78dbdf
 #, fuzzy
 msgid ""
 "``quality_threshold`` (number) (required) Quality threshold for "
 "completion (default: 0.7)"
-msgstr "``quality_threshold``（数字）（可选）完成的质量阈值（默认值：0.7）"
+msgstr "``quality_threshold``\\ （数字）（可选）完成的质量阈值（默认值：0.7）"
 
 #: ../../tools/literature_search_tools.rst:129 039c09d1a1c74306b18bbbfede2fc224
 msgid "**OverallSummaryAgent** (Type: AgenticTool)"
-msgstr "**OverallSummaryAgent**（类型：AgenticTool）"
+msgstr "**OverallSummaryAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/literature_search_tools.rst:131 76a3568915964919bc87725c6f0518ad
 msgid ""
@@ -238,35 +238,35 @@ msgstr "**名称**: ``OverallSummaryAgent``"
 msgid ""
 "**Description**: AI agent that generates comprehensive overall summary of"
 " multi-agent search results"
-msgstr "**描述**：生成多代理搜索结果综合总结的AI代理"
+msgstr "**描述**\\ ：生成多代理搜索结果综合总结的AI代理"
 
 #: ../../tools/literature_search_tools.rst:143 818e9756713543539f86c7eee73bac64
 msgid "``user_query`` (string) (required) The original research query"
-msgstr "``user_query``（字符串）（必填）原始研究查询"
+msgstr "``user_query``\\ （字符串）（必填）原始研究查询"
 
 #: ../../tools/literature_search_tools.rst:146 019197c006c04158a8622b98d33eb887
 msgid "``user_intent`` (string) (required) The analyzed user intent"
-msgstr "``user_intent``（字符串）（必填）分析后的用户意图"
+msgstr "``user_intent``\\ （字符串）（必填）分析后的用户意图"
 
 #: ../../tools/literature_search_tools.rst:149 dae785222ac7461ca593976a5ec83900
 msgid "``total_papers`` (string) (required) Total number of papers found"
-msgstr "``total_papers``（字符串）（必填）找到的论文总数"
+msgstr "``total_papers``\\ （字符串）（必填）找到的论文总数"
 
 #: ../../tools/literature_search_tools.rst:152 f62b1f76a4bf48aa9e8ec61cd12c3968
 msgid "``total_plans`` (string) (required) Total number of search plans executed"
-msgstr "``total_plans``（字符串）（必填）执行的搜索计划总数"
+msgstr "``total_plans``\\ （字符串）（必填）执行的搜索计划总数"
 
 #: ../../tools/literature_search_tools.rst:155 093401e47b0348209fbe331c1c884c58
 msgid "``iterations`` (string) (required) Number of iterations performed"
-msgstr "``iterations``（字符串）（必填）执行的迭代次数"
+msgstr "``iterations``\\ （字符串）（必填）执行的迭代次数"
 
 #: ../../tools/literature_search_tools.rst:158 cf3198c1b07b407bb266d176fea5198f
 msgid "``plan_summaries`` (string) (required) Summaries of all search plans"
-msgstr "``plan_summaries``（字符串）（必填）所有搜索计划的摘要"
+msgstr "``plan_summaries``\\ （字符串）（必填）所有搜索计划的摘要"
 
 #: ../../tools/literature_search_tools.rst:183 757a1d69e22946f3a3c5ad87c912792d
 msgid "**QualityCheckerAgent** (Type: AgenticTool)"
-msgstr "**QualityCheckerAgent**（类型：AgenticTool）"
+msgstr "**QualityCheckerAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/literature_search_tools.rst:185 d5a9f6b0a6c04be2aa4b28dfbde6b166
 msgid "AI agent that checks search result quality and suggests improvements"
@@ -284,17 +284,17 @@ msgstr "**名称**: ``QualityCheckerAgent``"
 msgid ""
 "**Description**: AI agent that checks search result quality and suggests "
 "improvements"
-msgstr "**描述**：检查搜索结果质量并提出改进建议的AI代理"
+msgstr "**描述**\\ ：检查搜索结果质量并提出改进建议的AI代理"
 
 #: ../../tools/literature_search_tools.rst:197 a3db01278688497a96235afb065f8987
 msgid ""
 "``plans_analysis`` (string) (required) Analysis of current search plans "
 "and their quality scores"
-msgstr "``plans_analysis``（字符串）（必填）当前搜索计划及其质量评分的分析"
+msgstr "``plans_analysis``\\ （字符串）（必填）当前搜索计划及其质量评分的分析"
 
 #: ../../tools/literature_search_tools.rst:217 816bccff7b194a8e8f9f431a154c8a45
 msgid "**ResultSummarizerAgent** (Type: AgenticTool)"
-msgstr "**ResultSummarizerAgent**（类型：AgenticTool）"
+msgstr "**ResultSummarizerAgent**\\ （类型：AgenticTool）"
 
 #: ../../tools/literature_search_tools.rst:219 e320d218599a4802be6689b0fc9c88e4
 msgid "AI agent that summarizes search results for research plans"
@@ -312,17 +312,17 @@ msgstr "**名称**: ``ResultSummarizerAgent``"
 msgid ""
 "**Description**: AI agent that summarizes search results for research "
 "plans"
-msgstr "**描述**：用于汇总搜索结果以制定研究计划的AI代理"
+msgstr "**描述**\\ ：用于汇总搜索结果以制定研究计划的AI代理"
 
 #: ../../tools/literature_search_tools.rst:237 e1e4e896b9754644ae579aa0c9c1cfa5
 msgid "``paper_count`` (string) (required) Number of papers found"
-msgstr "``paper_count``（字符串）（必填）找到的文件数量"
+msgstr "``paper_count``\\ （字符串）（必填）找到的文件数量"
 
 #: ../../tools/literature_search_tools.rst:240 26b91a5cac0e4e99881de06da28621e2
 msgid ""
 "``papers_text`` (string) (required) Formatted text of the papers to "
 "summarize"
-msgstr "``papers_text``（字符串）（必填）要总结的论文的格式化文本"
+msgstr "``papers_text``\\ （字符串）（必填）要总结的论文的格式化文本"
 
 #: ../../tools/literature_search_tools.rst:263 1efbb3a32144402b9d848c7138264279
 msgid "Navigation"

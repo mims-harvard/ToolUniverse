@@ -17,12 +17,14 @@ def ClinicalCalc_ASCVD_risk(
     smoker: Optional[bool] = None,
     diabetes: Optional[bool] = None,
     female: Optional[bool] = None,
+    sex: Optional[str] = None,
     race: Optional[str] = "white",
+    cholesterol_unit: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     10-year atherosclerotic cardiovascular disease (ASCVD) risk by the 2013 ACC/AHA Pooled Cohort Equ...
 
@@ -43,9 +45,13 @@ def ClinicalCalc_ASCVD_risk(
     diabetes : bool
         Diabetes mellitus
     female : bool
-        Female sex
+        Female sex (legacy boolean; equivalent to sex='female'). If both 'female' and...
+    sex : str
+        Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over...
     race : str
-        'white' (or other) vs 'black'/'African American'; affects the coefficient set
+        'black' / 'African American' uses the African American equations; every other...
+    cholesterol_unit : str
+        Unit of 'total_cholesterol' and 'hdl_cholesterol': 'mg/dL' (default) or 'mmol...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -55,7 +61,7 @@ def ClinicalCalc_ASCVD_risk(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -71,7 +77,9 @@ def ClinicalCalc_ASCVD_risk(
             "smoker": smoker,
             "diabetes": diabetes,
             "female": female,
+            "sex": sex,
             "race": race,
+            "cholesterol_unit": cholesterol_unit,
         }.items()
         if v is not None
     }

@@ -9,6 +9,7 @@ import types
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from jsonschema import Draft202012Validator, ValidationError
 
 from tooluniverse import mcp_tool_registry as registry
 from tooluniverse.remote_connections import (
@@ -244,6 +245,7 @@ def test_smcp_does_not_reload_a_preconfigured_remote_tool_universe():
     server.tool_categories = None
     server.auto_expose_tools = True
     server.compact_mode = False
+    server.expose_agentic_prompts = False
     server.search_enabled = False
     server.logger = MagicMock()
     server._load_tools_with_filters = MagicMock()
@@ -276,6 +278,95 @@ def test_remote_tool_infers_schema_and_remains_callable():
     assert schema["required"] == ["sequence"]
     assert schema["additionalProperties"] is False
     assert info["description"] == "Score one sequence."
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("direction", ["input", "output"])
+@pytest.mark.parametrize(
+    "annotation,valid_values,invalid_values",
+    [
+        (list[int] | list[float], [[1, 2], [1.5, 2.5], []], [["sample-a"]]),
+        (list[int] | list[str], [[1, 2], ["sample-a"], []], [[1.5]]),
+    ],
+)
+def test_remote_tool_compound_union_schemas_accept_overlapping_values(
+    annotation: object,
+    valid_values: list,
+    invalid_values: list,
+    direction: str,
+) -> None:
+    """Inferred input and output unions accept values matching either member."""
+
+    @registry.remote_tool
+    def echo(values: annotation) -> annotation:
+        return values
+
+    info = registry.get_mcp_tool_registry()["echo"]
+    schema = info["parameter_schema" if direction == "input" else "return_schema"]
+    validator = Draft202012Validator(schema)
+    for values in valid_values:
+        instance = {"values": values} if direction == "input" else echo(values)
+        validator.validate(instance)
+    for values in invalid_values:
+        instance = {"values": values} if direction == "input" else values
+        with pytest.raises(ValidationError):
+            validator.validate(instance)
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "annotation,values",
+    [(list[int] | list[float], [1, 2]), (list[int] | list[str], [])],
+)
+async def test_remote_tool_discovery_schema_accepts_successful_mcp_calls(
+    annotation: object, values: list, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The schema clients discover admits inputs accepted by the served tool."""
+    from fastmcp import Client
+    from tooluniverse import ToolUniverse
+    from tooluniverse.smcp import SMCP
+
+    monkeypatch.setenv("TOOLUNIVERSE_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("TOOLUNIVERSE_CACHE_PERSIST", "false")
+    received = []
+
+    @registry.remote_tool
+    def echo(values: annotation) -> dict:
+        received.append(values)
+        return {"values": values}
+
+    [info] = registry.collect_tools_for_serve(8765)
+    universe = ToolUniverse(
+        tool_files={}, keep_default_tools=False, load_workspace=False
+    )
+    universe.register_custom_tool(
+        tool_class=info["class"],
+        tool_name=info["type"],
+        tool_config={
+            "name": info["name"],
+            "type": info["type"],
+            "description": info["description"],
+            "parameter": info["parameter_schema"],
+        },
+        instantiate=True,
+    )
+    server = SMCP(
+        name="compound union schema",
+        tooluniverse_config=universe,
+        search_enabled=False,
+        strict_input_schemas=True,
+    )
+    try:
+        async with Client(server) as client:
+            [tool] = [item for item in await client.list_tools() if item.name == "echo"]
+            result = await client.call_tool("echo", {"values": values})
+            assert json.loads(result.content[0].text) == {"values": values}
+            assert received == [values]
+            schema = tool.model_dump(by_alias=True)["inputSchema"]
+            Draft202012Validator(schema).validate({"values": values})
+    finally:
+        await server.close()
 
 
 def test_registered_remote_class_uses_closed_schema_and_safe_worker_default():
@@ -625,9 +716,12 @@ def test_platform_remote_tool_requires_key(monkeypatch):
     assert "TU_API_KEY" in result["error"]
 
 
-@pytest.mark.parametrize("timeout", [0, 901, float("inf"), float("nan")])
+# The ceiling is 930 s: the platform enforces each published tool's deadline up
+# to 15 minutes and answers when it passes, so the client waits slightly longer
+# to receive that answer. 931 is the first value past it.
+@pytest.mark.parametrize("timeout", [0, 931, float("inf"), float("nan")])
 def test_platform_remote_tool_rejects_unsafe_timeout(timeout):
-    with pytest.raises(ValueError, match="between 1 and 900"):
+    with pytest.raises(ValueError, match="between 1 and 930"):
         PlatformRemoteTool(
             {
                 "name": "remote_model",
