@@ -557,6 +557,7 @@ STATIC_LAZY_REGISTRY = {
     "NDExTool": "ndex_tool",
     "NEBTmTool": "neb_tm_tool",
     "NHANESTool": "nhanes_tool",
+    "NIAGADSTool": "niagads_tool",
     "NICEGuidelineFullTextTool": "unified_guideline_tools",
     "NICEWebScrapingTool": "unified_guideline_tools",
     "NIEHSICETool": "niehs_ice_tool",
