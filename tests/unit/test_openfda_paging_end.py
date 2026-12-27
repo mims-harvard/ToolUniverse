@@ -92,6 +92,14 @@ TOOLS = [
         "skip",
     ),
 ]
+# #1342 wraps the run of these two tools in retry_with_generic_name. Before it
+# looks a brand name up, an answer with nothing in it is asked again from the
+# first record -- the same search, as the check below -- so a page past the end
+# costs one request more for them than the rule in openfda_paging does by itself.
+ASKS_AGAIN_FROM_THE_FIRST_RECORD = {
+    "FDA_OrangeBook_search_drug",
+    "OpenFDA_search_drug_approvals",
+}
 EVERY_TOOL = pytest.mark.parametrize(
     "name, arguments, paging", TOOLS, ids=[f"{t[0]}-{list(t[1])[0]}" for t in TOOLS]
 )
@@ -228,7 +236,10 @@ def test_a_page_past_the_end_keeps_the_total(name, arguments, paging, beyond):
     assert "suggestion" not in result
     # The same search once more from its first record, and no other search.
     search = fake.asked[0][0]
-    assert fake.asked == [(search, 5, 12 + beyond), (search, 1, 0)]
+    expected = [(search, 5, 12 + beyond), (search, 1, 0)]
+    if name in ASKS_AGAIN_FROM_THE_FIRST_RECORD:
+        expected.append((search, 5, 0))
+    assert fake.asked == expected
 
 
 @EVERY_TOOL
