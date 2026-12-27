@@ -1,6 +1,5 @@
 """
-Query analysis shared by the clinical lookup tools (PMC_search_fulltext,
-StatPearls_search, Reference_find_statements).
+Query analysis of the clinical lookup tool PMC_search_fulltext.
 
 An agent's lookup query is usually a few words naming one or more medicines,
 a patient group or condition, and what it wants to know ("vancomycin preterm
@@ -107,7 +106,7 @@ DOSE_ASPECT_WORDS = frozenset(
 # A dose, a dosing interval or a daily frequency written in a passage.
 DOSE_PATTERN = re.compile(
     r"\b\d+(?:[.,]\d+)?\s*(?:-|–|to)?\s*\d*(?:[.,]\d+)?\s*(?:mg|mcg|µg|μg|g|units?|iu|mmol|meq)"
-    r"(?:\s*/\s*(?:kg|m2|m²|day|dose|d|h))?\b|\bq\s?\d+\s?h\b|\bevery\s+\d+(?:\s*(?:-|–|to)\s*\d+)?"
+    r"(?:\s*/\s*(?:kg|m\^?2|m²|day|dose|d|h))?\b|\bq\s?\d+\s?h\b|\bevery\s+\d+(?:\s*(?:-|–|to)\s*\d+)?"
     r"\s*(?:h|hr|hrs|hours?|days?)\b|\b(?:once|twice|three times)\s+(?:a\s+)?daily\b",
     re.I,
 )

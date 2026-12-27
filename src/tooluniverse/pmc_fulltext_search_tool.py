@@ -9,9 +9,8 @@ of a dosing, pharmacokinetic or guideline article, not in its abstract. This
 tool:
 
   * splits the query into medicines, topic words (patient group, condition)
-    and aspect words (dose, interval, monitoring ...) with the clinical query
-    analysis shared with StatPearls_search; numbers and units are not
-    searched;
+    and aspect words (dose, interval, monitoring ...); numbers and units are
+    not searched;
   * searches PubMed Central (open-access subset) for each named medicine
     separately (at most MAX_MEDICINES) with the topic words, first in
     title/abstract, then relaxing step by step (topic words anywhere, fewer
@@ -33,13 +32,12 @@ tool:
     question; at most PER_ARTICLE passages per article, MAX_PASSAGES in all,
     medicines taking turns.
 
-NCBI's request rate (3 a second without an API key) is kept across all
-threads of the process. No article, drug or condition is named in this code.
+NCBI's request rate is shared with every other NCBI tool of the process. No
+article, drug or condition is named in this code.
 """
 
 import math
 import re
-import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -55,12 +53,13 @@ from .clinical_query_terms import (
     has_population_sign,
     parse_clinical_query,
 )
+from .credentials import get_credential
+from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
 ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 ESUMMARY_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
 EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
-EFETCH_PMC_URL = EFETCH_URL + "?db=pmc&id=%s&rettype=xml"
 EUROPEPMC_FULLTEXT_URL = (
     "https://www.ebi.ac.uk/europepmc/webservices/rest/%s/fullTextXML"
 )
@@ -78,7 +77,6 @@ REVIEW_TYPES = (
     "Consensus Development Conference",
 )
 
-NCBI_GAP_SECONDS = 0.35  # 3 requests a second without an API key
 SEARCH_TIMEOUT = 30
 NCBI_FETCH_TIMEOUT = 30
 EUROPEPMC_FETCH_TIMEOUT = 6
@@ -123,8 +121,9 @@ _TABLE_ABBREVIATION = re.compile(
     r"\b([A-Za-z][A-Za-z0-9/]{0,9})\s*[,=:]\s*([a-z][a-z \-]{3,60}?)(?=\s*[;.]|$)"
 )
 
-_NCBI_RATE_LOCK = threading.Lock()
-_NCBI_LAST_REQUEST = [0.0]
+# A fetch that failed because of the service, not because the article has no
+# open full text.
+_SERVICE_FAILURE = re.compile(r"HTTP (?:4(?:03|08|29)|5\d\d)|Timeout|Error|Exception")
 
 
 def _search_stem(word):
@@ -187,12 +186,40 @@ def _element_text(el):
             for child in list(node):
                 node.remove(child)
             node.text = ""
-    text = re.sub(r"\s+", " ", "".join(el.itertext())).strip()
-    return re.sub(r"\s*[\[(]\s*[,–\-\s]*[\])]", "", text)
+    return re.sub(r"\s*[\[(]\s*[,–\-\s]*[\])]", "", _plain_text(el))
 
 
 def _plain_text(el):
-    return re.sub(r"\s+", " ", "".join(el.itertext())).strip()
+    """An element's text on one line. A superscript is written with '^', since
+    10<sup>9</sup>/L would otherwise read "109/L" and a dose with footnote 1
+    ten times the dose; TeX source next to a formula is left out."""
+    parts = []
+
+    def walk(node):
+        if node.tag == "tex-math":
+            return
+        start = len(parts)
+        if node.text:
+            parts.append(node.text)
+        for child in node:
+            walk(child)
+            if child.tail:
+                parts.append(child.tail)
+        if node.tag != "sup":
+            return
+        raised = "".join(parts[start:]).strip()
+        before = next((p.rstrip() for p in reversed(parts[:start]) if p.strip()), "")
+        if not re.search(r"[A-Za-z0-9]", raised) or not before[-1:].isalnum():
+            return
+        if before[-1:].isdigit() and raised.lower() in ("st", "nd", "rd", "th"):
+            return
+        while start and not parts[start - 1].strip():
+            start -= 1
+        parts[start - 1] = parts[start - 1].rstrip()
+        parts[start:] = ["^" + raised]
+
+    walk(el)
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
 
 
 def _article_meta(root):
@@ -242,6 +269,89 @@ def _paragraphs(root):
     return out
 
 
+def _span(cell, name):
+    try:
+        return max(1, min(int(cell.get(name) or 1), 200))
+    except ValueError:
+        return 1
+
+
+def _table_grid(table):
+    """The rows of one <table> as (is heading row, cells), each cell a
+    (text, first column) tuple in every column and row it spans, so that a
+    value stays under its own heading."""
+    parent_of = {child: parent for parent in table.iter() for child in parent}
+    spans, grid = {}, []  # column -> [rows left, cell]
+    for tr in table.iter("tr"):
+        cells = [c for c in tr if c.tag in ("td", "th")]
+        if not cells:
+            continue
+        row, column = {}, 0
+
+        def fill():
+            nonlocal column
+            while column in spans:
+                left, cell = spans[column]
+                row[column] = cell
+                spans[column] = [left - 1, cell]
+                if left <= 1:
+                    del spans[column]
+                column += 1
+
+        for c in cells:
+            fill()
+            cell, rows = (_plain_text(c), column), _span(c, "rowspan")
+            for _ in range(_span(c, "colspan")):
+                row[column] = cell
+                if rows > 1:
+                    spans[column] = [rows - 1, cell]
+                column += 1
+        for column in sorted(k for k in spans if k not in row):
+            fill()
+        parent = parent_of.get(tr)
+        is_heading = (parent is not None and parent.tag == "thead") or all(
+            c.tag == "th" for c in cells
+        )
+        grid.append(
+            (is_heading, [row.get(k, ("", k)) for k in range(max(row, default=-1) + 1)])
+        )
+    return grid
+
+
+def _table_rows(table):
+    """The body rows of one <table> as text, "column heading: cell" pairs. A
+    row holding one cell across the table ("Children") heads the rows below."""
+    headings, rows, group, empty_group = [], [], "", False
+    for is_heading, cells in _table_grid(table):
+        texts = list(dict.fromkeys(c for c in cells if c[0]))
+        if not texts:
+            continue
+        if is_heading and not rows:
+            headings += [[] for _ in range(len(cells) - len(headings))]
+            for k, (text, _first) in enumerate(cells):
+                if text and text not in headings[k]:
+                    headings[k].append(text)
+            continue
+        if len(texts) == 1 and len(cells) > 1 and cells[0] == cells[-1]:
+            if empty_group:
+                rows.append(group)
+            group, empty_group = texts[0][0], True
+            continue
+        pairs = []
+        for cell in texts:
+            over = list(
+                dict.fromkeys(
+                    headings[k][0] + "".join(" (%s)" % x for x in headings[k][1:])
+                    for k, c in enumerate(cells)
+                    if c == cell and k < len(headings) and headings[k]
+                )
+            )
+            pairs.append("%s: %s" % (" / ".join(over), cell[0]) if over else cell[0])
+        rows.append(("[%s] " % group if group else "") + "; ".join(pairs))
+        empty_group = False
+    return rows + ([group] if empty_group else [])
+
+
 def _table_passages(table, heading):
     """Passages of one table: the whole table when small, else one per body
     row (with caption and column headings) and the caption itself."""
@@ -260,37 +370,8 @@ def _table_passages(table, heading):
     }
     for br in table.iter("break"):  # line breaks inside a cell separate entries
         br.tail = "; " + (br.tail or "")
-    parent_of = {child: parent for parent in table.iter() for child in parent}
-    headings, rows = [], []
-    for tr in table.iter("tr"):
-        cells = [_plain_text(c) for c in tr if c.tag in ("td", "th")]
-        parent = parent_of.get(tr)
-        is_heading = (parent is not None and parent.tag == "thead") or all(
-            c.tag == "th" for c in tr if c.tag in ("td", "th")
-        )
-        if is_heading:
-            headings = (
-                cells
-                if not headings
-                else [
-                    ("%s %s" % (a, b)).strip()
-                    for a, b in zip(
-                        headings + [""] * (len(cells) - len(headings)), cells
-                    )
-                ]
-            )
-            continue
-        if not any(cells):
-            continue
-        pairs = []
-        for k, cell in enumerate(cells):
-            if not cell:
-                continue
-            h = headings[k] if k < len(headings) and headings[k] else ""
-            pairs.append("%s: %s" % (h, cell) if h else cell)
-        row = "; ".join(pairs)
-        if len(row) >= 3:
-            rows.append(row)
+    bodies = list(table.iter("table")) or [table]
+    rows = [r for body in bodies for r in _table_rows(body) if len(r) >= 3]
 
     def expansions(text):
         return " ".join(
@@ -383,16 +464,14 @@ class PMCFullTextSearchTool(BaseTool):
     # -- requests -----------------------------------------------------------
 
     def _get(self, url, params=None, timeout=30, ncbi=True):
-        """GET keeping NCBI's request rate across threads; two retries after a
-        429 or 5xx."""
+        """GET in the shared NCBI queue; two retries after a 429 or 5xx."""
         response = None
+        api_key = get_credential("NCBI_API_KEY") if ncbi else None
+        if api_key:
+            params = dict(params or {}, api_key=api_key)
         for attempt in (0, 1, 2):
             if ncbi:
-                with _NCBI_RATE_LOCK:
-                    wait = _NCBI_LAST_REQUEST[0] + NCBI_GAP_SECONDS - time.time()
-                    if wait > 0:
-                        time.sleep(wait)
-                    _NCBI_LAST_REQUEST[0] = time.time()
+                wait_for_ncbi(api_key)
             response = self.session.get(url, params=params, timeout=timeout)
             if response.status_code in (429, 500, 502, 503) and attempt < 2:
                 time.sleep(1.5 * (attempt + 1))
@@ -499,16 +578,23 @@ class PMCFullTextSearchTool(BaseTool):
         fullTextXML with a short timeout (an article not served in time is
         skipped and reported)."""
         reasons = []
-        for name, url, timeout in (
+        number = pmcid.upper().replace("PMC", "")
+        for name, url, params, timeout in (
             (
                 "ncbi",
-                EFETCH_PMC_URL % pmcid.upper().replace("PMC", ""),
+                EFETCH_URL,
+                {"db": "pmc", "id": number, "rettype": "xml"},
                 NCBI_FETCH_TIMEOUT,
             ),
-            ("europepmc", EUROPEPMC_FULLTEXT_URL % pmcid, EUROPEPMC_FETCH_TIMEOUT),
+            (
+                "europepmc",
+                EUROPEPMC_FULLTEXT_URL % pmcid,
+                None,
+                EUROPEPMC_FETCH_TIMEOUT,
+            ),
         ):
             try:
-                r = self._get(url, None, timeout, ncbi=(name == "ncbi"))
+                r = self._get(url, params, timeout, ncbi=(name == "ncbi"))
                 if r.status_code == 200 and b"<body" in r.content:
                     return pmcid, ET.fromstring(r.content), None
                 reasons.append(
@@ -703,9 +789,10 @@ class PMCFullTextSearchTool(BaseTool):
         deadline = t0 + SEARCH_SECONDS
         pools = [self._candidates(m, topic, aspect, searched, deadline) for m in focus]
         if not any(pools):
-            failed = all(s.get("error") for s in searched)
+            failed = any(s.get("error") for s in searched)
             return {
                 "status": "error" if failed else "no_match",
+                **({"error": "PubMed Central did not answer."} if failed else {}),
                 "query": query,
                 "searched": searched,
                 "passages": [],
@@ -749,14 +836,18 @@ class PMCFullTextSearchTool(BaseTool):
             )
             units += [(index,) + unit for unit in _article_passages(root)]
         if not units:
-            return {
+            note = "None of the matching articles' full text could be fetched."
+            reply = {
                 "status": "no_match",
                 "query": query,
                 "searched": searched,
                 "articles_skipped": skipped,
                 "passages": [],
-                "note": "None of the matching articles' full text could be fetched.",
+                "note": note,
             }
+            if any(_SERVICE_FAILURE.search(x["reason"]) for x in skipped):
+                reply.update(status="error", error=note + " Try again later.")
+            return reply
         passages, named_medicine = self._rank_passages(
             query, focus, topic, aspect, topic_terms, articles, units
         )
@@ -791,6 +882,25 @@ class PMCFullTextSearchTool(BaseTool):
                 "guideline); check the population and setting before relying on it. Several "
                 "medicines in one query are searched separately and take turns in the list.",
             )
+        remarks = []
+        failures = sum(1 for s in searched if s.get("error"))
+        if failures:
+            remarks.append(
+                "%d of %d searches failed (see searched), so articles may be missing."
+                % (failures, len(searched))
+            )
+        if len(articles) < min(n_articles, len(order)) and not skipped:
+            remarks.append(
+                "Reading stopped after %d articles because time ran out."
+                % len(articles)
+            )
+        if not any(focus):
+            remarks.append(
+                "No medicine name was recognised in the query, so passages were not "
+                "restricted to one: check which medicine each is about."
+            )
+        if remarks:
+            out["note"] += " " + " ".join(remarks)
         return out
 
     def _rank_passages(self, query, focus, topic, aspect, topic_terms, articles, units):
@@ -914,6 +1024,10 @@ class PMCFullTextSearchTool(BaseTool):
         return passages
 
 
+def _cut(text):
+    return text[:CONTEXT_CHARS] + (" ..." if len(text) > CONTEXT_CHARS else "")
+
+
 def _passage(rank, article, kind, section, text, context):
     limit = TABLE_CHARS if kind == "table" else TEXT_CHARS
     p = {
@@ -928,9 +1042,10 @@ def _passage(rank, article, kind, section, text, context):
     }
     if kind == "text":
         if context[0]:
-            p["before"] = context[0][-CONTEXT_CHARS:]
+            cut = "... " if len(context[0]) > CONTEXT_CHARS else ""
+            p["before"] = cut + context[0][-CONTEXT_CHARS:]
         if context[1]:
-            p["after"] = context[1][:CONTEXT_CHARS]
+            p["after"] = _cut(context[1])
     elif context[0]:
-        p["table_note"] = context[0][:CONTEXT_CHARS]
+        p["table_note"] = _cut(context[0])
     return p
