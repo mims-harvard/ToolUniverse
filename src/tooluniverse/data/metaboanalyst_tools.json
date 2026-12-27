@@ -12,8 +12,11 @@
           "description": "List of metabolite names to test for pathway enrichment. Example: ['glucose', 'pyruvate', 'lactate', 'alanine', 'glycine']"
         },
         "organism": {
-          "type": "string",
-          "description": "KEGG organism code. Default 'hsa' (human). Common: hsa=human, mmu=mouse, rno=rat, dme=fly, sce=yeast, eco=E.coli."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "KEGG organism code. Default 'hsa' (human). Common: hsa=human, mmu=mouse, rno=rat, dme=fly, sce=yeast, eco=E.coli. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": ["metabolites"]
@@ -101,8 +104,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "KEGG organism code. Default 'hsa' (human). Common codes: hsa=human, mmu=mouse, rno=rat, dme=fly, sce=yeast, eco=E.coli."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "KEGG organism code. Default 'hsa' (human). Common codes: hsa=human, mmu=mouse, rno=rat, dme=fly, sce=yeast, eco=E.coli. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": ["organism"]

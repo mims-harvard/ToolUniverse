@@ -15,8 +15,11 @@
           "minItems": 1
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default: 9606 for human)",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default: 9606 for human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "confidence_score": {
@@ -227,8 +230,11 @@
           "minItems": 2
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default: 9606 for human)",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default: 9606 for human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "category": {
@@ -332,8 +338,11 @@
           "minItems": 1
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default: 9606 for human, 10090 for mouse)",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default: 9606 for human, 10090 for mouse). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "limit": {
@@ -419,8 +428,11 @@
           "minItems": 3
         },
         "species": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID (default: 9606 for human)",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID (default: 9606 for human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "confidence_score": {

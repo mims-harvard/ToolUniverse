@@ -13,6 +13,7 @@ import requests
 import urllib.parse
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 from .uniprot_pagination import pagination_metadata
 
@@ -68,6 +69,7 @@ class UniProtTaxonomyTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "get_taxon")
 
+    @species_params(taxon_id=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the UniProt Taxonomy API call."""
         try:

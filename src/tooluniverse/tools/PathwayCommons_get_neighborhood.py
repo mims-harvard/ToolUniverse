@@ -12,7 +12,7 @@ def PathwayCommons_get_neighborhood(
     gene: str,
     limit: Optional[int] = 1,
     datasource: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     direction: Optional[str] = None,
     pattern: Optional[list[str]] = None,
     subpw: Optional[bool] = None,
@@ -34,8 +34,8 @@ def PathwayCommons_get_neighborhood(
         Graph search depth (1 = direct neighbors, 2 = neighbors of neighbors). Defaul...
     datasource : str
         Filter by data source: reactome, kegg, biogrid, intact, hprd, pid, corum, ctd...
-    organism : str
-        Optional organism filter, preferably an NCBI taxonomy ID such as 9606.
+    organism : str | int
+        Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common...
     direction : str
         Graph traversal direction; default is undirected.
     pattern : list[str]

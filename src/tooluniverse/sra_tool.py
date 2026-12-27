@@ -16,6 +16,7 @@ from typing import Any
 
 from .base_tool import BaseTool
 from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -54,6 +55,7 @@ class SRATool(BaseTool):
         resp.raise_for_status()
         return resp
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search":

@@ -11,8 +11,11 @@
       "required": ["species"],
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-name substring (e.g. 'naked mole-rat')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Scientific name (e.g. 'Homo sapiens'), NCBI taxon id (9606) or a common-name substring (e.g. 'naked mole-rat'). A word such as 'mouse' returns every animal whose common name contains it, the usual species (Mus musculus) first."
         }
       }
     },
@@ -24,6 +27,7 @@
           "properties": {
             "status": {"const": "success"},
             "matched_by": {"type": "string", "description": "'binomial' or 'common_name'."},
+            "note": {"type": "string", "description": "Which species the word usually means, when other animals share it."},
             "match_count": {"type": "integer"},
             "records": {
               "type": "array",

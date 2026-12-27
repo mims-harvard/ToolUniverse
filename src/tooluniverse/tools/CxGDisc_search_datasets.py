@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def CxGDisc_search_datasets(
     tissue: Optional[str] = None,
     disease: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     cell_type: Optional[str] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
@@ -29,7 +29,7 @@ def CxGDisc_search_datasets(
         Filter by tissue name (e.g., 'lung', 'brain', 'heart', 'kidney', 'liver'). Ca...
     disease : str
         Filter by disease (e.g., 'cancer', 'COVID', 'Alzheimer', 'normal'). Case-inse...
-    organism : str
+    organism : str | int
         Filter by organism (e.g., 'Homo sapiens', 'Mus musculus'). Case-insensitive p...
     cell_type : str
         Filter by cell type (e.g., 'T cell', 'neuron', 'macrophage', 'epithelial'). C...

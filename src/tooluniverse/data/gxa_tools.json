@@ -6,8 +6,11 @@
       "type": "object",
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Species name to filter experiments (e.g., 'Homo sapiens', 'Mus musculus', 'Arabidopsis thaliana'). Leave empty for all species."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species name to filter experiments (e.g., 'Homo sapiens', 'Mus musculus', 'Arabidopsis thaliana'). Leave empty for all species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "experiment_type": {
           "type": "string",

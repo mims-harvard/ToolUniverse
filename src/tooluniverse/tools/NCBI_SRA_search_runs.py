@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def NCBI_SRA_search_runs(
     operation: Optional[str] = None,
     study: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     strategy: Optional[str] = None,
     platform: Optional[str] = None,
     source: Optional[str] = None,
@@ -33,7 +33,7 @@ def NCBI_SRA_search_runs(
         Operation type (fixed: search)
     study : str
         Study accession to search (e.g., 'SRP000001', 'ERP000001', 'DRP000001'). Sear...
-    organism : str
+    organism : str | int
         Organism name to filter (e.g., 'Homo sapiens', 'Mus musculus', 'SARS-CoV-2')....
     strategy : str
         Sequencing strategy to filter. Common values: 'RNA-Seq' (transcriptomics), 'W...

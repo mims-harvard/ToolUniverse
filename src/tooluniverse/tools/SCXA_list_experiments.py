@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def SCXA_list_experiments(
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     keyword: Optional[str] = None,
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
@@ -23,7 +23,7 @@ def SCXA_list_experiments(
 
     Parameters
     ----------
-    species : str
+    species : str | int
         Species name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'Drosophila ...
     keyword : str
         Keyword to search in experiment descriptions and factors (e.g., 'pancreas', '...

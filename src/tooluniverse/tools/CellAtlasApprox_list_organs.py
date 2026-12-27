@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CellAtlasApprox_list_organs(
-    organism: str,
+    organism: str | int,
     measurement_type: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -21,8 +21,8 @@ def CellAtlasApprox_list_organs(
 
     Parameters
     ----------
-    organism : str
-        Organism short code, e.g. 'h_sapiens' or 'm_musculus'.
+    organism : str | int
+        Organism short code, e.g. 'h_sapiens' or 'm_musculus'. Also a common name ('h...
     measurement_type : str
         Measurement modality (default 'gene_expression').
     stream_callback : Callable, optional

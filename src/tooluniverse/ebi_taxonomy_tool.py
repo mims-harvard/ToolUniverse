@@ -14,6 +14,7 @@ import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 EBI_TAXONOMY_BASE = "https://www.ebi.ac.uk/ena/taxonomy/rest"
@@ -38,6 +39,7 @@ class EBITaxonomyTool(BaseTool):
             "endpoint_type", "tax_by_id"
         )
 
+    @species_params(tax_id=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the EBI Taxonomy API call."""
         try:
