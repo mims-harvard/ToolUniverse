@@ -12,8 +12,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+import requests
 
-from tooluniverse import biomodels_tool, dbfetch_tool, hgnc_tool
+from tooluniverse import dbfetch_tool, hgnc_tool
 from tooluniverse.biomodels_tool import BioModelsRESTTool
 from tooluniverse.dbfetch_tool import DbfetchRESTTool
 from tooluniverse.hgnc_tool import HGNCTool
@@ -101,35 +102,104 @@ def test_a_dbfetch_timeout_says_the_answer_is_reused_once_it_arrives():
     assert "retry" in out["error"] and "hour" in out["error"]
 
 
-def test_biomodels_describes_a_download_without_fetching_38_mb():
+def test_a_changed_answer_does_not_change_the_shared_dbfetch_copy():
+    listing = DbfetchRESTTool(config("dbfetch_tools.json", "dbfetch_list_databases"))
+    with patch.object(listing.session, "get", lambda *a, **k: Reply(DATABASES)):
+        for _ in range(3):
+            databases = listing.run({})["databases"]
+            assert databases[0]["formats"] == ["default", "fasta"]
+            databases[0]["formats"].clear()
+
+
+def test_a_dbfetch_document_without_databases_is_not_kept():
+    listing = DbfetchRESTTool(config("dbfetch_tools.json", "dbfetch_list_databases"))
+    empty = DATABASES[: DATABASES.index(" <databaseInfo>")] + "</databaseInfoList>"
+    replies = [Reply(empty), Reply(DATABASES)]
+    with patch.object(listing.session, "get", lambda *a, **k: replies.pop(0)):
+        assert listing.run({})["count"] == 0
+        assert listing.run({})["count"] == 1
+
+
+def test_an_entry_timeout_says_nothing_about_the_metadata_document():
+    tool = DbfetchRESTTool(config("dbfetch_tools.json", "dbfetch_fetch_entry"))
+    timeout = dbfetch_tool.requests.exceptions.Timeout("read timed out")
+    with patch.object(tool.session, "get", side_effect=timeout):
+        out = tool.run({"db": "uniprotkb", "id": "P04637"})
+    assert out["status"] == "error"
+    assert "hour" not in out["error"]
+
+
+def _biomodels(answers, arguments):
+    """Run the download tool; ``answers`` maps a method to its response."""
+    asked = []
+
+    def request(method, url, params=None, **_):
+        asked.append((method, dict(params or {})))
+        answer = answers[method]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
     tool = BioModelsRESTTool(config("biomodels_tools.json", "BioModels_download_model"))
-    bodies = []
+    with patch.object(tool.session, "request", request), patch("time.sleep"):
+        return tool.run(arguments), asked
 
-    def head(url, params=None, allow_redirects=None, timeout=None):
-        assert allow_redirects is True
-        return Reply(
-            status=200,
-            headers={
-                "Content-Length": "38405007",
-                "Content-Type": "application/octet-stream",
-                "Content-Disposition": "attachment; filename=MODEL1707110000.3.omex",
-            },
-            url="https://www.biomodels.org/services/download/get-files/x.omex",
-        )
 
-    def get(*args, **kwargs):
-        bodies.append(args)
-        raise AssertionError("the archive must not be downloaded")
+def _http(status, url, body=b"", **headers):
+    response = requests.Response()
+    response.status_code, response.url, response._content = status, url, body
+    response.headers.update({k.replace("_", "-"): v for k, v in headers.items()})
+    return response
 
-    with (
-        patch.object(biomodels_tool.requests, "head", head),
-        patch.object(biomodels_tool.requests, "get", get),
-    ):
-        out = tool.run({"model_id": "MODEL1707110000"})
+
+def test_biomodels_describes_a_download_without_fetching_38_mb():
+    archive = _http(
+        200,
+        "https://www.biomodels.org/services/download/get-files/x.omex",
+        Content_Length="38405007",
+        Content_Type="application/octet-stream",
+        Content_Disposition="attachment; filename=MODEL1707110000.3.omex",
+    )
+    first = "https://www.ebi.ac.uk/biomodels/model/download/MODEL1707110000"
+    archive.history = [_http(302, first)]
+    out, asked = _biomodels({"HEAD": archive}, {"model_id": "MODEL1707110000"})
+
+    assert asked == [("HEAD", {})]
     assert out["status"] == "success"
-    assert out["data"]["size_bytes"] == 38405007
-    assert out["data"]["download_url"].endswith(".omex")
-    assert bodies == []
+    assert out["data"] == {
+        "download_url": archive.url,
+        "requested_url": first,
+        "filename": "attachment; filename=MODEL1707110000.3.omex",
+        "content_type": "application/octet-stream",
+        "size_bytes": 38405007,
+    }
+
+
+def test_biomodels_still_says_why_a_file_is_refused():
+    """The reason is in the body, which a HEAD does not carry."""
+    url = "https://www.biomodels.org/model/download/BIOMD0000000469?filename=nope.xml"
+    reason = b"Cannot find file nope.xml belonging to model BIOMD0000000469"
+    out, asked = _biomodels(
+        {"HEAD": _http(400, url), "GET": _http(400, url, reason)},
+        {"model_id": "BIOMD0000000469", "filename": "nope.xml"},
+    )
+    assert out["status"] == "error"
+    assert "Cannot find file nope.xml" in out["error"]
+    assert asked == [
+        ("HEAD", {"filename": "nope.xml"}),
+        ("GET", {"filename": "nope.xml"}),
+    ]
+
+
+@pytest.mark.parametrize(
+    "head", [_http(502, "x"), requests.exceptions.ConnectionError("reset")]
+)
+def test_biomodels_falls_back_when_only_the_head_fails(head):
+    body = _http(200, "x", b"<sbml/>", Content_Type="application/xml")
+    out, asked = _biomodels({"HEAD": head, "GET": body}, {"model_id": "M1"})
+    assert out["status"] == "success"
+    assert out["data"]["content_type"] == "application/xml"
+    assert [method for method, _ in asked] == ["HEAD", "GET"]
 
 
 def test_hgnc_search_pages_a_broad_query():
@@ -174,3 +244,33 @@ def test_a_band_lookup_still_returns_every_gene_by_default():
     assert out["metadata"]["result_set_complete"] is True
     assert len(cut["data"]) == 10
     assert cut["metadata"]["result_set_complete"] is False
+
+
+def _genes(name, count, arguments):
+    docs = [{"hgnc_id": f"HGNC:{i}", "symbol": f"GENE{i}"} for i in range(count)]
+    body = json.dumps({"response": {"numFound": count, "start": 0, "docs": docs}})
+    tool = HGNCTool(config("hgnc_tools.json", name))
+    with patch.object(hgnc_tool.requests, "get", lambda *a, **k: Reply(body)):
+        return tool.run(arguments)
+
+
+def test_a_location_with_more_than_5000_genes_is_returned_whole():
+    """'1*' has 18,248 of them, and the description promises every gene."""
+    out = _genes("HGNC_search_by_location", 6001, {"location": "1*"})
+    assert len(out["data"]) == 6001
+    assert out["metadata"]["result_set_complete"] is True
+
+
+@pytest.mark.parametrize(
+    "name, argument",
+    [("HGNC_search_genes", "query"), ("HGNC_search_by_location", "location")],
+)
+def test_a_page_past_the_last_gene_is_not_no_match(name, argument):
+    metadata = _genes(name, 5, {argument: "BRCA*", "offset": 5})["metadata"]
+    assert metadata["total_results"] == 5
+    assert "past the last of the 5 matching genes" in metadata["past_end_note"]
+    assert "no_results_note" not in metadata
+
+    metadata = _genes(name, 0, {argument: "BRCA*", "offset": 5})["metadata"]
+    assert "no_results_note" in metadata
+    assert "past_end_note" not in metadata

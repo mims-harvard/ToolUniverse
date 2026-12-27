@@ -5,10 +5,11 @@ This tool provides access to Dbfetch service for retrieving database entries
 from multiple databases (UniProt, PDB, etc.) in various formats.
 """
 
+import copy
 import time
 import requests
 import xml.etree.ElementTree as ET
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import hoist_error
@@ -93,23 +94,24 @@ class DbfetchRESTTool(BaseTool):
         self.session = requests.Session()
         self.session.headers.update({"Accept": "*/*", "User-Agent": "ToolUniverse/1.0"})
         self.timeout = tool_config.get("timeout", 60)
-        self._served_from_cache = False
 
-    def _fetch_database_info(self) -> List[Dict[str, Any]]:
-        """The Dbfetch database metadata document, fetched at most hourly."""
+    def _fetch_database_info(self) -> Tuple[List[Dict[str, Any]], bool]:
+        """The databases, fetched at most hourly, and whether they were held.
+
+        A caller gets its own copy: it may change the answer it was given.
+        """
         cached = _cached_database_info()
         if cached is not None:
-            self._served_from_cache = True
-            return cached
+            return copy.deepcopy(cached), True
         response = self.session.get(
             self.base_url + "/dbfetch.databases", timeout=self.timeout
         )
         response.raise_for_status()
         databases = _parse_databases(response.text)
-        _database_info_cache["databases"] = databases
-        _database_info_cache["fetched_at"] = time.monotonic()
-        self._served_from_cache = False
-        return databases
+        if databases:
+            _database_info_cache["databases"] = copy.deepcopy(databases)
+            _database_info_cache["fetched_at"] = time.monotonic()
+        return databases, False
 
     def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Build query parameters for Dbfetch API"""
@@ -150,14 +152,14 @@ class DbfetchRESTTool(BaseTool):
             # List the databases Dbfetch actually serves, read live from its
             # own metadata document rather than a hand-written subset.
             if tool_name == "dbfetch_list_databases":
-                databases = self._fetch_database_info()
+                databases, from_cache = self._fetch_database_info()
                 return {
                     "status": "success",
                     "count": len(databases),
                     "databases": databases,
                     "metadata": {
                         "source": "Dbfetch databaseInfoList (www.ebi.ac.uk)",
-                        "served_from_cache": self._served_from_cache,
+                        "served_from_cache": from_cache,
                         "cache_seconds": _DATABASE_INFO_TTL,
                     },
                 }
@@ -169,7 +171,7 @@ class DbfetchRESTTool(BaseTool):
                 db = (arguments.get("db") or "").strip()
                 if not db:
                     return hoist_error("Dbfetch list_formats requires a 'db' name.")
-                databases = self._fetch_database_info()
+                databases, from_cache = self._fetch_database_info()
                 db_lower = db.lower()
                 match = None
                 for entry in databases:
@@ -192,7 +194,7 @@ class DbfetchRESTTool(BaseTool):
                     "count": len(match.get("formats", [])),
                     "metadata": {
                         "source": "Dbfetch databaseInfoList (www.ebi.ac.uk)",
-                        "served_from_cache": self._served_from_cache,
+                        "served_from_cache": from_cache,
                         "cache_seconds": _DATABASE_INFO_TTL,
                     },
                 }
@@ -215,11 +217,13 @@ class DbfetchRESTTool(BaseTool):
             }
 
         except requests.exceptions.Timeout:
-            return hoist_error(
-                f"Dbfetch did not answer within {self.timeout}s. Its database "
-                "metadata document is often slow; retry, and a successful call "
-                "is reused for an hour."
-            )
+            message = f"Dbfetch API error: no answer within {self.timeout}s; retry."
+            if self.tool_config.get("name", "").startswith("dbfetch_list_"):
+                message += (
+                    " Its database metadata document is often slow, and once it "
+                    "arrives it is reused for an hour."
+                )
+            return hoist_error(message)
         except requests.exceptions.RequestException as e:
             return hoist_error(f"Dbfetch API error: {str(e)}")
         except Exception as e:

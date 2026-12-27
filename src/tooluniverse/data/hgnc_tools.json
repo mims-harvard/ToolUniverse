@@ -702,10 +702,9 @@
         },
         "limit": {
           "type": "integer",
-          "default": 5000,
           "minimum": 1,
           "maximum": 5000,
-          "description": "Maximum gene records per page. The default returns the whole band."
+          "description": "Maximum gene records per page. Leave it out to get every gene at the location."
         },
         "offset": {
           "type": "integer",

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def HGNC_search_by_location(
     location: str,
-    limit: Optional[int] = 5000,
+    limit: Optional[int] = None,
     offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -25,7 +25,7 @@ def HGNC_search_by_location(
     location : str
         Cytogenetic band location. Examples: '17p13.1' (TP53 region), '17q21.31' (BRC...
     limit : int
-        Maximum gene records per page. The default returns the whole band.
+        Maximum gene records per page. Leave it out to get every gene at the location.
     offset : int
         Zero-based record offset; continue with metadata.next_offset while metadata.h...
     stream_callback : Callable, optional

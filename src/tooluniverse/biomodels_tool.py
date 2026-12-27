@@ -2,6 +2,7 @@ from typing import Dict, Any, List, Optional
 import requests
 from .base_tool import BaseTool
 from .base_rest_tool import BaseRESTTool
+from .http_utils import request_with_retry
 from .tool_registry import register_tool
 
 
@@ -35,41 +36,39 @@ class BioModelsRESTTool(BaseRESTTool):
                 params[size_key] = 10
         return params
 
-    def _download_metadata(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    def _download_metadata(self, arguments: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Describe a model download without fetching its bytes.
 
         This tool returns a URL and the file's metadata, never the archive, but
         it used to GET the archive to do it: MODEL1707110000 is a 38 MB COMBINE
         file, read into memory and thrown away. A HEAD gives the same headers.
+        None means that the HEAD did not succeed: it cannot say why, because
+        BioModels explains a refusal ("Cannot find file ...") in the body.
         """
-        endpoint = self.tool_config["fields"]["endpoint"]
-        url = endpoint.format(**{k: v for k, v in arguments.items() if v is not None})
-        params = {}
-        if arguments.get("filename"):
-            params["filename"] = arguments["filename"]
+        url = self._build_url(arguments)
         try:
-            response = requests.head(
+            response = request_with_retry(
+                self.session,
+                "HEAD",
                 url,
-                params=params,
-                allow_redirects=True,
-                timeout=self.tool_config.get("timeout", 30),
+                params=self._build_params(arguments),
+                timeout=self.timeout,
+                max_attempts=1,
             )
-            response.raise_for_status()
-        except requests.exceptions.RequestException as exc:
-            return {
-                "status": "error",
-                "error": f"BioModels download lookup failed: {exc}",
-                "url": url,
-            }
-        length = response.headers.get("Content-Length")
+        except requests.exceptions.RequestException:
+            return None
+        if response.status_code != 200:
+            return None
+        length = response.headers.get("Content-Length") or ""
+        asked = response.history[0] if response.history else response
         return {
             "status": "success",
             "data": {
                 "download_url": response.url,
-                "requested_url": url,
+                "requested_url": asked.url,
                 "filename": response.headers.get("Content-Disposition", ""),
                 "content_type": response.headers.get("Content-Type", ""),
-                "size_bytes": int(length) if (length or "").isdigit() else None,
+                "size_bytes": int(length) if length.isdigit() else None,
             },
             "url": url,
             "metadata": {
@@ -83,7 +82,8 @@ class BioModelsRESTTool(BaseRESTTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Validate recoverable offset pagination before invoking BaseRESTTool."""
         if "download" in self.tool_config.get("fields", {}).get("endpoint", ""):
-            return self._download_metadata(arguments or {})
+            described = self._download_metadata(arguments)
+            return super().run(arguments) if described is None else described
         if self.tool_config.get("fields", {}).get("pagination") == "biomodels_offset":
             props = self.tool_config.get("parameter", {}).get("properties", {})
             limit = arguments.get("limit", props.get("limit", {}).get("default", 10))

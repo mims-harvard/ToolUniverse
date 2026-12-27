@@ -434,13 +434,13 @@ class HGNCTool(BaseTool):
         # HGNC's search endpoint has no server-side paging, so a broad query
         # answers with everything it matched: "tumor protein" by name is 13,735
         # records and 842 kB. The page is taken here.
-        # A band lookup promises every gene in the band, so it is only cut when
-        # the caller asks.
-        limit = arguments.get(
-            "limit", 5000 if self.default_search_field == "location" else 100
-        )
-        offset = arguments.get("offset", 0)
-        if (
+        # A location lookup promises every gene there (18,248 for '1*'), so it
+        # is only cut when the caller asks.
+        limit = arguments.get("limit")
+        if limit is None and self.default_search_field != "location":
+            limit = 100
+        offset = arguments.get("offset") or 0
+        if limit is not None and (
             isinstance(limit, bool)
             or not isinstance(limit, int)
             or not 1 <= limit <= 5000
@@ -471,7 +471,7 @@ class HGNCTool(BaseTool):
             }
 
         matched = len(docs)
-        page = docs[offset : offset + limit]
+        page = docs[offset:] if limit is None else docs[offset : offset + limit]
         has_more = offset + len(page) < matched
         docs = page
         metadata = {
@@ -489,7 +489,12 @@ class HGNCTool(BaseTool):
             "query_field": search_field,
             "query_location": arguments.get("location", query),
         }
-        if not docs:
+        if matched and offset >= matched:
+            metadata["past_end_note"] = (
+                f"offset={offset} is past the last of the {matched} matching "
+                "genes. Use a smaller offset."
+            )
+        elif not docs:
             if search_field == "location":
                 metadata["no_results_note"] = (
                     f"No HGNC genes are mapped to location '{query}'. "
