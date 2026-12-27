@@ -88,6 +88,10 @@ MCP_ENDPOINTS = {
         "MYMOL_MCP_URL",
         "https://chemillusion.com/mcp/marketplace/mcp",
     ),
+    "mcp_auto_loader_labweave": (
+        "LABWEAVE_MCP_URL",
+        "https://labweave.co/api/mcp",
+    ),
 }
 
 

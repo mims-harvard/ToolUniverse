@@ -3446,6 +3446,372 @@
         }
       }
     },
+    "mcp_auto_loader_labweave": {
+      "endpoint": "https://labweave.co/api/mcp",
+      "tools": {
+        "compare_lab_prices": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "description": "The kind of experiment or service",
+                  "enum": [
+                    "Bulk RNA-seq",
+                    "Single-cell RNA-seq",
+                    "Spatial transcriptomics",
+                    "Whole-genome sequencing",
+                    "Exome or targeted sequencing",
+                    "Long-read sequencing",
+                    "Sanger sequencing",
+                    "Library preparation",
+                    "Sequencing run (flow cell or lane)",
+                    "ATAC-seq or ChIP-seq",
+                    "Proteomics",
+                    "Metabolomics or lipidomics",
+                    "Small-molecule mass spectrometry",
+                    "Protein characterization (intact mass, PTMs)",
+                    "Cryo-EM",
+                    "X-ray crystallography",
+                    "NMR",
+                    "Electron microscopy",
+                    "Light microscopy and imaging",
+                    "High-content screening",
+                    "Flow cytometry analysis",
+                    "Cell sorting",
+                    "Mass cytometry",
+                    "Multiplex immunoassays",
+                    "Histology",
+                    "Immunohistochemistry",
+                    "Multiplex tissue imaging",
+                    "Compound screening",
+                    "CRISPR or RNAi screening",
+                    "CRISPR cell line engineering",
+                    "iPSC services",
+                    "Organoids",
+                    "Transgenic or knockout animals",
+                    "In vivo efficacy studies",
+                    "Pharmacokinetics and toxicology",
+                    "Animal imaging",
+                    "Irradiation (cells, animals or samples)",
+                    "Behavioral testing",
+                    "Human research imaging (MRI, PET, CT)",
+                    "Protein expression and purification",
+                    "Antibody production",
+                    "Antibody discovery and engineering",
+                    "Peptide synthesis",
+                    "Oligo or DNA synthesis",
+                    "Cloning and DNA constructs",
+                    "Viral vectors",
+                    "DNA or RNA extraction and QC",
+                    "Amplicon or microbiome sequencing",
+                    "Microarrays, genotyping and digital PCR",
+                    "Biophysical characterization (SPR, BLI, ITC, DLS, SAXS)",
+                    "Cell culture and cell line services",
+                    "Medicinal or synthetic chemistry",
+                    "Materials and chemical analysis",
+                    "Materials synthesis and processing",
+                    "Thin films and crystal growth",
+                    "Mechanical and structural testing",
+                    "X-ray CT and micro-CT",
+                    "Nanofabrication and cleanroom",
+                    "Animal housing and care",
+                    "Biobanking and sample storage",
+                    "Computing and data storage",
+                    "Biostatistics and bioinformatics",
+                    "Instrument time",
+                    "Facility access and memberships",
+                    "Consultation and training",
+                    "Other"
+                  ],
+                  "type": "string"
+                },
+                "place": {
+                  "description": "A US state or a European country by name or code (Massachusetts, US-CA, Germany), US or EU; leave out for everywhere",
+                  "maxLength": 60,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            "name": "compare_lab_prices",
+            "outputSchema": null
+          }
+        },
+        "find_commercial_labs": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "description": "A US state or a European country by name or code (Massachusetts, US-CA, Germany), US or EU; leave out for everywhere",
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                "query": {
+                  "description": "Words the lab's services must contain, such as patch clamp or PDX",
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                "service": {
+                  "description": "The kind of work",
+                  "enum": [
+                    "Animal studies",
+                    "Cell line engineering",
+                    "Sequencing",
+                    "Proteomics and metabolomics",
+                    "Histology and spatial",
+                    "Antibodies and proteins",
+                    "Screening and medicinal chemistry",
+                    "Structure and binding",
+                    "Organoids and primary cells",
+                    "Electrophysiology",
+                    "Materials testing and analysis",
+                    "Nanofabrication and thin films"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "service"
+              ],
+              "type": "object"
+            },
+            "name": "find_commercial_labs",
+            "outputSchema": null
+          }
+        },
+        "find_research_groups": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "concepts": {
+                  "description": "What the group works on. Each inner list is one required idea with its synonyms: [[\"zebrafish\"],[\"heart\",\"cardiac\"]]. Fewer ideas find more",
+                  "items": {
+                    "items": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "maxItems": 4,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "kind": {
+                  "description": "Labs and groups (the default), researchers, or institutions",
+                  "enum": [
+                    "lab",
+                    "person",
+                    "org"
+                  ],
+                  "type": "string"
+                },
+                "page": {
+                  "description": "12 results a page, from 0",
+                  "maximum": 40,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "place": {
+                  "description": "A US state or a European country by name or code (Massachusetts, US-CA, Germany), US or EU; leave out for everywhere",
+                  "maxLength": 60,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "concepts"
+              ],
+              "type": "object"
+            },
+            "name": "find_research_groups",
+            "outputSchema": null
+          }
+        },
+        "list_validation_requests": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "description": "Words the request must contain, such as kinase or RNA",
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "name": "list_validation_requests",
+            "outputSchema": null
+          }
+        },
+        "look_up_instrument_prices": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "instrument": {
+                  "description": "A kind of instrument or a model, in a few words: GC-MS, -80 freezer, NovaSeq X, Agilent 1260. One at a time",
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "instrument"
+              ],
+              "type": "object"
+            },
+            "name": "look_up_instrument_prices",
+            "outputSchema": null
+          }
+        },
+        "look_up_test_prices": {
+          "contract": {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "description": "Where the lab should be; leave out for all",
+                  "enum": [
+                    "US",
+                    "UK",
+                    "EU"
+                  ],
+                  "type": "string"
+                },
+                "tests": {
+                  "description": "The tests this product, material or sample needs. Pick those that fit; several at once is fine",
+                  "items": {
+                    "enum": [
+                      "Heavy metals in food and supplements",
+                      "Microbial panel for food and supplements",
+                      "Salmonella and Listeria tests",
+                      "Nutrition label analysis",
+                      "Potency test for vitamins and active ingredients",
+                      "Pesticide residue test",
+                      "Food allergen and gluten test",
+                      "Shelf life study",
+                      "Mycotoxin test",
+                      "Preservative challenge test",
+                      "Microbial limits test for cosmetics",
+                      "Cosmetic product safety report (CPSR)",
+                      "Toy and children's product test",
+                      "RoHS and REACH test",
+                      "Endotoxin test (LAL)",
+                      "Sterility test (USP <71>)",
+                      "Bioburden test (ISO 11737-1)",
+                      "Elemental impurities test (USP <232>)",
+                      "Mycoplasma test",
+                      "ADME panel",
+                      "Solubility test for a compound",
+                      "Microsomal stability test",
+                      "Permeability test (Caco-2 or PAMPA)",
+                      "CYP inhibition test",
+                      "hERG test",
+                      "Method to measure a new drug in blood",
+                      "Drug level in blood or plasma (LC-MS/MS)",
+                      "PK study in mice or rats",
+                      "Tensile test",
+                      "Compression and bending test",
+                      "Hardness test",
+                      "Impact test (Charpy or Izod)",
+                      "Metallography",
+                      "Salt spray test",
+                      "Electron microscope pictures with elements (SEM-EDS)",
+                      "X-ray diffraction (XRD)",
+                      "Thermal analysis (DSC or TGA)",
+                      "FTIR identification",
+                      "Elemental analysis (CHN)",
+                      "Elements in a metal or material (ICP, OES or XRF)",
+                      "Surface area and pores (BET)",
+                      "Particle size test",
+                      "Molecular weight of a plastic (GPC)",
+                      "EMC test (FCC Part 15, CE)",
+                      "FCC ID and radio certification",
+                      "Electrical safety test (UL, ETL, CE)",
+                      "Vibration and shock test",
+                      "Pipette calibration",
+                      "Balance calibration",
+                      "Biosafety cabinet certification",
+                      "Fume hood certification",
+                      "PFAS water test",
+                      "Well water test",
+                      "Lead in water test",
+                      "Bacteria test for water (coliform, E. coli)",
+                      "Legionella test",
+                      "Soil test for farms and gardens",
+                      "Heavy metals in soil test",
+                      "PFAS soil test",
+                      "Asbestos test",
+                      "Mold test",
+                      "Wastewater test",
+                      "Supplement testing for Amazon",
+                      "Cosmetic stability test",
+                      "Skin patch test on people",
+                      "SPF test for sunscreen",
+                      "Disinfectant efficacy test",
+                      "Antimicrobial surface and textile test",
+                      "Cytotoxicity test (ISO 10993-5)",
+                      "Skin sensitization test (ISO 10993-10)",
+                      "Skin and eye irritation test",
+                      "Systemic toxicity test (ISO 10993-11)",
+                      "Stability storage and studies for drugs",
+                      "Residual solvents test (USP <467>)",
+                      "Extractables and leachables study",
+                      "Package integrity and ageing test",
+                      "Plasma protein binding test",
+                      "Failure analysis",
+                      "CT scan of a part",
+                      "Surface analysis (XPS)",
+                      "Battery transport test (UN 38.3)",
+                      "Shipping test of a packed product (ISTA)",
+                      "Microplastics test",
+                      "IND-enabling study package",
+                      "Acute toxicity six-pack",
+                      "Acute oral toxicity study",
+                      "Acute dermal toxicity study",
+                      "Acute inhalation toxicity study",
+                      "Ames test",
+                      "Micronucleus and chromosome tests",
+                      "Dose range finding study",
+                      "28-day toxicity study",
+                      "90-day toxicity study",
+                      "Carcinogenicity study",
+                      "Prenatal developmental toxicity study",
+                      "Reproduction and fertility study",
+                      "Neurotoxicity study",
+                      "Immunotoxicity study",
+                      "Pharmacokinetics (PK) study",
+                      "Fish, daphnia and algae tests",
+                      "Biodegradation test",
+                      "Bee toxicity test"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "tests"
+              ],
+              "type": "object"
+            },
+            "name": "look_up_test_prices",
+            "outputSchema": null
+          }
+        }
+      }
+    },
     "mcp_auto_loader_mymol": {
       "endpoint": "https://chemillusion.com/mcp/marketplace/mcp",
       "tools": {

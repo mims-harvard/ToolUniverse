@@ -1,0 +1,137 @@
+[
+  {
+    "name": "mcp_auto_loader_labweave",
+    "description": "Opt-in connection to the Labweave MCP server (https://labweave.co/api/mcp), for the step after a prediction: who can run the experiment, and what it costs. Discovers six reviewed, read-only tools over contract research labs and what each prints on its own site; prices that university cores and commercial labs in the United States and Europe publish per kind of experiment; prices of lab tests on a product, material, drug candidate, water or soil, and of safety studies; what public buyers paid for lab instruments and what used ones cost; research groups by topic and place; and published computational findings whose authors say they still need testing in a lab. Prices carry the source or the date they were read. No key; searches are not stored.",
+    "type": "MCPAutoLoaderTool",
+    "tool_prefix": "labweave_",
+    "server_url": "${LABWEAVE_MCP_URL}",
+    "transport": "http",
+    "timeout": 45,
+    "strict_tool_contracts": true,
+    "normalize_mcp_result": true,
+    "selected_tools": [
+      "find_commercial_labs",
+      "compare_lab_prices",
+      "look_up_test_prices",
+      "look_up_instrument_prices",
+      "find_research_groups",
+      "list_validation_requests"
+    ],
+    "tool_contracts": [
+      {
+        "name": "find_commercial_labs",
+        "title": "Find commercial labs",
+        "description": "Contract research labs (CROs) that run a kind of experiment for outside clients, with the services, prices, turnaround times and quality standards each prints on its own site.",
+        "contract_sha256": "8ed180a5a30cf85152970d5d35cc439be60dc11bb5bb5c48ce8c07a1226b3d8c",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "compare_lab_prices",
+        "title": "Compare published lab prices",
+        "description": "What university, institute and commercial labs in the United States and Europe publish as their prices for one kind of experiment.",
+        "contract_sha256": "cc841158749b3556e84333983e6936d2679b6eeb521d11040d6d8c1cdc322212",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "look_up_test_prices",
+        "title": "Look up lab test prices",
+        "description": "What labs in the United States and Europe print as their price to test a product, a material, a drug candidate, water or soil, and what a safety study costs: food and supplements, cosmetics, toys, medical devices, metals and plastics, electronics, wells and buildings. Each lab comes with its method, turnaround time and sample size.",
+        "contract_sha256": "9ba5ded8faa6411e906935d818d6d61cc827b5ebb59de9bb5ce6cb27e1895ab7",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "look_up_instrument_prices",
+        "title": "Look up lab instrument prices",
+        "description": "What public buyers in the United States and Europe paid for a new lab instrument, what dealers ask for a used one and what a year of service costs, by kind or model, from microscopes and sequencers to freezers and centrifuges.",
+        "contract_sha256": "ecb9dc101bea2f0c14eb5e5e7d9c5ccfde2515b679222028b30e9d6ef28416b5",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "find_research_groups",
+        "title": "Find research groups",
+        "description": "Labs, researchers and institutions in the United States and Europe by what they work on and where, to find a collaborator.",
+        "contract_sha256": "d570c558912f55d4eb1f14723a93a1a7991c2291e96a749ba71e1665a81f38b2",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_validation_requests",
+        "title": "List findings that need a lab",
+        "description": "Published computational findings whose authors write that they still need testing in a lab, with the work each needs.",
+        "contract_sha256": "9b254886ad382e3ca25b255ebb7cf47a21e39d9f5da4116dcb3a034e9b1818c6",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "required_api_keys": [
+      "LABWEAVE_MCP_URL"
+    ],
+    "api_key_info": {
+      "LABWEAVE_MCP_URL": {
+        "domain": "Molecular Cloning & Lab Methods",
+        "type": "endpoint",
+        "register_url": "https://labweave.co/assistants",
+        "purpose": "Endpoint URL for the opt-in Labweave MCP connection (contract labs, published lab prices and research groups).",
+        "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://labweave.co/api/mcp: the public endpoint needs no account or authentication."
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "generate_configs",
+            "call_tool"
+          ],
+          "description": "Discover reviewed tools, generate proxy configurations, or call one reviewed tool."
+        },
+        "tool_name": {
+          "type": "string",
+          "description": "Reviewed MCP tool name, required when operation is call_tool."
+        },
+        "tool_arguments": {
+          "type": "object",
+          "description": "Kind of experiment, test, instrument, topic or place for the selected tool. Never include patient data or unpublished sequences and structures."
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "return_schema": {
+      "type": "object",
+      "description": "Reviewed Labweave MCP discovery data or structured tool result.",
+      "additionalProperties": true
+    }
+  }
+]
