@@ -514,6 +514,7 @@ import json
 import pathlib
 
 import pytest
+from helpers.catalogue import tool_config
 
 pytestmark = pytest.mark.unit
 
@@ -587,19 +588,7 @@ def _config(tool_name):
     # GPU provider is a tool like any other: proteinmpnn_design was the one of
     # 82 remote tools with no return_schema at all, and a lookup that only
     # globbed the top level could not see it to say so.
-    for path in sorted(DATA.glob("*.json")) + sorted(
-        (DATA / "remote_tools").glob("*.json")
-    ):
-        try:
-            payload = json.loads(path.read_text())
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        if not isinstance(payload, list):
-            continue
-        for cfg in payload:
-            if isinstance(cfg, dict) and cfg.get("name") == tool_name:
-                return cfg
-    raise AssertionError(f"{tool_name} is not in the catalogue")
+    return tool_config(tool_name, remote=True)
 
 
 # (wrapper module, upstream key it must read, why that key is the substance)
@@ -5909,9 +5898,9 @@ def test_an_open_payments_row_reports_the_whole_payment_not_the_first_product():
     source = _source("cms_open_payments_tool.py")
     assert "def _associated_products" in source
     assert '"associated_products": _associated_products(row)' in source
-    assert (
-        "indicate_drug_or_biological_or_device_or_medical_supply_{i}" in source
-    ), "the per-product kind must be read for each of the five product columns"
+    assert "indicate_drug_or_biological_or_device_or_medical_supply_{i}" in source, (
+        "the per-product kind must be read for each of the five product columns"
+    )
     assert 'row.get("form_of_payment_or_transfer_of_value")' in source
     assert 'row.get("number_of_payments_included_in_total_amount")' in source
     assert 'row.get("physician_ownership_indicator")' in source
@@ -10960,13 +10949,12 @@ def test_openaire_declares_that_most_of_its_matches_are_unreachable():
     assert "10,000" in props["warning"]["description"]
 
 
-def test_an_expression_atlas_hit_declares_that_a_mention_is_not_a_measurement():
-    """ "only reflects a text-search coincidence against experiment descriptions".
+def test_an_expression_atlas_gene_search_declares_its_cutoff():
+    """Only contrasts passing the Atlas cutoff are listed.
 
-    Both Expression Atlas search tools return that `warning`, and a `page_note`
-    saying they showed 50 of 1528 and 1651 matches. A hit flagged
-    gene_mentioned is not evidence that the gene was assayed, let alone
-    differentially expressed.
+    Both Expression Atlas search tools say so in `warning`: an experiment that is
+    absent from the answer is no evidence that the gene did not change there. The
+    `page_note` says when the list is one page.
     """
     for tool in (
         "ExpressionAtlas_search_differential",
@@ -10975,11 +10963,8 @@ def test_an_expression_atlas_hit_declares_that_a_mention_is_not_a_measurement():
         props = _success_props(_config(tool)["return_schema"])
         for name in ("warning", "page_note"):
             assert name in props, f"{tool}: {name} is returned and not declared"
-        assert "coincidence" in props["warning"]["description"]
-        assert (
-            "ranked" in props["page_note"]["description"]
-            or "Showing" in props["page_note"]["description"]
-        )
+        assert "cutoff" in props["warning"]["description"]
+        assert "Showing" in props["page_note"]["description"]
 
 
 def test_the_survival_tools_declare_the_conventions_their_numbers_rest_on():
@@ -12596,6 +12581,8 @@ def test_dfam_family_detail_returns_the_elements_biology():
         '"version"',
     ):
         assert key in schema, key
+
+
 def test_ebi_taxonomy_lookups_return_the_full_ena_record():
     """Three handlers read the same ENA record and selected three widths.
 

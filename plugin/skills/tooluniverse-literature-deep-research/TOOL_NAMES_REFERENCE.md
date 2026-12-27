@@ -19,7 +19,7 @@
 
 ### Computer Science
 ```python
-'DBLP_search_publications'        # 6M+ CS publications
+'DBLP_search_publications'        # 8.9M CS publications
 'ArXiv_search_papers'             # Physics/CS/math preprints
 'SemanticScholar_search_papers'   # 200M+ AI-ranked papers
 ```
@@ -390,7 +390,7 @@
 # ArXiv
 {'query': 'ti:"transformer" AND abs:"attention mechanism"', 'limit': 50, 'sort_by': 'submittedDate'}
 
-# DBLP (count param `limit` is REQUIRED, not `max_results`)
+# DBLP (count param is `limit`, not `max_results`)
 {'query': 'graph neural network', 'limit': 50}
 
 # SemanticScholar

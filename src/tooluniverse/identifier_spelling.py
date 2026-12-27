@@ -46,7 +46,7 @@ def without_ensembl_version(value: Any) -> Any:
 
     GTEx, GENCODE and TCGA files write the version, and services that index the
     plain id answer a versioned one with nothing. Not applied to every tool:
-    some (GTEx, the Ensembl archive) take the version and use it.
+    GTEx takes the version and uses it.
     """
     if not isinstance(value, str):
         return value

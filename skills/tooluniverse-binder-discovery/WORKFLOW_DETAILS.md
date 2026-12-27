@@ -4,7 +4,7 @@ Detailed procedures, code patterns, and screening protocols for each phase.
 
 ## Phase 0: Tool Verification
 
-**CRITICAL**: Verify tool parameters before calling unfamiliar tools.
+**CRITICAL**: Do not guess parameter names. A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen, look them up once (`tool_names` also takes a list).
 
 ```python
 # Check tool params to prevent silent failures

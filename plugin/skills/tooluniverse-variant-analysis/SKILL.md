@@ -409,7 +409,8 @@ above:
 - gnomAD/MyVariant give you one large, aggregated population allele
   frequency per variant (hundreds of thousands of individuals pooled).
 - EVA's `cohortStats` (verified live) is per-submitted-study: each
-  `sourceEntries.<studyId>_<fileId>.cohortStats.ALL` block carries its
+  `sourceEntries.<studyId>_<fileId>.cohortStats.ALL` block (returned only
+  with `include_sample_data=true`) carries its
   OWN small cohort's `maf`/`altAlleleFreq` (e.g. one exome-sequencing
   project of a few hundred samples) — treat as **cohort-specific evidence
   to corroborate a gnomAD frequency**, never as a substitute for it, and
@@ -426,7 +427,7 @@ above:
 
 | Tool | When to Use | Key Parameter | Response |
 |------|------------|----------------|----------|
-| `EVA_get_variants_by_gene` | All EVA-submitted variants for a gene | `gene` (HGNC symbol) | `response[].result[]`, each with `chromosome` (a RefSeq contig accession like `CM000679.2`, NOT a plain chromosome number), `start`, `reference`/`alternate`, `hgvs.genomic[]`, per-study `sourceEntries` |
+| `EVA_get_variants_by_gene` | All EVA-submitted variants for a gene | `gene` (HGNC symbol) | `response[].result[]`, each with `chromosome` (a RefSeq contig accession like `CM000679.2`, NOT a plain chromosome number), `start`, `reference`/`alternate`, `hgvs.genomic[]`. Per-study `sourceEntries` (and therefore `cohortStats`) only with `include_sample_data=true` — it is ~110 KB per variant, so ask for it for a few variants at a time |
 | `EVA_get_variants_by_region` | Scan a coordinate range (hotspots, regulatory regions) | `region` (`chr:start-end`, plain chromosome number here, unlike the response's contig accession) | Same shape as above, region-scoped |
 | `EVA_list_studies` | Discover what sequencing projects/cohorts exist before querying variants | `species` (default `hsapiens_grch38`) | `result[]` of `{studyId, studyName, filesCount}` |
 | `EVA_get_clustered_variant_by_rs` | Fast RS-accession-to-coordinate resolution (accessioning API, distinct from the variant-data API above) | `accession` (numeric RS id, no `rs` prefix) | `[{accession, version, data: {assemblyAccession, taxonomyAccession, contig, start, type}}]` |

@@ -9,6 +9,10 @@
           "type": "string",
           "description": "Search query - imaging modality, organism, technique, or topic. Examples: 'cryo-EM', 'fluorescence microscopy', 'cell segmentation', 'brain imaging', 'protein localization'."
         },
+        "all_biostudies": {
+          "type": ["boolean", "null"],
+          "description": "True also searches the rest of BioStudies, which is mostly supplementary files of papers (S-EPMC accessions). Default false: BioImage Archive only."
+        },
         "page_size": {
           "type": [
             "integer",

@@ -10,6 +10,7 @@
           "type": "string",
           "enum": [
             "2021-2023",
+            "2017-2020",
             "2017-2018",
             "2015-2016",
             "2013-2014",
@@ -21,7 +22,7 @@
             "2001-2002",
             "1999-2000"
           ],
-          "description": "NHANES cycle. Omit for the two most recent. There is no standalone 2019-2020 cycle -- COVID-19 cut that field period short and the data ship as the '2017-2020 pre-pandemic' files."
+          "description": "NHANES cycle. Omit for 2021-2023 and 2017-2018. There is no standalone 2019-2020 cycle: COVID-19 cut that field period short, and the data ship merged with 2017-2018 as '2017-2020' (pre-pandemic)."
         },
         "component": {
           "type": "string",
@@ -135,7 +136,21 @@
         },
         "year": {
           "type": "string",
-          "description": "Optional NHANES cycle to filter (e.g., '2017-2018'). If omitted, searches the two most recent cycles (matching nhanes_get_dataset_info's default) rather than a single fixed cycle -- a dataset renamed or dropped in one cycle can still be found via the other."
+          "description": "NHANES cycle (e.g., '2017-2018'; '2017-2020' for the pre-pandemic files). If omitted, 2021-2023 and 2017-2018 are searched.",
+          "enum": [
+            "2021-2023",
+            "2017-2020",
+            "2017-2018",
+            "2015-2016",
+            "2013-2014",
+            "2011-2012",
+            "2009-2010",
+            "2007-2008",
+            "2005-2006",
+            "2003-2004",
+            "2001-2002",
+            "1999-2000"
+          ]
         },
         "limit": {
           "type": "integer",
@@ -294,7 +309,21 @@
         },
         "cycle": {
           "type": "string",
-          "description": "NHANES survey cycle (e.g., '2017-2018', '2015-2016', '2013-2014', '2011-2012')"
+          "description": "NHANES survey cycle, from '1999-2000' to '2021-2023'; '2017-2020' gives the pre-pandemic files (P_...).",
+          "enum": [
+            "2021-2023",
+            "2017-2020",
+            "2017-2018",
+            "2015-2016",
+            "2013-2014",
+            "2011-2012",
+            "2009-2010",
+            "2007-2008",
+            "2005-2006",
+            "2003-2004",
+            "2001-2002",
+            "1999-2000"
+          ]
         },
         "dataset_name": {
           "type": "string",

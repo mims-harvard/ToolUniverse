@@ -260,7 +260,15 @@
                             "type": "integer"
                         },
                         "go_terms": {
-                            "type": "array"
+                            "type": "array",
+                            "description": "GO terms of the InterPro entry this family belongs to; metadata.go_terms_source names it"
+                        },
+                        "go_terms_total": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "description": "Number of GO terms; null when they could not be read"
                         }
                     },
                     "not": {
