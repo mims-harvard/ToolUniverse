@@ -1,7 +1,7 @@
 """
 ANMF_search_monographs
 
-Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of 18...
+Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of ab...
 """
 
 from typing import Any, Optional, Callable
@@ -9,22 +9,22 @@ from ._shared_client import get_shared_client
 
 
 def ANMF_search_monographs(
-    query: str,
+    query: Optional[str] = None,
     limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
-    Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of 18...
+    Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of ab...
 
     Parameters
     ----------
     query : str
         Medication name or keyword to search in ANMF neonatal monographs (e.g., 'gent...
     limit : int
-        Maximum number of matching monographs to return (default: 10, max: 25).
+        Maximum number of matching monographs to return (default: 10, max: 300, enoug...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -34,7 +34,7 @@ def ANMF_search_monographs(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

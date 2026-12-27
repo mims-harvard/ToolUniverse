@@ -1470,9 +1470,6 @@ default_tool_files = {
     "anmf_neonatal_formulary": os.path.join(
         current_dir, "data", "anmf_neonatal_formulary_tools.json"
     ),
-    "kdigo_guidelines": os.path.join(
-        current_dir, "data", "kdigo_guideline_tools.json"
-    ),
     # CLUE.io - L1000 Connectivity Map perturbation signatures
     # Archived at: src/tooluniverse/data/broken_apis/clue_tools.json
     # clue.io retired the site and its tools (effective 2026-01-31, financial

@@ -9,14 +9,14 @@ from ._shared_client import get_shared_client
 
 
 def ANMF_get_monograph(
-    drug: str,
+    drug: Optional[str] = None,
     query: Optional[str] = None,
     url: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Retrieve gestational-age/postmenstrual-age (GA/PMA) and postnatal-age (PNA) stratified neonatal d...
 
@@ -25,7 +25,7 @@ def ANMF_get_monograph(
     drug : str
         Generic neonatal medication name (e.g., 'gentamicin', 'piperacillin-tazobacta...
     query : str
-        Optional topic or section focus within the monograph (e.g., 'trough', 'monito...
+        Optional section or topic to show besides the dosing sections (e.g., 'Adminis...
     url : str
         Optional direct ANMF monograph PDF URL returned by ANMF_search_monographs.
     stream_callback : Callable, optional
@@ -37,7 +37,7 @@ def ANMF_get_monograph(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 

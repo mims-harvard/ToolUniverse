@@ -1,34 +1,109 @@
 [
   {
     "name": "ANMF_search_monographs",
-    "description": "Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of 180+ newborn and preterm neonatal drug monographs published by NSW Health (Australia/New Zealand, CC BY-NC 4.0, anmfonline.org). Returns matching monograph names, versions, years, and PDF URLs for newborn/preterm dosing, gestational-age (GA/PMA) and postnatal-age (PNA) intervals, and NICU monitoring.",
+    "description": "Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of about 250 newborn and preterm neonatal drug monographs published by NSW Health (Australia/New Zealand, CC BY-NC 4.0, anmfonline.org). Returns matching monograph names, versions, years, and PDF URLs for newborn/preterm dosing, gestational-age (GA/PMA) and postnatal-age (PNA) intervals, and NICU monitoring.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Medication name or keyword to search in ANMF neonatal monographs (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'ampicillin', 'metronidazole', 'amikacin', 'caffeine'). Leave empty to list monographs."
+          "description": "Medication name or keyword to search in ANMF neonatal monographs (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'ampicillin', 'metronidazole', 'amikacin', 'caffeine'). A monograph matches when its name holds every word. Leave empty to list monographs."
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of matching monographs to return (default: 10, max: 25).",
+          "description": "Maximum number of matching monographs to return (default: 10, max: 300, enough for the whole list).",
           "default": 10
         }
       },
-      "required": ["query"]
+      "required": []
     },
     "fields": {
       "operation": "search"
     },
     "type": "ANMFNeonatalFormularyTool",
     "test_examples": [
-      {"query": "gentamicin", "limit": 5},
-      {"query": "vancomycin", "limit": 5}
-    ]
+      {
+        "query": "gentamicin",
+        "limit": 5
+      },
+      {
+        "query": "vancomycin",
+        "limit": 5
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "'error' when the site could not be read"
+        },
+        "error": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "population": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "total_monographs_indexed": {
+          "type": "integer"
+        },
+        "total_matches": {
+          "type": "integer"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "similar_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other monographs with a word or spelling in common, when nothing matches"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   },
   {
     "name": "ANMF_get_monograph",
-    "description": "Retrieve gestational-age/postmenstrual-age (GA/PMA) and postnatal-age (PNA) stratified neonatal dosing tables, therapeutic drug monitoring (TDM) targets, administration alerts, and interaction notes from the Australasian Neonatal Medicines Formulary (ANMF; Australia/New Zealand newborn/preterm consensus formulary, CC BY-NC 4.0).",
+    "description": "Retrieve gestational-age/postmenstrual-age (GA/PMA) and postnatal-age (PNA) stratified neonatal dosing tables, therapeutic drug monitoring (TDM) targets, administration alerts, and interaction notes from the Australasian Neonatal Medicines Formulary (ANMF; Australia/New Zealand newborn/preterm consensus formulary, CC BY-NC 4.0). When ANMF has several monographs for a medicine (routes, regimens, newer editions) it returns their list to choose from instead of a dose; a name that no monograph carries is 'not_found'. Gives version, date and review date. Non-commercial use only; check a dose against the linked PDF.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -38,22 +113,160 @@
         },
         "query": {
           "type": "string",
-          "description": "Optional topic or section focus within the monograph (e.g., 'trough', 'monitoring', 'renal', 'interactions', 'compatibility', 'continuous')."
+          "description": "Optional section or topic to show besides the dosing sections (e.g., 'Administration', 'Compatibility', 'Drug Interactions', 'Evidence')."
         },
         "url": {
           "type": "string",
           "description": "Optional direct ANMF monograph PDF URL returned by ANMF_search_monographs."
         }
       },
-      "required": ["drug"]
+      "required": []
     },
     "fields": {
       "operation": "get_monograph"
     },
     "type": "ANMFNeonatalFormularyTool",
     "test_examples": [
-      {"drug": "gentamicin", "query": "trough"},
-      {"drug": "piperacillin-tazobactam"}
-    ]
+      {
+        "drug": "gentamicin",
+        "query": "trough"
+      },
+      {
+        "drug": "piperacillin-tazobactam"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Absent when a monograph is returned; else 'choose_monograph', 'not_found' or 'error'"
+        },
+        "error": {
+          "type": "string"
+        },
+        "drug_requested": {
+          "type": "string"
+        },
+        "monographs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The monographs to choose from"
+        },
+        "similar_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "population": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "drug": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dated": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Date of this version, from the monograph itself"
+        },
+        "review_due": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        },
+        "available_sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections_not_shown_in_full": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_monographs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "summary_text": {
+          "type": "string",
+          "description": "Dose, adjustment and monitoring sections first"
+        }
+      }
+    }
   }
 ]

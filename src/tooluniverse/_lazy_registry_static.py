@@ -457,7 +457,6 @@ STATIC_LAZY_REGISTRY = {
     "InterVarTool": "intervar_tool",
     "JASPARRESTTool": "jaspar_tool",
     "JensenLabDISEASESTool": "jensenlab_diseases_tool",
-    "KDIGOGuidelineTool": "kdigo_guideline_tool",
     "KEGGExtTool": "kegg_ext_tool",
     "KEGGFindGenes": "kegg_tool",
     "KEGGGetGeneInfo": "kegg_tool",
