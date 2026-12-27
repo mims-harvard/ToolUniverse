@@ -70,9 +70,32 @@ _DRUGS_TODAY = {
             "drugAndClinicalCandidates": {
                 "count": 2311,
                 "returned": 2,
+                # No `isApproved` key: OpenTargets reports clinical stages.
                 "rows": [
-                    {"drug": {"name": "TAMOXIFEN", "isApproved": True}},
-                    {"drug": {"name": "PACLITAXEL", "isApproved": True}},
+                    {
+                        "drug": {
+                            "id": "CHEMBL83",
+                            "name": "TAMOXIFEN",
+                            "maximumClinicalStage": "APPROVAL",
+                        },
+                        "maxClinicalStage": "APPROVAL",
+                    },
+                    {
+                        "drug": {
+                            "id": "CHEMBL428647",
+                            "name": "PKI-179",
+                            "maximumClinicalStage": "PHASE_1",
+                        },
+                        "maxClinicalStage": "PHASE_1",
+                    },
+                    {
+                        "drug": {
+                            "id": "CHEMBL1201225",
+                            "name": "IODINE",
+                            "maximumClinicalStage": "APPROVAL",
+                        },
+                        "maxClinicalStage": "PHASE_3",
+                    },
                 ],
             },
         }
@@ -110,10 +133,19 @@ def test_a_drug_list_upstream_is_not_reported_as_no_drug_data():
         {"disease_efo_id": "MONDO_0007254"}, _FakeUniverse(), call_tool
     )
 
+    # `size` is not a parameter of that tool, and asking for the whole list is
+    # what it answers with anyway.
+    assert _calls[1] == (
+        "OpenTargets_get_associated_drugs_by_disease_efoId",
+        {"efoId": "MONDO_0007254"},
+    )
+
     lead = results["lead_discovery"]
     assert "error" not in lead, lead
-    assert lead["total_drugs"] == 2
-    assert lead["approved_drugs"] == 2
+    assert lead["total_drugs"] == 3
+    # One drug is approved FOR breast cancer; two are approved for something.
+    assert lead["approved_for_this_disease"] == 1
+    assert lead["approved_for_any_indication"] == 2
     assert lead["total_drugs_upstream"] == 2311
     # And the targets phase names the targets it selected.
     assert results["targets_considered"][0]["symbol"] == "TP53"
@@ -211,3 +243,36 @@ def test_the_shipped_example_does_not_ask_for_a_file_in_the_callers_directory():
         assert "output_path" not in example
     properties = pipeline["parameter"]["properties"]
     assert "default" not in properties["output_path"]
+
+
+def test_no_tool_is_skipped_by_a_name_left_in_from_a_debugging_run():
+    """Every pair is evaluated, whatever the tools are called."""
+    names = ["get_em_3d_fitting_and_reconstruction_details", "A", "B"]
+    call_tool, calls = _recording_call_tool(
+        {"ToolRelationshipDetector": {"relationships": []}}
+    )
+
+    result = graph_compose(
+        {"tool_configs": [{"name": name, "type": "RESTTool"} for name in names]},
+        _FakeUniverse(("ToolRelationshipDetector",)),
+        call_tool,
+    )
+
+    assert [node["id"] for node in result["graph"]["nodes"]] == names
+    assert result["graph"]["stats"]["pairs_evaluated"] == 3
+    asked = [json.loads(arguments["tool_a"])["name"] for _, arguments in calls]
+    assert asked == names[:2]
+
+
+def test_the_shipped_example_names_a_disease_open_targets_still_answers_for():
+    """EFO_0001074 resolves to null today; the pipeline's example used it."""
+    configs = json.loads(
+        (Path(tooluniverse.__file__).parent / "data" / "compose_tools.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    pipeline = next(
+        cfg for cfg in configs if cfg["name"] == "ComprehensiveDrugDiscoveryPipeline"
+    )
+    for example in pipeline["test_examples"]:
+        assert example["disease_efo_id"].startswith(("MONDO_", "HP_"))

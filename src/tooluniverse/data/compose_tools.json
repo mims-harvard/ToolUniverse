@@ -358,7 +358,7 @@
       "properties": {
         "disease_efo_id": {
           "type": "string",
-          "description": "The EFO ID of the disease for drug discovery (e.g., 'EFO_0001074' for Alzheimer's disease)"
+          "description": "The Open Targets disease ID for drug discovery, as EFO, MONDO or HP (e.g. 'MONDO_0004975' for Alzheimer disease). Most legacy EFO disease IDs now resolve to null at Open Targets."
         }
       },
       "required": [
@@ -381,7 +381,7 @@
     "composition_function": "compose",
     "test_examples": [
       {
-        "disease_efo_id": "EFO_0001074"
+        "disease_efo_id": "MONDO_0004975"
       }
     ],
     "return_schema": {

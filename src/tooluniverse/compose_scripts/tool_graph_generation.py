@@ -143,22 +143,12 @@ def compose(arguments, tooluniverse, call_tool):  # noqa: D401
     for i in range(n):
         tool_a = minimal_tool_map[names[i]]
         a_json = json.dumps(tool_a, ensure_ascii=False)
-        # This logic is to skip all tools until a specific one is found,
-        # skip that one, and then process all subsequent tools.
-        # This is useful for debugging or resuming from a specific point.
-        start_processing_flag_name = "get_em_3d_fitting_and_reconstruction_details"
-
-        # Find the index of the tool to start after
-        try:
-            start_index = names.index(start_processing_flag_name)
-        except ValueError:
-            start_index = -1  # Flag tool not found, process all
-
-        if start_index != -1 and i <= start_index:
-            print(
-                f"Skipping tool {tool_a['name']} with index {i} (target index is {start_index})."
-            )
-            continue
+        # A hard-coded tool name used to stand here, left from one debugging
+        # run: every tool up to and including
+        # `get_em_3d_fitting_and_reconstruction_details` was skipped whenever
+        # that tool was among the inputs, silently leaving their pairs out of
+        # the graph while `stats` counted only what was looked at. Use
+        # `max_tools` to shorten a run instead.
 
         # Batch the remaining tools to compare against tool_a
         for j_batch_start in range(i + 1, n, batch_size):

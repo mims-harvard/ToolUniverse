@@ -67,9 +67,11 @@ def compose(arguments, tooluniverse, call_tool):
 
     # Phase 2: Lead Compound Discovery (using OpenTargets drugs)
     print("Phase 2: Lead Discovery...")
+    # No `size`: the tool declares no such parameter and openTargets answers
+    # with the whole list either way (1,032 rows for breast cancer).
     known_drugs = call_tool(
         "OpenTargets_get_associated_drugs_by_disease_efoId",
-        {"efoId": disease_efo_id, "size": 20},
+        {"efoId": disease_efo_id},
     )
     drugs_payload = payload(known_drugs)
     disease_block = (drugs_payload or {}).get("disease") or {}
@@ -87,8 +89,18 @@ def compose(arguments, tooluniverse, call_tool):
         results["lead_discovery"] = {
             "total_drugs": len(drug_rows),
             "total_drugs_upstream": drugs_data.get("count"),
-            "approved_drugs": len(
-                [d for d in drug_rows if (d.get("drug") or {}).get("isApproved")]
+            # OpenTargets reports a clinical STAGE, not an `isApproved` flag --
+            # that key is in neither the query nor the return schema, so the
+            # count of approved drugs was 0 beside a list of 1,032 of them.
+            # `maxClinicalStage` is the stage reached for THIS disease;
+            # `drug.maximumClinicalStage` the highest for any indication, so
+            # the two are counted apart rather than merged.
+            "approved_for_this_disease": sum(
+                row.get("maxClinicalStage") == "APPROVAL" for row in drug_rows
+            ),
+            "approved_for_any_indication": sum(
+                (row.get("drug") or {}).get("maximumClinicalStage") == "APPROVAL"
+                for row in drug_rows
             ),
             "drug_data": drug_rows,  # Store full drug data for safety assessment
         }
