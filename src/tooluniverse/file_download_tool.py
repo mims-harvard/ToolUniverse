@@ -23,6 +23,27 @@ _DEFAULT_HEADERS = {
 }
 
 
+def _save(response, path: str, chunk_size: int) -> int:
+    """Write the body to ``path`` and return its size.
+
+    A download that breaks off leaves no part of the file behind, which somebody
+    could take for the whole.
+    """
+    size = 0
+    with open(path, "wb") as f:
+        try:
+            for chunk in response.iter_content(chunk_size=chunk_size):
+                if chunk:
+                    f.write(chunk)
+                    size += len(chunk)
+            return size
+        except BaseException:
+            f.close()
+            if os.path.isfile(path):  # not a device or pipe
+                os.remove(os.path.realpath(path))
+            raise
+
+
 @register_tool("FileDownloadTool")
 class FileDownloadTool(BaseTool):
     """
@@ -119,13 +140,13 @@ class FileDownloadTool(BaseTool):
                 # the file could be somebody else's, or an earlier download.
                 folder = tempfile.mkdtemp(prefix="tooluniverse-download-")
                 output_path = os.path.join(folder, filename)
-
-            file_size = 0
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        f.write(chunk)
-                        file_size += len(chunk)
+                try:
+                    file_size = _save(response, output_path, chunk_size)
+                except BaseException:
+                    os.rmdir(folder)
+                    raise
+            else:
+                file_size = _save(response, output_path, chunk_size)
 
             return {
                 "file_path": output_path,
@@ -225,12 +246,7 @@ class BinaryDownloadTool(BaseTool):
             )
             response.raise_for_status()
 
-            file_size = 0
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        f.write(chunk)
-                        file_size += len(chunk)
+            file_size = _save(response, output_path, chunk_size)
 
             return {
                 "file_path": output_path,

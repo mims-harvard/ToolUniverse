@@ -343,8 +343,11 @@ def _load_global_dotenv(workspace_dotenv, logger=None):
     """
     from pathlib import Path
 
-    global_dotenv = Path.home() / ".tooluniverse" / ".env"
-    if global_dotenv == Path(workspace_dotenv) or not global_dotenv.exists():
+    try:
+        global_dotenv = Path.home() / ".tooluniverse" / ".env"
+        if global_dotenv == Path(workspace_dotenv) or not global_dotenv.exists():
+            return
+    except (RuntimeError, OSError):  # no home folder, or not ours to read
         return
     try:
         from dotenv import load_dotenv as _load_dotenv
@@ -751,17 +754,15 @@ class ToolUniverse:
         if not cache_path and persistence_enabled:
             base_dir = configured_cache_dir
             if not base_dir:
-                base_dir = os.path.join(str(Path.home()), ".tooluniverse")
-            try:
-                os.makedirs(base_dir, exist_ok=True)
+                try:
+                    base_dir = os.path.join(str(Path.home()), ".tooluniverse")
+                except RuntimeError:  # no HOME, and a user id without an account
+                    base_dir = None
+            # The cache manager makes the folder. A read-only home is common in
+            # containers and hosted runners, so without a folder it continues with the
+            # memory layer, and it warns if the user has asked for this path.
+            if base_dir:
                 cache_path = os.path.join(base_dir, "cache.sqlite")
-            except OSError:
-                # A read-only home is common in containers and hosted runners. The default cache
-                # is an optimization, so continue with the memory layer. Explicit user paths still
-                # surface a warning below because they represent requested configuration.
-                if configured_cache_dir:
-                    raise
-                cache_path = None
 
         self.cache_manager = ResultCacheManager(
             memory_size=memory_size,
@@ -900,8 +901,10 @@ class ToolUniverse:
             return p
         if use_global:
             try:
-                return Path.home() / ".tooluniverse"
-            except RuntimeError:
+                p = Path.home() / ".tooluniverse"
+                p.exists()  # raises if the home folder cannot be read
+                return p
+            except (RuntimeError, OSError):
                 pass  # fall through to local default
         return Path.cwd() / ".tooluniverse"
 

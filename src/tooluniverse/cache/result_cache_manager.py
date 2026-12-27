@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 from .memory_cache import LRUCache, SingleFlight
-from .sqlite_backend import CacheEntry, PersistentCache
+from .sqlite_backend import CacheEntry, PersistentCache, UntrustedCacheFile
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +140,8 @@ class ResultCacheManager:
                     persistence_path, enable=True, max_bytes=persistent_bytes
                 )
             except Exception as exc:
-                log = logger.warning if warn_on_persistence_error else logger.debug
+                warn = warn_on_persistence_error or isinstance(exc, UntrustedCacheFile)
+                log = logger.warning if warn else logger.debug
                 log("Failed to initialize persistent cache; using memory only: %s", exc)
                 self.persistent = None
 

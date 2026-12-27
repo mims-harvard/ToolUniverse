@@ -2,22 +2,31 @@
 
 import json
 import os
+import pickle
 import re
+import sqlite3
 import stat
+import subprocess
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tooluniverse import file_download_tool
+from tooluniverse import execute_function, file_download_tool, remote_runtime
+from tooluniverse.cache import sqlite_backend
+from tooluniverse.cache.result_cache_manager import ResultCacheManager
 from tooluniverse.output_hook import FileSaveHook
-from tooluniverse.remote_resident import protocol
+from tooluniverse.remote_resident import protocol, supervisor
 
 pytestmark = pytest.mark.unit
 
 SRC = Path(protocol.__file__).resolve().parents[1]
-needs_owners = pytest.mark.skipif(not hasattr(os, "getuid"), reason="needs file owners")
+REPO = SRC.parents[1]
+needs_owners = pytest.mark.skipif(
+    not hasattr(os, "getuid") or os.getuid() == 0, reason="needs file owners, not root"
+)
 
 
 @pytest.fixture
@@ -63,6 +72,46 @@ def test_a_link_in_place_of_the_socket_folder_is_refused(shared, tmp_path, inner
         protocol.socket_path("demo")
 
 
+@needs_owners
+@pytest.mark.parametrize("variable", ["TMPDIR", "XDG_RUNTIME_DIR"])
+def test_the_error_names_the_variable_that_helps(shared, monkeypatch, variable):
+    """A provider process gets TMPDIR from the caller but not XDG_RUNTIME_DIR."""
+    monkeypatch.setenv(variable, str(shared))
+    folder = shared / f"tooluniverse-remote-uid{os.getuid()}"
+    if variable == "XDG_RUNTIME_DIR":
+        folder = shared / "tooluniverse-remote"
+    folder.write_text("in the way")
+    with pytest.raises(RuntimeError, match=f"set {variable} to"):
+        protocol.socket_path("demo")
+    assert "TMPDIR" in remote_runtime.PROVIDER_ENV_BASE
+
+
+@needs_owners
+def test_an_empty_tmpdir_counts_as_unset(shared, monkeypatch):
+    made = []
+    monkeypatch.setattr(protocol, "_own_directory", lambda path, _: made.append(path))
+    monkeypatch.setenv("TMPDIR", "")
+    assert protocol.socket_path("demo").startswith("/tmp/tooluniverse-remote-uid")
+    assert len(made) == 2
+
+
+@needs_owners
+def test_a_lost_socket_folder_neither_breaks_ping_nor_keeps_the_model(shared):
+    worker = supervisor.ResidentWorker("demo", lambda _: ([], {}))
+    Path(worker.socket_path).touch()
+    worker._proc = process = subprocess.Popen(["sleep", "600"])
+    try:
+        folder = shared / f"tooluniverse-remote-uid{os.getuid()}"
+        folder.rename(shared / "gone")
+        folder.symlink_to(shared)  # and somebody else has the name now
+        assert worker.ping() is None
+        worker.stop(grace_s=0.1)
+        assert process.poll() is not None
+    finally:
+        process.kill()
+        process.wait()
+
+
 def _download(body, **arguments):
     answer = MagicMock(status_code=200, headers={}, text="")
     answer.iter_content.return_value = [body]
@@ -91,6 +140,210 @@ def test_a_download_to_a_given_path_goes_there(shared, tmp_path):
     assert list(shared.iterdir()) == []
 
 
+@pytest.mark.parametrize("tool", ["FileDownloadTool", "BinaryDownloadTool"])
+@pytest.mark.parametrize("given", [True, False])
+def test_a_broken_download_leaves_nothing_behind(shared, tmp_path, tool, given):
+    if tool == "BinaryDownloadTool" and not given:
+        pytest.skip("needs an output_path")
+
+    def body(chunk_size):
+        yield b"half"
+        raise file_download_tool.requests.exceptions.ConnectionError("broke off")
+
+    answer = MagicMock(status_code=200, headers={}, iter_content=body)
+    path = tmp_path / "x.csv"
+    arguments = {"url": "https://example.org/x.csv"}
+    if given:
+        arguments["output_path"] = str(path)
+    with patch.object(file_download_tool.requests, "get", return_value=answer):
+        out = getattr(file_download_tool, tool)({"name": "t"}).run(arguments)
+    assert out["status"] == "error" and "broke off" in out["error"]
+    assert not path.exists()
+    assert list(shared.iterdir()) == []
+
+
+def _hook(folder, **config):
+    return FileSaveHook(
+        {"name": "h", "hook_config": {}, "temp_dir": str(folder), **config}
+    )
+
+
+def _save(hook, result="text"):
+    out = hook.process(result, "a_tool", {}, {})
+    assert "error" not in out, out
+    return Path(out["file_path"])
+
+
+def test_outputs_of_one_second_are_separate_files(tmp_path):
+    folder = tmp_path / "new"
+    hook = _hook(folder, file_prefix="mine")
+    first, second = _save(hook, "one"), _save(hook, "two")
+    assert (first.read_text(), second.read_text()) == ("one", "two")
+    assert first.parent == folder
+    # the prefix first and the time last, as the clean-up of old files reads it
+    assert re.fullmatch(r"mine.+_a_tool_[0-9]{8}_[0-9]{6}\.txt", first.name)
+    if hasattr(os, "getuid"):
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+        assert stat.S_IMODE(first.stat().st_mode) == 0o600
+
+
+def test_an_output_does_not_follow_a_prepared_link(tmp_path):
+    precious = tmp_path / "precious"
+    precious.write_text("keep")
+    folder = tmp_path / "out"
+    hook = _hook(folder)
+    hook.datetime = MagicMock(
+        now=lambda: MagicMock(strftime=lambda _: "20260101_000000")
+    )
+    (folder / "tool_output_a_tool_20260101_000000.txt").symlink_to(precious)
+    _save(hook)
+    assert precious.read_text() == "keep"
+
+
+@needs_owners
+@pytest.mark.parametrize("why", ["another user", "cannot be written", "missing home"])
+def test_an_unusable_output_folder_is_replaced_and_named(
+    shared, tmp_path, monkeypatch, why
+):
+    folder = tmp_path / "home"
+    folder.mkdir()
+    if why == "another user":
+        monkeypatch.setattr(os, "geteuid", lambda uid=os.geteuid(): uid + 1)
+    elif why == "cannot be written":
+        folder.chmod(0o500)
+    else:
+        folder = folder / "file" / "outputs"
+        folder.parent.write_text("no folder can be made here")
+    with patch("tooluniverse.output_hook._logger") as log:
+        hook = _hook(folder)
+    path = _save(hook)
+    assert path.parent.parent == shared
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    said = log.warning.call_args.args
+    assert str(folder) in said and str(path.parent) in said
+
+
+class _Runs:
+    """What a prepared cache entry can do when it is read."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __reduce__(self):
+        return (Path.touch, (Path(self.path),))
+
+
+@pytest.fixture
+def cache_file(tmp_path):
+    folder = tmp_path / "cache"
+    folder.mkdir()
+    path = folder / "cache.sqlite"
+    with closing(sqlite_backend.PersistentCache(str(path))) as cache:
+        payload = pickle.dumps(_Runs(tmp_path / "ran"))
+        cache.set("n::v::k", payload, namespace="n", version="v", ttl=None)
+    return path
+
+
+def _read(path, **arguments):
+    manager = ResultCacheManager(persistent_path=str(path), **arguments)
+    try:
+        manager.get(namespace="n", version="v", cache_key="k")
+        return manager.persistent
+    finally:
+        manager.close()
+
+
+def test_a_cache_of_this_user_is_used(cache_file, tmp_path):
+    assert _read(cache_file) is not None
+    assert (tmp_path / "ran").exists()
+
+
+@needs_owners
+@pytest.mark.parametrize("asked_for", [True, False])
+@pytest.mark.parametrize("uid", [0, 1])
+def test_a_cache_of_another_user_is_refused_aloud(
+    cache_file, tmp_path, monkeypatch, asked_for, uid
+):
+    """Also for root, and also at the default path."""
+    monkeypatch.setattr(os, "geteuid", lambda: uid)
+    with patch("tooluniverse.cache.result_cache_manager.logger") as log:
+        assert _read(cache_file, warn_on_persistence_error=asked_for) is None
+    assert not (tmp_path / "ran").exists()
+    said = str(log.warning.call_args.args[1])
+    assert "belongs to user" in said and "TOOLUNIVERSE_CACHE_PATH" in said
+
+
+@needs_owners
+@pytest.mark.parametrize("ending", ["", "-wal", "-journal"])
+def test_each_file_of_the_cache_counts(cache_file, monkeypatch, ending):
+    """sqlite takes over the content of a log that it finds beside the file."""
+    foreign = f"{cache_file}{ending}"
+    Path(foreign).touch()
+    monkeypatch.setattr(
+        sqlite_backend, "owned_by_another_user", lambda path: path == foreign
+    )
+    with pytest.raises(sqlite_backend.UntrustedCacheFile, match="belongs to user"):
+        sqlite_backend.PersistentCache(str(cache_file))
+
+
+@needs_owners
+def test_a_cache_file_that_appears_while_it_is_opened_is_refused(
+    cache_file, monkeypatch
+):
+    looks = []
+
+    def later(path):
+        looks.append(path)
+        return looks.count(str(cache_file)) > 2  # from the second look on
+
+    monkeypatch.setattr(sqlite_backend, "owned_by_another_user", later)
+    with pytest.raises(sqlite_backend.UntrustedCacheFile):
+        sqlite_backend.PersistentCache(str(cache_file))
+
+
+@needs_owners
+def test_a_cache_file_that_everybody_can_write_is_refused(cache_file):
+    cache_file.chmod(0o666)
+    with pytest.raises(sqlite_backend.UntrustedCacheFile, match="by everybody"):
+        sqlite_backend.PersistentCache(str(cache_file))
+
+
+@needs_owners
+@pytest.mark.parametrize("home", ["missing", "a file", "unreadable"])
+def test_tooluniverse_starts_without_a_usable_home(tmp_path, monkeypatch, home):
+    for name in (
+        "TOOLUNIVERSE_CACHE_PATH",
+        "TOOLUNIVERSE_CACHE_DIR",
+        "TOOLUNIVERSE_HOME",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TOOLUNIVERSE_CACHE_PERSIST", "true")
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "home"
+    if home == "missing":
+
+        def no_home():
+            raise RuntimeError("Could not determine home directory.")
+
+        monkeypatch.setattr(execute_function.Path, "home", no_home)
+    else:
+        folder.write_text("") if home == "a file" else folder.mkdir()
+        folder.chmod(0o000)
+        monkeypatch.setenv("HOME", str(folder))
+        monkeypatch.setenv("USERPROFILE", str(folder))
+    try:
+        tu = execute_function.ToolUniverse()
+        assert tu.cache_manager.persistent is None
+        tu.close()
+        if home != "a file":
+            folder = execute_function.ToolUniverse._resolve_workspace(None, True)
+            assert folder == tmp_path / ".tooluniverse"
+    finally:
+        folder = tmp_path / "home"
+        if folder.exists():
+            folder.chmod(0o700)
+
+
 def test_saved_outputs_go_to_the_users_own_folder(monkeypatch, tmp_path):
     template = (SRC / "template" / "file_save_hook_config.json").read_text()
     folders = re.findall(r'"temp_dir": "([^"]+)"', template)
@@ -112,3 +365,74 @@ def test_no_module_opens_a_fixed_name_in_the_temp_folder():
         if p.parent.name != "tools" and fixed.search(p.read_text(encoding="utf-8"))
     ]
     assert found == []
+
+
+SKILL_FOLDERS = [
+    folder
+    for folder in (
+        REPO / "skills",
+        REPO / "plugin/skills",
+        REPO / "plugins/tooluniverse/skills",
+    )
+    if folder.is_dir()
+]
+
+
+@pytest.mark.parametrize(
+    "folder", SKILL_FOLDERS, ids=lambda f: str(f.relative_to(REPO))
+)
+def test_skills_keep_nothing_under_a_fixed_name_in_the_temp_folder(folder):
+    fixed = re.compile(
+        r"""gettempdir\(\)\s*,\s*["']|Path\(["']/tmp["']\)|/tmp/tu-skills"""
+    )
+    found = [
+        str(p.relative_to(folder))
+        for p in folder.rglob("*")
+        if p.suffix in {".py", ".md", ".sh"}
+        and not p.name.startswith("test_")
+        and not p.relative_to(folder).parts[0].startswith("devtu-")  # maintainers' own
+        and fixed.search(p.read_text(encoding="utf-8"))
+    ]
+    assert found == []
+
+
+INSTALL_GUIDES = [
+    "tooluniverse-install-skills/SKILL.md",
+    "setup-tooluniverse/SKILL.md",
+    "setup-tooluniverse/CLAUDE_DESKTOP.md",
+    "setup-tooluniverse/TRAE.md",
+]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="runs bash")
+@pytest.mark.parametrize("works", [True, False])
+@pytest.mark.parametrize("guide", INSTALL_GUIDES)
+def test_the_install_commands_copy_only_what_was_cloned(tmp_path, guide, works):
+    text = (REPO / "skills" / guide).read_text(encoding="utf-8")
+    [block] = [
+        b for b in re.findall(r"```bash\n(.*?)```", text, re.S) if "git clone" in b
+    ]
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "tmp").mkdir()
+    git = tmp_path / "bin" / "git"
+    git.write_text(
+        "#!/bin/bash\n"
+        '[ "$1" = clone ] || exit 0\n'
+        f"{'true' if works else 'exit 128'}\n"
+        'mkdir -p "${@: -1}/skills/one" && touch "${@: -1}/skills/one/SKILL.md"\n'
+    )
+    git.chmod(0o755)
+    out = subprocess.run(
+        ["bash", "-c", block],
+        cwd=tmp_path,
+        env={
+            "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}",
+            "HOME": str(tmp_path / "home"),
+            "TMPDIR": str(tmp_path / "tmp"),
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert ("Skills installed" in out.stdout) is works, out
+    assert len(list(tmp_path.rglob("one/SKILL.md"))) == works
+    assert list((tmp_path / "tmp").iterdir()) == []

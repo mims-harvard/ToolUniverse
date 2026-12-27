@@ -35,7 +35,10 @@ script does the intersection deterministically.
 """
 
 import argparse
+import atexit
+import shutil
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -84,7 +87,8 @@ def main():
                     help="Path to a custom target list "
                          "(default: <data-folder>/target_orthologs.txt)")
     ap.add_argument("--workspace", type=Path, default=None,
-                    help="Where to extract BUSCO contents. Default: /tmp/busco_<folder>")
+                    help="Where to extract BUSCO contents. Default: a new "
+                         "temporary folder, removed at the end")
     ap.add_argument("--species-group", choices=["animals", "fungi", "all"], default="all",
                     help="Restrict species to one group. Standard scogs analyses are "
                          "often per-group (e.g., 4 animal species), even when the "
@@ -110,7 +114,10 @@ def main():
     species = [species_name(z) for z in busco_zips]
     print(f"# group={args.species_group}, {len(species)} species: {species}", file=sys.stderr)
 
-    workspace = args.workspace or Path("/tmp") / f"busco_{data_folder.name}"
+    workspace = args.workspace
+    if workspace is None:
+        workspace = Path(tempfile.mkdtemp(prefix="busco_"))
+        atexit.register(shutil.rmtree, workspace, ignore_errors=True)
     workspace.mkdir(parents=True, exist_ok=True)
 
     species_to_dir = {}

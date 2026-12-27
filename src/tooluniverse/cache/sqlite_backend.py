@@ -12,12 +12,15 @@ import os
 import pickle
 import shutil
 import sqlite3
+import stat
 import tempfile
 import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, Optional, Tuple
+
+from ..utils import owned_by_another_user
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,39 @@ def _sqlite_temp_folder() -> str:
         if folder and os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK):
             return folder
     return "."
+
+
+class UntrustedCacheFile(PermissionError):
+    """Somebody else could have written the entries, and reading them runs code."""
+
+
+def _refuse_untrusted(path: str) -> None:
+    """Raise unless only this user, or root, can have written the cache at ``path``.
+
+    The files beside it count too: sqlite takes over what a log holds.
+    """
+    path = os.path.abspath(path)
+    real = os.path.realpath(path)
+    names = [os.path.dirname(path), os.path.dirname(real), path]
+    names += [real + ending for ending in ("", "-wal", "-shm", "-journal")]
+    for name in names:
+        try:
+            if owned_by_another_user(name):
+                problem = (
+                    f"belongs to user {os.stat(name).st_uid}, and this process runs "
+                    f"as user {os.geteuid()}"
+                )
+            elif name.startswith(real) and os.stat(name).st_mode & stat.S_IWOTH:
+                problem = "can be written to by everybody"
+            else:
+                continue
+        except FileNotFoundError:
+            continue
+        raise UntrustedCacheFile(
+            f"{name} {problem}. A cache entry can run code when it is read, so a "
+            "cache cannot be shared between users. Set TOOLUNIVERSE_CACHE_PATH to a "
+            "file in a folder of your own"
+        )
 
 
 @dataclass
@@ -112,17 +148,26 @@ class PersistentCache:
         return self._open_read_conn
 
     def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(
+        _refuse_untrusted(self.path)
+        connection = sqlite3.connect(
             self.path,
             timeout=BUSY_TIMEOUT,
             check_same_thread=False,
             isolation_level=None,  # autocommit
         )
+        try:
+            # Once more after the files are open: one could have appeared meanwhile
+            connection.execute("PRAGMA schema_version").fetchone()
+            _refuse_untrusted(self.path)
+        except BaseException:
+            connection.close()
+            raise
+        return connection
 
     def _init_storage(self):
         directory = os.path.dirname(self.path)
         if directory:
-            os.makedirs(directory, exist_ok=True)
+            os.makedirs(directory, mode=0o700, exist_ok=True)
         self._open_conn = self._connect()
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA synchronous=NORMAL;")

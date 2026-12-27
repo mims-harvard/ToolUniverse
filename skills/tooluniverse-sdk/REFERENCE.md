@@ -201,8 +201,6 @@ tu.load_tools()
 ### File Save Hook
 
 ```python
-import tempfile
-
 hook_config = {
     "hooks": [{
         "name": "file_save_hook",
@@ -212,7 +210,7 @@ hook_config = {
             "output_length": {"operator": ">", "threshold": 10000}
         },
         "hook_config": {
-            "temp_dir": tempfile.gettempdir(),
+            "temp_dir": "~/.cache/tooluniverse/outputs",
             "file_prefix": "tool_output",
             "include_metadata": True
         }

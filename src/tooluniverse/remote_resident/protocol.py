@@ -37,6 +37,10 @@ class ProtocolError(RuntimeError):
     """The peer closed mid-message, or sent something that is not one JSON line."""
 
 
+class SocketFolderError(ProtocolError):
+    """The folder of the sockets is not this user's, so nothing in it is trusted."""
+
+
 def socket_path(slug: str, runtime_dir: str | None = None) -> str:
     """The worker socket for ``slug``.
 
@@ -46,19 +50,20 @@ def socket_path(slug: str, runtime_dir: str | None = None) -> str:
     are often on a network drive. Whoever owns the directory decides who answers
     on the socket, so one that is not this user's is refused.
     """
-    root = runtime_dir or os.environ.get("XDG_RUNTIME_DIR")
+    root, variable = runtime_dir or os.environ.get("XDG_RUNTIME_DIR"), "XDG_RUNTIME_DIR"
     if not root:
-        root = os.path.join(
-            os.environ.get("TMPDIR", "/tmp"), f"tooluniverse-remote-uid{os.getuid()}"
-        )
-        _own_directory(root)
+        root, variable = os.environ.get("TMPDIR") or "/tmp", "TMPDIR"
+        root = os.path.join(root, f"tooluniverse-remote-uid{os.getuid()}")
+        _own_directory(root, variable)
     root = os.path.join(root, "tooluniverse-remote")
-    _own_directory(root)
+    _own_directory(root, variable)
     return os.path.join(root, f"{slug}.sock")
 
 
-def _own_directory(path: str) -> None:
+def _own_directory(path: str, variable: str) -> None:
     """Make ``path`` a directory that only this user can use, or raise.
+
+    ``variable`` is the one that ``path`` comes from, for the error message.
 
     Kept here and not in ``tooluniverse.utils``: workers load this file by path
     in environments without ToolUniverse's dependencies.
@@ -68,9 +73,9 @@ def _own_directory(path: str) -> None:
         os.mkdir(path, 0o700)
     found = os.lstat(path)
     if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
-        raise RuntimeError(
-            f"{path} belongs to another user or is not a directory; set "
-            "XDG_RUNTIME_DIR to a directory of your own"
+        raise SocketFolderError(
+            f"{path} belongs to another user or is not a directory; set {variable} "
+            "to a directory of your own"
         )
     if found.st_mode & 0o077:
         os.chmod(path, 0o700)

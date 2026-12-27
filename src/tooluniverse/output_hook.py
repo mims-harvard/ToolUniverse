@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 from tooluniverse.logging_config import get_logger
+from tooluniverse.utils import owned_by_another_user
 
 _logger = get_logger(__name__)
 
@@ -1260,7 +1261,9 @@ class FileSaveHook(OutputHook):
     as files rather than in-memory data.
 
     Configuration options:
-    - temp_dir: Directory to save temporary files (default: system temp)
+    - temp_dir: Directory to save temporary files (default: system temp). One that
+      belongs to another user or cannot be written to is replaced by a new private
+      directory, with a warning.
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
     - auto_cleanup: Whether to automatically clean up old files (default: False)
@@ -1301,8 +1304,30 @@ class FileSaveHook(OutputHook):
 
         # Create temp directory if specified
         if self.temp_dir:
-            self.temp_dir = self.os.path.expanduser(self.temp_dir)
-            self.os.makedirs(self.temp_dir, exist_ok=True)
+            self.temp_dir = self._usable_folder(self.temp_dir)
+
+    def _usable_folder(self, folder: str) -> str:
+        """``folder``, made if needed, or a new private one if it cannot be used."""
+        folder = self.os.path.expanduser(folder)
+        try:
+            self.os.makedirs(folder, mode=0o700, exist_ok=True)
+            if owned_by_another_user(folder):
+                problem = "it belongs to another user, who could change the files"
+            elif not self.os.access(folder, self.os.W_OK | self.os.X_OK):
+                problem = "it cannot be written to"
+            else:
+                return folder
+        except OSError as e:
+            problem = str(e)
+        private = self.tempfile.mkdtemp(prefix="tooluniverse-outputs-")
+        _logger.warning(
+            "Outputs are not saved in %s (%s) but in %s. Set temp_dir to a folder "
+            "of your own.",
+            folder,
+            problem,
+            private,
+        )
+        return private
 
     def process(
         self,
@@ -1337,18 +1362,15 @@ class FileSaveHook(OutputHook):
             timestamp = self.datetime.now().strftime("%Y%m%d_%H%M%S")
             filename = f"{self.file_prefix}_{tool_name}_{timestamp}.{data_format}"
 
-            # Save to temporary file
-            if self.temp_dir:
-                file_path = self.os.path.join(self.temp_dir, filename)
-            else:
-                # Use system temp directory
-                temp_fd, file_path = self.tempfile.mkstemp(
-                    suffix=f"_{filename}", prefix=self.file_prefix, dir=self.temp_dir
-                )
-                self.os.close(temp_fd)
+            # A new file with a random part in its name, in temp_dir or else in the
+            # system temp directory: never an output of the same second, nor a link
+            # that somebody put there
+            temp_fd, file_path = self.tempfile.mkstemp(
+                suffix=f"_{filename}", prefix=self.file_prefix, dir=self.temp_dir
+            )
 
             # Write data to file
-            self._write_data_to_file(result, file_path, data_format)
+            self._write_data_to_file(result, temp_fd, data_format)
 
             # Get file size
             file_size = self.os.path.getsize(file_path)
@@ -1415,24 +1437,24 @@ class FileSaveHook(OutputHook):
         else:
             return "bin", f"binary data of type {type(data).__name__}"
 
-    def _write_data_to_file(self, data: Any, file_path: str, data_format: str) -> None:
+    def _write_data_to_file(self, data: Any, file: int, data_format: str) -> None:
         """
         Write data to file in the appropriate format.
 
         Args:
             data (Any): The data to write
-            file_path (str): Path to the file
+            file (int): Descriptor of the open file; it is closed
             data_format (str): Format of the data
         """
         if data_format == "json":
-            with open(file_path, "w", encoding="utf-8") as f:
+            with open(file, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         elif data_format == "txt":
-            with open(file_path, "w", encoding="utf-8") as f:
+            with open(file, "w", encoding="utf-8") as f:
                 f.write(str(data))
         else:
             # For binary or other formats, write as string
-            with open(file_path, "w", encoding="utf-8") as f:
+            with open(file, "w", encoding="utf-8") as f:
                 f.write(str(data))
 
     def _cleanup_old_files(self) -> None:

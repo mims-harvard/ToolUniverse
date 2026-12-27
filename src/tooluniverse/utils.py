@@ -68,6 +68,17 @@ def get_md5(input_str):
     return hashlib.md5(input_str.encode("utf-8")).hexdigest()
 
 
+def owned_by_another_user(path: str) -> bool:
+    """Whether ``path``, or what it links to, is neither this user's nor root's.
+
+    Always False on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return False
+    trusted = (os.geteuid(), 0)
+    return any(look(path).st_uid not in trusted for look in (os.lstat, os.stat))
+
+
 def get_user_cache_dir() -> str:
     """
     Return a cross-platform user cache directory for ToolUniverse.
