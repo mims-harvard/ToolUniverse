@@ -5,7 +5,7 @@
     "fields": {
       "operation": "anage_species"
     },
-    "description": "Get the ageing and longevity profile of an animal species from AnAge (HAGR, genomics.senescence.info). Returns the full AnAge record: maximum longevity (yrs), full taxonomy, and life-history traits (adult/birth weight, metabolic rate, maturity, gestation, growth rate, mortality-rate doubling time). Match by binomial name (e.g. 'Homo sapiens', max longevity 122.5 yrs) or by a common-name substring. The AnAge dataset is downloaded once over HTTPS and cached in-process; filtering is client-side. No API key required.",
+    "description": "Get the ageing and longevity profile of an animal species from AnAge (HAGR, genomics.senescence.info). Returns the full AnAge record: maximum longevity (yrs), full taxonomy, and life-history traits (adult/birth weight, metabolic rate, maturity, gestation, growth rate, mortality-rate doubling time). Match by binomial name (e.g. 'Homo sapiens', max longevity 122.5 yrs) or by a common-name substring; closest common names come first. The AnAge dataset is downloaded once over HTTPS and cached in-process; filtering is client-side. No API key required.",
     "parameter": {
       "type": "object",
       "required": ["species"],
@@ -103,7 +103,7 @@
     "fields": {
       "operation": "drugage_compound"
     },
-    "description": "Search DrugAge (HAGR, genomics.senescence.info) for lifespan-extension experiments involving a compound. DrugAge catalogues drugs/compounds reported to extend lifespan in model organisms. Returns one record per experiment, each preserving all DrugAge columns: compound_name, species, strain, dosage, age_at_initiation, treatment_duration, avg/max lifespan change percent and significance, gender, weight change, ITP flag, pubmed_id. Matching is a case-insensitive substring on compound_name (e.g. 'rapamycin', 'metformin'). Dataset downloaded once over HTTPS and cached in-process; filtering is client-side. Results are capped at 'limit' (default 200, max 1000). No API key required.",
+    "description": "Search DrugAge (HAGR, genomics.senescence.info) for lifespan-extension experiments involving a compound. DrugAge catalogues drugs/compounds reported to extend lifespan in model organisms. Returns one record per experiment, each preserving all DrugAge columns: compound_name, species, strain, dosage, age_at_initiation, treatment_duration, avg/max lifespan change percent and significance, gender, weight change, ITP flag, pubmed_id. Matching is a case-insensitive substring on compound_name (e.g. 'rapamycin', 'metformin'); a name DrugAge does not use is resolved through its PubChem synonyms (sirolimus gives the rapamycin records, named in matched_synonym). Dataset downloaded once over HTTPS and cached in-process; filtering is client-side. Results are capped at 'limit' (default 200, max 1000). No API key required.",
     "parameter": {
       "type": "object",
       "required": ["compound"],
@@ -127,6 +127,7 @@
             "status": {"const": "success"},
             "total_matches": {"type": "integer", "description": "Total matches before the limit cap."},
             "returned": {"type": "integer"},
+            "matched_synonym": {"type": "string", "description": "Present when the records are filed under another name of the compound."},
             "truncated": {"type": "boolean", "description": "True if total_matches exceeded limit."},
             "records": {
               "type": "array",

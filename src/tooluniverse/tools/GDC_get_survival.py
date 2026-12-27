@@ -26,7 +26,7 @@ def GDC_get_survival(
     project_id : str
         GDC project identifier (e.g., 'TCGA-BRCA', 'TCGA-LUAD', 'TCGA-GBM')
     gene_symbol : str
-        Optional: gene symbol to filter cases with mutations in this gene (e.g., 'TP5...
+        Optional: only cases with a somatic mutation in this gene (e.g., 'TP53', 'KRA...
     limit : int
         Maximum donors to return from the requested page (default 50)
     offset : int

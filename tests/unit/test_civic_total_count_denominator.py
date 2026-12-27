@@ -184,7 +184,7 @@ class TestEvidenceItemsDenominator(unittest.TestCase):
         with patch("tooluniverse.civic_tool.requests.post", post):
             result = tool.run({"disease": "melanoma", "limit": 2})
 
-        sent = post.call_args.kwargs["json"]["query"]
+        sent = post.call_args_list[0].kwargs["json"]["query"]
         self.assertRegex(sent, r"evidenceItems\([^)]*\)\s*\{\s*totalCount")
         self.assertIn("pageInfo { hasNextPage", sent)
 

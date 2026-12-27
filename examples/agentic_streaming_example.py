@@ -35,31 +35,12 @@ import os
 import sys
 import textwrap
 from pathlib import Path
-import types
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
 if SRC_DIR.exists():
     sys.path.insert(0, str(SRC_DIR))
-
-
-# Stub out rcsbapi to avoid network requests when importing tooluniverse
-if "rcsbapi" not in sys.modules:
-    rcsbapi_module = types.ModuleType("rcsbapi")
-    rcsbapi_data_module = types.ModuleType("rcsbapi.data")
-
-    class _DummyDataQuery:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):  # pragma: no cover
-            return {}
-
-    rcsbapi_data_module.DataQuery = _DummyDataQuery
-    rcsbapi_module.data = rcsbapi_data_module
-    sys.modules["rcsbapi"] = rcsbapi_module
-    sys.modules["rcsbapi.data"] = rcsbapi_data_module
 
 
 from tooluniverse import ToolUniverse

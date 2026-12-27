@@ -454,7 +454,7 @@ def analyze_resistance(tu, drug_name, gene_symbol):
 ```python
 def model_resistance_mechanism(tu, gene_ids, mutation, drug_smiles):
     """Model structural impact of resistance mutation."""
-    structure = tu.tools.NvidiaNIM_alphafold2(sequence=wild_type_sequence)
+    structure = tu.tools.NvidiaNIM_openfold2(sequence=wild_type_sequence)
     wt_docking = tu.tools.NvidiaNIM_diffdock(
         protein=structure['structure'],
         ligand=drug_smiles,

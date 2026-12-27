@@ -97,9 +97,12 @@ def test_request_failure_is_reported():
 
 
 def test_dataset_rows_endpoint_still_uses_soda_parameters():
+    # The path moved to /resource when Socrata retired /api/views/{id}/rows.json (HTTP 410,
+    # see test_cdc_dataset_rows_endpoint.py). What this test is about -- the row tool keeps
+    # sending the SODA parameters, unlike the catalog search above -- is unchanged.
     config = _config("cdc_data_get_dataset")
     tool = CDCRESTTool(config)
     url = tool._build_url({"dataset_id": "abcd-1234", "limit": 3})
     query = parse_qs(urlparse(url).query)
-    assert urlparse(url).path == "/api/views/abcd-1234/rows.json"
+    assert urlparse(url).path == "/resource/abcd-1234.json"
     assert query["$limit"] == ["3"]

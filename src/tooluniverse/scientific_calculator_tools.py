@@ -13,6 +13,13 @@ from math import gcd
 from typing import Any, Dict, List, Optional
 
 from .base_tool import BaseTool
+from .formula_parser import (
+    ATOMIC_WEIGHTS,
+    FormulaError,
+    as_int_counts,
+    molar_mass,
+    parse_formula,
+)
 from .tool_registry import register_tool
 
 # ── Standard genetic codon table (NCBI Code 1) ──
@@ -86,17 +93,9 @@ CODON_TABLE = {
 
 # ── Atomic masses ──
 
+# Combustion analysis only ever sees these four; everything else reads the
+# standard atomic weights in formula_parser.
 ATOMIC_MASS = {"C": 12.011, "H": 1.008, "O": 15.999, "N": 14.007}
-ATOMIC_MASS_EXT = {
-    **ATOMIC_MASS,
-    "S": 32.06,
-    "P": 30.974,
-    "F": 18.998,
-    "Cl": 35.45,
-    "Br": 79.904,
-    "I": 126.904,
-}
-
 
 # ── Helper functions ──
 
@@ -117,15 +116,12 @@ def _longest_orf(protein: str) -> str:
 
 
 def _parse_formula(formula_str: str) -> Dict[str, int]:
-    """Parse molecular formula string into element-count dict."""
-    tokens = re.findall(r"([A-Z][a-z]?)(\d*)", formula_str)
-    atoms: Dict[str, int] = {}
-    for element, count in tokens:
-        if not element:
-            continue
-        n = int(count) if count else 1
-        atoms[element] = atoms.get(element, 0) + n
-    return atoms
+    """Parse a molecular formula into element counts.
+
+    Delegates to formula_parser, which honours parentheses and rejects an
+    unknown element symbol instead of weighing it as zero.
+    """
+    return as_int_counts(parse_formula(formula_str))
 
 
 def _formula_str(atoms: Dict[str, int]) -> str:
@@ -165,12 +161,119 @@ def _interpret_dou(dou: float) -> str:
 
 
 def _elemental_composition(atoms: Dict[str, int]) -> Dict[str, Any]:
-    total_mass = sum(n * ATOMIC_MASS_EXT.get(e, 0.0) for e, n in atoms.items())
+    """Molar mass and mass percentages over the standard atomic weights.
+
+    Every element of the periodic table carries a weight here. The earlier
+    11-element table gave anything else a mass of 0.0, so NaCl weighed 35.45
+    g/mol instead of 58.44 and sodium was reported as 0.00% of the mass.
+    """
+    total_mass = molar_mass(atoms)
     pcts = {
-        e: round(n * ATOMIC_MASS_EXT.get(e, 0.0) / total_mass * 100, 2)
-        for e, n in atoms.items()
+        e: round(n * ATOMIC_WEIGHTS[e] / total_mass * 100, 2) for e, n in atoms.items()
     }
     return {"molar_mass": round(total_mass, 3), "percentages": pcts}
+
+
+def _mm_sse(substrate, velocity, vmax: float, km: float) -> float:
+    return sum((v - vmax * s / (km + s)) ** 2 for s, v in zip(substrate, velocity))
+
+
+def _mm_refine(substrate, velocity, vmax: float, km: float):
+    """Levenberg-Marquardt refinement of (Vmax, Km) for v = Vmax*S/(Km+S).
+
+    The 2x2 normal equations are solved in closed form; the damping factor
+    keeps a step from leaving the positive quadrant.
+    """
+    sse = _mm_sse(substrate, velocity, vmax, km)
+    lam = 1e-3
+    for _ in range(200):
+        j11 = j12 = j22 = g1 = g2 = 0.0
+        for s, v in zip(substrate, velocity):
+            denom = km + s
+            d_vmax = s / denom
+            d_km = -vmax * s / (denom * denom)
+            resid = v - vmax * d_vmax
+            j11 += d_vmax * d_vmax
+            j12 += d_vmax * d_km
+            j22 += d_km * d_km
+            g1 += d_vmax * resid
+            g2 += d_km * resid
+        improved = False
+        for _ in range(30):
+            a11 = j11 * (1.0 + lam)
+            a22 = j22 * (1.0 + lam)
+            det = a11 * a22 - j12 * j12
+            if abs(det) < 1e-300:
+                lam *= 10.0
+                continue
+            step_v = (a22 * g1 - j12 * g2) / det
+            step_k = (a11 * g2 - j12 * g1) / det
+            new_vmax, new_km = vmax + step_v, km + step_k
+            if new_vmax > 0 and new_km > 0:
+                new_sse = _mm_sse(substrate, velocity, new_vmax, new_km)
+                if new_sse < sse:
+                    rel = abs(sse - new_sse) <= 1e-14 * max(sse, 1e-300)
+                    vmax, km, sse = new_vmax, new_km, new_sse
+                    lam = max(lam * 0.1, 1e-12)
+                    improved = not rel
+                    break
+            lam *= 10.0
+            if lam > 1e12:
+                break
+        if not improved:
+            break
+    return vmax, km, sse
+
+
+def _fit_michaelis_menten(substrate: List[float], velocity: List[float]):
+    """Fit Vmax and Km by least squares; returns (Vmax, Km, SSE).
+
+    A grid over fixed multiples of the data used to stand in for this fit, and
+    it could not express Km above half the largest substrate concentration: for
+    noiseless data with Km = 2 * max(S) it reported Vmax 55 and Km 77 where the
+    true values are 100 and 200, with R2 = 0.97 beside them. Starting from the
+    linearized estimates and refining by Levenberg-Marquardt puts no bound on
+    either parameter.
+    """
+    v_max_obs = max(velocity)
+    starts = []
+    # Hanes-Woolf (S/v vs S): slope = 1/Vmax, intercept = Km/Vmax. Least biased
+    # of the linearizations, so it is the first start.
+    try:
+        slope, intercept, _ = _linreg(list(substrate), [s / v for s, v in zip(substrate, velocity)])
+        if slope > 0:
+            starts.append((1.0 / slope, intercept / slope))
+    except (ValueError, ZeroDivisionError):
+        pass
+    # Lineweaver-Burk (1/v vs 1/S).
+    try:
+        slope, intercept, _ = _linreg(
+            [1.0 / s for s in substrate], [1.0 / v for v in velocity]
+        )
+        if intercept > 0 and slope > 0:
+            lb_vmax = 1.0 / intercept
+            starts.append((lb_vmax, slope * lb_vmax))
+    except (ValueError, ZeroDivisionError):
+        pass
+    # Spread of fallbacks, so a degenerate linearization cannot leave the fit
+    # without a starting point.
+    s_mid = sorted(substrate)[len(substrate) // 2]
+    for km_mult in (0.1, 1.0, 10.0):
+        starts.append((v_max_obs * 1.2, max(s_mid * km_mult, 1e-12)))
+
+    best = None
+    for vmax0, km0 in starts:
+        if not (vmax0 > 0 and km0 > 0) or not (
+            math.isfinite(vmax0) and math.isfinite(km0)
+        ):
+            continue
+        cand = _mm_refine(substrate, velocity, vmax0, km0)
+        if best is None or cand[2] < best[2]:
+            best = cand
+    if best is None:
+        vmax0, km0 = v_max_obs * 1.2, max(s_mid, 1e-12)
+        best = (vmax0, km0, _mm_sse(substrate, velocity, vmax0, km0))
+    return best
 
 
 def _linreg(xs: List[float], ys: List[float]):
@@ -236,6 +339,23 @@ def _regularized_gamma_upper(
             if abs(delta - 1.0) < eps:
                 break
         return math.exp(-x + a * math.log(x) - log_gamma_a) * h
+
+
+def _sig(value: float, digits: int = 6) -> float:
+    """Round to significant figures, not decimal places.
+
+    round(x, 6) turns every value below 5e-7 into 0.0. That reported a
+    regression slope's p = 3.8e-14 as 0.0, which no test can produce, and it
+    emptied out whole answers whose units are small: enzyme kinetics on
+    substrate concentrations in mol/L (1e-8 M) returned Vmax 0.0, Km 0.0 and
+    every predicted velocity 0.0 beside status "success", and a dilution to
+    1 nM returned c2 = 0.0.
+    """
+    if value is None or not isinstance(value, (int, float)):
+        return value
+    if not math.isfinite(value) or value == 0:
+        return value
+    return float(f"{value:.{digits}g}")
 
 
 def _chi_square_p_value(chi2: float, df: int) -> float:
@@ -310,7 +430,7 @@ def _incomplete_beta_reg(
     return front * h / a
 
 
-def _t_pvalue(t_stat: float, df: int) -> float:
+def _t_pvalue(t_stat: float, df: float) -> float:
     """Two-tailed p-value from t distribution."""
     if math.isnan(t_stat) or df <= 0:
         return float("nan")
@@ -455,7 +575,10 @@ class ScientificCalculatorTool(BaseTool):
                 "error": "formula is required for analyze_formula mode.",
             }
 
-        atoms = _parse_formula(formula)
+        try:
+            atoms = _parse_formula(formula)
+        except FormulaError as exc:
+            return {"status": "error", "error": f"Could not read formula '{formula}': {exc}"}
         if not atoms:
             return {"status": "error", "error": f"Could not parse formula '{formula}'."}
 
@@ -705,68 +828,50 @@ class ScientificCalculatorTool(BaseTool):
             lb_vmax = 1.0 / intercept
             lb_km = slope * lb_vmax
             lb_result = {
-                "Vmax": round(lb_vmax, 6),
-                "Km": round(lb_km, 6),
+                "Vmax": _sig(lb_vmax),
+                "Km": _sig(lb_km),
                 "R2": round(r2, 6),
             }
         else:
             lb_result = {"note": "Non-physical parameters from Lineweaver-Burk."}
 
-        # Nonlinear grid search
-        best_sse = float("inf")
-        best_km, best_vmax = substrate[len(substrate) // 2], max(velocity) * 1.2
-        for vmax_mult in [x * 0.1 for x in range(5, 31)]:
-            for km_mult in [x * 0.1 for x in range(1, 51)]:
-                vm = max(velocity) * vmax_mult
-                km = max(substrate) * km_mult * 0.1
-                sse = sum(
-                    (v - vm * s / (km + s)) ** 2 for s, v in zip(substrate, velocity)
-                )
-                if sse < best_sse:
-                    best_sse = sse
-                    best_km, best_vmax = km, vm
-
-        for _ in range(5):
-            step_v = best_vmax * 0.05
-            step_k = best_km * 0.05
-            improved = False
-            for dv in [-step_v, 0, step_v]:
-                for dk in [-step_k, 0, step_k]:
-                    vm = best_vmax + dv
-                    km = best_km + dk
-                    if vm <= 0 or km <= 0:
-                        continue
-                    sse = sum(
-                        (v - vm * s / (km + s)) ** 2
-                        for s, v in zip(substrate, velocity)
-                    )
-                    if sse < best_sse:
-                        best_sse = sse
-                        best_km, best_vmax = km, vm
-                        improved = True
-            if not improved:
-                break
+        # Least-squares fit of v = Vmax*S/(Km+S) by Levenberg-Marquardt.
+        best_vmax, best_km, best_sse = _fit_michaelis_menten(substrate, velocity)
 
         v_mean = sum(velocity) / len(velocity)
         ss_tot = sum((v - v_mean) ** 2 for v in velocity)
         nl_r2 = 1.0 - best_sse / ss_tot if ss_tot > 0 else 0.0
 
-        predicted = [round(best_vmax * s / (best_km + s), 6) for s in substrate]
-        residuals = [round(v - p, 6) for v, p in zip(velocity, predicted)]
+        predicted = [_sig(best_vmax * s / (best_km + s)) for s in substrate]
+        residuals = [_sig(v - p) for v, p in zip(velocity, predicted)]
 
+        # Km far above the measured range leaves the hyperbola in its linear
+        # regime, where only the ratio Vmax/Km is determined: two fits with
+        # wildly different Vmax and Km describe the data equally well. Say so
+        # rather than present an arbitrary pair as the answer.
+        notes = []
+        if best_km > 10.0 * max(substrate):
+            notes.append(
+                "Km is more than 10x the largest substrate concentration tested, "
+                "so the data lie in the linear part of the hyperbola: Vmax and Km "
+                "are not separately identifiable here and only their ratio "
+                "(catalytic_efficiency) is determined. Measure at substrate "
+                "concentrations around and above Km to resolve them."
+            )
         return {
             "status": "success",
             "calculation_type": "michaelis_menten",
+            "notes": notes or None,
             "lineweaver_burk": lb_result,
             "nonlinear_fit": {
-                "Vmax": round(best_vmax, 6),
-                "Km": round(best_km, 6),
+                "Vmax": _sig(best_vmax),
+                "Km": _sig(best_km),
                 "R2": round(nl_r2, 6),
-                "SSE": round(best_sse, 6),
+                "SSE": _sig(best_sse),
             },
-            "Vmax": round(best_vmax, 6),
-            "Km": round(best_km, 6),
-            "catalytic_efficiency": round(best_vmax / best_km, 6),
+            "Vmax": _sig(best_vmax),
+            "Km": _sig(best_km),
+            "catalytic_efficiency": _sig(best_vmax / best_km),
             "predicted_velocities": predicted,
             "residuals": residuals,
         }
@@ -824,15 +929,15 @@ class ScientificCalculatorTool(BaseTool):
             interp = f"nH = {nH:.2f} ~ 1: NO cooperativity (independent sites)"
 
         predicted = [
-            round(vmax_est * (s**nH) / (k05**nH + s**nH), 6) for s in substrate
+            _sig(vmax_est * (s**nH) / (k05**nH + s**nH)) for s in substrate
         ]
 
         return {
             "status": "success",
             "calculation_type": "hill",
             "hill_coefficient": round(nH, 4),
-            "K05": round(k05, 6),
-            "Vmax_estimated": round(vmax_est, 6),
+            "K05": _sig(k05),
+            "Vmax_estimated": _sig(vmax_est),
             "R2_hill_plot": round(r2, 6),
             "interpretation": interp,
             "data_points_used": len(log_s),
@@ -904,14 +1009,14 @@ class ScientificCalculatorTool(BaseTool):
             "status": "success",
             "calculation_type": "inhibition",
             "inhibition_type": inh_type,
-            "Vmax": round(vmax, 6),
-            "Km": round(km, 6),
-            "Vmax_apparent": round(vmax_app, 6),
-            "Km_apparent": round(km_app, 6),
+            "Vmax": _sig(vmax),
+            "Km": _sig(km),
+            "Vmax_apparent": _sig(vmax_app),
+            "Km_apparent": _sig(km_app),
             "inhibitor_conc": inh_conc,
         }
         if ki is not None:
-            result["Ki"] = round(ki, 6)
+            result["Ki"] = _sig(ki)
         else:
             result["Ki_note"] = (
                 "Ki could not be determined. Data inconsistent with the specified inhibition model."
@@ -957,7 +1062,7 @@ class ScientificCalculatorTool(BaseTool):
             "test_type": "chi_square",
             "chi2": round(chi2, 6),
             "df": df,
-            "p_value": round(p, 8),
+            "p_value": _sig(p),
             "significant_at_005": p < 0.05,
             "contributions": contributions,
             "expected_scaled": [round(e, 4) for e in exp_scaled],
@@ -1012,7 +1117,7 @@ class ScientificCalculatorTool(BaseTool):
             "odds_ratio": round(OR, 6)
             if not (math.isinf(OR) or math.isnan(OR))
             else str(OR),
-            "p_value": round(p_value, 8),
+            "p_value": _sig(p_value),
             "alternative": alternative,
             "significant_at_005": p_value < 0.05,
             "table": {"a": cell_a, "b": cell_b, "c": cell_c, "d": cell_d},
@@ -1075,7 +1180,7 @@ class ScientificCalculatorTool(BaseTool):
             "intercept": round(b0, 6),
             "se_slope": round(se_b1, 6),
             "t_slope": round(t_b1, 6),
-            "p_slope": round(p_b1, 8),
+            "p_slope": _sig(p_b1),
             "R2": round(R2, 6),
             "R2_adj": round(R2_adj, 6),
             "pearson_r": round(r, 6),
@@ -1112,7 +1217,10 @@ class ScientificCalculatorTool(BaseTool):
         denom = (s1_sq / n1) ** 2 / (n1 - 1) + (s2_sq / n2) ** 2 / (n2 - 1)
         df = num / denom if denom > 0 else min(n1, n2) - 1
 
-        p_val = _t_pvalue(t_stat, int(round(df)))
+        # df is the Welch-Satterthwaite value and is generally fractional;
+        # rounding it to an integer moved p by up to 0.02 (0.3120 vs 0.3106 on
+        # 5-vs-7 observations). The incomplete beta takes a fractional df.
+        p_val = _t_pvalue(t_stat, df)
 
         return {
             "status": "success",
@@ -1122,7 +1230,7 @@ class ScientificCalculatorTool(BaseTool):
             "mean_difference": round(m1 - m2, 6),
             "t_statistic": round(t_stat, 6),
             "degrees_of_freedom": round(df, 2),
-            "p_value": round(p_val, 8),
+            "p_value": _sig(p_val),
             "significant_at_005": p_val < 0.05,
             "variance_x": round(s1_sq, 6),
             "variance_y": round(s2_sq, 6),
@@ -1174,15 +1282,15 @@ class ScientificCalculatorTool(BaseTool):
             }
         out = {
             "status": "success",
-            "c1": round(c1, 6),
-            "v1": round(v1, 6),
-            "c2": round(c2, 6),
-            "v2": round(v2, 6),
+            "c1": _sig(c1),
+            "v1": _sig(v1),
+            "c2": _sig(c2),
+            "v2": _sig(v2),
             "solved_for": m,
         }
         if v2 >= v1:
-            out["stock_volume"] = round(v1, 6)
-            out["diluent_to_add"] = round(v2 - v1, 6)
+            out["stock_volume"] = _sig(v1)
+            out["diluent_to_add"] = _sig(v2 - v1)
         out["note"] = (
             "C1*V1 = C2*V2; the two concentrations share one unit and the two volumes share one unit."
         )
@@ -1232,7 +1340,7 @@ class ScientificCalculatorTool(BaseTool):
             molarity = moles / volume
         if volume is None and molarity:
             volume = moles / molarity
-        out = {"status": "success", "moles": round(moles, 8)}
+        out = {"status": "success", "moles": _sig(moles, 8)}
         for nm, x in [
             ("mass_g", mass),
             ("molarity", molarity),
@@ -1240,7 +1348,7 @@ class ScientificCalculatorTool(BaseTool):
             ("molar_mass", mw),
         ]:
             if x is not None:
-                out[nm] = round(x, 8)
+                out[nm] = _sig(x, 8)
         out["note"] = (
             "moles = mass_g / molar_mass; molarity (mol/L) = moles / volume_l."
         )
@@ -1290,7 +1398,7 @@ class ScientificCalculatorTool(BaseTool):
             "status": "success",
             "pka": round(pka, 4),
             "ph": round(ph, 4),
-            "ratio_base_over_acid": round(ratio, 6),
+            "ratio_base_over_acid": _sig(ratio),
             "fraction_base": round(frac_base, 6),
             "fraction_acid": round(1.0 - frac_base, 6),
         }
@@ -1306,8 +1414,8 @@ class ScientificCalculatorTool(BaseTool):
             if total < 0:
                 return {"status": "error", "error": "total_concentration must be >= 0."}
             base_c, acid_c = total * frac_base, total * (1.0 - frac_base)
-            out["base_concentration"] = round(base_c, 6)
-            out["acid_concentration"] = round(acid_c, 6)
+            out["base_concentration"] = _sig(base_c)
+            out["acid_concentration"] = _sig(acid_c)
             vol = args.get("volume_l")
             if vol is not None:
                 try:
@@ -1319,8 +1427,8 @@ class ScientificCalculatorTool(BaseTool):
                     }
                 if vol < 0:
                     return {"status": "error", "error": "volume_l must be >= 0."}
-                out["base_moles"] = round(base_c * vol, 8)
-                out["acid_moles"] = round(acid_c * vol, 8)
+                out["base_moles"] = _sig(base_c * vol, 8)
+                out["acid_moles"] = _sig(acid_c * vol, 8)
                 for mwkey, ckey, mkey in [
                     ("molar_mass_base", base_c, "base_mass_g"),
                     ("molar_mass_acid", acid_c, "acid_mass_g"),
@@ -1334,7 +1442,7 @@ class ScientificCalculatorTool(BaseTool):
                                 "status": "error",
                                 "error": f"{mwkey} must be a number (got {mwv!r}).",
                             }
-                        out[mkey] = round(ckey * vol * mwv, 6)
+                        out[mkey] = _sig(ckey * vol * mwv)
         out["note"] = (
             "Henderson-Hasselbalch: pH = pKa + log10([base]/[acid]); ratio is [conjugate base]/[acid]."
         )
@@ -1418,7 +1526,7 @@ class ScientificCalculatorTool(BaseTool):
             "value": value,
             "from_unit": from_unit,
             "to_unit": to_unit,
-            "result": round(result, 8),
-            "g_per_l": round(g_per_l, 8),
+            "result": _sig(result, 8),
+            "g_per_l": _sig(g_per_l, 8),
             "note": "%% w/v is read as g/100 mL; ppm as mg/L (dilute aqueous, density ~1 g/mL).",
         }

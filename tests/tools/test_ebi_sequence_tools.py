@@ -6,6 +6,8 @@ Assertions check biological correctness where the answer is well known
 Globin domain), because a parser can return schema-valid nonsense.
 """
 
+import os
+
 import pytest
 from tooluniverse import ToolUniverse
 
@@ -61,6 +63,8 @@ def data_of(result):
     """Return result['data'], skipping on a transient job failure."""
     if result.get("status") == "error":
         error = str(result.get("error", ""))
+        if not os.environ.get("EBI_EMAIL"):
+            pytest.skip("EBI jobs need the tester's own address in EBI_EMAIL")
         if any(t in error for t in TRANSIENT):
             pytest.skip(f"EBI job did not complete: {error[:90]}")
         pytest.fail(f"unexpected error response: {error[:200]}")

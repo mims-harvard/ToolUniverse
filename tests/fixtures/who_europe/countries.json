@@ -1,0 +1,464 @@
+[
+ {
+  "code": "ALB",
+  "iso2": "AL",
+  "iso3": "ALB",
+  "short_name": "Albania",
+  "full_name": "Albania"
+ },
+ {
+  "code": "AND",
+  "iso2": "AD",
+  "iso3": "AND",
+  "short_name": "Andorra",
+  "full_name": "Andorra"
+ },
+ {
+  "code": "ARM",
+  "iso2": "AM",
+  "iso3": "ARM",
+  "short_name": "Armenia",
+  "full_name": "Armenia"
+ },
+ {
+  "code": "AUT",
+  "iso2": "AT",
+  "iso3": "AUT",
+  "short_name": "Austria",
+  "full_name": "Austria"
+ },
+ {
+  "code": "AZE",
+  "iso2": "AZ",
+  "iso3": "AZE",
+  "short_name": "Azerbaijan",
+  "full_name": "Azerbaijan"
+ },
+ {
+  "code": "BLR",
+  "iso2": "BY",
+  "iso3": "BLR",
+  "short_name": "Belarus",
+  "full_name": "Belarus"
+ },
+ {
+  "code": "BEL",
+  "iso2": "BE",
+  "iso3": "BEL",
+  "short_name": "Belgium",
+  "full_name": "Belgium"
+ },
+ {
+  "code": "BE-BRU",
+  "iso2": "",
+  "iso3": "BRU",
+  "short_name": "Belgium (Bruxelles)",
+  "full_name": "Belgium (Bruxelles)"
+ },
+ {
+  "code": "BE-VLG",
+  "iso2": "",
+  "iso3": "VLG",
+  "short_name": "Belgium (Flanders)",
+  "full_name": "Belgium (Flanders)"
+ },
+ {
+  "code": "BE-WAL",
+  "iso2": "",
+  "iso3": "WAL",
+  "short_name": "Belgium (Wallonia)",
+  "full_name": "Belgium (Wallonia)"
+ },
+ {
+  "code": "BIH",
+  "iso2": "BA",
+  "iso3": "BIH",
+  "short_name": "Bosnia and Herzegovina",
+  "full_name": "Bosnia and Herzegovina"
+ },
+ {
+  "code": "BGR",
+  "iso2": "BG",
+  "iso3": "BGR",
+  "short_name": "Bulgaria",
+  "full_name": "Bulgaria"
+ },
+ {
+  "code": "CAN",
+  "iso2": "CA",
+  "iso3": "CAN",
+  "short_name": "Canada",
+  "full_name": "Canada"
+ },
+ {
+  "code": "HRV",
+  "iso2": "HR",
+  "iso3": "HRV",
+  "short_name": "Croatia",
+  "full_name": "Croatia"
+ },
+ {
+  "code": "CYP",
+  "iso2": "CY",
+  "iso3": "CYP",
+  "short_name": "Cyprus",
+  "full_name": "Cyprus"
+ },
+ {
+  "code": "CZE",
+  "iso2": "CZ",
+  "iso3": "CZE",
+  "short_name": "Czechia",
+  "full_name": "Czech Republic"
+ },
+ {
+  "code": "DNK",
+  "iso2": "DK",
+  "iso3": "DNK",
+  "short_name": "Denmark",
+  "full_name": "Denmark"
+ },
+ {
+  "code": "EST",
+  "iso2": "EE",
+  "iso3": "EST",
+  "short_name": "Estonia",
+  "full_name": "Estonia"
+ },
+ {
+  "code": "FIN",
+  "iso2": "FI",
+  "iso3": "FIN",
+  "short_name": "Finland",
+  "full_name": "Finland"
+ },
+ {
+  "code": "FRA",
+  "iso2": "FR",
+  "iso3": "FRA",
+  "short_name": "France",
+  "full_name": "France"
+ },
+ {
+  "code": "GEO",
+  "iso2": "GE",
+  "iso3": "GEO",
+  "short_name": "Georgia",
+  "full_name": "Georgia"
+ },
+ {
+  "code": "DEU",
+  "iso2": "DE",
+  "iso3": "DEU",
+  "short_name": "Germany",
+  "full_name": "Germany"
+ },
+ {
+  "code": "GRC",
+  "iso2": "GR",
+  "iso3": "GRC",
+  "short_name": "Greece",
+  "full_name": "Greece"
+ },
+ {
+  "code": "GRL",
+  "iso2": "GL",
+  "iso3": "GRL",
+  "short_name": "Greenland",
+  "full_name": "Greenland"
+ },
+ {
+  "code": "HUN",
+  "iso2": "HU",
+  "iso3": "HUN",
+  "short_name": "Hungary",
+  "full_name": "Hungary"
+ },
+ {
+  "code": "ISL",
+  "iso2": "IS",
+  "iso3": "ISL",
+  "short_name": "Iceland",
+  "full_name": "Iceland"
+ },
+ {
+  "code": "IRL",
+  "iso2": "IE",
+  "iso3": "IRL",
+  "short_name": "Ireland",
+  "full_name": "Ireland"
+ },
+ {
+  "code": "ISR",
+  "iso2": "IL",
+  "iso3": "ISR",
+  "short_name": "Israel",
+  "full_name": "Israel"
+ },
+ {
+  "code": "ITA",
+  "iso2": "IT",
+  "iso3": "ITA",
+  "short_name": "Italy",
+  "full_name": "Italy"
+ },
+ {
+  "code": "KAZ",
+  "iso2": "KZ",
+  "iso3": "KAZ",
+  "short_name": "Kazakhstan",
+  "full_name": "Kazakhstan"
+ },
+ {
+  "code": "KGZ",
+  "iso2": "KG",
+  "iso3": "KGZ",
+  "short_name": "Kyrgyzstan",
+  "full_name": "Kyrgyzstan"
+ },
+ {
+  "code": "LVA",
+  "iso2": "LV",
+  "iso3": "LVA",
+  "short_name": "Latvia",
+  "full_name": "Latvia"
+ },
+ {
+  "code": "LTU",
+  "iso2": "LT",
+  "iso3": "LTU",
+  "short_name": "Lithuania",
+  "full_name": "Lithuania"
+ },
+ {
+  "code": "LUX",
+  "iso2": "LU",
+  "iso3": "LUX",
+  "short_name": "Luxembourg",
+  "full_name": "Luxembourg"
+ },
+ {
+  "code": "MLT",
+  "iso2": "MT",
+  "iso3": "MLT",
+  "short_name": "Malta",
+  "full_name": "Malta"
+ },
+ {
+  "code": "MCO",
+  "iso2": "MC",
+  "iso3": "MCO",
+  "short_name": "Monaco",
+  "full_name": "Monaco"
+ },
+ {
+  "code": "MNE",
+  "iso2": "ME",
+  "iso3": "MNE",
+  "short_name": "Montenegro",
+  "full_name": "Montenegro"
+ },
+ {
+  "code": "NLD",
+  "iso2": "NL",
+  "iso3": "NLD",
+  "short_name": "Netherlands",
+  "full_name": "Netherlands"
+ },
+ {
+  "code": "MKD",
+  "iso2": "MK",
+  "iso3": "MKD",
+  "short_name": "North Macedonia",
+  "full_name": "North Macedonia"
+ },
+ {
+  "code": "NOR",
+  "iso2": "NO",
+  "iso3": "NOR",
+  "short_name": "Norway",
+  "full_name": "Norway"
+ },
+ {
+  "code": "POL",
+  "iso2": "PL",
+  "iso3": "POL",
+  "short_name": "Poland",
+  "full_name": "Poland"
+ },
+ {
+  "code": "PRT",
+  "iso2": "PT",
+  "iso3": "PRT",
+  "short_name": "Portugal",
+  "full_name": "Portugal"
+ },
+ {
+  "code": "MDA",
+  "iso2": "MD",
+  "iso3": "MDA",
+  "short_name": "Republic of Moldova",
+  "full_name": "Republic of Moldova"
+ },
+ {
+  "code": "ROU",
+  "iso2": "RO",
+  "iso3": "ROU",
+  "short_name": "Romania",
+  "full_name": "Romania"
+ },
+ {
+  "code": "RUS",
+  "iso2": "RU",
+  "iso3": "RUS",
+  "short_name": "Russian Federation",
+  "full_name": "Russian Federation"
+ },
+ {
+  "code": "SMR",
+  "iso2": "SM",
+  "iso3": "SMR",
+  "short_name": "San Marino",
+  "full_name": "San Marino"
+ },
+ {
+  "code": "SRB",
+  "iso2": "RS",
+  "iso3": "SRB",
+  "short_name": "Serbia",
+  "full_name": "Serbia"
+ },
+ {
+  "code": "RS-SRB",
+  "iso2": "",
+  "iso3": "SR1",
+  "short_name": "Serbia",
+  "full_name": "Serbia (Serbia proper and Vojvodina)"
+ },
+ {
+  "code": "SCG",
+  "iso2": "CS",
+  "iso3": "SCG",
+  "short_name": "Serbia and Montenegro",
+  "full_name": "the former state union of Serbia and Montenegro"
+ },
+ {
+  "code": "SVK",
+  "iso2": "SK",
+  "iso3": "SVK",
+  "short_name": "Slovakia",
+  "full_name": "Slovakia"
+ },
+ {
+  "code": "SVN",
+  "iso2": "SI",
+  "iso3": "SVN",
+  "short_name": "Slovenia",
+  "full_name": "Slovenia"
+ },
+ {
+  "code": "ESP",
+  "iso2": "ES",
+  "iso3": "ESP",
+  "short_name": "Spain",
+  "full_name": "Spain"
+ },
+ {
+  "code": "SWE",
+  "iso2": "SE",
+  "iso3": "SWE",
+  "short_name": "Sweden",
+  "full_name": "Sweden"
+ },
+ {
+  "code": "CHE",
+  "iso2": "CH",
+  "iso3": "CHE",
+  "short_name": "Switzerland",
+  "full_name": "Switzerland"
+ },
+ {
+  "code": "TJK",
+  "iso2": "TJ",
+  "iso3": "TJK",
+  "short_name": "Tajikistan",
+  "full_name": "Tajikistan"
+ },
+ {
+  "code": "TUR",
+  "iso2": "TR",
+  "iso3": "TUR",
+  "short_name": "Türkiye",
+  "full_name": "Türkiye"
+ },
+ {
+  "code": "TKM",
+  "iso2": "TM",
+  "iso3": "TKM",
+  "short_name": "Turkmenistan",
+  "full_name": "Turkmenistan"
+ },
+ {
+  "code": "UKR",
+  "iso2": "UA",
+  "iso3": "UKR",
+  "short_name": "Ukraine",
+  "full_name": "Ukraine"
+ },
+ {
+  "code": "GBR",
+  "iso2": "GB",
+  "iso3": "GBR",
+  "short_name": "United Kingdom",
+  "full_name": "United Kingdom"
+ },
+ {
+  "code": "GB-ENG",
+  "iso2": "",
+  "iso3": "ENG",
+  "short_name": "United Kingdom (England)",
+  "full_name": "United Kingdom (England)"
+ },
+ {
+  "code": "GB-NIR",
+  "iso2": "",
+  "iso3": "NIR",
+  "short_name": "United Kingdom (Northern Ireland)",
+  "full_name": "United Kingdom (Northern Ireland)"
+ },
+ {
+  "code": "GB-SCT",
+  "iso2": "",
+  "iso3": "SCT",
+  "short_name": "United Kingdom (Scotland)",
+  "full_name": "United Kingdom (Scotland)"
+ },
+ {
+  "code": "GB-WLS",
+  "iso2": "",
+  "iso3": "WLS",
+  "short_name": "United Kingdom (Wales)",
+  "full_name": "United Kingdom (Wales)"
+ },
+ {
+  "code": "USA",
+  "iso2": "US",
+  "iso3": "USA",
+  "short_name": "USA",
+  "full_name": "United States of America"
+ },
+ {
+  "code": "UZB",
+  "iso2": "UZ",
+  "iso3": "UZB",
+  "short_name": "Uzbekistan",
+  "full_name": "Republic of Uzbekistan"
+ },
+ {
+  "code": "RS-XKX",
+  "iso2": "",
+  "iso3": "XKX",
+  "short_name": "Kosovo[1]",
+  "full_name": "Kosovo (in accordance with Security Council resolution 1244 (1999))"
+ }
+]

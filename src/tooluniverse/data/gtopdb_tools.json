@@ -1,7 +1,7 @@
 [
   {
     "name": "GtoPdb_search_targets",
-    "description": "Search the Guide to Pharmacology database (GtoPdb) for drug targets including GPCRs, ion channels, nuclear receptors, enzymes, transporters, and catalytic receptors. Returns target IDs, names, abbreviations, types, and family classifications. GtoPdb is the IUPHAR/BPS reference resource for pharmacological drug targets with 3000+ curated targets. No authentication required. Results are paged with limit/offset over the full set of matches: total_matches counts every match, and has_more/next_offset say how to fetch the rest.",
+    "description": "Find a pharmacological drug target in the Guide to Pharmacology (GtoPdb) by name or gene symbol: GPCRs, ion channels, nuclear receptors, enzymes, transporters and catalytic receptors. Returns GtoPdb target IDs for GtoPdb_get_interactions, with the protein name, gene symbol, UniProt accession, the species the target has data for and how many interactions it has. Only the 2,083 targets with at least one ligand interaction are in the copy this reads, and the search covers GtoPdb's target name, UniProt's protein name and the gene symbol, not GtoPdb's target synonyms. GtoPdb's target type and family classification are behind its login: they come back null and cannot be filtered on. Guide to PHARMACOLOGY (GtoPdb), as deposited in PubChem. GtoPdb's own site asks every user to register and log in since December 2026, so these tools read the copy GtoPdb deposits in PubChem, which is open to everyone (GtoPdb: ODbL, contents CC BY-SA 4.0).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -10,49 +10,48 @@
             "string",
             "null"
           ],
-          "description": "Target NAME substring to search. Examples: 'dopamine', 'serotonin receptor', 'beta-adrenoceptor', 'TRPV1'. This is a name/abbreviation match, not a gene lookup -- GtoPdb names targets pharmacologically ('5-HT6 receptor', 'GluN2B'), so HGNC symbols such as 'HTR6' or 'GRIN2B' return nothing here. Use 'gene_symbol' for HGNC symbols."
+          "description": "Target name to search, e.g. 'dopamine', 'serotonin receptor', 'TRPV1', 'carbonic anhydrase'. Matched against GtoPdb's pharmacological name ('5-HT1A receptor', 'GluN2B'), UniProt's protein name and the gene symbol, so an HGNC symbol works here too. GtoPdb writes subtypes with a Greek letter, so 'beta-adrenoceptor' matches no name; the word is then dropped and the rest searched, which the note says."
         },
         "gene_symbol": {
           "type": [
             "string",
             "null"
           ],
-          "description": "HGNC gene symbol for an exact target lookup. Examples: 'CHRNA7' (nicotinic acetylcholine receptor alpha7 subunit), 'GRIN2B' (GluN2B), 'HTR6' (5-HT6 receptor). Preferred over 'name' when you have a gene symbol."
+          "description": "HGNC gene symbol for an exact lookup, e.g. 'CHRNA7', 'GRIN2B', 'HTR6'. Case is ignored. Preferred over 'name' when you have a symbol."
         },
         "type": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Target type filter, enforced by ToolUniverse against each returned record (GtoPdb ignores its own ?type= parameter whenever a name search is also supplied). Valid values, matching GtoPdb's real target classification: 'GPCR', 'NHR' (nuclear hormone receptor), 'LGIC' (ligand-gated ion channel), 'VGIC' (voltage-gated ion channel), 'OtherIC' (other ion channel), 'Enzyme', 'CatalyticReceptor', 'Transporter', 'OtherProtein', 'AccessoryProtein'. Convenience aliases: 'Ion channel' (= LGIC + VGIC + OtherIC), 'Nuclear receptor' (= NHR), 'Catalytic receptor', 'Other protein', 'Accessory protein'. Matching is case- and underscore-insensitive. Any other value is rejected with the list of valid values rather than silently ignored."
+          "description": "Not available and refused with an explanation: GtoPdb's target classification (GPCR, LGIC, VGIC, Enzyme, Transporter...) is behind its login and not in the copy these tools read, so filtering on it would be a guess. Search by name or gene_symbol instead."
         },
         "query": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Name/keyword to search for. Alias for the \"name\" parameter."
+          "description": "Alias for 'name'."
         },
         "limit": {
           "type": "integer",
           "minimum": 1,
           "maximum": 200,
           "default": 25,
-          "description": "Number of targets on this page (1-200; default 25)."
+          "description": "Records on this page (1-200; default 25)."
         },
         "offset": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Zero-based target offset. Continue with next_offset while has_more is true."
+          "description": "Zero-based offset. Continue with next_offset while has_more is true."
         }
       },
       "required": [],
       "additionalProperties": false
     },
     "fields": {
-      "endpoint": "https://www.guidetopharmacology.org/services/targets",
-      "params": {}
+      "operation": "search_targets"
     },
     "type": "GtoPdbRESTTool",
     "test_examples": [
@@ -60,20 +59,32 @@
         "name": "dopamine"
       },
       {
-        "name": "serotonin",
-        "type": "GPCR"
+        "gene_symbol": "GRIN2B"
       },
       {
         "name": "EGFR"
+      },
+      {
+        "name": "beta-adrenoceptor"
       }
     ],
     "return_schema": {
       "type": "object",
-      "description": "Matches from the GtoPdb bulk download, newest published release.",
+      "description": "Targets whose GtoPdb name, protein name or gene symbol matches, the exact hit first from PubChem's copy of GtoPdb.",
+      "required": [
+        "source",
+        "total_matches",
+        "returned",
+        "targets"
+      ],
       "properties": {
         "source": {
           "type": "string",
-          "description": "The bulk CSV the records came from."
+          "description": "Where the records come from: PubChem's copy of GtoPdb."
+        },
+        "license": {
+          "type": "string",
+          "description": "The licence the data is under."
         },
         "total_matches": {
           "type": "integer",
@@ -108,7 +119,7 @@
         },
         "targets": {
           "type": "array",
-          "description": "Targets whose name, abbreviation, systematic name or synonyms match. An exact gene-symbol or name hit is returned first.",
+          "description": "Targets whose GtoPdb name, protein name or gene symbol matches, the exact hit first",
           "items": {
             "type": "object",
             "properties": {
@@ -116,40 +127,82 @@
                 "type": [
                   "integer",
                   "null"
-                ]
+                ],
+                "description": "GtoPdb target ID, for GtoPdb_get_interactions."
               },
               "name": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's pharmacological name, e.g. '5-HT1A receptor'. GtoPdb writes Greek letters, e.g. 'beta2-adrenoceptor'."
               },
               "rawName": {
-                "type": "string"
-              },
-              "abbreviation": {
-                "type": "string"
-              },
-              "systematicName": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string"
-              },
-              "familyId": {
                 "type": [
-                  "integer",
+                  "string",
                   "null"
-                ]
+                ],
+                "description": "Same as name; GtoPdb's HTML markup is not in this copy."
               },
-              "familyName": {
-                "type": "string"
+              "proteinName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt's name for the protein, for the human entry when there is one."
               },
               "geneSymbol": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "HGNC symbol, or null when the target is a complex or has no single gene."
+              },
+              "uniprotId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession."
+              },
+              "species": {
+                "type": "array",
+                "description": "The species this target has interactions for, e.g. ['Human','Rat'].",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "interactionCount": {
+                "type": "integer",
+                "description": "Interactions this copy holds for the target, over all species."
+              },
+              "type": {
+                "type": "null",
+                "description": "Always null: GtoPdb's target classification (GPCR, VGIC, Enzyme...) is behind its login and not in this copy."
+              },
+              "familyId": {
+                "type": "null",
+                "description": "Always null: GtoPdb's family tree is not in this copy."
+              },
+              "familyName": {
+                "type": "null",
+                "description": "Always null: GtoPdb's family tree is not in this copy."
+              },
+              "abbreviation": {
+                "type": "null",
+                "description": "Always null: not in this copy."
+              },
+              "systematicName": {
+                "type": "null",
+                "description": "Always null: not in this copy."
               },
               "hgncId": {
-                "type": "string"
+                "type": "null",
+                "description": "Always null: not in this copy; HGNC_fetch_gene_by_symbol maps the symbol."
               },
               "synonyms": {
-                "type": "string"
+                "type": "null",
+                "description": "Always null: GtoPdb's target synonyms are not in this copy, so a search by synonym can miss."
               }
             }
           }
@@ -159,20 +212,14 @@
             "string",
             "null"
           ],
-          "description": "Present only when the result is empty and the reason is worth stating."
+          "description": "What the copy does not hold, which fields are therefore null, and why a result is empty or widened."
         }
-      },
-      "required": [
-        "source",
-        "total_matches",
-        "returned",
-        "targets"
-      ]
+      }
     }
   },
   {
     "name": "GtoPdb_search_ligands",
-    "description": "Search the Guide to Pharmacology database for pharmacological ligands (drugs, natural products, endogenous compounds). Returns ligand details including type, approval status, INN name, WHO essential medicine status, and whether it is an approved drug. GtoPdb covers 10,000+ curated ligands with pharmacological activity data. No authentication required. Results are paged with limit/offset over the full set of matches: total_matches counts every match, and has_more/next_offset say how to fetch the rest.",
+    "description": "Find a ligand in the Guide to Pharmacology (GtoPdb) by name, type or approval: drugs, natural products, endogenous compounds, peptides and antibodies. Returns GtoPdb ligand IDs for GtoPdb_get_interactions and GtoPdb_get_ligand_properties, with the ligand's type, whether it is an approved drug or a WHO essential medicine, GtoPdb's comment and clinical-use note, its synonyms and its structure from PubChem. All 14,091 ligands GtoPdb publishes are here, including those without an interaction. About a quarter carry no type in this copy, so a type filter misses them; GtoPdb's withdrawn, labelled and inorganic flags are not in it and cannot be filtered on. Guide to PHARMACOLOGY (GtoPdb), as deposited in PubChem. GtoPdb's own site asks every user to register and log in since December 2026, so these tools read the copy GtoPdb deposits in PubChem, which is open to everyone (GtoPdb: ODbL, contents CC BY-SA 4.0).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -181,49 +228,48 @@
             "string",
             "null"
           ],
-          "description": "Ligand name or INN to search. Examples: 'aspirin', 'morphine', 'dopamine', 'caffeine', 'insulin'"
+          "description": "Ligand name, INN or synonym, e.g. 'aspirin', 'morphine', 'semaglutide'. Every word must appear in a name of the ligand; an exact name is listed first. When no ligand has the whole word, words longer than two characters are searched as a prefix, which the note says."
         },
         "type": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Ligand type filter, enforced by ToolUniverse against each returned record (GtoPdb ignores its own ?type= parameter whenever a name search is also supplied). Structural types, which are the values a ligand record's 'type' field actually carries: 'Synthetic organic', 'Peptide', 'Natural product', 'Metabolite', 'Antibody', 'Nucleic acid', 'Inorganic'. Status types, which match a boolean flag on the record: 'Approved', 'Withdrawn', 'Labelled'. Matching is case-insensitive. Any other value -- including 'Endogenous peptide' and 'INN', which appear in GtoPdb's own web-service docs but match no record -- is rejected with the list of valid values rather than silently ignored."
+          "description": "Ligand type: 'Synthetic organic', 'Peptide', 'Natural product', 'Metabolite', 'Antibody', 'Nucleic acid', or 'Approved' (same as approved=true). Case and spacing are ignored. 'Withdrawn', 'Labelled' and 'Inorganic' are refused with an explanation rather than ignored: those flags are not in the copy these tools read. About a quarter of the ligands carry no type at all and are missed by any type filter."
         },
         "approved": {
           "type": [
             "boolean",
             "null"
           ],
-          "description": "Filter to approved drugs only (true) or all ligands (false/omit). Enforced by ToolUniverse against each record's 'approved' boolean -- GtoPdb's own ?approved= parameter is a no-op that returns the full ligand set either way. Equivalent to type='Approved'."
+          "description": "true keeps only approved drugs (2,266 of them). false or omitted means all ligands, not unapproved ones."
         },
         "query": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Name/keyword to search for. Alias for the \"name\" parameter."
+          "description": "Alias for 'name'."
         },
         "limit": {
           "type": "integer",
           "minimum": 1,
           "maximum": 200,
           "default": 25,
-          "description": "Number of ligands on this page (1-200; default 25)."
+          "description": "Records on this page (1-200; default 25)."
         },
         "offset": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Zero-based ligand offset. Continue with next_offset while has_more is true."
+          "description": "Zero-based offset. Continue with next_offset while has_more is true."
         }
       },
       "required": [],
       "additionalProperties": false
     },
     "fields": {
-      "endpoint": "https://www.guidetopharmacology.org/services/ligands",
-      "params": {}
+      "operation": "search_ligands"
     },
     "type": "GtoPdbRESTTool",
     "test_examples": [
@@ -235,21 +281,31 @@
         "approved": true
       },
       {
-        "name": "dopamine",
-        "type": "Metabolite"
-      },
-      {
         "name": "semaglutide",
         "type": "Peptide"
+      },
+      {
+        "type": "Antibody",
+        "limit": 5
       }
     ],
     "return_schema": {
       "type": "object",
-      "description": "Matches from the GtoPdb bulk download, newest published release.",
+      "description": "Ligands matching the filters, the exact name first from PubChem's copy of GtoPdb.",
+      "required": [
+        "source",
+        "total_matches",
+        "returned",
+        "ligands"
+      ],
       "properties": {
         "source": {
           "type": "string",
-          "description": "The bulk CSV the records came from."
+          "description": "Where the records come from: PubChem's copy of GtoPdb."
+        },
+        "license": {
+          "type": "string",
+          "description": "The licence the data is under."
         },
         "total_matches": {
           "type": "integer",
@@ -284,7 +340,7 @@
         },
         "ligands": {
           "type": "array",
-          "description": "Ligands whose name matches, exact hit first.",
+          "description": "Ligands matching the filters, the exact name first",
           "items": {
             "type": "object",
             "properties": {
@@ -292,59 +348,133 @@
                 "type": [
                   "integer",
                   "null"
-                ]
+                ],
+                "description": "GtoPdb ligand ID."
               },
               "name": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's name for the ligand."
               },
               "rawName": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string"
-              },
-              "approved": {
-                "type": "boolean"
-              },
-              "withdrawn": {
-                "type": "boolean"
-              },
-              "species": {
-                "type": "string"
-              },
-              "pubchemCid": {
-                "type": "string"
-              },
-              "chemblId": {
-                "type": "string"
-              },
-              "uniprotId": {
-                "type": "string"
-              },
-              "iupacName": {
-                "type": "string"
-              },
-              "inn": {
-                "type": "string"
-              },
-              "smiles": {
-                "type": "string"
-              },
-              "inchi": {
-                "type": "string"
-              },
-              "inchiKey": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Same as name; GtoPdb's markup is not in this copy."
               },
               "synonyms": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Further names, separated by '|'."
               },
-              "labelled": {
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Synthetic organic, Peptide, Natural product, Metabolite, Antibody or Nucleic acid. Null for about a quarter of the ligands, which carry no type in this copy -- null is not a type, and not 'none of these'."
+              },
+              "approved": {
                 "type": [
                   "boolean",
                   "null"
                 ],
-                "description": "True when the ligand is a labelled probe - radiolabelled or fluorescent - rather than the parent compound. A labelled analogue has different properties and should not be treated as the drug itself."
+                "description": "True when GtoPdb marks the ligand as an approved drug."
+              },
+              "whoEssential": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when it is on the WHO Model List of Essential Medicines."
+              },
+              "comment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's summary of the ligand, when it wrote one."
+              },
+              "clinicalUse": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's note on what the drug is used for, when it wrote one."
+              },
+              "pubchemCid": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "PubChem compound ID, or null for a ligand PubChem has no structure for (most antibodies and many peptides)."
+              },
+              "pubchemSid": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "PubChem substance ID of GtoPdb's deposited record."
+              },
+              "smiles": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Canonical SMILES, from PubChem's compound record."
+              },
+              "inchi": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "InChI, from PubChem's compound record."
+              },
+              "inchiKey": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "InChIKey, from PubChem's compound record."
+              },
+              "iupacName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "IUPAC name, as PubChem computes it."
+              },
+              "withdrawn": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True for the 4 ligands flagged withdrawn in this copy; null otherwise, which is not 'not withdrawn'."
+              },
+              "labelled": {
+                "type": "null",
+                "description": "Always null: GtoPdb's radiolabelled/fluorescent flag is not in this copy."
+              },
+              "species": {
+                "type": "null",
+                "description": "Always null: not in this copy."
+              },
+              "chemblId": {
+                "type": "null",
+                "description": "Always null: not in this copy. ChEMBL_search_compounds finds a compound by name."
+              },
+              "uniprotId": {
+                "type": "null",
+                "description": "Always null: not in this copy."
+              },
+              "inn": {
+                "type": "null",
+                "description": "Always null: the INN is not marked out among the synonyms in this copy."
               }
             }
           }
@@ -354,20 +484,14 @@
             "string",
             "null"
           ],
-          "description": "Present only when the result is empty and the reason is worth stating."
+          "description": "What the copy does not hold, which fields are therefore null, and why a result is empty or widened."
         }
-      },
-      "required": [
-        "source",
-        "total_matches",
-        "returned",
-        "ligands"
-      ]
+      }
     }
   },
   {
     "name": "GtoPdb_get_interactions",
-    "description": "Get pharmacological interactions between targets and ligands from the Guide to Pharmacology database. Provide gene_symbol (convenience, auto-resolves to targetId), targetId (from GtoPdb_search_targets), or ligandId (from GtoPdb_search_ligands) to filter interactions. Returns binding affinity (Ki, Kd, IC50, EC50), action type (agonist, antagonist, inhibitor, etc.), species, and assay information. NOTE: GtoPdb coverage focuses on GPCRs, ion channels, nuclear receptors, and enzymes; kinase inhibitors (EGFR, BRAF, ALK, VEGFR inhibitors) have limited interaction data — use ChEMBL_get_drug_mechanisms for those instead. No authentication required. Results are paged with limit/offset over the full set of matches: total_matches counts every match, and has_more/next_offset say how to fetch the rest.",
+    "description": "Get the curated ligand-target interactions of the Guide to Pharmacology (GtoPdb) for one target (gene_symbol or targetId) or one ligand (ligandId). Returns GtoPdb's affinity (pKi, pIC50, pEC50, pKd, pKB, pA2) as a single value or the published range, the action (agonist, antagonist, inhibition...), the species the measurement is in, and the PubMed IDs it rests on. GtoPdb curates selected targets and ligands: 24,621 interactions over 2,083 targets and 10,794 ligands, so an empty answer is not evidence that a drug does not bind. GtoPdb's selectivity and primary-target flags are behind its login and come back null. Guide to PHARMACOLOGY (GtoPdb), as deposited in PubChem. GtoPdb's own site asks every user to register and log in since December 2026, so these tools read the copy GtoPdb deposits in PubChem, which is open to everyone (GtoPdb: ODbL, contents CC BY-SA 4.0).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -376,56 +500,62 @@
             "string",
             "null"
           ],
-          "description": "Gene symbol convenience parameter — automatically resolves to GtoPdb targetId. Works for gene-symbol-named targets (e.g., 'KRAS', 'EGFR', 'BRAF', 'ALK'). Traditional receptor names like 'DRD2' may not resolve; use GtoPdb_search_targets first to confirm. Prefer exact gene symbols over partial names."
+          "description": "HGNC gene symbol of the target, e.g. 'KRAS', 'HTR1A', 'GLP1R'. Matched exactly, case ignored, in every species; traditional receptor names such as '5-HT1A receptor' are not symbols -- use GtoPdb_search_targets for those."
         },
         "targetId": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "GtoPdb target ID. Get from GtoPdb_search_targets. Examples: 2486 (dopamine beta-hydroxylase), 20 (5-HT1A receptor). Alias: target_id also accepted."
+          "description": "GtoPdb target ID, from GtoPdb_search_targets. Examples: 1 (5-HT1A receptor), 20 (A2B receptor)."
         },
         "target_id": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Alias for targetId. GtoPdb target ID."
+          "description": "Alias for targetId."
         },
         "ligandId": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "GtoPdb ligand ID. Get from GtoPdb_search_ligands. Examples: 5765 (aspirin), 7093 (morphine)"
+          "description": "GtoPdb ligand ID, from GtoPdb_search_ligands. Examples: 4139 (aspirin), 1135 (exenatide)."
+        },
+        "ligand_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Alias for ligandId."
         },
         "species": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Filter by species. Examples: 'Human', 'Mouse', 'Rat'"
+          "description": "Keep only one species: 'Human', 'Mouse' or 'Rat', or part of another species' name. When it removes every row, the note says which species the interactions are for."
         },
         "limit": {
           "type": "integer",
           "minimum": 1,
           "maximum": 200,
           "default": 25,
-          "description": "Number of interactions on this page (1-200; default 25)."
+          "description": "Records on this page (1-200; default 25)."
         },
         "offset": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Zero-based interaction offset. Continue with next_offset while has_more is true."
+          "description": "Zero-based offset. Continue with next_offset while has_more is true."
         }
       },
       "required": [],
       "additionalProperties": false
     },
     "fields": {
-      "endpoint": "https://www.guidetopharmacology.org/services/interactions",
-      "params": {}
+      "operation": "interactions"
     },
     "type": "GtoPdbRESTTool",
     "test_examples": [
@@ -437,8 +567,7 @@
         "targetId": 20
       },
       {
-        "targetId": 2486,
-        "species": "Human"
+        "ligandId": 4139
       },
       {
         "ligandId": 7093
@@ -446,11 +575,21 @@
     ],
     "return_schema": {
       "type": "object",
-      "description": "Matches from the GtoPdb bulk download, newest published release.",
+      "description": "Ligand-target interactions, by target then ligand from PubChem's copy of GtoPdb.",
+      "required": [
+        "source",
+        "total_matches",
+        "returned",
+        "interactions"
+      ],
       "properties": {
         "source": {
           "type": "string",
-          "description": "The bulk CSV the records came from."
+          "description": "Where the records come from: PubChem's copy of GtoPdb."
+        },
+        "license": {
+          "type": "string",
+          "description": "The licence the data is under."
         },
         "total_matches": {
           "type": "integer",
@@ -485,7 +624,7 @@
         },
         "interactions": {
           "type": "array",
-          "description": "Ligand-target interactions with GtoPdb's curated affinity range.",
+          "description": "Ligand-target interactions, by target then ligand",
           "items": {
             "type": "object",
             "properties": {
@@ -493,58 +632,132 @@
                 "type": [
                   "integer",
                   "null"
-                ]
+                ],
+                "description": "GtoPdb target ID."
               },
               "targetName": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's name for the target."
               },
               "targetGeneSymbol": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "HGNC symbol, in the species' own spelling (Adra2a for rat)."
               },
               "targetUniprotId": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "UniProt accession of the target protein in that species."
               },
               "targetSpecies": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "'Human', 'Mouse', 'Rat', or PubChem's name for another species."
               },
               "ligandId": {
                 "type": [
                   "integer",
                   "null"
-                ]
+                ],
+                "description": "GtoPdb ligand ID."
               },
               "ligandName": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "GtoPdb's name for the ligand."
               },
-              "ligandType": {
-                "type": "string"
-              },
-              "approvedLigand": {
-                "type": "boolean"
-              },
-              "type": {
-                "type": "string"
+              "ligandPubchemCid": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "PubChem compound ID of the ligand."
               },
               "action": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Agonist, Antagonist, Inhibition, Full agonist... as GtoPdb curated it."
               },
               "affinityUnits": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "pKi, pIC50, pEC50, pKd, pKB or pA2; null for the 2,749 rows GtoPdb records without a unit."
+              },
+              "affinity": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The affinity as GtoPdb publishes it: one number, or 'low - high' when several studies are summarised."
               },
               "affinityHigh": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The upper end when affinity is a range, else null."
               },
               "affinityMedian": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The value when affinity is a single number, else null. GtoPdb's own median of a range is not in this copy."
               },
               "affinityLow": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The lower end when affinity is a range, else null."
+              },
+              "pubmedIds": {
+                "type": "array",
+                "description": "PubMed IDs of the papers the row rests on.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ligandType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The ligand's type, looked up from its ligand record; null when GtoPdb gives it none, or when the lookup failed (the note says which)."
+              },
+              "approvedLigand": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the ligand is an approved drug, from its ligand record; null when the lookup failed."
+              },
+              "type": {
+                "type": "null",
+                "description": "Always null: GtoPdb's interaction type (Agonist/Inhibitor...) beside 'action' is not in this copy."
               },
               "selectivity": {
-                "type": "string"
+                "type": "null",
+                "description": "Always null: not in this copy."
               },
               "primaryTarget": {
-                "type": "boolean"
+                "type": "null",
+                "description": "Always null: GtoPdb's primary-target flag is not in this copy."
               }
             }
           }
@@ -554,20 +767,14 @@
             "string",
             "null"
           ],
-          "description": "Present only when the result is empty and the reason is worth stating."
+          "description": "What the copy does not hold, which fields are therefore null, and why a result is empty or widened."
         }
-      },
-      "required": [
-        "source",
-        "total_matches",
-        "returned",
-        "interactions"
-      ]
+      }
     }
   },
   {
     "name": "GtoPdb_get_ligand_properties",
-    "description": "Get the chemical structure and computed molecular properties of a ligand from the Guide to Pharmacology (GtoPdb / IUPHAR-BPS) by its ligand ID. Merges two keyless endpoints into one record: structure (canonical SMILES, InChI, InChIKey, IUPAC name) and molecularProperties (molecular weight, logP, hydrogen-bond donors/acceptors, rotatable bonds, topological polar surface area, Lipinski rule-of-five violation count). Use GtoPdb_search_ligands first to find a ligand_id (e.g., aspirin = 4139). No authentication required.",
+    "description": "Get the structure and computed molecular properties of one Guide to Pharmacology (GtoPdb) ligand by its ligand ID: SMILES, InChI, InChIKey, IUPAC name, molecular weight, logP, hydrogen-bond donors and acceptors, rotatable bonds, topological polar surface area and the number of Lipinski rule-of-five violations, together with the ligand's identity record (type, approval, WHO essential-medicine status, GtoPdb's comment and clinical use). Use GtoPdb_search_ligands to find a ligand_id (aspirin = 4139). The properties are PubChem's, computed by its own methods, which differ a little from the numbers GtoPdb publishes; a ligand PubChem has no structure for, most antibodies and many peptides, returns a record with properties null. Guide to PHARMACOLOGY (GtoPdb), as deposited in PubChem. GtoPdb's own site asks every user to register and log in since December 2026, so these tools read the copy GtoPdb deposits in PubChem, which is open to everyone (GtoPdb: ODbL, contents CC BY-SA 4.0).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -576,22 +783,21 @@
             "integer",
             "null"
           ],
-          "description": "GtoPdb ligand ID. Get from GtoPdb_search_ligands. Examples: 4139 (aspirin), 1 (a-bungarotoxin). Alias: ligandId also accepted."
+          "description": "GtoPdb ligand ID. Examples: 4139 (aspirin), 1135 (exenatide)."
         },
         "ligandId": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Alias for ligand_id. GtoPdb ligand ID."
+          "description": "Alias for ligand_id."
         }
       },
       "required": [],
       "additionalProperties": false
     },
     "fields": {
-      "endpoint": "https://www.guidetopharmacology.org/services/ligands/ligandProperties",
-      "params": {}
+      "operation": "ligand_properties"
     },
     "type": "GtoPdbRESTTool",
     "test_examples": [
@@ -599,83 +805,166 @@
         "ligand_id": 4139
       },
       {
-        "ligandId": 4139
+        "ligandId": 1135
       }
     ],
     "return_schema": {
       "type": "object",
-      "description": "Physicochemical properties for one ligand, with its identity record.",
+      "description": "One ligand's identity record and computed properties.",
+      "required": [
+        "source",
+        "ligandId",
+        "ligand",
+        "properties"
+      ],
       "properties": {
         "source": {
-          "type": "string"
+          "type": "string",
+          "description": "Where the record comes from: PubChem's copy of GtoPdb."
+        },
+        "license": {
+          "type": "string",
+          "description": "The licence the data is under."
         },
         "ligandId": {
-          "type": "integer"
+          "type": "integer",
+          "description": "The GtoPdb ligand ID asked for."
         },
         "ligand": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "description": "The ligand's row from ligands.csv.",
+          "type": "object",
+          "description": "The ligand's identity record.",
           "properties": {
             "ligandId": {
               "type": [
                 "integer",
                 "null"
-              ]
+              ],
+              "description": "GtoPdb ligand ID."
             },
             "name": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GtoPdb's name for the ligand."
             },
             "rawName": {
-              "type": "string"
-            },
-            "type": {
-              "type": "string"
-            },
-            "approved": {
-              "type": "boolean"
-            },
-            "withdrawn": {
-              "type": "boolean"
-            },
-            "species": {
-              "type": "string"
-            },
-            "pubchemCid": {
-              "type": "string"
-            },
-            "chemblId": {
-              "type": "string"
-            },
-            "uniprotId": {
-              "type": "string"
-            },
-            "iupacName": {
-              "type": "string"
-            },
-            "inn": {
-              "type": "string"
-            },
-            "smiles": {
-              "type": "string"
-            },
-            "inchi": {
-              "type": "string"
-            },
-            "inchiKey": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Same as name; GtoPdb's markup is not in this copy."
             },
             "synonyms": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Further names, separated by '|'."
             },
-            "labelled": {
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Synthetic organic, Peptide, Natural product, Metabolite, Antibody or Nucleic acid. Null for about a quarter of the ligands, which carry no type in this copy -- null is not a type, and not 'none of these'."
+            },
+            "approved": {
               "type": [
                 "boolean",
                 "null"
               ],
-              "description": "True when the ligand is a labelled probe - radiolabelled or fluorescent - rather than the parent compound. A labelled analogue has different properties and should not be treated as the drug itself."
+              "description": "True when GtoPdb marks the ligand as an approved drug."
+            },
+            "whoEssential": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when it is on the WHO Model List of Essential Medicines."
+            },
+            "comment": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GtoPdb's summary of the ligand, when it wrote one."
+            },
+            "clinicalUse": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GtoPdb's note on what the drug is used for, when it wrote one."
+            },
+            "pubchemCid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PubChem compound ID, or null for a ligand PubChem has no structure for (most antibodies and many peptides)."
+            },
+            "pubchemSid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "PubChem substance ID of GtoPdb's deposited record."
+            },
+            "smiles": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Canonical SMILES, from PubChem's compound record."
+            },
+            "inchi": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChI, from PubChem's compound record."
+            },
+            "inchiKey": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "InChIKey, from PubChem's compound record."
+            },
+            "iupacName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "IUPAC name, as PubChem computes it."
+            },
+            "withdrawn": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True for the 4 ligands flagged withdrawn in this copy; null otherwise, which is not 'not withdrawn'."
+            },
+            "labelled": {
+              "type": "null",
+              "description": "Always null: GtoPdb's radiolabelled/fluorescent flag is not in this copy."
+            },
+            "species": {
+              "type": "null",
+              "description": "Always null: not in this copy."
+            },
+            "chemblId": {
+              "type": "null",
+              "description": "Always null: not in this copy. ChEMBL_search_compounds finds a compound by name."
+            },
+            "uniprotId": {
+              "type": "null",
+              "description": "Always null: not in this copy."
+            },
+            "inn": {
+              "type": "null",
+              "description": "Always null: the INN is not marked out among the synonyms in this copy."
             }
           }
         },
@@ -684,49 +973,56 @@
             "object",
             "null"
           ],
-          "description": "Names and numeric types follow the retired /molecularProperties response. Null when GtoPdb publishes no properties for the ligand; 11266 of 13991 ligands have a row.",
+          "description": "PubChem's computed properties, or null when PubChem has no structure for the ligand.",
           "properties": {
             "hydrogenBondAcceptors": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Hydrogen bond acceptors, as PubChem counts them (4 for aspirin, where GtoPdb says 3)."
             },
             "hydrogenBondDonors": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Hydrogen bond donors."
             },
             "rotatableBonds": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Rotatable bonds."
             },
             "topologicalPolarSurfaceArea": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Topological polar surface area in A^2."
             },
             "molecularWeight": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "Average molecular weight in g/mol (180.16 for aspirin, where GtoPdb publishes the monoisotopic 180.0422588)."
             },
             "logP": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "XLogP3, PubChem's computed partition coefficient."
             },
             "lipinskisRuleOfFive": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "How many of the four Lipinski rules the ligand breaks (0 for aspirin); null when a value it needs is missing."
             }
           }
         },
@@ -734,14 +1030,10 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "How these numbers differ from GtoPdb's own, or why there are none."
         }
-      },
-      "required": [
-        "source",
-        "ligandId",
-        "properties"
-      ]
+      }
     }
   }
 ]

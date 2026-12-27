@@ -2,7 +2,7 @@
   {
     "name": "ESMFold_predict_structure",
     "type": "ESMFoldTool",
-    "description": "Predict protein 3D structure from amino acid sequence using ESMFold (Meta's ESM-2 language model). Returns per-residue pLDDT confidence scores (0-1 scale, higher=better) and summary statistics. Also returns the predicted PDB coordinate text. Fast single-sequence prediction (no MSA needed). Best for sequences under 400 residues. No authentication required.",
+    "description": "Get an ESMFold predicted 3D structure for an amino acid sequence. Returns the PDB coordinate text, per-residue pLDDT confidence (0-1 scale, higher=better) and summary statistics. It answers from the public ESM Protein Atlas, which holds ESMFold predictions for hundreds of millions of sequences and needs no key or account, matching on the exact sequence. It does NOT fold a sequence the Atlas has never seen: the keyless folding endpoint this tool used (api.esmatlas.com/foldSequence) was retired and answers 410 Gone, and the error for a miss names the routes that still fold (Biohub with ESM_API_KEY, NvidiaNIM_esmfold with NVIDIA_API_KEY, or the self-hosted esmfold2 remote provider). Best for sequences under 400 residues.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,38 +11,90 @@
           "description": "Protein amino acid sequence in single-letter code. Example: 'MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH'. FASTA headers and whitespace are stripped. Max ~400 residues recommended for fast results."
         }
       },
-      "required": ["sequence"]
+      "required": [
+        "sequence"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "sequence_length": {"type": "integer"},
-        "mean_plddt": {"type": "number", "description": "Mean pLDDT confidence (0-1 scale)"},
-        "confident_residues": {"type": "integer", "description": "Residues with pLDDT >= 0.70"},
-        "very_confident_residues": {"type": "integer", "description": "Residues with pLDDT >= 0.90"},
-        "low_confidence_residues": {"type": "integer", "description": "Residues with pLDDT < 0.50"},
-        "confident_fraction": {"type": "number", "description": "Fraction of residues with pLDDT >= 0.70"},
+        "sequence_length": {
+          "type": "integer"
+        },
+        "mean_plddt": {
+          "type": "number",
+          "description": "Mean pLDDT confidence (0-1 scale)"
+        },
+        "confident_residues": {
+          "type": "integer",
+          "description": "Residues with pLDDT >= 0.70"
+        },
+        "very_confident_residues": {
+          "type": "integer",
+          "description": "Residues with pLDDT >= 0.90"
+        },
+        "low_confidence_residues": {
+          "type": "integer",
+          "description": "Residues with pLDDT < 0.50"
+        },
+        "confident_fraction": {
+          "type": "number",
+          "description": "Fraction of residues with pLDDT >= 0.70"
+        },
         "per_residue_plddt": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "position": {"type": "integer"},
-              "residue": {"type": "string"},
-              "plddt": {"type": "number"}
+              "position": {
+                "type": "integer"
+              },
+              "residue": {
+                "type": "string"
+              },
+              "plddt": {
+                "type": "number"
+              }
             }
           }
         },
-        "pdb_text": {"type": "string", "description": "Full PDB format coordinate text"}
+        "pdb_text": {
+          "type": "string",
+          "description": "Full PDB format coordinate text"
+        },
+        "protein_hash": {
+          "type": "string",
+          "description": "The Atlas key for this sequence: the MD5 of the sequence."
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the prediction came from. Always a stored Atlas prediction; this tool does not fold on the call."
+        }
       }
     },
     "test_examples": [
-      {"sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"},
-      {"sequence": "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPTIEDSY"}
+      {
+        "sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"
+      },
+      {
+        "sequence": "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPTIEDSY"
+      }
     ],
-    "label": ["ESMFold", "Protein Structure", "Structure Prediction", "pLDDT"],
+    "label": [
+      "ESMFold",
+      "Protein Structure",
+      "Structure Prediction",
+      "pLDDT"
+    ],
     "metadata": {
-      "tags": ["protein structure", "structure prediction", "ESMFold", "ESM-2", "pLDDT", "confidence"],
+      "tags": [
+        "protein structure",
+        "structure prediction",
+        "ESMFold",
+        "ESM-2",
+        "pLDDT",
+        "confidence"
+      ],
       "estimated_execution_time": "5-30 seconds depending on sequence length"
     }
   }

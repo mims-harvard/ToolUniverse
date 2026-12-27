@@ -101,7 +101,9 @@ class BoltzAPITool(BaseTool):
     }
     DEFAULT_RESOURCE = "predictions.structure_and_binding"
     DEFAULT_MODEL = "boltz-2.1"
-    LOCAL_ARGUMENTS = {"confirm"}
+    # ToolUniverse fills in "operation" from the tool's own config before it calls
+    # run(). It names the SDK method, which does not take it as an argument.
+    LOCAL_ARGUMENTS = {"confirm", "operation"}
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)

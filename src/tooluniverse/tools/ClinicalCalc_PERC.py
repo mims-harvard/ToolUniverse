@@ -32,7 +32,7 @@ def ClinicalCalc_PERC(
     heart_rate : float
         Heart rate in bpm (criterion: >=100).
     oxygen_saturation : float
-        Oxygen saturation in percent on room air (criterion: <95).
+        Oxygen saturation in percent on room air, e.g. 97 (not 0.97) (criterion: <95).
     unilateral_leg_swelling : bool
         Unilateral leg swelling.
     hemoptysis : bool

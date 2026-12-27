@@ -1,7 +1,7 @@
 """
 cBioPortal_get_mutations
 
-Get mutation data for specific genes in a cancer study. This uses the updated cBioPortal API that...
+Get the mutations of specific genes in a cancer study, one record per mutation, with the mutation...
 """
 
 from typing import Any, Optional, Callable
@@ -12,13 +12,14 @@ def cBioPortal_get_mutations(
     study_id: str,
     gene_list: str,
     sample_list_id: Optional[str] = None,
+    summary_only: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get mutation data for specific genes in a cancer study. This uses the updated cBioPortal API that...
+    Get the mutations of specific genes in a cancer study, one record per mutation, with the mutation...
 
     Parameters
     ----------
@@ -27,7 +28,9 @@ def cBioPortal_get_mutations(
     gene_list : str
         Comma-separated gene symbols (e.g., 'BRCA1,BRCA2')
     sample_list_id : str
-        Optional sample list ID. If not provided, uses all samples in the study.
+        Optional sample list ID (from cBioPortal_get_sample_lists). If not provided, ...
+    summary_only : bool
+        Return only the per-gene counts and frequencies, with `data` empty.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def cBioPortal_get_mutations(
             "study_id": study_id,
             "gene_list": gene_list,
             "sample_list_id": sample_list_id,
+            "summary_only": summary_only,
         }.items()
         if v is not None
     }

@@ -37,7 +37,6 @@ BARE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 
 def _tool():
     tool = NCBIEUtilsTool({"name": "eutils", "type": "NCBIEUtilsTool"})
-    tool.min_interval = 0  # keep the rate limiter out of the test's runtime
     return tool
 
 

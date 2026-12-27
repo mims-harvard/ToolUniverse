@@ -82,3 +82,4 @@ Review entries periodically:
 | `foodb.json` | FooDB compound API | 2026-10 | None from a client (Cloudflare managed JS challenge); browsable by a human |
 | `dblp.json` | DBLP computer-science bibliography search API | 2026-12 | OpenAlex, Semantic Scholar, Crossref, arXiv (Anubis proof-of-work wall) |
 | `enamine.json` | Enamine Store / REAL compound API | 2026-12 | PubChem, ChEMBL, BindingDB (no public API exists) |
+| `nvidia_nim_retired_endpoints.json` | NVIDIA NIM hosted alphafold2, alphafold2-multimer, esm2-650m, vista-3d | 2026-08/2026-09 | OpenFold2, OpenFold3, Boltz-2, ESM_get_protein_embedding (endpoints retired by NVIDIA; models still self-hostable from NGC) |

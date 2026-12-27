@@ -15,6 +15,7 @@ import requests
 
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
+from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
 
@@ -96,7 +97,7 @@ class APPRISTool(BaseTool):
         return [r for r in records if r.get("type") == "principal_isoform"]
 
     def _get_isoforms(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        gene_id = (arguments.get("gene_id") or "").strip()
+        gene_id = without_ensembl_version((arguments.get("gene_id") or "").strip())
         if not gene_id:
             return {"status": "error", "error": "gene_id is required"}
 
@@ -117,7 +118,7 @@ class APPRISTool(BaseTool):
         }
 
     def _get_principal(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        gene_id = (arguments.get("gene_id") or "").strip()
+        gene_id = without_ensembl_version((arguments.get("gene_id") or "").strip())
         if not gene_id:
             return {"status": "error", "error": "gene_id is required"}
 
@@ -166,7 +167,7 @@ class APPRISTool(BaseTool):
         }
 
     def _get_functional_annotations(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        gene_id = (arguments.get("gene_id") or "").strip()
+        gene_id = without_ensembl_version((arguments.get("gene_id") or "").strip())
         if not gene_id:
             return {"status": "error", "error": "gene_id is required"}
 

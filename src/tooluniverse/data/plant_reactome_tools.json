@@ -1,7 +1,7 @@
 [
   {
     "name": "PlantReactome_search_pathways",
-    "description": "Search Plant Reactome pathways by keyword and optional species. The official endpoint can report more matches than it returns and ignores pagination controls; metadata exposes upstream_row_count, truncation, unreachable_results, and pagination_supported=false.",
+    "description": "Search Plant Reactome pathways by keyword and optional species. The official endpoint can report more matches than it returns and ignores pagination controls; metadata exposes upstream_row_count, truncation, unreachable_results, and pagination_supported=false. When the site's search is out of order, the words are looked for in the pathway names of one species (rice unless species is given), and metadata.note says so.",
     "parameter": {
       "type": "object",
       "properties": {

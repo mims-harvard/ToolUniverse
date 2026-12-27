@@ -27,11 +27,11 @@ def BioThings_query(
     api : str
         API slug, e.g. 'ddinter', 'repodb', 'semmeddb'. See BioThings_list_apis.
     q : str
-        Query string. '*' for all, a bare term for full-text, or 'field:value' for fi...
+        Query string. '*' for all, a bare term to search every field, or 'field:value...
     size : int
         Maximum records to return (default 10, max 100).
     skip : int
-        Number of records to skip, for paging through large result sets.
+        Number of records to skip, for paging through large result sets. metadata.nex...
     fields : str
         Comma-separated fields to return, e.g. 'subject,object,predicate'. Omit for all.
     stream_callback : Callable, optional

@@ -6,6 +6,7 @@ import urllib.parse
 from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
 from .http_utils import request_with_retry
+from .medical_spelling import british_spelling
 from .tool_registry import register_tool
 
 
@@ -140,7 +141,7 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 
 # ---- The one field list every FAERS drug-name lookup searches ----
 #
-# A FAERS report names its drug in up to three places and openFDA indexes them
+# A FAERS report names its drug in up to four places and openFDA indexes them
 # separately: `patient.drug.medicinalproduct` is the free text the reporter
 # typed, while `patient.drug.openfda.generic_name` and
 # `patient.drug.openfda.brand_name` are added only when openFDA managed to
@@ -178,10 +179,24 @@ COUNT_FIELD_UNITS = {"per_reaction": "reaction", "per_drug": "drug"}
 # builders and `fields.search_fields` in the JSON configs alike -- must resolve
 # to exactly this list; tests/unit/test_faers_drug_name_field_union.py fails if
 # one of them wanders off again.
+#
+# FDA's own `activesubstance` field joined the union on 2026-12-23. The openFDA
+# annotation is missing for some drugs outright: a count of
+# `openfda.generic_name.exact` over the reports naming OZEMPIC returned no
+# semaglutide at all, so the generic name matched only reports that literally
+# typed it. Union of the three fields above against all four, same day:
+#
+#   SEMAGLUTIDE      8,260 ->   111,278      FINERENONE       647 ->     3,302
+#   METFORMIN      469,186 ->   509,831      ASPIRIN      888,072 -> 1,051,449
+#   MEFLOQUINE         752 ->       862      TIRZEPATIDE  181,264 ->   181,264
+#   OZEMPIC         70,863 ->    70,863      CYANOKIT       4,239 ->     4,239
+#
+# It holds ingredients only, so a brand name matches exactly what it did before.
 FAERS_DRUG_NAME_FIELDS = [
     "patient.drug.medicinalproduct",
     "patient.drug.openfda.generic_name",
     "patient.drug.openfda.brand_name",
+    "patient.drug.activesubstance.activesubstancename",
 ]
 
 # ---- What the union costs, and why it has to be disclosed ----
@@ -343,6 +358,28 @@ def _is_error_payload(payload):
     )
 
 
+def reaction_spellings(term):
+    """The reaction term as given and, when different, in British spelling.
+
+    MedDRA terms are British: "Diarrhea" matches no report, "Diarrhoea" does.
+    """
+    british = british_spelling(term)
+    return [term] if british.lower() == term.lower() else [term, british]
+
+
+def _reaction_spelling_note(arguments, search_fields):
+    for name, value in arguments.items():
+        fields = search_fields.get(name) or []
+        if isinstance(value, str) and "reactionmeddrapt" in " ".join(fields):
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    f"FAERS reaction terms (MedDRA) use British spelling, so "
+                    f"'{forms[0]}' was also searched as '{forms[1]}'."
+                )
+    return None
+
+
 def _is_range(value):
     """True for a Lucene range such as "[20141001 TO 20141231]".
 
@@ -414,7 +451,19 @@ def _render_clause(fda_field_name, value):
     wildcard (``aspirin*``) is now matched literally. No parameter here
     documents wildcards as supported.
     """
-    if isinstance(value, str) and not _is_range(value):
+    if isinstance(value, str):
+        # openFDA's documentation writes ranges as "[a+TO+b]".
+        spaced = value.replace("+TO+", " TO ")
+        if _is_range(spaced):
+            return f"{fda_field_name}:{spaced}"
+        if "reactionmeddrapt" in fda_field_name:
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    "("
+                    + "+OR+".join(f'{fda_field_name}:"{form}"' for form in forms)
+                    + ")"
+                )
         return f'{fda_field_name}:"{value}"'
     return f"{fda_field_name}:{value}"
 
@@ -616,6 +665,9 @@ class FDADrugAdverseEventTool(BaseTool):
         )
         if self.disclose_denominator:
             self._add_coverage_disclosure(envelope, arguments)
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note:
+            envelope["reaction_spelling_note"] = note
         return envelope
 
     # ---- count paging / truncation disclosure ----
@@ -1092,8 +1144,9 @@ class FDADrugAdverseEventTool(BaseTool):
             f"{query_total:,} report(s) match this query, but only "
             f"{named_total:,} of them named {names} as the product. The other "
             f"{matched_only:,} ({100.0 * matched_only / query_total:.1f}%) "
-            "matched through openFDA's SPL annotation, which tags a report with "
-            "EVERY brand and generic name registered for the active ingredient "
+            "matched through the active ingredient: FDA's active-substance field, "
+            "or openFDA's SPL annotation, which tags a report with EVERY brand "
+            "and generic name registered for the ingredient "
             "of a product the report did name. The counts in 'results' "
             "therefore describe that whole active-ingredient population, not "
             f"{names} specifically. This tool searched "
@@ -1115,6 +1168,7 @@ class FDADrugAdverseEventTool(BaseTool):
         if not response or not isinstance(response, list):
             return []
 
+        wanted = {form.upper() for form in reaction_spellings(reaction_filter or "")}
         mapped_results = []
         for item in response:
             try:
@@ -1131,7 +1185,7 @@ class FDADrugAdverseEventTool(BaseTool):
                 # If reaction_filter is specified, only include matching reactions
                 if reaction_filter is not None:
                     # Case-insensitive comparison
-                    if term and term.upper() != reaction_filter.upper():
+                    if term and term.upper() not in wanted:
                         continue
 
                 # Apply mapping if available. Fall back to the raw code as a
@@ -1149,8 +1203,7 @@ class FDADrugAdverseEventTool(BaseTool):
             except Exception:
                 # Keep the original term in case of an exception
                 if reaction_filter is None or (
-                    isinstance(item, dict)
-                    and item.get("term", "").upper() == reaction_filter.upper()
+                    isinstance(item, dict) and item.get("term", "").upper() in wanted
                 ):
                     mapped_results.append(item)
 
@@ -1391,6 +1444,9 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             return {"status": "error", "error": validation_error}
 
         response = self._search(arguments)
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note and response.get("status") == "success":
+            response["reaction_spelling_note"] = note
         return response
 
     def validate_enum_arguments(self, arguments):
@@ -1469,7 +1525,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
 
         # API request
         try:
-            response = requests.get(url)
+            response = requests.get(url, timeout=30)
             # 404 is openFDA's "no matches found", not a server error. It is a
             # real, complete answer -- zero reports matched -- so it reports a
             # total of 0 rather than the "not reported" None.
@@ -1557,9 +1613,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             # was serious, which reads as a data gap rather than the missing
             # category it is.
             "seriousnessother": report.get("seriousnessother"),
-            "seriousnesscongenitalanomali": report.get(
-                "seriousnesscongenitalanomali"
-            ),
+            "seriousnesscongenitalanomali": report.get("seriousnesscongenitalanomali"),
             # Location
             "occurcountry": report.get("occurcountry"),
             "primarysourcecountry": report.get("primarysourcecountry"),
@@ -1616,8 +1670,7 @@ class FDADrugAdverseEventDetailTool(BaseTool):
                         "unii": openfda.get("unii") or None,
                         "openfda_generic_name": openfda.get("generic_name") or None,
                         "openfda_brand_name": openfda.get("brand_name") or None,
-                        "openfda_substance_name": openfda.get("substance_name")
-                        or None,
+                        "openfda_substance_name": openfda.get("substance_name") or None,
                         "pharm_class_epc": openfda.get("pharm_class_epc") or None,
                         "pharm_class_moa": openfda.get("pharm_class_moa") or None,
                     }

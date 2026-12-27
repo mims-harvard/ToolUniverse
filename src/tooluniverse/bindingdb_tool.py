@@ -175,6 +175,68 @@ def _add_note(data: Dict[str, Any], note: str) -> Dict[str, Any]:
     return data
 
 
+DEFAULT_AFFINITY_LIMIT = 100
+
+
+def _strength(row: Dict[str, Any]) -> tuple:
+    """Sort key: strongest measured affinity first.
+
+    '>2500' says only that the affinity is weaker than the highest
+    concentration tested, so such rows follow all measured ones. A value of 0
+    (EGFR has '0.000') or one that is not a number is no measurement and comes
+    last.
+    """
+    text = str(row.get("affinity") or "").strip()
+    try:
+        value = float(text.lstrip("<>=~ "))
+    except ValueError:
+        return (2, 0.0)
+    if value <= 0:
+        return (2, 0.0)
+    return (1 if text.startswith(">") else 0, value)
+
+
+def _affinity_page(
+    rows: List[Dict[str, Any]], arguments: Dict[str, Any]
+) -> Dict[str, Any]:
+    """One page of the measurements, and how many there are.
+
+    BindingDB sends every measurement of a target at once: 29,568 rows
+    (8.6 MB) for EGFR on 2026-12-24.
+    """
+    limit = arguments.get("limit")
+    limit = DEFAULT_AFFINITY_LIMIT if limit is None else max(1, int(limit))
+    offset = max(0, int(arguments.get("offset") or 0))
+    rows = sorted(rows, key=_strength)
+    page = rows[offset : offset + limit]
+    has_more = offset + len(page) < len(rows)
+    data = {
+        "affinities": page,
+        "total_affinities": len(rows),
+        "returned": len(page),
+        "offset": offset,
+        "has_more": has_more,
+        "next_offset": offset + len(page) if has_more else None,
+    }
+    if has_more:
+        _add_note(
+            data,
+            f"{len(page)} of {len(rows)} measurements, strongest affinity first "
+            "(Ki, IC50, Kd and EC50 are ranked together, and rows with only a "
+            "'>' bound come last). Continue with next_offset, raise limit, or "
+            "lower affinity_cutoff.",
+        )
+    if not rows:
+        return _with_empty_note(data)
+    if not page:
+        _add_note(
+            data,
+            f"offset {offset} is past the end: this target has "
+            f"{len(rows)} measurements. Ask again with a smaller offset.",
+        )
+    return data
+
+
 def _with_empty_note(data: Dict[str, Any]) -> Dict[str, Any]:
     """Mark a successful-but-empty result so it reads as 'no data', not 'no query'."""
     if not data.get("affinities"):
@@ -246,13 +308,11 @@ class BindingDBTool(BaseTool):
             return {"status": "error", "error": result["_err"]}
         return {
             "status": "success",
-            "data": _with_empty_note(
-                {
-                    "uniprots": ids,
-                    "cutoff": cutoff,
-                    "affinities": _affinities(result),
-                }
-            ),
+            "data": {
+                "uniprots": ids,
+                "cutoff": cutoff,
+                **_affinity_page(_affinities(result), arguments),
+            },
             "metadata": {"source": "BindingDB REST"},
         }
 
@@ -286,14 +346,12 @@ class BindingDBTool(BaseTool):
             return {"status": "error", "error": result["_err"]}
         return {
             "status": "success",
-            "data": _with_empty_note(
-                {
-                    "pdbs": ids,
-                    "cutoff": cutoff,
-                    "sequence_identity": identity,
-                    "affinities": _affinities(result),
-                }
-            ),
+            "data": {
+                "pdbs": ids,
+                "cutoff": cutoff,
+                "sequence_identity": identity,
+                **_affinity_page(_affinities(result), arguments),
+            },
             "metadata": {"source": "BindingDB REST"},
         }
 
@@ -355,7 +413,12 @@ class BindingDBTool(BaseTool):
         # If it looks like a UniProt accession, route to plural endpoint.
         if target and len(target) <= 12 and target[0].isalpha() and target[1].isdigit():
             return self._get_ligands_by_uniprots(
-                {"uniprots": [target], "cutoff": arguments.get("cutoff", 10000)},
+                {
+                    "uniprots": [target],
+                    "cutoff": arguments.get("cutoff", 10000),
+                    "limit": arguments.get("limit"),
+                    "offset": arguments.get("offset"),
+                },
                 plural=True,
             )
         return {

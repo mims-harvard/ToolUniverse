@@ -20,14 +20,13 @@ class TestSIMBADToolInitialization:
         """Test SIMBADTool initialization with default config."""
         config = {"name": "test_simbad", "description": "Test"}
         tool = SIMBADTool(config)
-        assert tool.base_url == "https://simbad.cds.unistra.fr/simbad/sim-script"
+        # The default is now the ordered mirror list, not one address.
+        assert tool.base_url is None
+        assert tool.mirrors[0] == "https://simbad.cds.unistra.fr/simbad/sim-script"
 
     def test_init_custom_config(self):
         """Test SIMBADTool initialization with custom base URL."""
-        config = {
-            "name": "test_simbad",
-            "description": "Test"
-        }
+        config = {"name": "test_simbad", "description": "Test"}
         tool = SIMBADTool(config, base_url="https://custom.example.org")
         assert tool.base_url == "https://custom.example.org"
 
@@ -43,7 +42,7 @@ class TestSIMBADToolRunMethod:
 
     def test_run_default_query_type(self):
         """Test run() with default query_type (object_name)."""
-        with patch.object(self.tool, '_query_by_name') as mock_query:
+        with patch.object(self.tool, "_query_by_name") as mock_query:
             mock_query.return_value = {"success": True}
             result = self.tool.run({"object_name": "M31"})
             mock_query.assert_called_once()
@@ -51,24 +50,21 @@ class TestSIMBADToolRunMethod:
 
     def test_run_coordinates_query_type(self):
         """Test run() with coordinates query_type."""
-        with patch.object(self.tool, '_query_by_coordinates') as mock_query:
+        with patch.object(self.tool, "_query_by_coordinates") as mock_query:
             mock_query.return_value = {"success": True}
-            result = self.tool.run({
-                "query_type": "coordinates",
-                "ra": 10.68,
-                "dec": 41.27
-            })
+            result = self.tool.run(
+                {"query_type": "coordinates", "ra": 10.68, "dec": 41.27}
+            )
             mock_query.assert_called_once()
             assert result == {"success": True}
 
     def test_run_identifier_query_type(self):
         """Test run() with identifier query_type."""
-        with patch.object(self.tool, '_query_by_identifier') as mock_query:
+        with patch.object(self.tool, "_query_by_identifier") as mock_query:
             mock_query.return_value = {"success": True}
-            result = self.tool.run({
-                "query_type": "identifier",
-                "identifier": "NGC 10*"
-            })
+            result = self.tool.run(
+                {"query_type": "identifier", "identifier": "NGC 10*"}
+            )
             mock_query.assert_called_once()
             assert result == {"success": True}
 
@@ -94,38 +90,29 @@ class TestQueryByName:
         assert result.get("status") == "error"
         assert "object_name" in result["data"]["error"]
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_name_success(self, mock_execute):
         """Test successful query_by_name."""
-        mock_execute.return_value = {
-            "success": True,
-            "results": [{"main_id": "M  31"}]
-        }
+        mock_execute.return_value = {"success": True, "results": [{"main_id": "M  31"}]}
         result = self.tool._query_by_name({"object_name": "M31"})
         assert result["success"] is True
         mock_execute.assert_called_once()
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_name_with_detailed_format(self, mock_execute):
         """Test query_by_name with detailed output format."""
         mock_execute.return_value = {"success": True}
-        self.tool._query_by_name({
-            "object_name": "Sirius",
-            "output_format": "detailed"
-        })
+        self.tool._query_by_name({"object_name": "Sirius", "output_format": "detailed"})
         mock_execute.assert_called_once()
         # Check that the script contains appropriate format
         call_args = mock_execute.call_args[0]
         assert "Sirius" in call_args[0]
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_name_with_full_format(self, mock_execute):
         """Test query_by_name with full output format."""
         mock_execute.return_value = {"success": True}
-        self.tool._query_by_name({
-            "object_name": "M31",
-            "output_format": "full"
-        })
+        self.tool._query_by_name({"object_name": "M31", "output_format": "full"})
         mock_execute.assert_called_once()
 
 
@@ -150,32 +137,24 @@ class TestQueryByCoordinates:
         assert result.get("status") == "error"
         assert "dec" in result["data"]["error"]
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_coordinates_success(self, mock_execute):
         """Test successful query_by_coordinates."""
-        mock_execute.return_value = {
-            "success": True,
-            "results": [{"main_id": "M  31"}]
-        }
-        result = self.tool._query_by_coordinates({
-            "ra": 10.68458,
-            "dec": 41.26917,
-            "radius": 2.0
-        })
+        mock_execute.return_value = {"success": True, "results": [{"main_id": "M  31"}]}
+        result = self.tool._query_by_coordinates(
+            {"ra": 10.68458, "dec": 41.26917, "radius": 2.0}
+        )
         assert result["success"] is True
         mock_execute.assert_called_once()
         call_args = mock_execute.call_args[0]
         assert "10.68458" in call_args[0]
         assert "41.26917" in call_args[0]
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_coordinates_default_radius(self, mock_execute):
         """Test query_by_coordinates with default radius."""
         mock_execute.return_value = {"success": True}
-        self.tool._query_by_coordinates({
-            "ra": 10.68,
-            "dec": 41.27
-        })
+        self.tool._query_by_coordinates({"ra": 10.68, "dec": 41.27})
         mock_execute.assert_called_once()
         # Check that default radius is used
         call_args = mock_execute.call_args[0]
@@ -197,20 +176,16 @@ class TestQueryByIdentifier:
         assert result.get("status") == "error"
         assert "identifier" in result["data"]["error"]
 
-    @patch.object(SIMBADTool, '_execute_query')
+    @patch.object(SIMBADTool, "_execute_query")
     def test_query_by_identifier_success(self, mock_execute):
         """Test successful query_by_identifier."""
         mock_execute.return_value = {
             "success": True,
-            "results": [
-                {"main_id": "NGC 1068"},
-                {"main_id": "NGC 1055"}
-            ]
+            "results": [{"main_id": "NGC 1068"}, {"main_id": "NGC 1055"}],
         }
-        result = self.tool._query_by_identifier({
-            "identifier": "NGC 10*",
-            "max_results": 5
-        })
+        result = self.tool._query_by_identifier(
+            {"identifier": "NGC 10*", "max_results": 5}
+        )
         assert result["success"] is True
         mock_execute.assert_called_once()
 
@@ -262,10 +237,11 @@ class TestExecuteQuery:
         self.config = {"name": "test_simbad"}
         self.tool = SIMBADTool(self.config)
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_success(self, mock_post):
         """Test successful query execution."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = "M  31 | 00 42 44.330 +41 16 07.50 | Galaxy"
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
@@ -277,26 +253,35 @@ class TestExecuteQuery:
         assert len(data["results"]) > 0
         assert data["results"][0]["main_id"] == "M  31"
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_timeout(self, mock_post):
         """Test query execution with timeout."""
         mock_post.side_effect = requests.Timeout()
         result = self.tool._execute_query("test script", "M31")
         assert result.get("status") == "error"
-        assert "timed out" in result["data"]["error"]
+        # A timeout on one host is no longer the final answer: every host
+        # is tried, and each one's reason is reported.
+        assert "could be reached" in result["data"]["error"]
+        assert any(
+            "timed out" in attempt for attempt in result["data"]["mirrors_tried"]
+        )
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_network_error(self, mock_post):
         """Test query execution with network error."""
         mock_post.side_effect = requests.RequestException("Connection failed")
         result = self.tool._execute_query("test script", "M31")
         assert result.get("status") == "error"
-        assert "Network error" in result["data"]["error"]
+        assert "could be reached" in result["data"]["error"]
+        assert any(
+            "RequestException" in attempt for attempt in result["data"]["mirrors_tried"]
+        )
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_not_found(self, mock_post):
         """Test query execution when object not found."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         # SIMBAD's script protocol marks failures with a "::error" line; a bare
         # "error" substring used to false-positive on legitimate result text.
         mock_response.text = (
@@ -311,10 +296,11 @@ class TestExecuteQuery:
         # The upstream reason is preserved rather than being flattened away.
         assert "not found" in result["data"]["upstream_error"].lower()
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_empty_result(self, mock_post):
         """Test query execution with empty result."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = ""
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
@@ -323,10 +309,11 @@ class TestExecuteQuery:
         assert result.get("status") == "error"
         assert "No results" in result["data"]["error"]
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_with_metadata_lines(self, mock_post):
         """Test query execution filters out SIMBAD metadata lines."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = """::script::
 ::data::
 M  31 | 00 42 44.330 +41 16 07.50 | Galaxy
@@ -341,14 +328,14 @@ NGC 224 | 00 42 44.330 +41 16 07.50 | Galaxy"""
         for res in result["data"]["results"]:
             assert "::" not in res["main_id"]
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_with_max_results(self, mock_post):
         """Test query execution respects max_results parameter."""
         mock_response = MagicMock()
-        mock_response.text = "\n".join([
-            f"Object {i} | 00 00 00 +00 00 00 | Star"
-            for i in range(20)
-        ])
+        mock_response.status_code = 200
+        mock_response.text = "\n".join(
+            [f"Object {i} | 00 00 00 +00 00 00 | Star" for i in range(20)]
+        )
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
@@ -356,10 +343,11 @@ NGC 224 | 00 42 44.330 +41 16 07.50 | Galaxy"""
         assert result["status"] == "success"
         assert len(result["data"]["results"]) == 5
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_execute_query_parses_multiple_fields(self, mock_post):
         """Test query execution correctly parses multiple fields."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = "Sirius | 06 45 08.917 -16 42 58.02 | Star | A1V | 1.46"
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
@@ -381,14 +369,13 @@ class TestSIMBADAdvancedToolInitialization:
         """Test SIMBADAdvancedTool initialization with default config."""
         config = {"name": "test_simbad_advanced", "description": "Test"}
         tool = SIMBADAdvancedTool(config)
-        assert tool.tap_url == "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
+        # The default is now the ordered mirror list, not one address.
+        assert tool.tap_url is None
+        assert tool.mirrors[0] == "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
 
     def test_init_custom_config(self):
         """Test SIMBADAdvancedTool initialization with custom TAP URL."""
-        config = {
-            "name": "test_simbad_advanced",
-            "description": "Test"
-        }
+        config = {"name": "test_simbad_advanced", "description": "Test"}
         tool = SIMBADAdvancedTool(config, tap_url="https://custom.tap.org/sync")
         assert tool.tap_url == "https://custom.tap.org/sync"
 
@@ -408,105 +395,101 @@ class TestSIMBADAdvancedToolRun:
         assert result.get("status") == "error"
         assert "adql_query" in result["data"]["error"]
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_success_json(self, mock_post):
         """Test successful TAP query with JSON format."""
         mock_response = MagicMock()
-        mock_response.json.return_value = {
-            "data": [
-                ["M  31", 10.68, 41.27, "Galaxy"]
-            ]
-        }
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"data": [["M  31", 10.68, 41.27, "Galaxy"]]}
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "adql_query": "SELECT TOP 1 main_id, ra, dec, otype FROM basic",
-            "format": "json"
-        })
+        result = self.tool.run(
+            {
+                "adql_query": "SELECT TOP 1 main_id, ra, dec, otype FROM basic",
+                "format": "json",
+            }
+        )
         assert result["status"] == "success"
         assert "results" in result["data"]
         mock_post.assert_called_once()
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_success_votable(self, mock_post):
         """Test successful TAP query with VOTable format."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = "<?xml version='1.0'?><VOTABLE>...</VOTABLE>"
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "adql_query": "SELECT TOP 1 main_id FROM basic",
-            "format": "votable"
-        })
+        result = self.tool.run(
+            {"adql_query": "SELECT TOP 1 main_id FROM basic", "format": "votable"}
+        )
         assert result["status"] == "success"
         assert "<?xml" in result["data"]["results"]
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_default_format(self, mock_post):
         """Test TAP query with default format (json)."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"data": []}
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "adql_query": "SELECT TOP 1 main_id FROM basic"
-        })
+        result = self.tool.run({"adql_query": "SELECT TOP 1 main_id FROM basic"})
         assert result["status"] == "success"
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_with_max_results(self, mock_post):
         """Test TAP query with max_results parameter."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"data": []}
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        self.tool.run({
-            "adql_query": "SELECT main_id FROM basic",
-            "max_results": 50
-        })
+        self.tool.run({"adql_query": "SELECT main_id FROM basic", "max_results": 50})
 
         # MAXREC is deliberately max_results+1: the extra row is an overflow
         # probe so a full page can be distinguished from a complete result set.
         call_args = mock_post.call_args
         assert call_args[1]["data"]["MAXREC"] == 51
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_timeout(self, mock_post):
         """Test TAP query with timeout."""
         mock_post.side_effect = requests.Timeout()
-        result = self.tool.run({
-            "adql_query": "SELECT * FROM basic"
-        })
+        result = self.tool.run({"adql_query": "SELECT * FROM basic"})
         assert result.get("status") == "error"
-        assert "timed out" in result["data"]["error"]
+        assert "could be reached" in result["data"]["error"]
+        assert any(
+            "timed out" in attempt for attempt in result["data"]["mirrors_tried"]
+        )
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_network_error(self, mock_post):
         """Test TAP query with network error."""
         mock_post.side_effect = requests.RequestException("Connection failed")
-        result = self.tool.run({
-            "adql_query": "SELECT * FROM basic"
-        })
+        result = self.tool.run({"adql_query": "SELECT * FROM basic"})
         assert result.get("status") == "error"
-        assert "Network error" in result["data"]["error"]
+        assert "could be reached" in result["data"]["error"]
+        assert any(
+            "RequestException" in attempt for attempt in result["data"]["mirrors_tried"]
+        )
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_run_json_parse_error(self, mock_post):
         """Test TAP query when JSON parsing fails."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.side_effect = ValueError("Invalid JSON")
         mock_response.text = "Invalid JSON response"
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "adql_query": "SELECT * FROM basic",
-            "format": "json"
-        })
+        result = self.tool.run({"adql_query": "SELECT * FROM basic", "format": "json"})
         # An unparseable body must surface as an error rather than being
         # reported as a successful empty result.
         assert result["status"] == "error"
@@ -522,19 +505,22 @@ class TestIntegration:
         self.config = {"name": "test_simbad"}
         self.tool = SIMBADTool(self.config)
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_full_workflow_object_query(self, mock_post):
         """Test complete workflow of querying an object."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = "M  31 | 00 42 44.330 +41 16 07.50 | Galaxy"
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "query_type": "object_name",
-            "object_name": "M31",
-            "output_format": "basic"
-        })
+        result = self.tool.run(
+            {
+                "query_type": "object_name",
+                "object_name": "M31",
+                "output_format": "basic",
+            }
+        )
 
         assert result["status"] == "success"
         data = result["data"]
@@ -542,22 +528,25 @@ class TestIntegration:
         assert data["results"][0]["main_id"] == "M  31"
         assert "Galaxy" in data["results"][0]["object_type"]
 
-    @patch('requests.post')
+    @patch("requests.post")
     def test_full_workflow_coordinate_search(self, mock_post):
         """Test complete workflow of coordinate search."""
         mock_response = MagicMock()
+        mock_response.status_code = 200
         mock_response.text = """M  31 | 00 42 44.330 +41 16 07.50 | Galaxy
 NGC 224 | 00 42 44.330 +41 16 07.50 | Galaxy"""
         mock_response.raise_for_status = MagicMock()
         mock_post.return_value = mock_response
 
-        result = self.tool.run({
-            "query_type": "coordinates",
-            "ra": 10.68458,
-            "dec": 41.26917,
-            "radius": 5.0,
-            "max_results": 10
-        })
+        result = self.tool.run(
+            {
+                "query_type": "coordinates",
+                "ra": 10.68458,
+                "dec": 41.26917,
+                "radius": 5.0,
+                "max_results": 10,
+            }
+        )
 
         assert result["status"] == "success"
         data = result["data"]

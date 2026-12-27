@@ -531,15 +531,13 @@ interactions = tu.tools.intact_search_interactions(
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `NvidiaNIM_alphafold2` | High-accuracy prediction | `sequence`, `algorithm` |
+| `NvidiaNIM_openfold2` | High-accuracy prediction | `sequence`, `alignments` |
 | `NvidiaNIM_esmfold` | Fast prediction | `sequence` |
 
-**Example - AlphaFold2 prediction**:
+**Example - OpenFold2 prediction**:
 ```python
-structure = tu.tools.NvidiaNIM_alphafold2(
-    sequence=protein_sequence,
-    algorithm="mmseqs2",
-    relax_prediction=False
+structure = tu.tools.NvidiaNIM_openfold2(
+    sequence=protein_sequence
 )
 # Returns: PDB structure with pLDDT scores
 ```
@@ -710,9 +708,8 @@ def analyze_vus_structure(tu, uniprot_id, variant_position):
     sequence = protein['sequence']
     
     # Predict structure
-    structure = tu.tools.NvidiaNIM_alphafold2(
-        sequence=sequence,
-        algorithm="mmseqs2"
+    structure = tu.tools.NvidiaNIM_openfold2(
+        sequence=sequence
     )
     
     # Get domain annotations
@@ -775,7 +772,7 @@ def analyze_vus_structure(tu, uniprot_id, variant_position):
 ### Structure Prediction
 | Primary | Fallback 1 | Fallback 2 |
 |---------|------------|------------|
-| `NvidiaNIM_alphafold2` | `alphafold_get_prediction` | `NvidiaNIM_esmfold` |
+| `NvidiaNIM_openfold2` | `alphafold_get_prediction` | `NvidiaNIM_esmfold` |
 | `InterPro_get_protein_domains` | `Pfam_get_protein_annotations` | `UniProt_get_features_by_accession` |
 
 ### Literature
@@ -811,10 +808,10 @@ nvidia_available = bool(os.environ.get("NVIDIA_API_KEY"))
 
 **Rate limits**: 40 RPM (1.5 second minimum between calls)
 
-**Async operations**: AlphaFold2 may return 202, requiring polling:
+**Async operations**: OpenFold2 may return 202, requiring polling:
 ```python
 # Initial call may return 202
-result = tu.tools.NvidiaNIM_alphafold2(sequence=seq)
+result = tu.tools.NvidiaNIM_openfold2(sequence=seq)
 if result.get('status') == 'pending':
     # Poll for completion (handled internally by tool)
     pass

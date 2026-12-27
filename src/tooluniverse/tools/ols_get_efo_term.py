@@ -1,7 +1,7 @@
 """
 ols_get_efo_term
 
-Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'EFO:0000400'). Use `...
+Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'MONDO:0005015'). Use...
 """
 
 from typing import Any, Optional, Callable
@@ -17,14 +17,14 @@ def ols_get_efo_term(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'EFO:0000400'). Use `...
+    Get details for a single EFO term by `iri` (recommended) or `obo_id` (e.g., 'MONDO:0005015'). Use...
 
     Parameters
     ----------
     iri : str
         Term IRI returned by `ols_search_efo_terms`.
     obo_id : str
-        OBO ID like 'EFO:0000400' (will be converted to an EFO IRI).
+        OBO ID like 'EFO:0001444' or 'MONDO:0005015'.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

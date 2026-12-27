@@ -36,11 +36,11 @@ def CoVSpectrum_aggregate_prevalence(
     nucleotide_mutations : str
         Comma-separated nucleotide mutations to require, e.g. 'C241T,T670G'.
     country : str
-        Country name, e.g. 'USA', 'Germany'.
+        Country name, e.g. 'USA', 'Germany'. Case and accents are corrected against t...
     region : str
-        World region, e.g. 'Europe', 'North America'.
+        World region, e.g. 'Europe', 'North America'. Case and accents are corrected ...
     division : str
-        Sub-national division (US state / province), e.g. 'California'.
+        Sub-national division (US state / province), e.g. 'California'. Case and acce...
     date_from : str
         Earliest sample collection date, YYYY-MM-DD.
     date_to : str

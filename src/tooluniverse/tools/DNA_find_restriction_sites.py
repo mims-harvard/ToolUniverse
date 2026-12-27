@@ -12,6 +12,7 @@ def DNA_find_restriction_sites(
     sequence: str,
     operation: Optional[str] = "find_restriction_sites",
     enzymes: Optional[list[str]] = None,
+    circular: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def DNA_find_restriction_sites(
         DNA sequence (A, T, G, C, N only). Case insensitive. Spaces and newlines are ...
     enzymes : list[str]
         Optional list of specific enzyme names to check (e.g., ['EcoRI', 'BamHI']). I...
+    circular : bool
+        Treat the sequence as circular DNA (e.g. a plasmid), so sites spanning the or...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def DNA_find_restriction_sites(
             "operation": operation,
             "sequence": sequence,
             "enzymes": enzymes,
+            "circular": circular,
         }.items()
         if v is not None
     }

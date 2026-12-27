@@ -72,7 +72,9 @@ def test_list_libraries_resolves_category_name_and_source_url():
     pwm = libs["Genome_Browser_PWMs"]
     assert pwm["category_id"] == 1
     assert pwm["category_name"] == "Transcription"
-    assert pwm["source_url"] == "http://hgdownload.cse.ucsc.edu/goldenPath/hg18/database/"
+    assert (
+        pwm["source_url"] == "http://hgdownload.cse.ucsc.edu/goldenPath/hg18/database/"
+    )
 
     kegg = libs["KEGG_2021_Human"]
     assert kegg["category_name"] == "Pathways"

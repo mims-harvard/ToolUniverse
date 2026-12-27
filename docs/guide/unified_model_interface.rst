@@ -157,7 +157,7 @@ Every backend is accounted for, as a result or as a skip with a reason:
 
 .. code-block:: json
 
-   {"backend": "nim_alphafold2", "reason": "missing_api_key",
+   {"backend": "nim_openfold2", "reason": "missing_api_key",
     "detail": "Set NVIDIA_API_KEY to enable this backend."}
    {"backend": "cadd", "reason": "input_not_resolved",
     "detail": "Needs genomic.pos, which could not be derived from the input supplied."}

@@ -247,6 +247,14 @@ def _build_compatibility_graph(tools, analysis_depth, min_score, call_tool):
                     },
                 )
 
+                if (
+                    isinstance(compatibility_result, dict)
+                    and "error" in compatibility_result
+                    and "result" not in compatibility_result
+                ):
+                    # Its text can contain the word "compatible"
+                    raise RuntimeError(compatibility_result["error"])
+
                 # Extract compatibility information from the analysis result
                 compatibility_info = _extract_compatibility_info(compatibility_result)
                 score = compatibility_info.get("compatibility_score", 0)
