@@ -2,7 +2,7 @@
   {
     "type": "IntActRESTTool",
     "name": "intact_get_interactor",
-    "description": "Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and metadata for all interaction entries fetched in this page. A gene name gives the protein; its isoforms, second UniProt entries and transcripts under the same name are listed in metadata.other_forms. A name that belongs to different proteins or species, or to none, is an error naming those found. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
+    "description": "Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and metadata for all interaction entries fetched in this page. A gene name gives the protein; its isoforms, second UniProt entries and transcripts under the same name are listed in metadata.other_forms. A name that belongs to different proteins or species, or to none, is an error naming those found; pass species to choose between species. The name is looked up in the first 100 interactions found, or size if larger; without species, another species is noticed only within size. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -24,6 +24,13 @@
             "null"
           ],
           "description": "Maximum number of interactions to return (default 10). IntAct entries commonly have far more -- the response reports the true total as 'hitCount', so raise 'size' to that value to retrieve them all."
+        },
+        "species": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species of the interactor. Give it for a gene name: GAPDH is a human, a rabbit and a pig protein in IntAct. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -78,6 +85,13 @@
             "null"
           ],
           "description": "Maximum number of interactions to return (default 25). IntAct entries commonly have far more -- the response reports the true total as 'hitCount', so raise 'size' to that value to retrieve them all."
+        },
+        "species": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Only interactions with a participant of this species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -619,6 +633,13 @@
         "protein": {
           "type": "string",
           "description": "Alias for identifier. Gene symbol or protein name (e.g., 'TP53', 'BRCA1')."
+        },
+        "species": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Only interactions with a participant of this species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": []

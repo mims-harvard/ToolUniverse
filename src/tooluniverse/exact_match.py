@@ -6,7 +6,7 @@ record only when the name is that record's own and nobody else's; otherwise the
 caller has to say which one is meant, and is given the candidates to choose from.
 """
 
-from typing import Any, Callable, Iterable, Sequence, Tuple
+from typing import Any, Callable, Iterable, List, Sequence, Tuple, Union
 
 CANDIDATES_NAMED = 10
 
@@ -23,16 +23,18 @@ def the_one_named(
     id_of: Callable[[Any], Any],
     describe: Callable[[Any], str],
     what: str,
-    pass_instead: str,
+    pass_instead: Union[str, Callable[[List[Any]], str]],
 ) -> Tuple[Any, int]:
     """``(record, level)`` of the one record called exactly ``name``.
 
     ``names_of`` lists the kinds of name a record has, the strongest first (its
     own name before a synonym); ``level`` says which kind matched. Case and outer
-    spaces do not count. Records with the same ``id_of`` are one record. Raises
+    spaces do not count. ``pass_instead`` ends the error: a text, or a function of
+    the records that share the name (none when no name matched). Records with the same ``id_of`` are one record. Raises
     ``NotOneRecord`` when no name, or the names of several records, match.
     """
     records = list(records)
+    advice = pass_instead if callable(pass_instead) else lambda _: pass_instead
     wanted = str(name).strip().casefold()
     for level, names in enumerate(names_of):
         found = {}
@@ -44,12 +46,12 @@ def the_one_named(
         if found:
             raise NotOneRecord(
                 f"'{name}' is a name of {len(found)} {what}: "
-                f"{_listed(found.values(), describe)}. {pass_instead}"
+                f"{_listed(found.values(), describe)}. {advice(list(found.values()))}"
             )
     message = f"'{name}' is not the exact name of any of the {what} found"
     if records:
         message += f". The search for it returned: {_listed(records, describe)}"
-    raise NotOneRecord(f"{message}. {pass_instead}")
+    raise NotOneRecord(f"{message}. {advice([])}")
 
 
 def _listed(records: Iterable[Any], describe: Callable[[Any], str]) -> str:

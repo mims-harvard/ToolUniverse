@@ -447,6 +447,93 @@ def test_intact_does_not_choose_between_two_proteins(other):
         _interactor(P53, TRANSCRIPT, other, name="TP53")
 
 
+def _intact(rows, tool="intact_get_interactor", **arguments):
+    """The tool's result and the EBI Search query it sent, for (id, gene,
+    accession, taxon, species, description) rows interacting with nothing named."""
+    from tooluniverse.intact_tool import IntActRESTTool
+
+    entries = [
+        {
+            "id": f"{own_id}-EBI-1",
+            "fields": {
+                "molecule_a": [gene],
+                "accession_a": [accession],
+                "species_id_a": [taxid],
+                "species_label_a": [species],
+                "description": [text],
+            },
+        }
+        for own_id, gene, accession, taxid, species, text in rows
+    ]
+    intact = IntActRESTTool({"name": tool, "fields": {}})
+
+    def get(_, params, **__):
+        rows = entries[: params.get("size")]
+        page = _resp({"hitCount": len(entries), "entries": rows})
+        page.headers = {"content-type": "text/html"}
+        return page
+
+    intact.session.get = MagicMock(side_effect=get)
+    result = intact.run(arguments)
+    params = intact.session.get.call_args.kwargs["params"]
+    return result, params["query"]
+
+
+HUMAN = ("EBI-2", "GAPDH", "P04406", "9606", "Homo sapiens", "Dehydrogenase")
+RABBIT = ("EBI-3", "GAPDH", "P46406", "9986", "Oryctolagus cuniculus", "Dehydrogenase")
+P16 = ("EBI-4", "CDKN2A", "P42771", "9606", "Homo sapiens", "Inhibitor 2A")
+ARF = ("EBI-5", "CDKN2A", "Q8N726", "9606", "Homo sapiens", "Suppressor ARF")
+
+
+@pytest.mark.parametrize("species", ["human", "Homo sapiens", 9606])
+def test_intact_species_settles_a_name_of_several_species(species):
+    result, query = _intact([RABBIT, HUMAN], identifier="GAPDH", species=species)
+    assert result["metadata"]["interactor"]["accession"] == "P04406"
+    assert query == "(GAPDH) AND (species_id_a:9606 OR species_id_b:9606)"
+
+
+def test_intact_without_a_species_says_that_species_settles_it():
+    result, _ = _intact([RABBIT, HUMAN], identifier="GAPDH")
+    assert result["status"] == "error"
+    assert "Pass species to settle it (9986 for Oryctolagus" in result["error"]
+    assert "9606 for Homo sapiens" in result["error"]
+
+
+@pytest.mark.parametrize("species", [{}, {"species": "human"}])
+def test_intact_species_does_not_choose_between_two_proteins_of_it(species):
+    # p16 is only on the 11th row, past the default page of 10.
+    result, _ = _intact([ARF] * 10 + [P16], identifier="CDKN2A", **species)
+    assert result["status"] == "error"
+    assert "P42771" in result["error"] and "Q8N726" in result["error"]
+    assert "Pass the accession" in result["error"]
+
+
+def test_intact_reads_more_than_the_page_but_returns_the_page():
+    result, _ = _intact([HUMAN] * 30, identifier="GAPDH", species="human", size=5)
+    assert result["metadata"]["count"] == 5
+    assert len(result["metadata"]["interaction_ids"]) == 5
+
+
+def test_intact_finds_an_interactor_by_its_own_id():
+    result, query = _intact([RABBIT, HUMAN], identifier="EBI-2")
+    assert query == "id:EBI-2-EBI*"
+    assert result["metadata"]["interactor"]["accession"] == "P04406"
+
+
+@pytest.mark.parametrize(
+    "tool", ["intact_get_interactions", "intact_get_interaction_network"]
+)
+def test_the_intact_lists_take_a_species(tool):
+    result, query = _intact([HUMAN], tool, identifier="GAPDH", species="mouse")
+    assert query == "(GAPDH) AND (species_id_a:10090 OR species_id_b:10090)"
+    assert "species 10090" in result["metadata"]["note"]
+
+
+def test_intact_yeast_is_the_strain_it_is_filed_under():
+    _, query = _intact([], "intact_get_interactions_by_organism", taxid="yeast")
+    assert "species_id_a:4932" in query and "species_id_a:559292" in query
+
+
 # ---------- ProteomicsDB, SIGNOR, ClinVar, the disease profile ----------
 
 

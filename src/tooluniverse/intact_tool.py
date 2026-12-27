@@ -12,7 +12,7 @@ import requests
 from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
 from .exact_match import NotOneRecord, the_one_named
-from .species_forms import TAXID_OR_NAME, species_params
+from .species_forms import TAXID, TAXID_OR_NAME, species_params, with_strains
 from .tool_registry import register_tool
 
 # EBI Search serves at most 1000 entries in one answer, and in this domain its
@@ -23,6 +23,18 @@ from .tool_registry import register_tool
 # out of that.
 _EBI_SEARCH_MAX_SIZE = 1000
 
+# How many interactions are read to decide which interactor a name means. In the
+# first 10 for human CDKN2A only p14ARF appears, and p16 not.
+_READ_FOR_A_NAME = 100
+
+
+# The tools that take an interactor: accession, IntAct id or name.
+_BY_INTERACTOR = (
+    "intact_get_interactor",
+    "intact_get_interactions",
+    "intact_get_interaction_network",
+)
+
 
 def _participants(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The two molecules of each interaction entry."""
@@ -30,14 +42,21 @@ def _participants(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for entry in entries:
         # One description per molecule; a molecule with itself has one or two.
         texts = entry.get("interactor_descriptions") or []
-        for side, text in (("a", texts[:1]), ("b", texts[-1:])):
+        # EBI-3895849-EBI-355371: the ids of the first and the second molecule.
+        ids = re.findall(r"EBI-\d+", str(entry.get("id")))
+        for side, text, own_id in (
+            ("a", texts[:1], ids[:1]),
+            ("b", texts[-1:], ids[1:]),
+        ):
             if entry.get(f"accession_{side}"):
                 found.append(
                     {
                         "accession": entry[f"accession_{side}"],
+                        "intact_id": own_id[0] if own_id else None,
                         "name": entry.get(f"molecule_{side}"),
                         "description": text[0] if text else None,
                         "species": entry.get(f"species_{side}"),
+                        "taxid": entry.get(f"species_id_{side}"),
                     }
                 )
     return found
@@ -87,8 +106,34 @@ def _same_protein(participants: List[Dict[str, Any]]) -> Dict[str, str]:
     return protein_of
 
 
+def _of_species(taxid: Any) -> str:
+    """The EBI Search query for interactions with a participant of a species.
+
+    IntAct files yeast under its strain, 559292: 4932 finds 544 of 111,000.
+    """
+    return " OR ".join(
+        f"species_id_{side}:{one}" for one in with_strains(taxid) for side in "ab"
+    )
+
+
+def _how_to_choose(found: List[Dict[str, Any]]) -> str:
+    """What to pass when several interactors share the name."""
+    count = Counter(p["taxid"] for p in found)
+    settled = [
+        f"{p['taxid']} for {p['species']}"
+        for p in found
+        if p["taxid"] and count[p["taxid"]] == 1
+    ]
+    if len(count) > 1 and settled:
+        return (
+            f"Pass species to settle it ({', '.join(settled)}), or the accession of "
+            "the one you mean."
+        )
+    return "Pass the accession of the one you mean."
+
+
 def _interactor_named(
-    identifier: str, entries: List[Dict[str, Any]]
+    identifier: str, entries: List[Dict[str, Any]], species: Any = None
 ) -> Tuple[Dict[str, Any], List[str]]:
     """The interactor asked for, and the accessions of its other forms.
 
@@ -96,9 +141,12 @@ def _interactor_named(
     ``NotOneRecord`` when different interactors share the name.
     """
     participants = _participants(entries)
+    if species:
+        taxids = with_strains(species)
+        participants = [p for p in participants if p["taxid"] in taxids]
     asked = identifier.strip().casefold()
     for p in participants:
-        if p["accession"].casefold() == asked:
+        if asked in (p["accession"].casefold(), str(p["intact_id"]).casefold()):
             return p, []
     protein_of = _same_protein(participants)
 
@@ -118,8 +166,8 @@ def _interactor_named(
         ),
         id_of=protein,
         describe=lambda p: f"{p['name']} ({p['accession']}, {p['species']})",
-        what="IntAct interactors",
-        pass_instead="Pass the accession of the one you mean.",
+        what="IntAct interactors" + (f" of species {species}" if species else ""),
+        pass_instead=_how_to_choose,
     )
     others = {p["accession"] for p in participants if protein(p) == protein(interactor)}
     return interactor, sorted(others - {interactor["accession"]})
@@ -215,7 +263,7 @@ class IntActRESTTool(BaseTool):
 
         return params
 
-    @species_params(taxid=TAXID_OR_NAME)
+    @species_params(taxid=TAXID_OR_NAME, species=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the IntAct API call"""
         # Normalize protein_id / gene_symbol / uniprot_id / protein_name → identifier
@@ -247,7 +295,7 @@ class IntActRESTTool(BaseTool):
             "intact_get_interactions",
             "intact_search_interactions",
             "intact_get_interactions_by_organism",
-        ]:
+        ] or arguments.get("species"):
             return self._use_ebi_search(arguments, tool_name)
 
         try:
@@ -405,7 +453,8 @@ class IntActRESTTool(BaseTool):
                 "fields": (
                     "name,description,molecule_a,molecule_b,"
                     "accession_a,accession_b,gene_name,confidence_value,"
-                    "species_label_a,species_label_b,PUBMED,intact_link"
+                    "species_label_a,species_label_b,species_id_a,species_id_b,"
+                    "PUBMED,intact_link"
                 ),
             }
 
@@ -436,10 +485,38 @@ class IntActRESTTool(BaseTool):
                     params["size"] = (
                         arguments.get("size") or arguments.get("limit") or default_size
                     )
+            species_note = id_note = None
+            if tool_name in _BY_INTERACTOR and re.fullmatch(
+                r"EBI-\d+", str(params.get("query")).strip(), re.IGNORECASE
+            ):
+                # The text search does not know these ids: EBI-1177242 finds nothing.
+                params["query"] = f"id:{params['query'].strip().upper()}-EBI*"
+                id_note = (
+                    "By IntAct id, EBI Search finds only the interactions that list "
+                    "it as the first participant; its UniProt accession finds all."
+                )
+            if tool_name == "intact_get_interactions_by_organism":
+                if str(arguments.get("taxid")).isdigit():
+                    params["query"] = _of_species(arguments["taxid"])
+            elif (
+                tool_name in _BY_INTERACTOR
+                and arguments.get("species")
+                and params.get("query")
+            ):
+                only = _of_species(arguments["species"])
+                params["query"] = f"({params['query']}) AND ({only})"
+                species_note = (
+                    "Only interactions with a participant of species "
+                    f"{arguments['species']} were searched."
+                )
             start = max(0, int(arguments.get("first", arguments.get("start", 0))))
             size = int(params.get("size", 25) or 25)
+            one_interactor = tool_name == "intact_get_interactor"
             response, data, raw_entries, size_note = self._fetch_page(
-                ebi_search_url, params, start, size
+                ebi_search_url,
+                params,
+                start,
+                max(size, _READ_FOR_A_NAME) if one_interactor else size,
             )
             if data is None:
                 return response  # an error dict built by _fetch_page
@@ -482,6 +559,10 @@ class IntActRESTTool(BaseTool):
                     flat["species_a"] = species_a
                 if species_b is not None:
                     flat["species_b"] = species_b
+                for side in ("a", "b"):
+                    taxid = _first(f"species_id_{side}")
+                    if taxid is not None:
+                        flat[f"species_id_{side}"] = str(taxid)
                 gene_names = fields.get("gene_name") or []
                 if gene_names:
                     flat["gene_names"] = gene_names
@@ -496,6 +577,7 @@ class IntActRESTTool(BaseTool):
                     flat["intact_link"] = intact_link
                 entries.append(flat)
 
+            read, entries = entries, entries[:size] if one_interactor else entries
             # Extract interaction IDs for easy access
             interaction_ids = [e["id"] for e in entries if e.get("id")]
             hit_count = data.get("hitCount")
@@ -515,16 +597,24 @@ class IntActRESTTool(BaseTool):
             # For interactor lookup, try to get more details if possible
             if tool_name == "intact_get_interactor" and entries:
                 try:
-                    interactor, other_forms = _interactor_named(
-                        arguments["identifier"], entries
-                    )
+                    species = arguments.get("species")
+                    if not species:
+                        # Several species in the page asked for: the caller decides.
+                        interactor, other_forms = _interactor_named(
+                            arguments["identifier"], entries
+                        )
+                        species = interactor["taxid"]
+                    if species:
+                        interactor, other_forms = _interactor_named(
+                            arguments["identifier"], read, species
+                        )
                 except NotOneRecord as error:
                     return {"status": "error", "error": str(error)}
                 return {
                     "status": "success",
                     "data": next(
                         e
-                        for e in entries
+                        for e in read
                         if interactor["accession"]
                         in (e.get("accession_a"), e.get("accession_b"))
                     ),
@@ -546,6 +636,8 @@ class IntActRESTTool(BaseTool):
                         "note": self._note(
                             "Data retrieved via EBI Search API (IntAct domain). "
                             "For detailed interactor info, use IntAct website.",
+                            id_note,
+                            species_note,
                             size_note,
                             short_page_note,
                         ),
@@ -588,7 +680,9 @@ class IntActRESTTool(BaseTool):
                         if start + len(entries) < hit_count
                         else None
                     ),
-                    "note": self._note(note, size_note, short_page_note),
+                    "note": self._note(
+                        note, id_note, species_note, size_note, short_page_note
+                    ),
                 },
             }
         except Exception as e:
