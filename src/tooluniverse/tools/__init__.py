@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3090 scientific tools.
+Type-safe Python interface to 3092 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
