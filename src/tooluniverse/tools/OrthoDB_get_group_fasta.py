@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def OrthoDB_get_group_fasta(
     group_id: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
     *,
@@ -25,7 +25,7 @@ def OrthoDB_get_group_fasta(
     ----------
     group_id : str
         OrthoDB orthologous group ID, e.g. '794361at2759' (BRCA2 at Eukaryota level)....
-    species : str
+    species : str | int
         Optional NCBI taxon ID to restrict members to one species, e.g. '9606' (human...
     limit : int
         Structured page size (default: 50, max: 500). The full raw FASTA is always re...

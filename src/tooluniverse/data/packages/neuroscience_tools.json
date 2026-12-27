@@ -4,6 +4,12 @@
     "name": "get_mne_info",
     "description": "Get information about the mne package. MEG and EEG data analysis",
     "package_name": "mne",
+    "local_info": {
+      "installation": {
+        "pip": "pip install mne",
+        "conda": "conda install -c conda-forge mne"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -100,6 +106,12 @@
     "name": "get_nilearn_info",
     "description": "Get information about the nilearn package. Machine learning for neuroimaging",
     "package_name": "nilearn",
+    "local_info": {
+      "installation": {
+        "pip": "pip install nilearn",
+        "conda": "conda install -c conda-forge nilearn"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -196,6 +208,12 @@
     "name": "get_brian2_info",
     "description": "Get information about the brian2 package. Spiking neural network simulator",
     "package_name": "brian2",
+    "local_info": {
+      "installation": {
+        "pip": "pip install brian2",
+        "conda": "conda install -c conda-forge brian2"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -292,6 +310,12 @@
     "name": "get_elephant_info",
     "description": "Get information about the elephant package. Electrophysiology analysis toolkit",
     "package_name": "elephant",
+    "local_info": {
+      "installation": {
+        "pip": "pip install elephant",
+        "conda": "# no conda package; use the pip command"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -388,6 +412,12 @@
     "name": "get_neo_info",
     "description": "Get information about the neo package. Representation of electrophysiology data",
     "package_name": "neo",
+    "local_info": {
+      "installation": {
+        "pip": "pip install neo",
+        "conda": "conda install -c conda-forge python-neo"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},

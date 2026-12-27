@@ -275,7 +275,7 @@ def test_known_symbol_never_calls_hgnc():
     assert "resolved_symbol" not in out["metadata"]
     assert "resolved_note" not in out["metadata"]
     assert calls == [
-        "http://api.marrvel.org/data/gene/taxonId/9606/symbol/RPE65"
+        "https://api.marrvel.org/data/gene/taxonId/9606/symbol/RPE65"
     ]  # exactly one request
 
 
@@ -288,7 +288,7 @@ def test_known_symbol_never_calls_hgnc_omim():
         ).run({"symbol": "RPE65"})
     assert out["metadata"]["total_results"] == 1
     assert "resolved_symbol" not in out["metadata"]
-    assert calls == ["http://api.marrvel.org/data/omim/gene/symbol/RPE65"]
+    assert calls == ["https://api.marrvel.org/data/omim/gene/symbol/RPE65"]
 
 
 # ---- input hygiene: non symbol-shaped input never reaches HGNC's Solr query --

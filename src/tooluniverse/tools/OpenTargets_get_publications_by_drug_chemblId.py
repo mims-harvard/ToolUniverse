@@ -1,7 +1,7 @@
 """
 OpenTargets_get_publications_by_drug_chemblId
 
-Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Onl...
+Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Pub...
 """
 
 from typing import Any, Optional, Callable
@@ -15,13 +15,14 @@ def OpenTargets_get_publications_by_drug_chemblId(
     startMonth: Optional[int] = None,
     endYear: Optional[int] = None,
     endMonth: Optional[int] = None,
+    cursor: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Onl...
+    Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Pub...
 
     Parameters
     ----------
@@ -37,6 +38,8 @@ def OpenTargets_get_publications_by_drug_chemblId(
         Year at the higher end of the filter.
     endMonth : int
         Month at the higher end of the filter.
+    cursor : str
+        Continue after a previous page: pass the `cursor` value that page returned, w...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def OpenTargets_get_publications_by_drug_chemblId(
             "startMonth": startMonth,
             "endYear": endYear,
             "endMonth": endMonth,
+            "cursor": cursor,
         }.items()
         if v is not None
     }

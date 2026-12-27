@@ -28,15 +28,15 @@ def EnsemblMap_convert_coordinates(
     species : str
         Species name. Default 'human'. Examples: 'human', 'mouse', 'homo_sapiens', 'm...
     source_assembly : str
-        Source genome assembly name. Examples: 'GRCh37', 'GRCh38', 'GRCm38', 'GRCm39'.
+        Source genome assembly. Examples: 'GRCh37', 'GRCh38', 'GRCm38', 'GRCm39'; the...
     chromosome : str
-        Chromosome name (e.g., '1', '17', 'X', 'MT').
+        Chromosome name, with or without 'chr' (e.g., '1', '17', 'X', 'MT').
     start : int
         Start position on the chromosome (1-based, inclusive).
     end : int
         End position on the chromosome (1-based, inclusive).
     target_assembly : str
-        Target genome assembly name. Examples: 'GRCh38', 'GRCh37'.
+        Target genome assembly. Examples: 'GRCh38', 'GRCh37', 'hg38', 'hg19'.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

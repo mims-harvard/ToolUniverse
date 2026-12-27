@@ -85,7 +85,7 @@
 |------|-----------|----------|---------|
 | `PubMed_Guidelines_Search` | `query`, `max_results` | List of guideline articles | Clinical guidelines |
 | `PubMed_search_articles` | `query`, `max_results` | List of dicts | Literature evidence |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` | `{data: {disease: {knownDrugs: {count, rows}}}}` | Disease drug landscape |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}` | Disease drug landscape. `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one |
 | `FDA_get_indications_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | FDA-approved indications |
 | `FDA_get_mechanism_of_action_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Drug mechanism |
 | `FDA_get_clinical_studies_info_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Clinical study data |

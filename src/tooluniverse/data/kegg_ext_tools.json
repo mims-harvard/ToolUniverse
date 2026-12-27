@@ -88,13 +88,20 @@
   },
   {
     "name": "KEGG_get_pathway_genes",
-    "description": "Get all genes in a KEGG pathway. Returns gene IDs for all member genes of a specific pathway. Example: hsa04115 (p53 signaling pathway) contains genes including CDK2 (hsa:1017), CDK4 (hsa:1019), CDK6 (hsa:1021), CDKN1A (hsa:1026), CDKN2A (hsa:1029), and many more involved in p53-mediated cell cycle arrest, apoptosis, and senescence.",
+    "description": "Get all genes in a KEGG pathway. Returns KEGG gene IDs and gene symbols, in the same order, for all member genes of a specific pathway. Example: hsa04115 (p53 signaling pathway) contains genes including CDK2 (hsa:1017), CDK4 (hsa:1019), CDK6 (hsa:1021), CDKN1A (hsa:1026), CDKN2A (hsa:1029), and many more involved in p53-mediated cell cycle arrest, apoptosis, and senescence.",
     "parameter": {
       "type": "object",
       "properties": {
         "pathway_id": {
           "type": "string",
-          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse."
+          "description": "KEGG pathway identifier (e.g., 'hsa04115' for p53 signaling pathway, 'hsa04110' for cell cycle, 'hsa04210' for apoptosis). Use organism prefix: hsa=human, mmu=mouse. A reference ID as returned by kegg_search_pathway ('map04910') is answered for `organism`; an ortholog ID ('ko04910') gives KO numbers."
+        },
+        "organism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "KEGG organism code, used only when pathway_id is a reference ID ('map04910'). Default: 'hsa' (human)."
         }
       },
       "required": [
@@ -141,6 +148,16 @@
               "items": {
                 "type": "string"
               }
+            },
+            "gene_symbols": {
+              "type": "array",
+              "description": "Gene symbols, in the order of genes; null where KEGG gives none, which is all of them for overview maps (hsa01100) and ortholog pathways",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           }
         },
@@ -167,6 +184,11 @@
         "compound_id": {
           "type": "string",
           "description": "KEGG compound ID (e.g., 'C00002' for ATP, 'C00031' for D-Glucose, 'C00033' for Acetate, 'C00186' for Ethanol). Always starts with 'C' followed by 5 digits."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": [
@@ -292,6 +314,10 @@
                 "null"
               ],
               "description": "KEGG's cross-reference note, e.g. 'Same as: D08646'. Says that the compound is the same entity as a KEGG DRUG entry, which is how a metabolite record is joined to its drug record."
+            },
+            "raw_fields_cut": {
+              "type": "object",
+              "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
             }
           }
         },
@@ -471,6 +497,11 @@
         "id": {
           "type": "string",
           "description": "Alias for module_id."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": []
@@ -565,6 +596,10 @@
                 "null"
               ],
               "description": "The same record split by its KEGG field names - ENTRY, NAME, DEFINITION, DIAGRAM, CLASS, PATHWAY, ORTHOLOGY and the rest. DEFINITION carries the module's logical expression over KO ids, which is what makes a module testable against a genome."
+            },
+            "raw_fields_cut": {
+              "type": "object",
+              "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
             }
           }
         },
@@ -595,6 +630,11 @@
         "id": {
           "type": "string",
           "description": "Alias for reaction_id."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": []
@@ -670,6 +710,10 @@
                 "null"
               ],
               "description": "The same record split by its KEGG field names - ENTRY, NAME, DEFINITION, EQUATION, RCLASS, ENZYME and the rest. EQUATION carries the stoichiometry with KEGG compound ids, which is what makes the reaction usable in a model; DEFINITION gives it in words only."
+            },
+            "raw_fields_cut": {
+              "type": "object",
+              "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
             }
           }
         },
@@ -704,6 +748,11 @@
         "id": {
           "type": "string",
           "description": "Alias for ec_number."
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."
         }
       },
       "required": []
@@ -784,6 +833,10 @@
                 "null"
               ],
               "description": "The same record split by its KEGG field names - ENTRY, NAME, CLASS, SYSNAME, REACTION, ALL_REAC, SUBSTRATE, PRODUCT and the rest. The parsed form, so the flat file does not have to be re-split by the caller."
+            },
+            "raw_fields_cut": {
+              "type": "object",
+              "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"
             }
           }
         },

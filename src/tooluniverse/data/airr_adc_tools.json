@@ -8,7 +8,7 @@
       "type": "object",
       "properties": {
         "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (iReceptor Public Archive, default) or 'vdjserver' (VDJServer Community Data Portal)."},
-        "species": {"type": ["string", "null"], "description": "Organism label, AIRR field subject.species.label (e.g. 'Homo sapiens', 'Mus musculus'). Exact match."},
+        "species": {"type": ["string", "integer", "null"], "description": "Restrict to this organism (exact match on subject.species.label). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."},
         "disease": {"type": ["string", "null"], "description": "Diagnosis label, AIRR field subject.diagnosis.disease_diagnosis.label (e.g. 'COVID-19', 'melanoma'). Exact match."},
         "study_id": {"type": ["string", "null"], "description": "Study accession, AIRR field study.study_id (e.g. a BioProject 'PRJNA606979'). Exact match."},
         "study_title_contains": {"type": ["string", "null"], "description": "Case-insensitive substring match against study.study_title."},
@@ -63,7 +63,7 @@
       "properties": {
         "facet": {"type": "string", "description": "AIRR field to group counts by, e.g. 'study.study_id', 'subject.species.label', 'subject.diagnosis.disease_diagnosis.label'."},
         "repository": {"type": ["string", "null"], "description": "ADC repository: 'ireceptor' (default) or 'vdjserver'."},
-        "species": {"type": ["string", "null"], "description": "Restrict to this organism label (subject.species.label)."},
+        "species": {"type": ["string", "integer", "null"], "description": "Restrict to this organism. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."},
         "disease": {"type": ["string", "null"], "description": "Restrict to this diagnosis label (subject.diagnosis.disease_diagnosis.label)."},
         "study_id": {"type": ["string", "null"], "description": "Restrict to this study.study_id."},
         "study_title_contains": {"type": ["string", "null"], "description": "Restrict to studies whose study.study_title contains this substring."},

@@ -84,6 +84,10 @@ MCP_ENDPOINTS = {
         "TINYFISH_MCP_URL",
         "https://agent.tinyfish.ai/mcp",
     ),
+    "mcp_auto_loader_mymol": (
+        "MYMOL_MCP_URL",
+        "https://chemillusion.com/mcp/marketplace/mcp",
+    ),
 }
 
 

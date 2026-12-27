@@ -535,28 +535,32 @@ def test_33_drugs_by_target_egfr():
     """Phase 5: Get drugs targeting EGFR from OpenTargets."""
     tu = load_tu()
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId='ENSG00000146648', size=10
+        ensemblId='ENSG00000146648'
     )
-    drugs = result.get('data', {}).get('target', {}).get('knownDrugs', {})
+    drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
     rows = drugs.get('rows', [])
     assert len(rows) > 0, "No drugs found for EGFR"
-    # Find approved drugs
-    approved = [r for r in rows if r.get('drug', {}).get('isApproved')]
-    print(f"       EGFR drugs: {len(rows)} total (showing first 10), {len(approved)} approved")
+    # Approved for at least one disease; the row's own stage is for this target only
+    approved = [r for r in rows if r.get('drug', {}).get('maximumClinicalStage') == 'APPROVAL']
+    assert len(approved) > 0, "No approved drug found for EGFR"
+    print(f"       EGFR drugs: {len(rows)} total, {len(approved)} approved for some disease")
 
 
 def test_34_drugs_by_disease_nsclc():
     """Phase 5: Get drugs for NSCLC from OpenTargets."""
     tu = load_tu()
     result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-        efoId='EFO_0003060', size=5
+        efoId='MONDO_0005233'
     )
-    drugs = result.get('data', {}).get('disease', {}).get('knownDrugs', {})
+    drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
     count = drugs.get('count', 0)
     rows = drugs.get('rows', [])
     assert count > 0, "No drug count for NSCLC"
     assert len(rows) > 0, "No drug rows for NSCLC"
-    print(f"       NSCLC drugs: {count} total, showing {len(rows)}")
+    # Approved for this disease, unlike drug.maximumClinicalStage (any disease)
+    approved = [r for r in rows if r.get('maxClinicalStage') == 'APPROVAL']
+    assert len(approved) > 0, "No drug approved for NSCLC"
+    print(f"       NSCLC drugs: {count} total, {len(approved)} approved for NSCLC")
 
 
 def test_35_drugbank_targets():

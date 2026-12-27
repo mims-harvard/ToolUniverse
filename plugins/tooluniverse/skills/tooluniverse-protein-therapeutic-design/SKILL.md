@@ -49,7 +49,7 @@ Phase 2: Backbone Generation (RFdiffusion)
 Phase 3: Sequence Design (ProteinMPNN)
   Design >= 8 sequences per backbone, sample with temperature control
 
-Phase 4: Structure Validation (ESMFold/AlphaFold2)
+Phase 4: Structure Validation (ESMFold/OpenFold2)
   Predict structure, compare to backbone, assess pLDDT/pTM
 
 Phase 5: Developability Assessment
@@ -86,8 +86,8 @@ Every design MUST include: Sequence, Length, Target, Method, and available Quali
 | `NvidiaNIM_rfdiffusion` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | Backbone generation | `contigs` + `input_pdb` (both required), `diffusion_steps` (NOT `num_steps`; default 15) |
 | `NvidiaNIM_proteinmpnn` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | Sequence design | `input_pdb` (required; NOT `pdb` or `pdb_string`), `num_seq_per_target`, `sampling_temp` (a list) |
 | `ESMFold_predict_structure` | Fast validation | `sequence` (NOT `seq`) |
-| `NvidiaNIM_alphafold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | High-accuracy structure inference from sequence | `sequence`, `algorithm` |
-| `NvidiaNIM_esm2_650m` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | Sequence embeddings | `sequences`, `format` |
+| `NvidiaNIM_openfold2` *(requires NVIDIA_API_KEY env var; free key at build.nvidia.com)* | High-accuracy structure inference from sequence | `sequence`, `alignments` |
+| `ESM_get_protein_embedding` *(requires ESM_API_KEY env var)* | Sequence embeddings | `sequence` (one at a time), `model`, `return_per_residue` |
 
 ### Common Parameter Mistakes
 
@@ -96,12 +96,12 @@ Every design MUST include: Sequence, Length, Target, Method, and available Quali
 | `NvidiaNIM_rfdiffusion` *(requires NVIDIA_API_KEY)* | `num_steps=50` | `diffusion_steps=50` (plus required `contigs` and `input_pdb`) |
 | `NvidiaNIM_proteinmpnn` *(requires NVIDIA_API_KEY)* | `pdb=content` or `pdb_string=content` | `input_pdb=content` |
 | `ESMFold_predict_structure` | `seq="MVLS..."` | `sequence="MVLS..."` |
-| `NvidiaNIM_alphafold2` *(requires NVIDIA_API_KEY)* | `seq="MVLS..."` | `sequence="MVLS..."` |
+| `NvidiaNIM_openfold2` *(requires NVIDIA_API_KEY)* | `seq="MVLS..."` | `sequence="MVLS..."` |
 
 ### NVIDIA NIM Requirements
 - **API Key**: `NVIDIA_API_KEY` environment variable required
 - **Rate limits**: 40 RPM (1.5 second minimum between calls)
-- AlphaFold2 may return 202 (polling required); RFdiffusion and ESMFold are synchronous
+- OpenFold2 may return 202 (polling required); RFdiffusion and ESMFold are synchronous
 
 ---
 

@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def AllenCellTypes_search_specimens(
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     structure: Optional[str] = None,
     limit: Optional[int] = 20,
     start_row: Optional[int] = 0,
@@ -23,8 +23,8 @@ def AllenCellTypes_search_specimens(
 
     Parameters
     ----------
-    species : str
-        Donor species: 'Homo Sapiens' or 'Mus musculus'.
+    species : str | int
+        Donor species: human or mouse. Common name ('human'), scientific name ('Homo ...
     structure : str
         Brain structure name substring, e.g. 'frontal gyrus', 'visual cortex'.
     limit : int

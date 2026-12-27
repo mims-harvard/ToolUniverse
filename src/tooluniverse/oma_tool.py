@@ -14,6 +14,7 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import UNIPROT_CODE, species_params
 from .tool_registry import register_tool
 
 OMA_BASE_URL = "https://omabrowser.org/api"
@@ -81,6 +82,7 @@ class OMATool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "protein")
 
+    @species_params(genome1=UNIPROT_CODE, genome2=UNIPROT_CODE)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the OMA API call."""
         try:

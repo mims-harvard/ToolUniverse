@@ -15,7 +15,8 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from .base_tool import BaseTool
-from .ncbi_eutils_tool import esearch_query_disclosure
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -43,6 +44,7 @@ class SRATool(BaseTool):
     def _get_with_retry(self, url, params, max_retries=3):
         """GET request with retry on 429 rate limit."""
         for attempt in range(max_retries):
+            wait_for_ncbi((params or {}).get("api_key"))
             resp = requests.get(url, params=params, timeout=self.timeout)
             if resp.status_code == 429:
                 wait = 1.0 * (attempt + 1)
@@ -53,6 +55,7 @@ class SRATool(BaseTool):
         resp.raise_for_status()
         return resp
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search":
@@ -143,9 +146,6 @@ class SRATool(BaseTool):
                 payload["query_disclosure"] = disclosure
             return {"status": "success", "data": payload}
 
-        # Brief pause to avoid NCBI rate limits (3 req/sec without key)
-        time.sleep(0.4)
-
         # Step 2: Get summaries for found IDs
         summary_url = f"{EUTILS_BASE}/esummary.fcgi"
         summary_params = {
@@ -202,8 +202,6 @@ class SRATool(BaseTool):
                 "status": "error",
                 "error": f"SRA accession not found: {accession}",
             }
-
-        time.sleep(0.4)
 
         # Get summary
         summary_url = f"{EUTILS_BASE}/esummary.fcgi"

@@ -42,7 +42,7 @@ def GTEx_get_finemapping_and_independent_eqtl(
     items_per_page : int
         Results per page
     dataset_id : str
-        GTEx dataset version (default gtex_v8)
+        GTEx dataset version. GTEx publishes this analysis for gtex_v8 only; another ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def EMA_search_medicines(
-    operation: str,
+    operation: Optional[str] = "search",
     query: Optional[str] = None,
     atc_code: Optional[str] = None,
     category: Optional[str] = None,

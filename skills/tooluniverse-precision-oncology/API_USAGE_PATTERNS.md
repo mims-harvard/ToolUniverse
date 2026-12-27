@@ -359,7 +359,7 @@ def get_tumor_expression_context(tu, gene_symbol, cancer_type):
 ## Phase 3: Treatment Options
 
 ### Query Order
-1. `OpenTargets_get_associated_drugs_by_target_ensemblID` -> Approved drugs
+1. `OpenTargets_get_associated_drugs_by_target_ensemblID` -> Drugs and candidates; `drug.maximumClinicalStage == "APPROVAL"` = approved for some disease
 2. `DailyMed_search_spls` -> FDA label details
 3. `ChEMBL_get_drug_mechanisms` -> Mechanism
 
@@ -454,7 +454,7 @@ def analyze_resistance(tu, drug_name, gene_symbol):
 ```python
 def model_resistance_mechanism(tu, gene_ids, mutation, drug_smiles):
     """Model structural impact of resistance mutation."""
-    structure = tu.tools.NvidiaNIM_alphafold2(sequence=wild_type_sequence)
+    structure = tu.tools.NvidiaNIM_openfold2(sequence=wild_type_sequence)
     wt_docking = tu.tools.NvidiaNIM_diffdock(
         protein=structure['structure'],
         ligand=drug_smiles,

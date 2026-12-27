@@ -1,7 +1,7 @@
 """
 ensembl_get_variation
 
-Get detailed information about a specific genetic variation by its ID (e.g., rs699). Returns vari...
+Get detailed information about a specific genetic variation by its ID (e.g., rs699): position, al...
 """
 
 from typing import Any, Optional, Callable
@@ -13,13 +13,15 @@ def ensembl_get_variation(
     variant_id: Optional[str] = None,
     species: Optional[str] = "human",
     phenotypes: Optional[int] = 0,
+    assembly: Optional[str] = "GRCh38",
+    pops: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed information about a specific genetic variation by its ID (e.g., rs699). Returns vari...
+    Get detailed information about a specific genetic variation by its ID (e.g., rs699): position, al...
 
     Parameters
     ----------
@@ -31,6 +33,10 @@ def ensembl_get_variation(
         Species name (default 'human')
     phenotypes : int
         Include phenotype associations (0=no, 1=yes)
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
+    pops : int
+        Include allele frequencies and counts per population (gnomAD, 1000 Genomes an...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +58,8 @@ def ensembl_get_variation(
             "variant_id": variant_id,
             "species": species,
             "phenotypes": phenotypes,
+            "assembly": assembly,
+            "pops": pops,
         }.items()
         if v is not None
     }

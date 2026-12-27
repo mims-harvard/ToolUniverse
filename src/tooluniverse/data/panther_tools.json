@@ -12,9 +12,10 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 10116 (rat), 7227 (fly), 6239 (worm), 559292 (yeast)."
+          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 10116 (rat), 7227 (fly), 6239 (worm), 559292 (yeast). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -191,9 +192,10 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 7227 (fly), 559292 (yeast)."
+          "description": "NCBI taxonomy ID. Default: 9606 (human). Others: 10090 (mouse), 7227 (fly), 559292 (yeast). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "annotation_dataset": {
           "type": [
@@ -358,16 +360,18 @@
         "organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Source organism NCBI taxonomy ID. Default: 9606 (human)."
+          "description": "Source organism NCBI taxonomy ID. Default: 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "target_organism": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Target organism NCBI taxonomy ID. Default: 10090 (mouse). Others: 10116 (rat), 7227 (fly), 6239 (worm)."
+          "description": "Target organism NCBI taxonomy ID. Default: 10090 (mouse). Others: 10116 (rat), 7227 (fly), 6239 (worm). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "ortholog_type": {
           "type": [

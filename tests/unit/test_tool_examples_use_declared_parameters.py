@@ -11,11 +11,11 @@ a copy of it, so it cannot drift from the behaviour it is guarding. It stays
 static: no tool is instantiated and no network is touched, which is what lets
 it run over every shipped config in the unit suite.
 
-An undeclared key is NOT automatically a defect. BaseTool deliberately accepts
-unknown keys that look nothing like a declared property as forward-compatible
-pass-through, which is why `web_search` ships `description` and
-`expected_output_type`, and `TDC_list_datasets` ships `operation`, without
-failing. Only the two rejection paths are errors, and only those are asserted.
+BaseTool accepts an unknown key that looks nothing like a declared property, so
+an example can carry a parameter that does nothing without failing:
+`OpenTargets_search_gwas_studies_by_disease` advertised `size: 5` and returned 25
+studies. The second test therefore asks that every key of an example is declared
+(`operation`, which ToolUniverse itself fills in from the config, aside).
 """
 
 import json
@@ -94,3 +94,35 @@ def test_no_shipped_example_is_rejected_by_its_own_tool():
         "validation, so the tool fails its own documented call:\n  "
         + "\n  ".join(offenders)
     )
+
+
+def test_every_parameter_of_a_shipped_example_is_declared():
+    """An undeclared parameter is dropped in silence, so the example misleads."""
+    offenders = []
+    for file_name, config in _shipped_tools():
+        parameter = config.get("parameter") or {}
+        if parameter.get("additionalProperties") is True:
+            continue
+        declared = {"operation", *(parameter.get("properties") or {})}
+        for index, example in enumerate(config.get("test_examples") or []):
+            unknown = (
+                sorted(set(example) - declared) if isinstance(example, dict) else []
+            )
+            if unknown:
+                offenders.append(
+                    f"{file_name}::{config['name']} example {index + 1}: {unknown}"
+                )
+    assert not offenders, "These examples pass parameters that do nothing:\n  " + (
+        "\n  ".join(offenders)
+    )
+
+
+def test_gwas_study_search_hands_its_page_to_open_targets():
+    """`size` and `index` reach the API as its page argument."""
+    config = next(
+        config
+        for _, config in _shipped_tools()
+        if config["name"] == "OpenTargets_search_gwas_studies_by_disease"
+    )
+    assert {"size", "index"} <= set(config["parameter"]["properties"])
+    assert "page: {size: $size, index: $index}" in config["query_schema"]

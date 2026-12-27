@@ -15,8 +15,9 @@ bacteria.
 PHI-base publishes its curated release as a single structured CSV in the
 ``PHI-base/data`` GitHub repository; the live website is a JavaScript app with
 no public query API. This tool therefore downloads the current release CSV once
-(``phi-base_current.csv``, ~17 MB, ~24k curated records), caches it on disk, and
-answers all queries locally from the cached table.
+(``phi-base_current.csv``, ~17 MB, ~24k curated records), keeps it in the user's
+cache folder as an SQLite file, and answers all queries from that. Once a day it
+asks whether PHI-base has published another release.
 
 Website: http://www.phi-base.org/
 Data: https://github.com/PHI-base/data  (CC BY 4.0)
@@ -25,26 +26,19 @@ No authentication required.
 Reference: Urban et al., Nucleic Acids Research, 2022 (PMID: 34788826)
 """
 
-import csv
-import os
-import tempfile
-import threading
-from typing import Dict, Any, List, Optional
-
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
+from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .bulk_table import BulkTable, TableRows
 from .tool_registry import register_tool
 
 
 # The current curated release is served from the PHI-base/data repo. The raw
 # GitHub host is stable and avoids the website's JS-only interface.
-_DOWNLOAD_URLS = [
-    "https://raw.githubusercontent.com/PHI-base/data/master/releases/phi-base_current.csv",
-]
-_CACHE_PATH = os.path.join(tempfile.gettempdir(), "tooluniverse_phibase_current.csv")
+_DOWNLOAD_URL = (
+    "https://raw.githubusercontent.com/PHI-base/data/master/releases/"
+    "phi-base_current.csv"
+)
 _BROWSER_UA = (
     "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -92,80 +86,32 @@ _FIELD_MAP = [
     ("DOI", "doi"),
 ]
 
-_ROWS: Optional[List[Dict[str, str]]] = None  # cached records (loaded once/process)
-_LOAD_LOCK = threading.Lock()
-
 DEFAULT_RECORD_LIMIT = 200
 
 
-def _session() -> requests.Session:
-    """A session that retries the transient failures a large download hits."""
-    session = requests.Session()
-    retry = Retry(
-        total=3,
-        status_forcelist=[429, 500, 502, 503, 504],
-        backoff_factor=0.5,
-        allowed_methods=frozenset(["GET"]),
-        raise_on_status=False,
-    )
-    adapter = HTTPAdapter(max_retries=retry)
-    session.mount("https://", adapter)
-    session.mount("http://", adapter)
-    return session
+def _lower(column: str):
+    return lambda row: row[column].strip().lower()
 
 
-def _download_csv(timeout: int) -> None:
-    """Download the PHI-base release CSV to the on-disk cache."""
-    last_err: Optional[Exception] = None
-    session = _session()
-    for url in _DOWNLOAD_URLS:
-        try:
-            resp = session.get(
-                url,
-                headers={"User-Agent": _BROWSER_UA},
-                timeout=timeout,
-                stream=True,
-            )
-            resp.raise_for_status()
-            with open(_CACHE_PATH, "wb") as fh:
-                for chunk in resp.iter_content(chunk_size=1 << 20):
-                    if chunk:
-                        fh.write(chunk)
-            # A challenge page or error body would lack the PHI-base header;
-            # validate here and drop the bad cache so the next call retries
-            # instead of reading a corrupt file.
-            with open(_CACHE_PATH, encoding="utf-8-sig", newline="") as fh:
-                header = fh.readline()
-            if "PHI_MolConn_ID" not in header:
-                os.remove(_CACHE_PATH)
-                raise RuntimeError("downloaded file is not the PHI-base CSV")
-            return
-        except (requests.RequestException, OSError, RuntimeError) as err:
-            last_err = err
-    raise RuntimeError(f"Could not download the PHI-base dataset: {last_err}")
+_TABLE = BulkTable(
+    "phibase_current",
+    _DOWNLOAD_URL,
+    required=[src for src, _ in _FIELD_MAP],
+    keys={
+        "accession": _lower("PHI_MolConn_ID"),
+        "gene": _lower("Gene_name"),
+        "pathogen": _lower("Pathogen_species"),
+        "phenotype": _lower("Phenotype_of_mutant"),
+    },
+    max_age=86400,
+    timeout=180,
+    headers={"User-Agent": _BROWSER_UA},
+    indexed=("accession", "gene"),
+)
 
 
-def _load_rows(timeout: int = 180) -> List[Dict[str, str]]:
-    """Load (and cache) the PHI-base release CSV as a list of record dicts."""
-    global _ROWS
-    if _ROWS is not None:
-        return _ROWS
-    with _LOAD_LOCK:
-        if _ROWS is not None:
-            return _ROWS
-        if not os.path.exists(_CACHE_PATH) or os.path.getsize(_CACHE_PATH) == 0:
-            _download_csv(timeout)
-        with open(_CACHE_PATH, encoding="utf-8-sig", newline="") as fh:
-            reader = csv.DictReader(fh)
-            rows = []
-            for raw in reader:
-                record = {}
-                for src, dst in _FIELD_MAP:
-                    val = raw.get(src)
-                    record[dst] = val.strip() if isinstance(val, str) else ""
-                rows.append(record)
-        _ROWS = rows
-        return _ROWS
+def _record(row: Dict[str, str]) -> Dict[str, str]:
+    return {dst: row[src].strip() for src, dst in _FIELD_MAP}
 
 
 def _page(arguments: Dict[str, Any]):
@@ -211,7 +157,6 @@ class PHIbaseTool(BaseTool):
         super().__init__(tool_config)
         self.parameter = tool_config.get("parameter", {})
         self.required = self.parameter.get("required", [])
-        self.timeout = 180
         # Each config pins one operation via "fields", so the caller does not
         # restate it; fall back to a single-value enum if present.
         fields = tool_config.get("fields", {}) or {}
@@ -244,12 +189,12 @@ class PHIbaseTool(BaseTool):
             }
 
         try:
-            rows = _load_rows(self.timeout)
-            return handler(arguments, rows)
+            with _TABLE.open() as table:
+                return handler(arguments, table)
         except Exception as e:  # noqa: BLE001 - report any failure via the envelope
             return {"status": "error", "error": "PHI-base error: {}".format(str(e))}
 
-    def _search_by_pathogen(self, arguments, rows) -> Dict[str, Any]:
+    def _search_by_pathogen(self, arguments, table: TableRows) -> Dict[str, Any]:
         pathogen = arguments.get("pathogen_species")
         if isinstance(pathogen, str):
             pathogen = pathogen.strip()
@@ -265,27 +210,27 @@ class PHIbaseTool(BaseTool):
         if isinstance(phenotype, str):
             phenotype = phenotype.strip()
 
-        needle = pathogen.lower()
-        sub = [r for r in rows if needle in r["pathogen_species"].lower()]
+        where, values = "instr(pathogen, ?)", [pathogen.lower()]
         if phenotype:
-            ph = phenotype.lower()
-            sub = [r for r in sub if ph in r["mutant_phenotype"].lower()]
+            where += " AND instr(phenotype, ?)"
+            values.append(phenotype.lower())
 
         limit, offset = _page(arguments)
-        records = sub[offset : offset + limit]
+        total, rows = table.find(where, values, limit, offset)
+        records = [_record(row) for row in rows]
         return {
             "status": "success",
             "data": {
                 "pathogen_species": pathogen,
                 "mutant_phenotype": phenotype if phenotype else "all",
-                "total_records": len(sub),
+                "total_records": total,
                 "returned_records": len(records),
                 "records": records,
-                **_paging(len(sub), len(records), limit, offset),
+                **_paging(total, len(records), limit, offset),
             },
         }
 
-    def _search_by_gene(self, arguments, rows) -> Dict[str, Any]:
+    def _search_by_gene(self, arguments, table: TableRows) -> Dict[str, Any]:
         gene = arguments.get("gene_name")
         if isinstance(gene, str):
             gene = gene.strip()
@@ -301,27 +246,27 @@ class PHIbaseTool(BaseTool):
         if isinstance(pathogen, str):
             pathogen = pathogen.strip()
 
-        gl = gene.lower()
-        sub = [r for r in rows if r["gene_name"].lower() == gl]
+        where, values = "gene = ?", [gene.lower()]
         if pathogen:
-            pl = pathogen.lower()
-            sub = [r for r in sub if pl in r["pathogen_species"].lower()]
+            where += " AND instr(pathogen, ?)"
+            values.append(pathogen.lower())
 
         limit, offset = _page(arguments)
-        records = sub[offset : offset + limit]
+        total, rows = table.find(where, values, limit, offset)
+        records = [_record(row) for row in rows]
         return {
             "status": "success",
             "data": {
                 "gene_name": gene,
                 "pathogen_species": pathogen if pathogen else "all",
-                "total_records": len(sub),
+                "total_records": total,
                 "returned_records": len(records),
                 "records": records,
-                **_paging(len(sub), len(records), limit, offset),
+                **_paging(total, len(records), limit, offset),
             },
         }
 
-    def _get_entry(self, arguments, rows) -> Dict[str, Any]:
+    def _get_entry(self, arguments, table: TableRows) -> Dict[str, Any]:
         phi_base_id = arguments.get("phi_base_id")
         if isinstance(phi_base_id, str):
             phi_base_id = phi_base_id.strip()
@@ -336,7 +281,9 @@ class PHIbaseTool(BaseTool):
         key = phi_base_id.lower()
         if not key.startswith("phi:"):
             key = "phi:" + key
-        records = [r for r in rows if r["phi_base_id"].lower() == key]
+        records: List[Dict[str, str]] = [
+            _record(row) for row in table.find("accession = ?", [key])[1]
+        ]
         return {
             "status": "success",
             "data": {

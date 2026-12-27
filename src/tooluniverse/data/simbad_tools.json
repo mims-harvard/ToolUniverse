@@ -2,14 +2,18 @@
   {
     "type": "SIMBADTool",
     "name": "SIMBAD_query_object",
-    "description": "Query SIMBAD by object name, coordinates, or wildcard identifier. Coordinate and identifier responses are exactly paginated within the returned script response using offset/next_offset. SIMBAD script output has no upstream total or overflow flag, so metadata.upstream_result_set_complete is null; use SIMBAD_advanced_query when broad-query overflow detection is required. Script errors retain the upstream message instead of being mislabeled as 'object not found'.",
+    "description": "Query SIMBAD by object name, coordinates, or wildcard identifier. Coordinate and identifier responses are exactly paginated within the returned script response using offset/next_offset. SIMBAD script output has no upstream total or overflow flag, so metadata.upstream_result_set_complete is null; use SIMBAD_advanced_query when broad-query overflow detection is required. Script errors retain the upstream message instead of being mislabeled as 'object not found'. SIMBAD's authoritative host in Strasbourg is currently offline (CDS reports a cybersecurity incident), so queries are served by an official mirror when it is: the host that answered is reported in metadata as answered_by, with mirror_note naming any known data lag, and a mirror can carry older data than CDS. The authoritative host is tried first on every call, so answers return to it automatically when it is back.",
     "parameter": {
       "type": "object",
       "properties": {
         "query_type": {
           "type": "string",
           "description": "Type of query to perform. Options: 'object_name' (search by name), 'coordinates' (search by position), 'identifier' (search by identifier pattern)",
-          "enum": ["object_name", "coordinates", "identifier"],
+          "enum": [
+            "object_name",
+            "coordinates",
+            "identifier"
+          ],
           "default": "object_name"
         },
         "object_name": {
@@ -42,7 +46,11 @@
         "output_format": {
           "type": "string",
           "description": "Level of detail in output. Options: 'basic' (ID, coordinates, type), 'detailed' (includes spectral type and flux), 'full' (all available data)",
-          "enum": ["basic", "detailed", "full"],
+          "enum": [
+            "basic",
+            "detailed",
+            "full"
+          ],
           "default": "basic"
         },
         "max_results": {
@@ -136,7 +144,14 @@
         "max_results": 5
       }
     ],
-    "tags": ["astronomy", "database", "objects", "celestial", "simbad", "science"],
+    "tags": [
+      "astronomy",
+      "database",
+      "objects",
+      "celestial",
+      "simbad",
+      "science"
+    ],
     "author": "ToolUniverse Contributors",
     "version": "1.0.0",
     "license": "Apache-2.0"
@@ -144,7 +159,7 @@
   {
     "type": "SIMBADAdvancedTool",
     "name": "SIMBAD_advanced_query",
-    "description": "Execute ADQL against SIMBAD TAP with explicit truncation detection. JSON requests use a MAXREC+1 probe and return at most max_results rows; VOTable requests inspect QUERY_STATUS=OVERFLOW. metadata.has_more and result_set_complete prevent a MAXREC-limited response from appearing complete.",
+    "description": "Execute ADQL against SIMBAD TAP with explicit truncation detection. JSON requests use a MAXREC+1 probe and return at most max_results rows; VOTable requests inspect QUERY_STATUS=OVERFLOW. metadata.has_more and result_set_complete prevent a MAXREC-limited response from appearing complete. SIMBAD's authoritative host in Strasbourg is currently offline (CDS reports a cybersecurity incident), so queries are served by an official mirror when it is: the host that answered is reported in metadata as answered_by, with mirror_note naming any known data lag, and a mirror can carry older data than CDS. The authoritative host is tried first on every call, so answers return to it automatically when it is back.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -162,11 +177,16 @@
         "format": {
           "type": "string",
           "description": "Output format. Options: 'json' or 'votable'",
-          "enum": ["json", "votable"],
+          "enum": [
+            "json",
+            "votable"
+          ],
           "default": "json"
         }
       },
-      "required": ["adql_query"]
+      "required": [
+        "adql_query"
+      ]
     },
     "return_schema": {
       "type": "object",
@@ -199,7 +219,15 @@
         "format": "json"
       }
     ],
-    "tags": ["astronomy", "database", "adql", "tap", "advanced", "simbad", "science"],
+    "tags": [
+      "astronomy",
+      "database",
+      "adql",
+      "tap",
+      "advanced",
+      "simbad",
+      "science"
+    ],
     "author": "ToolUniverse Contributors",
     "version": "1.0.0",
     "license": "Apache-2.0"

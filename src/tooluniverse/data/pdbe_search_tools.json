@@ -281,8 +281,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": "string",
-          "description": "Scientific name of organism. Examples: 'Homo sapiens', 'Escherichia coli', 'Mus musculus', 'Saccharomyces cerevisiae'."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Scientific name of organism. Examples: 'Homo sapiens', 'Escherichia coli', 'Mus musculus', 'Saccharomyces cerevisiae'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "query": {
           "type": [

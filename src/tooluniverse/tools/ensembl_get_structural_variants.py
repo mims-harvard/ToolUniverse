@@ -12,6 +12,7 @@ def ensembl_get_structural_variants(
     species: str,
     region: str,
     feature: Optional[str] = "structural_variation",
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def ensembl_get_structural_variants(
         Genomic region in format 'chr:start-end' (e.g., '17:43044295-43125370'). Maxi...
     feature : str
         Feature type to retrieve. Fixed to 'structural_variation' for this tool.
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def ensembl_get_structural_variants(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"species": species, "region": region, "feature": feature}.items()
+        for k, v in {
+            "species": species,
+            "region": region,
+            "feature": feature,
+            "assembly": assembly,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

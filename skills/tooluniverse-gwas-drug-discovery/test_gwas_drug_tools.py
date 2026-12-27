@@ -10,6 +10,11 @@ Tests ALL tools needed for the workflow with known drug targets:
 from tooluniverse import ToolUniverse
 from tooluniverse.tools.execute_tool import execute_tool
 
+
+def use_tools(name, **arguments):
+    return execute_tool(name, arguments)
+
+
 def test_gwas_tools():
     """Test GWAS tools for finding genetic associations."""
     print("\n" + "="*80)
@@ -38,7 +43,7 @@ def test_gwas_tools():
 
     # Test 2: Get associations for specific SNP (rs7903146 - TCF7L2)
     print("\n[Test 2] Get associations for rs7903146 (TCF7L2 variant)...")
-    result = tu.use_tools(
+    result = use_tools(
         "gwas_get_associations_for_snp",
         rs_id="rs7903146",
         size=5
@@ -54,7 +59,7 @@ def test_gwas_tools():
 
     # Test 3: Get studies for trait
     print("\n[Test 3] Get GWAS studies for hypercholesterolemia...")
-    result = tu.use_tools(
+    result = use_tools(
         "gwas_search_studies",
         disease_trait="cholesterol",
         size=5
@@ -72,7 +77,7 @@ def test_gwas_tools():
 
     # Test 4: Get SNPs for gene
     print("\n[Test 4] Get SNPs mapped to HMGCR (statin target)...")
-    result = tu.use_tools(
+    result = use_tools(
         "gwas_search_snps",
         mapped_gene="HMGCR",
         size=5
@@ -101,7 +106,7 @@ def test_opentargets_genetics_tools():
 
     # Test 1: Search GWAS studies by disease
     print("\n[Test 1] Search GWAS studies for Type 2 Diabetes...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_search_gwas_studies_by_disease",
         diseaseIds=["MONDO_0005148"],  # Type 2 diabetes
         size=5
@@ -123,7 +128,7 @@ def test_opentargets_genetics_tools():
 
     # Test 2: Get variant info
     print("\n[Test 2] Get variant info for rs7903146 (10_112998590_C_T)...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_variant_info",
         variantId="10_112998590_C_T"
     )
@@ -144,7 +149,7 @@ def test_opentargets_genetics_tools():
 
     # Test 3: Get credible sets for variant
     print("\n[Test 3] Get credible sets (fine-mapped loci) for rs7903146...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_variant_credible_sets",
         variantId="10_112998590_C_T",
         size=5
@@ -185,9 +190,9 @@ def test_opentargets_platform_tools():
 
     # Test 1: Get targets associated with disease
     print("\n[Test 1] Get targets associated with Type 2 Diabetes...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_associated_targets_by_disease_efoId",
-        efoId="EFO_0001360"  # Type 2 diabetes
+        efoId="MONDO_0005148"  # Type 2 diabetes
     )
 
     if result and 'data' in result:
@@ -208,14 +213,14 @@ def test_opentargets_platform_tools():
 
     # Test 2: Get drugs associated with disease
     print("\n[Test 2] Get drugs associated with Type 2 Diabetes...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_associated_drugs_by_disease_efoId",
-        efoId="EFO_0001360"
+        efoId="MONDO_0005148"
     )
 
     if result and 'data' in result:
         disease = result['data'].get('disease', {})
-        drugs = disease.get('knownDrugs', {})
+        drugs = disease.get('drugAndClinicalCandidates', {})
         count = drugs.get('count', 0)
         rows = drugs.get('rows', [])
 
@@ -223,26 +228,27 @@ def test_opentargets_platform_tools():
         if rows:
             for drug_data in rows[:5]:
                 drug = drug_data.get('drug', {})
-                print(f"  - {drug.get('name')}: phase={drug_data.get('phase', 'N/A')}")
+                # the furthest stage for this disease; drug.maximumClinicalStage is for any disease
+                print(f"  - {drug.get('name')}: stage={drug_data.get('maxClinicalStage')}")
     else:
         print("✗ Failed to get associated drugs")
         return False
 
     # Test 3: Get drug mechanisms
     print("\n[Test 3] Get mechanisms of action for metformin...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_drug_chembId_by_generic_name",
-        query="metformin"
+        drugName="metformin"
     )
 
     if result and 'data' in result:
-        drugs = result['data'].get('search', {}).get('drugs', {}).get('hits', [])
+        drugs = result['data'].get('search', {}).get('hits', [])
         if drugs:
             chembl_id = drugs[0].get('id')
             print(f"✓ Found ChEMBL ID: {chembl_id}")
 
             # Get mechanisms
-            result2 = tu.use_tools(
+            result2 = use_tools(
                 "OpenTargets_get_drug_mechanisms_of_action_by_chemblId",
                 chemblId=chembl_id
             )
@@ -259,7 +265,7 @@ def test_opentargets_platform_tools():
 
     # Test 4: Get target tractability
     print("\n[Test 4] Get tractability for TCF7L2...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_target_tractability_by_ensemblID",
         ensemblId="ENSG00000148737"  # TCF7L2
     )
@@ -267,9 +273,10 @@ def test_opentargets_platform_tools():
     if result and 'data' in result:
         target = result['data'].get('target', {})
         tractability = target.get('tractability', [])
-        print(f"✓ Tractability data: {len(tractability)} modalities")
-        for modality in tractability:
-            print(f"  - {modality.get('label')}: {len(modality.get('categories', []))} categories")
+        met = [t for t in tractability if t.get('value')]
+        print(f"✓ Tractability data: {len(met)} of {len(tractability)} categories met")
+        for category in met:
+            print(f"  - {category.get('modality')}: {category.get('label')}")
     else:
         print("✗ Failed to get tractability")
         return False
@@ -289,7 +296,7 @@ def test_chembl_tools():
 
     # Test 1: Search drugs
     print("\n[Test 1] Search drugs for diabetes...")
-    result = tu.use_tools(
+    result = use_tools(
         "ChEMBL_search_drugs",
         q="metformin"
     )
@@ -307,7 +314,7 @@ def test_chembl_tools():
 
     # Test 2: Get drug mechanisms
     print("\n[Test 2] Get drug mechanisms for CHEMBL1431...")
-    result = tu.use_tools(
+    result = use_tools(
         "ChEMBL_get_drug_mechanisms",
         chembl_id="CHEMBL1431"  # Atorvastatin
     )
@@ -325,7 +332,7 @@ def test_chembl_tools():
 
     # Test 3: Get target activities
     print("\n[Test 3] Get activities for HMGCR target...")
-    result = tu.use_tools(
+    result = use_tools(
         "ChEMBL_search_targets",
         q="HMGCR"
     )
@@ -337,7 +344,7 @@ def test_chembl_tools():
             print(f"✓ Found target: {target_id}")
 
             # Get activities
-            result2 = tu.use_tools(
+            result2 = use_tools(
                 "ChEMBL_get_target_activities",
                 chembl_id=target_id,
                 limit=5
@@ -365,7 +372,7 @@ def test_fda_tools():
 
     # Test 1: Get adverse reactions
     print("\n[Test 1] Get adverse reactions for metformin...")
-    result = tu.use_tools(
+    result = use_tools(
         "FDA_get_adverse_reactions_by_drug_name",
         drug_name="metformin"
     )
@@ -384,7 +391,7 @@ def test_fda_tools():
 
     # Test 2: Get active ingredients
     print("\n[Test 2] Get active ingredients for Lipitor...")
-    result = tu.use_tools(
+    result = use_tools(
         "FDA_get_active_ingredient_info_by_drug_name",
         drug_name="Lipitor"
     )
@@ -416,7 +423,7 @@ def test_integration_workflow():
 
     # Step 1: Get GWAS associations
     print("\n1. Get top GWAS associations for T2D...")
-    result = tu.use_tools(
+    result = use_tools(
         "gwas_get_associations_for_trait",
         disease_trait="type 2 diabetes",
         size=10
@@ -435,9 +442,9 @@ def test_integration_workflow():
 
     # Step 2: Get target-disease associations
     print("\n2. Get target-disease associations for T2D...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_associated_targets_by_disease_efoId",
-        efoId="EFO_0001360"
+        efoId="MONDO_0005148"
     )
 
     if not result or 'data' not in result:
@@ -455,23 +462,25 @@ def test_integration_workflow():
 
     # Step 3: Get existing drugs
     print("\n3. Get existing drugs for T2D...")
-    result = tu.use_tools(
+    result = use_tools(
         "OpenTargets_get_associated_drugs_by_disease_efoId",
-        efoId="EFO_0001360"
+        efoId="MONDO_0005148"
     )
 
     if not result or 'data' not in result:
         print("✗ Workflow failed at step 3")
         return False
 
-    drugs = result['data'].get('disease', {}).get('knownDrugs', {}).get('rows', [])
-    approved_drugs = [d for d in drugs if d.get('phase') == 4]
+    drugs = result['data'].get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
+    # Approved for this disease; drug.maximumClinicalStage would say for any disease
+    approved_drugs = [d for d in drugs if d.get('maxClinicalStage') == 'APPROVAL']
 
     print(f"✓ Found {len(approved_drugs)} approved drugs")
     for drug_data in approved_drugs[:5]:
         drug = drug_data.get('drug', {})
-        target = drug_data.get('target', {})
-        print(f"  - {drug.get('name')} → {target.get('approvedSymbol')}")
+        mechanisms = (drug.get('mechanismsOfAction') or {}).get('rows') or []
+        symbols = sorted({t.get('approvedSymbol') for m in mechanisms for t in m.get('targets') or []})
+        print(f"  - {drug.get('name')} → {', '.join(symbols)}")
 
     # Step 4: Check tractability for top gene
     if overlap:
@@ -479,9 +488,9 @@ def test_integration_workflow():
         print(f"\n4. Check tractability for {top_gene}...")
 
         # Get Ensembl ID first
-        result = tu.use_tools(
+        result = use_tools(
             "OpenTargets_get_disease_id_description_by_name",
-            query=top_gene
+            diseaseName=top_gene
         )
 
         # Note: Would need gene search to get Ensembl ID

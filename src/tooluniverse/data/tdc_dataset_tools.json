@@ -31,12 +31,10 @@
     ],
     "test_examples": [
       {
-        "operation": "load_dataset",
         "problem": "ADME",
         "name": "Caco2_Wang"
       },
       {
-        "operation": "load_dataset",
         "problem": "Tox",
         "name": "hERG",
         "sample_rows": 3
@@ -147,6 +145,9 @@
           ]
         }
       ]
+    },
+    "fields": {
+      "operation": "load_dataset"
     }
   },
   {
@@ -170,11 +171,9 @@
     ],
     "test_examples": [
       {
-        "operation": "list_datasets",
         "problem": "ADME"
       },
       {
-        "operation": "list_datasets",
         "problem": "Tox"
       }
     ],
@@ -219,6 +218,9 @@
           ]
         }
       ]
+    },
+    "fields": {
+      "operation": "list_datasets"
     }
   }
 ]

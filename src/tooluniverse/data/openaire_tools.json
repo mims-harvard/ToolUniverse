@@ -2,7 +2,7 @@
   {
     "type": "OpenAIRETool",
     "name": "OpenAIRE_search_publications",
-    "description": "Search OpenAIRE publications, datasets, or software with recoverable one-based pagination. Page size is 1-1000 and page * max_results must be <=10000. total_results is exact; accessible_results and upstream_truncated disclose the API's 10,000-result window.",
+    "description": "Search OpenAIRE publications, datasets, or software with recoverable one-based pagination. Page size is 1-1000 (1-100 for datasets and software) and page * max_results must be <=10000. total_results is exact; accessible_results and upstream_truncated disclose the API's 10,000-result window.",
     "parameter": {
       "type": "object",
       "properties": {

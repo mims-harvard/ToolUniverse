@@ -22,8 +22,11 @@
           "description": "Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Immune Response', 'Transplantation', 'Autoimmune'). Client-side substring match."
         },
         "species": {
-          "type": "string",
-          "description": "Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Filter by species (e.g., 'Homo sapiens', 'Mus musculus'). Applied server-side. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",

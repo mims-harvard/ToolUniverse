@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def HPA_get_biological_processes_by_gene(
     gene_name: str,
-    filter_processes: bool,
+    filter_processes: Optional[bool] = True,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,

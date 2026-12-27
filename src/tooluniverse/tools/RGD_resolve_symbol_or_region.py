@@ -38,7 +38,7 @@ def RGD_resolve_symbol_or_region(
     stop : int
         Region stop (region mode).
     map_key : int
-        Assembly map key for region mode (e.g. 360 for rat rn7).
+        RGD's key of the assembly the coordinates are in (region mode). 380=rat GRCr8...
     limit : int
         Region mode only: maximum number of overlapping genes to return in this page.
     offset : int

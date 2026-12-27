@@ -1,6 +1,6 @@
 ---
 name: tooluniverse-structure-figure
-description: Render publication-quality static molecular structure figures with PyMOL — ray-traced PNGs of proteins and complexes with cartoon/surface/stick representations, colouring by chain, secondary structure, B-factor or AlphaFold pLDDT confidence, binding-site residue highlighting, ligand display, transparent backgrounds, and structure superposition with RMSD. Use when the user wants a paper-ready image of a structure (a PDB entry, a local PDB/mmCIF file, or an AlphaFold model), not an interactive viewer. Triggers: "render / draw / make a figure of this structure", "publication-quality protein image", "colour by pLDDT", "superpose these two structures", "show the binding site / ligand".
+description: "Render publication-quality static molecular structure figures with PyMOL — ray-traced PNGs of proteins and complexes with cartoon/surface/stick representations, colouring by chain, secondary structure, B-factor or AlphaFold pLDDT confidence, binding-site residue highlighting, ligand display, transparent backgrounds, and structure superposition with RMSD. Use when the user wants a paper-ready image of a structure (a PDB entry, a local PDB/mmCIF file, or an AlphaFold model), not an interactive viewer. Triggers: \"render / draw / make a figure of this structure\", \"publication-quality protein image\", \"colour by pLDDT\", \"superpose these two structures\", \"show the binding site / ligand\"."
 ---
 
 # Publication-Quality Structure Figures (PyMOL)

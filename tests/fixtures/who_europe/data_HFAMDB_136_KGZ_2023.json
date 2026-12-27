@@ -1,0 +1,74 @@
+{
+ "code": "HFAMDB_136",
+ "short_name": "Deaths(#), Cerebrovascular diseases",
+ "full_name": "Cerebrovascular diseases, number of deaths, by sex",
+ "data_updated_on": "2026-10-23T15:30:02.28",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_DTH",
+    "label": "number of deaths"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFAMDB",
+   "full_name": "European mortality database (MDB)"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "FEMALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "1580",
+    "numeric": 1580.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "MALE",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "1943",
+    "numeric": 1943.0
+   }
+  },
+  {
+   "attributes": {
+    "MEASURE_TYPE": "COUNT"
+   },
+   "dimensions": {
+    "AGE_GRP_LIST": "TOTAL",
+    "COUNTRY": "KGZ",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "SUBNATIONAL_MDB": "",
+    "YEAR": "2023"
+   },
+   "value": {
+    "display": "3523",
+    "numeric": 3523.0
+   }
+  }
+ ]
+}

@@ -57,7 +57,8 @@ class TestMaveDBSearchTotals(unittest.TestCase):
             "scoreSets": [
                 {"urn": f"urn:{i}", "title": f"t{i}", "targetGenes": [{"name": "BAP1"}]}
                 for i in range(10)
-            ]
+            ],
+            "numScoreSets": 10,
         }
         with patch.object(tool.session, "post", return_value=_resp(200, body)):
             out = tool._search({"query": "BRCA1", "limit": 3})
