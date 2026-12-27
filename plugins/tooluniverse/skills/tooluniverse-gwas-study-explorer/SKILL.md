@@ -61,7 +61,14 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 
 **Outcome**: Quantitative assessment of effect size consistency with heterogeneity interpretation
 
-> **Honesty rule (important)**: A real inverse-variance meta-analysis needs each study's **beta + 95% CI**. `python_implementation.py` parses these from the GWAS Catalog `beta`/`or_value` + `range` fields and only then pools effect sizes and computes Cochran's-Q I². When the matched associations don't report usable effect sizes (common), it returns `method="descriptive"`, `combined_beta=None`, `heterogeneity_i2=None`, and `combined_p_value` = the **smallest reported p (not a pooled p)** — do NOT present a descriptive result as a formal meta-analysis or invent an I².
+> **What `meta_analyze_locus` pools, and what it leaves out.** It pools **odds ratios with a 95% CI that name the same effect allele** (random effects, one association per study). It leaves out, and lists in `skipped` with the reason:
+> - effects given as "0.28 unit increase/decrease": the GWAS Catalog does not say what the unit is (log odds, SD, mg/dl), so they share no scale. For a quantitative trait such as BMI this is nearly every study, and nothing is pooled;
+> - studies with no CI, or whose effect allele is unknown ("rs123-?");
+> - studies that give the effect for another allele than most do. Pooling those as they are would mix opposite directions.
+>
+> Report the pooled value with `effect_allele` and with "from N of M studies" (`interpretation` has both). Studies left out are not evidence against the effect: compare their direction yourself, turned round when they name the other allele. With fewer than two studies to pool, `method` is `"descriptive"`, `combined_beta` and `heterogeneity_i2` are `None`, and `combined_p_value` is the **smallest reported p, not a pooled p**. Do NOT present that as a meta-analysis or invent an I².
+>
+> It reads the 200 strongest associations of the SNP, so weak or null results may be missing and the pooled effect may be too large. Studies that share a cohort are counted as independent.
 
 ### 3. Replication Analysis
 **Scenario**: "Which findings from the discovery cohort replicated in the independent sample?"
@@ -69,7 +76,7 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 **Workflow**:
 - Get top hits from discovery study
 - Check for presence and significance in replication study
-- Assess direction consistency
+- Assess direction consistency (`consistent_direction` is `None` when a study gives no direction, no effect allele, or another allele: that is "not known", not "consistent")
 - Calculate replication rate
 - Identify novel vs failed replication
 
@@ -93,14 +100,14 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 
 ### Meta-Analysis Approach
 
-This skill implements standard GWAS meta-analysis methods:
+The script always uses the random-effects model (`MetaAnalysis_run`, DerSimonian-Laird). For fixed effects call `MetaAnalysis_run` with `method="fixed"`.
 
 **Fixed-Effects Model**:
 - Used when heterogeneity is low (I² < 25%)
 - Weights studies by inverse variance
 - Assumes true effect size is the same across studies
 
-**Random-Effects Model** (recommended when I² > 50%):
+**Random-Effects Model** (used by the script; recommended when I² > 50%):
 - Accounts for between-study variation
 - More conservative than fixed-effects
 - Better for diverse ancestries or methodologies
