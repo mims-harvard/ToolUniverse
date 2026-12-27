@@ -670,12 +670,18 @@
       "type": "object",
       "properties": {
         "genome1": {
-          "type": "string",
-          "description": "First genome: UniProt species code (e.g. 'HUMAN', 'PANTR') or NCBI taxon ID (e.g. '9606')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "First genome: UniProt species code (e.g. 'HUMAN', 'PANTR') or NCBI taxon ID (e.g. '9606'). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "genome2": {
-          "type": "string",
-          "description": "Second genome: UniProt species code (e.g. 'MOUSE', 'PANTR') or NCBI taxon ID (e.g. '10090')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Second genome: UniProt species code (e.g. 'MOUSE', 'PANTR') or NCBI taxon ID (e.g. '10090'). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "per_page": {
           "type": [

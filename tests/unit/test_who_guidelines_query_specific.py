@@ -19,6 +19,7 @@ trachoma 3964, "zzqqxxwubble" 0.
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from tooluniverse.unified_guideline_tools import WHOGuidelinesTool
 
@@ -125,9 +126,8 @@ class TestQuerySpecificResults:
             f"generic recent-guidelines listing was scraped again: {urls}"
         )
         iris_calls = [(u, p) for u, p in requested if "iris.who.int" in u]
-        assert len(iris_calls) == 1
         # The query reaches the search backend unaltered.
-        assert iris_calls[0][1]["query"] == "methadone"
+        assert {p["query"] for _, p in iris_calls} == {"methadone"}
         assert [r["title"] for r in results] == ["Methadone for pain"]
         assert results[0]["url"] == "https://iris.who.int/handle/10665/1000"
         assert results[0]["matched_via"] == "iris_search"
@@ -187,8 +187,9 @@ class TestQuerySpecificResults:
         with patch.object(tool.session, "get", side_effect=fake_get):
             results = _rows(tool.run({"query": "methadone", "limit": 5}))
 
-        assert results[0]["is_guideline"] is False
-        assert results[1]["is_guideline"] is True
+        # The guideline is listed first.
+        assert results[0]["is_guideline"] is True
+        assert results[1]["is_guideline"] is False
         assert results[0]["document_type"] == "Journal articles"
 
     def test_is_guideline_means_the_same_thing_on_both_backends(self):
@@ -242,3 +243,105 @@ class TestQuerySpecificResults:
             results = _rows(tool.run({"query": "methadone", "limit": 2}))
 
         assert len(results) == 2
+
+
+class TestTheWholeQueryCounts:
+    """A topic page answers one word: 'hypertension' of 'hypertension treatment'."""
+
+    PAGE = (
+        b"<html><body>"
+        b'<a href="/publications/i/item/1">SHAKE the salt habit, 2nd ed.</a>'
+        b'<a href="/publications/i/item/2">Global report on hypertension 2025</a>'
+        b'<a href="/publications/i/item/3">Hypertension treatment in primary care</a>'
+        b'<footer><a href="/publications/i/item/4">Information disclosure</a></footer>'
+        b"</body></html>"
+    )
+
+    def _run(self, query, limit=10):
+        def fake_get(url, **kwargs):
+            if url.endswith("/health-topics/hypertension"):
+                return _response(html=self.PAGE)
+            if "/health-topics/" in url:
+                return _response(status=404)
+            return _response(
+                json_body=_iris_payload(
+                    "Guideline for the pharmacological treatment of hypertension",
+                    "Hypertension treatment in primary care",
+                )
+            )
+
+        tool = _tool()
+        with (
+            patch.object(tool.session, "get", side_effect=fake_get),
+            patch("tooluniverse.unified_guideline_tools.time.sleep"),
+        ):
+            return tool.run({"query": query, "limit": limit})
+
+    def test_a_narrower_query_is_searched_as_asked(self):
+        """The treatment guideline was missing from the answer."""
+        assert [r["title"] for r in _rows(self._run("hypertension treatment"))] == [
+            "Hypertension treatment in primary care",
+            "Guideline for the pharmacological treatment of hypertension",
+        ]
+
+    @pytest.mark.parametrize("query", ["hypertension", "WHO hypertension guidelines"])
+    def test_the_topic_itself_is_answered_by_its_page(self, query):
+        """WHO's own list is the better answer to the bare topic."""
+        assert len(_rows(self._run(query))) == 3
+
+    def test_a_cut_topic_page_says_so(self):
+        """2 of 3 shown was reported as not truncated."""
+        metadata = self._run("hypertension", limit=2)["metadata"]
+        assert metadata["truncated"] is True
+        assert "2 of the 3" in metadata["truncation_note"]
+
+    def _run_iris(self, iris, query="hypertension treatment", limit=4):
+        def fake_get(url, **kwargs):
+            if url.endswith("/health-topics/hypertension"):
+                return _response(html=self.PAGE)
+            if "/health-topics/" in url:
+                return _response(status=404)
+            return iris(kwargs["params"])
+
+        tool = _tool()
+        with (
+            patch.object(tool.session, "get", side_effect=fake_get),
+            patch("tooluniverse.unified_guideline_tools.time.sleep"),
+        ):
+            return tool.run({"query": query, "limit": limit})
+
+    def test_guidelines_are_not_buried_under_old_articles(self):
+        """'malaria vaccine' listed articles of 1980-2003, not WHO's guideline."""
+
+        def iris(params):
+            articles = [f"Article {i}" for i in range(4)]
+            # The second matched on its abstract only.
+            guidelines = [
+                "WHO guidelines on methadone",
+                "Guidelines on HIV testing",
+                "Methadone guideline 2",
+            ]
+            titled = params.get("f.title") == "guideline,contains"
+            payload = _iris_payload(*(guidelines if titled else articles))
+            for obj in payload["_embedded"]["searchResult"]["_embedded"]["objects"]:
+                item = obj["_embedded"]["indexableObject"]
+                item["handle"] = item["name"].replace(" ", "-")
+            return _response(json_body=payload)
+
+        rows = _rows(self._run_iris(iris, query="methadone"))
+        assert [r["title"] for r in rows] == [
+            "WHO guidelines on methadone",
+            "Methadone guideline 2",
+            "Article 0",
+            "Article 1",
+        ]
+
+    def test_the_topic_page_answers_when_the_repository_is_down(self):
+        """A repository failure must not lose the publications already found."""
+
+        def iris(params):
+            raise requests.exceptions.ConnectionError("down")
+
+        result = self._run_iris(iris)
+        assert len(_rows(result)) == 3
+        assert "could not be searched" in result["metadata"]["warning"]

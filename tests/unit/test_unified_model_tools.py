@@ -258,7 +258,7 @@ class TestBackendSpec:
         assert spec.for_property("not_a_property") is None
 
     def test_api_key_gating(self, monkeypatch):
-        spec = load_registry().backend("structure_prediction", "nim_alphafold2")
+        spec = load_registry().backend("structure_prediction", "nim_openfold2")
         monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
         assert spec.requires_key() and not spec.key_available()
         monkeypatch.setenv("NVIDIA_API_KEY", "x")
@@ -1472,7 +1472,14 @@ class TestToolDescriptionsAreTrue:
             f"description should state the model count ({n_variant})"
         )
         text = cfgs["predict_protein_structure"]["description"]
-        assert "ESMFold" in text and "AlphaFold2" in text
+        named = {"ESMFold": "nim_esmfold", "OpenFold2": "nim_openfold2"}
+        for label, backend in named.items():
+            assert label in text
+            assert registry.backend("structure_prediction", backend)
+        # A model the description names must still be in the registry: AlphaFold2
+        # was named here after NVIDIA ended the endpoint and it was removed.
+        gone = [b.id for b in registry.backends_for("structure_prediction")]
+        assert "AlphaFold2" not in text and "nim_alphafold2" not in gone
         n_props = len(registry.backend("molecular_property", "admet_ai").property_map)
         assert str(n_props) in cfgs["predict_molecular_property"]["description"]
 
@@ -1732,10 +1739,10 @@ class TestNoModelErrorIsSelfContained:
 class TestStructureCoordinatesAreReturned:
     """The structure task promises coordinates; it must actually deliver them.
 
-    ESMFold returns its PDB under ``pdb_text``. The registry mapped ``pdb``,
-    which matched nothing, so the one structure backend needing no API key
-    silently returned ``structure: None`` while the task's declared output
-    contract advertised "coordinates as PDB or mmCIF text".
+    A backend's structure path has to match what its tool really returns. The
+    registry once mapped ``pdb`` for a tool that answers under ``pdb_text``, so
+    a fold silently returned ``structure: None`` while the task's declared
+    output contract advertised "coordinates as PDB or mmCIF text".
     """
 
     PAYLOAD = {
@@ -1748,12 +1755,37 @@ class TestStructureCoordinatesAreReturned:
         },
     }
 
-    def test_esmfold_structure_is_extracted(self):
-        spec = load_registry().backend("structure_prediction", "esmfold")
-        fields = spec.normalize(self.PAYLOAD)
+    def test_a_pdb_answer_is_read_through_the_normalizer(self):
+        spec = load_registry().backend("structure_prediction", "nim_esmfold")
+        fields = spec.normalize(
+            "HEADER    PREDICTED\n"
+            "ATOM      1  N   MET A   1      11.104   6.134  -6.504  1.00 90.00\n"
+        )
         assert isinstance(fields["structure"], str) and fields["structure"]
-        assert fields["n_residues"] == 33
         assert fields["mean_plddt"] == pytest.approx(90.0)
+
+    def test_no_backend_calls_a_retired_endpoint(self):
+        """NVIDIA retired these four endpoints; they answer 410 Gone.
+
+        ESMFold_predict_structure was on this list and is deliberately not any
+        more. Its old host, api.esmatlas.com, does answer 410 -- but the tool
+        was moved to biohub.ai, where it answers with no key at all, so it is a
+        working backend again. A tool is retired when nothing serves it, not
+        when the address it used to use is gone.
+        """
+        registry = load_registry()
+        retired = {
+            "NvidiaNIM_alphafold2",
+            "NvidiaNIM_alphafold2_multimer",
+            "NvidiaNIM_esm2_650m",
+            "NvidiaNIM_vista3d",
+        }
+        called = {
+            spec.tool
+            for task_id in registry.tasks
+            for spec in registry.backends_for(task_id)
+        }
+        assert not (called & retired), f"retired tools still wired: {called & retired}"
 
     def test_every_structure_backend_declares_a_structure_path(self):
         """A folding model that returns no coordinates is not folding."""
@@ -2064,7 +2096,6 @@ class TestOutputVerificationIsHonest:
             "spliceai",
             "genebe_acmg",
             "cancervar",
-            "esmfold",
             "nim_openfold2",
             "nim_boltz2",
             "admet_ai",

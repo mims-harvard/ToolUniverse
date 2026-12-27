@@ -361,7 +361,6 @@ class ToolFinderEmbedding(BaseTool):
         self.tooluniverse = tooluniverse
         logger.info("Loading tool descriptions and embeddings...")
         self.tool_name, _ = tooluniverse.refresh_tool_name_desc(
-            enable_full_desc=True,
             include_names=include_names,
             exclude_names=exclude_names,
             include_categories=include_categories,
@@ -496,7 +495,6 @@ class ToolFinderEmbedding(BaseTool):
 
         Raises:
             ImportError: If dependencies are not available.
-            SystemExit: If tool_desc_embedding is not loaded
         """
         if not self._dependencies_available:
             raise ImportError(

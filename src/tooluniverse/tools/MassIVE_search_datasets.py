@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def MassIVE_search_datasets(
     page_size: Optional[int] = 10,
     page_number: Optional[int] = 1,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,7 +26,7 @@ def MassIVE_search_datasets(
         Number of results to return (strictly 1-100; out-of-range values are rejected...
     page_number : int
         One-based ProXI result page to return. Continue with metadata.next_page while...
-    species : str
+    species : str | int
         NCBI taxonomy ID to filter by species (e.g., '9606' for human, '10090' for mo...
     stream_callback : Callable, optional
         Callback for streaming output

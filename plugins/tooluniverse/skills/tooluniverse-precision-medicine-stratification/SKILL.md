@@ -175,7 +175,7 @@ Scoring: See `SCORING_REFERENCE.md` for PGx risk score (0-10 points).
 ## Phase 7: Clinical Evidence & Guidelines
 
 1. **Guidelines search**: `PubMed_Guidelines_Search` (fallback: `PubMed_search_articles`)
-2. **FDA-approved therapies**: `OpenTargets_get_associated_drugs_by_disease_efoId`, `FDA_get_indications_by_drug_name`
+2. **Approved therapies**: `OpenTargets_get_associated_drugs_by_disease_efoId` lists trial candidates too; keep rows with `maxClinicalStage` `APPROVAL` (approved for this disease; `drug.maximumClinicalStage` is for any disease). Confirm FDA approval with `FDA_get_indications_by_drug_name`
 3. **Biomarker-drug evidence**: `civic_search_evidence_items`, `civic_search_assertions`
 
 ## Phase 8: Clinical Trial Matching

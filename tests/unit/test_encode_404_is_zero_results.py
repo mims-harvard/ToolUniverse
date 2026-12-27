@@ -104,8 +104,9 @@ def test_empty_result_never_retries_without_the_organism_filter(endpoint, argume
     ):
         result = tool.run(dict(arguments, organism="Homo sapiens", limit=4))
 
-    assert len(calls) == 1, "the organism filter must not be dropped and retried"
-    assert calls[0][_ORGANISM_KEY] == "Homo sapiens"
+    # Later calls only ask which spellings have results; all keep the organism.
+    assert [c[_ORGANISM_KEY] for c in calls] == ["Homo sapiens"] * len(calls)
+    assert all(c["limit"] == 0 for c in calls[1:])
 
     assert result["status"] == "success"
     assert result["metadata"]["total"] == 0

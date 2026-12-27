@@ -1,0 +1,38 @@
+{
+ "code": "HFA_541",
+ "short_name": "Average length of stay, acute care hospitals only",
+ "full_name": "Average length of stay, acute care hospitals only",
+ "data_updated_on": "2026-10-23T05:42:35.27",
+ "metadata": [
+  {
+   "code": "UNIT_TYPE",
+   "value": {
+    "code": "NUM_DAYS",
+    "label": "number of days"
+   }
+  }
+ ],
+ "data_sets": [
+  {
+   "code": "HFA",
+   "full_name": "European Health for All database (WHO)"
+  }
+ ],
+ "data": [
+  {
+   "attributes": {
+    "MEASURE_TYPE": "AVG_ARITH"
+   },
+   "dimensions": {
+    "COUNTRY": "UZB",
+    "COUNTRY_GRP": "",
+    "SEX": "ALL",
+    "YEAR": "2024"
+   },
+   "value": {
+    "display": "5.4",
+    "numeric": 5.4
+   }
+  }
+ ]
+}

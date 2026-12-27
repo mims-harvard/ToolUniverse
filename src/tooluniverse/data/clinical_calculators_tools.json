@@ -1,7 +1,7 @@
 [
   {
     "name": "ClinicalCalc_CHA2DS2_VASc",
-    "description": "CHA2DS2-VASc score: stroke risk in non-valvular atrial fibrillation, used to decide oral anticoagulation. Deterministic point score (0-9). Provide age plus boolean risk factors and sex. Returns score, anticoagulation interpretation, and per-component points.",
+    "description": "CHA2DS2-VASc score: stroke risk in non-valvular atrial fibrillation, used to decide oral anticoagulation. Deterministic point score (0-9). Provide age plus boolean risk factors and sex. Returns score, per-component points and an interpretation that reads the score by sex (anticoagulation considered at 1 in men / 2 in women, recommended at 2 / 3; the point for female sex alone is no indication). Findings you do not supply count as absent and are listed in 'not_supplied'.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -90,7 +90,18 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -193,7 +204,18 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -282,7 +304,18 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -360,7 +393,18 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -410,7 +454,7 @@
             "moderate",
             "severe"
           ],
-          "description": "Ascites severity. Accepted: 'none'/'absent' (1 pt), 'mild'/'slight' (2 pts), 'moderate'/'severe' (3 pts). Unrecognized values are rejected (no silent best-case default).",
+          "description": "Ascites severity. Accepted: 'none'/'absent' (1 pt), 'mild'/'slight' (2 pts), 'moderate'/'severe' (3 pts). Unrecognized values are rejected (no silent best-case default). If omitted it counts as 'none', and 'not_supplied' in the answer says so.",
           "default": "none"
         },
         "encephalopathy": {
@@ -425,8 +469,24 @@
             "grade4",
             "grade3-4"
           ],
-          "description": "Hepatic encephalopathy grade. Accepted: 'none'/'absent' (1 pt), 'grade1-2' (2 pts), 'grade3-4' (3 pts). Unrecognized values are rejected (no silent best-case default).",
+          "description": "Hepatic encephalopathy grade. Accepted: 'none'/'absent' (1 pt), 'grade1-2' (2 pts), 'grade3-4' (3 pts). Unrecognized values are rejected (no silent best-case default). If omitted it counts as 'none', and 'not_supplied' in the answer says so.",
           "default": "none"
+        },
+        "bilirubin_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'bilirubin': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
+        },
+        "albumin_unit": {
+          "type": "string",
+          "enum": [
+            "g/dL",
+            "g/L"
+          ],
+          "description": "Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -477,7 +537,25 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
             }
           },
           "required": [
@@ -576,6 +654,17 @@
             },
             "components": {
               "type": "object"
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -667,6 +756,17 @@
             },
             "two_tier": {
               "type": "string"
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -689,7 +789,7 @@
   },
   {
     "name": "ClinicalCalc_MELD_Na",
-    "description": "MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease and liver transplant allocation priority. Range 6-40. Uses creatinine, bilirubin, INR, and sodium (with the standard lower/upper bounds and dialysis rule).",
+    "description": "MELD-Na score (UNOS/OPTN 2016): 90-day mortality risk in chronic liver disease. It set US liver allocation priority until July 2023; since then that is MELD 3.0 (ClinicalCalc_MELD_3). Range 6-40. Uses creatinine, bilirubin, INR, and sodium (with the standard lower/upper bounds and dialysis rule).",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -713,6 +813,22 @@
         "dialysis": {
           "type": "boolean",
           "description": "Two or more dialysis sessions in the past week (forces creatinine to 4.0)"
+        },
+        "creatinine_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
+        },
+        "bilirubin_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'bilirubin': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -760,7 +876,201 @@
                 "integer",
                 "null"
               ],
-              "description": "The highest score the scale can give, 3. A score of 2 means nothing until the scale's range is known."
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What to know before using the number."
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "ClinicalCalc_MELD_3",
+    "description": "MELD 3.0 (Kim 2021), the score that has set US liver transplant allocation priority since July 2023: 90-day mortality risk in end-stage liver disease, 6-40. Uses creatinine (bounded 1.0-3.0 mg/dL), bilirubin, INR, sodium (125-137 mmol/L), albumin (1.5-3.5 g/dL) and sex, for adults of 18 and over. Reports each value as supplied and as used.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "creatinine": {
+          "type": "number",
+          "description": "Serum creatinine in mg/dL (bounded 1.0-3.0; set to 3.0 if on dialysis)"
+        },
+        "bilirubin": {
+          "type": "number",
+          "description": "Total bilirubin in mg/dL (lower-bounded at 1.0)"
+        },
+        "inr": {
+          "type": "number",
+          "description": "INR (lower-bounded at 1.0)"
+        },
+        "sodium": {
+          "type": "number",
+          "description": "Serum sodium in mmol/L (bounded 125-137)"
+        },
+        "dialysis": {
+          "type": "boolean",
+          "description": "Two or more dialysis sessions, or 24 hours of continuous dialysis, in the past week (sets creatinine to 3.0)"
+        },
+        "creatinine_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
+        },
+        "bilirubin_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'bilirubin': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
+        },
+        "albumin": {
+          "type": "number",
+          "description": "Serum albumin in g/dL (bounded 1.5-3.5)"
+        },
+        "albumin_unit": {
+          "type": "string",
+          "enum": [
+            "g/dL",
+            "g/L"
+          ],
+          "description": "Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before use and the conversion is reported."
+        },
+        "sex": {
+          "type": "string",
+          "description": "Biological sex: 'female'/'f' or 'male'/'m'. Female adds 1.33 points. If omitted, male is assumed and 'assumptions' says so."
+        },
+        "female": {
+          "type": "boolean",
+          "description": "Female sex (alternative to sex)."
+        }
+      },
+      "required": [
+        "creatinine",
+        "bilirubin",
+        "inr",
+        "sodium",
+        "albumin"
+      ]
+    },
+    "fields": {
+      "calculator": "meld_3"
+    },
+    "type": "ClinicalCalculatorTool",
+    "test_examples": [
+      {
+        "creatinine": 1.5,
+        "bilirubin": 2.0,
+        "inr": 1.5,
+        "sodium": 130,
+        "albumin": 2.8,
+        "sex": "female"
+      },
+      {
+        "creatinine": 150,
+        "creatinine_unit": "umol/L",
+        "bilirubin": 60,
+        "bilirubin_unit": "umol/L",
+        "inr": 1.8,
+        "sodium": 132,
+        "albumin": 27,
+        "albumin_unit": "g/L",
+        "sex": "male",
+        "dialysis": false
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "interpretation": {
+              "type": "string"
+            },
+            "components": {
+              "type": "object"
+            },
+            "max_score": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What to know before using the number."
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
@@ -803,6 +1113,14 @@
         "sex": {
           "type": "string",
           "description": "Biological sex: 'female'/'f' or 'male'/'m' (case-insensitive). Preferred over 'female'. If neither 'sex' nor 'female' is supplied, male is assumed by default and the response's 'assumptions' field discloses this — this materially changes the eGFR value."
+        },
+        "creatinine_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -860,6 +1178,13 @@
               "items": {
                 "type": "string"
               }
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
             }
           },
           "required": [
@@ -882,7 +1207,7 @@
   },
   {
     "name": "ClinicalCalc_ASCVD_risk",
-    "description": "10-year atherosclerotic cardiovascular disease (ASCVD) risk by the 2013 ACC/AHA Pooled Cohort Equations (Goff 2013). Validated for ages 40-79. Returns risk percent and category (low/borderline/intermediate/high) used to guide statin therapy. Inputs: age, total and HDL cholesterol, systolic BP (treated or not), smoking, diabetes, sex, and race (White/African American).",
+    "description": "10-year atherosclerotic cardiovascular disease (ASCVD) risk by the 2013 ACC/AHA Pooled Cohort Equations (Goff 2013). Validated for ages 40-79. Returns risk percent and category (low/borderline/intermediate/high) that guided statin therapy until the 2026 ACC/AHA dyslipidemia guideline replaced these equations by PREVENT-ASCVD, whose risks and categories differ. Inputs: age, total and HDL cholesterol, systolic BP (treated or not), smoking, diabetes, sex, and race (White/African American). For people without known ASCVD.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -925,8 +1250,16 @@
         },
         "race": {
           "type": "string",
-          "description": "'white' (or other) vs 'black'/'African American'; affects the coefficient set. If omitted, White/other coefficients are assumed by default and the response's 'assumptions' field discloses this.",
+          "description": "'black' / 'African American' uses the African American equations; every other value uses the White ones, and the response's 'assumptions' field says so when the group has no equations of its own (e.g. Asian, Hispanic) or when race is omitted.",
           "default": "white"
+        },
+        "cholesterol_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "mmol/L"
+          ],
+          "description": "Unit of 'total_cholesterol' and 'hdl_cholesterol': 'mg/dL' (default) or 'mmol/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -997,6 +1330,31 @@
               "items": {
                 "type": "string"
               }
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What to know before using the number."
             }
           },
           "required": [
@@ -1056,6 +1414,14 @@
             "null"
           ],
           "description": "Optional height in cm to compute Devine ideal body weight (IBW) and adjusted body weight (AdjBW) when actual weight exceeds 120% of IBW."
+        },
+        "creatinine_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "umol/L"
+          ],
+          "description": "Unit of 'creatinine': 'mg/dL' (default) or 'umol/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -1112,6 +1478,13 @@
               "items": {
                 "type": "string"
               }
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
             }
           },
           "required": [
@@ -1180,7 +1553,7 @@
             "number",
             "null"
           ],
-          "description": "Optional caller-supplied maximum 24-hour total dose cap in the same dose_unit."
+          "description": "Optional caller-supplied maximum dose in any 24 hours, in the same dose_unit. With an interval above 24 hours it limits the single dose."
         },
         "dose_unit": {
           "type": [
@@ -1231,6 +1604,13 @@
             },
             "unit": {
               "type": "string"
+            },
+            "caveats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What to know before using the number."
             }
           },
           "required": [
@@ -1253,7 +1633,7 @@
   },
   {
     "name": "ClinicalCalc_FIB4",
-    "description": "FIB-4 index for hepatic fibrosis (Sterling 2006): (age x AST) / (platelets x sqrt(ALT)). Deterministic. <1.45 low, >3.25 high probability of advanced fibrosis. Cutoffs validated for ages 35-65.",
+    "description": "FIB-4 index for hepatic fibrosis (Sterling 2006): (age x AST) / (platelets x sqrt(ALT)). Deterministic. <1.45 low, >3.25 high probability of advanced fibrosis. Cutoffs validated for ages 35-65. These cutoffs come from viral hepatitis; for fatty liver disease (MASLD) 1.30 and 2.67 are used, and the answer says when that changes the category.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -1272,7 +1652,7 @@
         },
         "platelets": {
           "type": "number",
-          "description": "Platelet count in 10^9/L (i.e. x1000/uL)."
+          "description": "Platelet count in 10^9/L (x1000/uL): 150000 per uL is 150."
         }
       },
       "required": [
@@ -1355,7 +1735,7 @@
         },
         "platelets": {
           "type": "number",
-          "description": "Platelet count in 10^9/L."
+          "description": "Platelet count in 10^9/L (x1000/uL): 150000 per uL is 150."
         },
         "ast_upper_limit_normal": {
           "type": [
@@ -1515,6 +1895,22 @@
         "albumin": {
           "type": "number",
           "description": "Serum albumin in g/dL."
+        },
+        "albumin_unit": {
+          "type": "string",
+          "enum": [
+            "g/dL",
+            "g/L"
+          ],
+          "description": "Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before use and the conversion is reported."
+        },
+        "calcium_unit": {
+          "type": "string",
+          "enum": [
+            "mg/dL",
+            "mmol/L"
+          ],
+          "description": "Unit of 'calcium': 'mg/dL' (default) or 'mmol/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -1564,6 +1960,13 @@
               "items": {
                 "type": "string"
               }
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
             }
           },
           "required": [
@@ -1609,6 +2012,14 @@
             "null"
           ],
           "description": "Serum albumin in g/dL (optional; enables albumin-corrected anion gap)."
+        },
+        "albumin_unit": {
+          "type": "string",
+          "enum": [
+            "g/dL",
+            "g/L"
+          ],
+          "description": "Unit of 'albumin': 'g/dL' (default) or 'g/L'. The value is converted before use and the conversion is reported."
         }
       },
       "required": [
@@ -1653,6 +2064,13 @@
                 "string",
                 "null"
               ]
+            },
+            "unit_conversions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Values converted to the unit of the formula."
             }
           },
           "required": [
@@ -1690,11 +2108,11 @@
         },
         "urine_creatinine": {
           "type": "number",
-          "description": "Urine creatinine in mg/dL."
+          "description": "Urine creatinine in mg/dL (or any unit, if plasma_creatinine has the same one)."
         },
         "plasma_creatinine": {
           "type": "number",
-          "description": "Plasma creatinine in mg/dL."
+          "description": "Plasma creatinine, in the same unit as urine_creatinine."
         }
       },
       "required": [
@@ -1772,14 +2190,14 @@
   },
   {
     "name": "ClinicalCalc_QTc",
-    "description": "Heart-rate-corrected QT interval, ms. Reports Bazett (QT/sqrt(RR)) and Fridericia (QT/RR^(1/3)); RR(s)=60/heart_rate. Prolonged if QTcB >450 ms (men) / >460 ms (women); >=500 ms carries substantial torsades risk.",
+    "description": "Heart-rate-corrected QT interval, ms. Reports Bazett (QT/sqrt(RR)) and Fridericia (QT/RR^(1/3)); RR(s)=60/heart_rate. Prolonged if QTcB >=450 ms (men) / >=460 ms (women) (AHA/ACCF/HRS 2009); >=500 ms carries substantial torsades risk; <=360 ms is reported as short. Says so when Fridericia gives another category.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "qt_interval_ms": {
           "type": "number",
-          "description": "Measured QT interval in milliseconds."
+          "description": "Measured QT interval in milliseconds, e.g. 400 (not 0.4 s)."
         },
         "heart_rate": {
           "type": "number",
@@ -1938,7 +2356,8 @@
               "type": [
                 "integer",
                 "null"
-              ]
+              ],
+              "description": "The highest score the scale can give."
             }
           },
           "required": [
@@ -2027,7 +2446,19 @@
               "type": [
                 "integer",
                 "null"
-              ]
+              ],
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [
@@ -2050,7 +2481,7 @@
   },
   {
     "name": "ClinicalCalc_PERC",
-    "description": "PERC rule for pulmonary embolism rule-out (Kline 2004): 8 criteria. PE can be excluded without further testing only when ALL 8 are negative AND clinical pretest probability is already low (<15%).",
+    "description": "PERC rule for pulmonary embolism rule-out (Kline 2004): 8 criteria. PE can be excluded without further testing only when ALL 8 are negative AND clinical pretest probability is already low (<15%). Supply all 8: with any criterion missing the answer is \"PERC incomplete\" and PE is not excluded.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -2065,7 +2496,7 @@
         },
         "oxygen_saturation": {
           "type": "number",
-          "description": "Oxygen saturation in percent on room air (criterion: <95)."
+          "description": "Oxygen saturation in percent on room air, e.g. 97 (not 0.97) (criterion: <95)."
         },
         "unilateral_leg_swelling": {
           "type": "boolean",
@@ -2102,7 +2533,12 @@
       {
         "age": 40,
         "heart_rate": 80,
-        "oxygen_saturation": 98
+        "oxygen_saturation": 98,
+        "unilateral_leg_swelling": false,
+        "hemoptysis": false,
+        "recent_surgery_or_trauma": false,
+        "prior_vte": false,
+        "exogenous_estrogen": false
       },
       {
         "age": 55,
@@ -2129,7 +2565,19 @@
               "type": [
                 "integer",
                 "null"
-              ]
+              ],
+              "description": "The highest score the scale can give."
+            },
+            "not_supplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Findings the call did not mention; each was counted as absent."
+            },
+            "score_if_all_present": {
+              "type": "number",
+              "description": "The highest score possible if the findings in not_supplied applied."
             }
           },
           "required": [

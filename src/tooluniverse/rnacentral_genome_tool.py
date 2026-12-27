@@ -25,6 +25,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 _BASE_URL = "https://rnacentral.org/api/v1"
@@ -44,7 +45,10 @@ def _http_get_text(url: str, timeout: int = _TIMEOUT) -> str:
     # HTTP 406, so deliberately send no Accept header here.
     req = Request(url)
     with urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+        text = resp.read().decode("utf-8", errors="ignore")
+    if not text.lstrip().startswith(">"):
+        raise ValueError("RNAcentral did not answer with a FASTA record")
+    return text
 
 
 @register_tool("RNAcentralGenomeTool")
@@ -83,6 +87,7 @@ class RNAcentralGenomeTool(BaseTool):
         return urs
 
     # ------------------------------------------------------------------- run
+    @species_params(taxid=TAXID_INT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         arguments = arguments or {}
         operation = (arguments.get("operation") or self.default_operation).strip()
@@ -181,6 +186,8 @@ class RNAcentralGenomeTool(BaseTool):
             return self._error(f"HTTP {e.code} from RNAcentral.", "sequence")
         except (URLError, TimeoutError) as e:
             return self._error(f"Network error: {e}", "sequence")
+        except ValueError as e:
+            return self._error(f"{e}; try again later.", "sequence")
 
         lines = [ln for ln in text.splitlines() if ln.strip()]
         header = ""

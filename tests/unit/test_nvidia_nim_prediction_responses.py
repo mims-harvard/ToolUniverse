@@ -206,3 +206,47 @@ def test_async_completion_checks_prediction_failure(name):
     assert result["status"] == "error"
     assert "structure" not in result
     assert "sequences" not in result
+
+
+# ---------------------------------------------------------------------------
+# Endpoints NVIDIA has retired
+# ---------------------------------------------------------------------------
+
+RETIRED_WITH_EOL = {
+    "NvidiaNIM_alphafold2": "2026-09-24",
+    "NvidiaNIM_alphafold2_multimer": "2026-09-24",
+    "NvidiaNIM_esm2_650m": "2026-08-25",
+    "NvidiaNIM_vista3d": "2026-08-25",
+}
+
+
+@pytest.mark.parametrize("name,eol", sorted(RETIRED_WITH_EOL.items()))
+def test_every_retired_tool_says_so_in_its_description(name, eol):
+    """An agent picks a tool by its description, so the description must warn.
+
+    These four hosted endpoints answer 410 Gone for every caller and no API key
+    restores them. The tools stay registered so the error can explain itself,
+    which only helps if the catalogue entry already says the endpoint is gone
+    and names something that is still served.
+
+    The alternatives below are all things a caller can actually run today: four
+    endpoints that answer 401 rather than 410 with no credentials, and one pip
+    package. Pointing at a self-hosted NIM container does not qualify -- all
+    three that remain on NGC are marked End of Support, were last built in
+    2024, and need a subscription to pull, so naming one would let a tool look
+    like it had a replacement when the capability is in fact gone.
+    """
+    description = CONFIGS[name]["description"]
+    assert "UNAVAILABLE" in description
+    assert eol in description
+    assert "410" in description
+    assert any(
+        alternative in description
+        for alternative in (
+            "NvidiaNIM_openfold2",
+            "NvidiaNIM_openfold3",
+            "NvidiaNIM_boltz2",
+            "ESM_get_protein_embedding",
+            "TotalSegmentator",
+        )
+    )

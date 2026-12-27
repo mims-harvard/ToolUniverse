@@ -17,10 +17,8 @@ Prerequisites:
 Usage:
     python examples/nvidia_nim_examples.py
 
-Available Tools (16 total):
+Available Tools (13 served; 4 retired by NVIDIA):
     Structure Prediction:
-        - NvidiaNIM_alphafold2        - DeepMind AlphaFold2 (async, ~5-15min)
-        - NvidiaNIM_alphafold2_multimer - Multi-chain complexes (async)
         - NvidiaNIM_esmfold           - Fast single-seq prediction (sync)
         - NvidiaNIM_openfold2         - OpenFold2 (async)
         - NvidiaNIM_openfold3         - OpenFold3 for molecules (async)
@@ -38,11 +36,16 @@ Available Tools (16 total):
     Genomics:
         - NvidiaNIM_evo2              - DNA sequence generation (sync)
         - NvidiaNIM_msa_search        - MSA with mmseqs2 (async)
-        - NvidiaNIM_esm2_650m         - Protein embeddings (sync)
     
     Medical Imaging:
         - NvidiaNIM_maisi             - Medical image generation (async)
-        - NvidiaNIM_vista3d           - 3D image segmentation (async)
+
+    Retired by NVIDIA - these hosted endpoints answer HTTP 410 Gone and no API
+    key restores them. The tools stay registered so the error explains itself:
+        - NvidiaNIM_alphafold2        - end of life 2026-09-24; use openfold2
+        - NvidiaNIM_alphafold2_multimer - end of life 2026-09-24; use openfold3/boltz2
+        - NvidiaNIM_esm2_650m         - end of life 2026-08-25; use ESM_get_protein_embedding
+        - NvidiaNIM_vista3d           - end of life 2026-08-25; use TotalSegmentator
 """
 
 import os
@@ -106,88 +109,41 @@ def example_esmfold_structure_prediction():
     return result
 
 
-def example_alphafold2_structure_prediction():
+def example_openfold2_structure_prediction():
     """
-    Example 2: AlphaFold2 - High-Accuracy Structure Prediction
-    
-    AlphaFold2 uses MSA (multiple sequence alignment) for higher accuracy.
-    This is an async operation that can take 5-15 minutes.
+    Example 2: OpenFold2 - High-Accuracy Structure Prediction
+
+    OpenFold2 is a re-implementation of AlphaFold2 that ships DeepMind's own
+    monomer parameters. It replaces NvidiaNIM_alphafold2 here, whose hosted
+    endpoint NVIDIA retired on 2026-09-24 (HTTP 410 Gone).
+    This is an async operation that can take several minutes.
     """
     print("\n" + "=" * 60)
-    print("Example 2: AlphaFold2 Structure Prediction (Async)")
+    print("Example 2: OpenFold2 Structure Prediction (Async)")
     print("=" * 60)
-    
+
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
-    
+
     # Short sequence for faster processing
     sequence = "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"
-    
+
     print(f"Input sequence ({len(sequence)} residues):")
     print(f"  {sequence[:40]}...")
-    print("\nCalling NvidiaNIM_alphafold2 (this may take several minutes)...")
-    print("Parameters: algorithm=mmseqs2, databases=[small_bfd]")
-    
+    print("\nCalling NvidiaNIM_openfold2 (this may take several minutes)...")
+
     result = tu.run_one_function({
-        "name": "NvidiaNIM_alphafold2",
-        "arguments": {
-            "sequence": sequence,
-            "algorithm": "mmseqs2",
-            "databases": ["small_bfd"],
-            "e_value": 0.0001,
-            "iterations": 1,
-            "relax_prediction": False,
-            "skip_template_search": True
-        }
+        "name": "NvidiaNIM_openfold2",
+        "arguments": {"sequence": sequence},
     })
-    
+
     if "error" in result:
         print(f"Error: {result['error']}")
         print(f"Detail: {result.get('detail', 'No details')}")
     else:
         print(f"Status: {result.get('status')}")
-        if "data" in result:
-            print(f"Response data type: {type(result['data'])}")
-    
-    return result
 
-
-def example_esm2_embedding():
-    """
-    Example 3: ESM2-650M - Protein Sequence Embedding
-    
-    ESM2 generates vector embeddings that capture protein properties.
-    Useful for similarity search, clustering, and ML applications.
-    """
-    print("\n" + "=" * 60)
-    print("Example 3: ESM2-650M Protein Embedding")
-    print("=" * 60)
-    
-    from tooluniverse import ToolUniverse
-    tu = ToolUniverse()
-    tu.load_tools()
-    
-    sequence = "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"
-    
-    print(f"Input sequence ({len(sequence)} residues):")
-    print(f"  {sequence[:40]}...")
-    print("\nCalling NvidiaNIM_esm2_650m...")
-    
-    result = tu.run_one_function({
-        "name": "NvidiaNIM_esm2_650m",
-        "arguments": {"sequence": sequence}
-    })
-    
-    if "error" in result:
-        print(f"Error: {result['error']}")
-        print(f"Detail: {result.get('detail', 'No details')}")
-    else:
-        print(f"Status: {result.get('status')}")
-        if "data" in result and "embeddings" in result["data"]:
-            embeddings = result["data"]["embeddings"]
-            print(f"Embedding dimensions: {len(embeddings[0]) if embeddings else 'N/A'}")
-    
     return result
 
 
@@ -431,9 +387,6 @@ def main():
         example_esmfold_structure_prediction()
         time.sleep(1.5)  # Rate limit: 40 RPM = 1.5s minimum between requests
         
-        example_esm2_embedding()
-        time.sleep(1.5)
-        
         example_evo2_dna_generation()
         
     except Exception as e:
@@ -444,7 +397,7 @@ def main():
     print("\n" + "=" * 60)
     print("Examples Complete!")
     print("=" * 60)
-    print("\nNote: Async operations (AlphaFold2, DiffDock, etc.) are available")
+    print("\nNote: Async operations (OpenFold2, DiffDock, etc.) are available")
     print("but not run by default as they can take 5-30+ minutes.")
     print("\nTo run async examples, uncomment the corresponding function calls.")
 

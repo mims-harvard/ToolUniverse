@@ -27,8 +27,11 @@
           "description": "Rows per page (1-100, default 20)."
         },
         "species": {
-          "type": "string",
-          "description": "Substring of the antibody's source organism scientific name (e.g. 'Homo sapiens', 'Lama glama')."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Substring of the antibody's source organism scientific name (e.g. 'Homo sapiens', 'Lama glama'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "method": {
           "type": "string",

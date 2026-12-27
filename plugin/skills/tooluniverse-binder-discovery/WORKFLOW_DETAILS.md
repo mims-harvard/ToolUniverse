@@ -4,7 +4,7 @@ Detailed procedures, code patterns, and screening protocols for each phase.
 
 ## Phase 0: Tool Verification
 
-**CRITICAL**: Verify tool parameters before calling unfamiliar tools.
+**CRITICAL**: Do not guess parameter names. A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen, look them up once (`tool_names` also takes a list).
 
 ```python
 # Check tool params to prevent silent failures
@@ -20,7 +20,7 @@ tool_info = tu.tools.get_tool_info(tool_names="ChEMBL_get_target_activities")
 | `ChEMBL_search_similar_molecules` | `smiles` / `molecule` / `similarity` | `query` (accepts SMILES, ChEMBL ID, or name) / `similarity_threshold` |
 | `alphafold_get_prediction` | `uniprot` | `accession` |
 | `ADMETAI_*` | `smiles="..."` | `smiles=["..."]` (must be list) |
-| `NvidiaNIM_alphafold2` | `seq` | `sequence` |
+| `NvidiaNIM_openfold2` | `seq` | `sequence` |
 | `NvidiaNIM_genmol` | `smiles="C..."` | `smiles="C...[*{1-3}]..."` (must have mask regions) |
 | `NvidiaNIM_boltz2` | `sequence="..."` | `polymers=[{"molecule_type": "protein", "sequence": "..."}]` |
 
@@ -158,12 +158,10 @@ def check_therapeutic_antibodies(tu, target_name):
 
 **Requires**: `NVIDIA_API_KEY` environment variable
 
-**Option A: AlphaFold2 (High accuracy, async)**
+**Option A: OpenFold2 (High accuracy, async)**
 ```
-NvidiaNIM_alphafold2(
-    sequence=kinase_domain_sequence,
-    algorithm="mmseqs2",
-    relax_prediction=False
+NvidiaNIM_openfold2(
+    sequence=kinase_domain_sequence
 )
 -> Returns: PDB structure with pLDDT confidence scores
 -> Use when: Accuracy is critical, time is available (~5-15 min)
@@ -213,8 +211,7 @@ def get_bindingdb_ligands(tu, uniprot_id, affinity_cutoff=10000):
                 'pmid': entry.get('pmid'),
                 'monomer_id': entry.get('monomerid')
             })
-        ligands.sort(key=lambda x: float(x['affinity_nM']) if x['affinity_nM'] else 1e6)
-        return ligands[:50]
+        return ligands[:50]  # rows arrive strongest first
     return []
 
 def find_compound_polypharmacology(tu, smiles, similarity_cutoff=0.85):
@@ -584,7 +581,7 @@ Primary: ChEMBL_search_similar_molecules
 ```
 Primary: get_protein_metadata_by_pdb_id
 -> Fail (no PDB) -> EMDB_search_structures (for membrane proteins)
-         -> Fail -> NvidiaNIM_alphafold2
+         -> Fail -> NvidiaNIM_openfold2
                  -> Fail -> NvidiaNIM_esmfold
                          -> Fail -> alphafold_get_prediction
                                  -> Fail -> Document "No structural information"
@@ -648,7 +645,7 @@ for result in results:
 
 | Tool | Typical Runtime | Notes |
 |------|-----------------|-------|
-| `NvidiaNIM_alphafold2` | 5-15 min | Async, check status |
+| `NvidiaNIM_openfold2` | 5-15 min | Async, check status |
 | `NvidiaNIM_esmfold` | ~30 sec | Fast, max 1024 AA |
 | `NvidiaNIM_diffdock` | ~1-2 min | Per ligand |
 | `NvidiaNIM_boltz2` | ~2-5 min | Includes structure prediction |

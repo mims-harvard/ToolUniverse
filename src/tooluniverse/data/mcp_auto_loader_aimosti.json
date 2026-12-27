@@ -1,7 +1,7 @@
 [
   {
     "name": "mcp_auto_loader_aimosti",
-    "description": "Opt-in connection to the Aimosti reference MCP server (https://www.aimosti.com/mcp). Discovers seven reviewed, read-only tools over short, cited reference records: how much of a fixed reference panel each consumer DNA file type (23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA and Living DNA array files, and whole-genome files) was measured to read, and summaries of 14 pharmacogenes, 15 medications with gene-based guidance, 13 inherited conditions and the service's guides, each with its sources and page URL. The public server needs no account or key. The tools take a file type, a gene symbol, a medication or condition name, a guide slug or a search phrase only, never a genotype, and do not work out a metabolizer status, a risk or a dose. Educational information, not medical advice.",
+    "description": "Opt-in connection to the Aimosti reference MCP server (https://www.aimosti.com/mcp). Discovers twelve reviewed, read-only tools over short, cited reference records: how much of a fixed reference panel each consumer DNA file type (23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA and Living DNA array files, and whole-genome files) was measured to read; which file type a header belongs to; where each DNA company keeps its raw data download; CPIC and FDA gene-drug entries for about 300 medications; a glossary of genetics terms; the rs numbers its pages discuss; and summaries of 14 pharmacogenes, 15 medications with gene-based guidance, 13 inherited conditions and the service's guides, each with its sources and page URL. The public server needs no account or key. The tools take a file type, a gene symbol, an rs number, a medication, condition or company name, a genetics term, a guide slug, a search phrase or a DNA file's header lines only, never a genotype, and do not work out a metabolizer status, a risk or a dose. Educational information, not medical advice.",
     "type": "MCPAutoLoaderTool",
     "tool_prefix": "aimosti_",
     "server_url": "${AIMOSTI_MCP_URL}",
@@ -16,7 +16,12 @@
       "check_medications",
       "lookup_condition",
       "search_guides",
-      "get_guide"
+      "get_guide",
+      "medication_guidelines",
+      "explain_term",
+      "how_to_download_raw_data",
+      "identify_dna_file",
+      "lookup_rsid"
     ],
     "tool_contracts": [
       {
@@ -102,6 +107,66 @@
           "idempotentHint": true,
           "openWorldHint": false
         }
+      },
+      {
+        "name": "medication_guidelines",
+        "title": "Gene-drug guidelines for a medication",
+        "description": "Returns the CPIC gene-drug pairs and the FDA Table of Pharmacogenetic Associations rows for one medication, with the guideline URLs and the Aimosti page where one exists. Covers about 300 medications. Accepts a generic name or a brand name a page lists.",
+        "contract_sha256": "d719a81991a77d5914bcb7287b01d42f0014ca253ad0cf4d353a84a7ad1b7253",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "explain_term",
+        "title": "Explain a genetics term",
+        "description": "Returns a plain-language definition of one genetics term used on DNA reports (such as gVCF, no-call, star allele or VUS), its other names and the glossary URL.",
+        "contract_sha256": "6ad3cfbd010ba71de360754199dc34c675167dd651e8045541b845f606a3a322",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "how_to_download_raw_data",
+        "title": "How to download raw DNA data",
+        "description": "Returns where one DNA company keeps its raw data download and what arrives, with the company's help page as the source. Without company, returns the companies and their keys.",
+        "contract_sha256": "e65bbfd5fe25936bddd4698b13e08deea294a61802e2064714bc516b41708441",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "identify_dna_file",
+        "title": "Identify a DNA file from its header",
+        "description": "Takes only the header lines of a DNA file (the lines starting with # or @ and the column line) and returns the file type, the genome build and the vendor the header names. Never send genotype rows: the server drops any data row before reading and stores nothing sent.",
+        "contract_sha256": "2f80b588d890f7de32292631859da00372b3441c0c97bf45be6082439519eeb0",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "lookup_rsid",
+        "title": "Look up an rs number",
+        "description": "Takes one rs number, never a genotype, and returns the gene or region and the pages that discuss it. Says nothing about what a genotype means.",
+        "contract_sha256": "121ebe5489c9186596ba2465bdc5380f215ad616424aef488ed43f666293ae0e",
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
       }
     ],
     "required_api_keys": [
@@ -134,7 +199,7 @@
         },
         "tool_arguments": {
           "type": "object",
-          "description": "A DNA file type, gene symbol, medication or condition name, guide slug or search phrase for the selected tool. Never include a genotype, a DNA file or personal health information."
+          "description": "A DNA file type, gene symbol, rs number, medication, condition or company name, genetics term, guide slug, search phrase or a DNA file's header lines for the selected tool. Never include a genotype, the data rows of a DNA file or personal health information."
         }
       },
       "required": [

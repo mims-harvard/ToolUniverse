@@ -1,7 +1,7 @@
 """
 ConoServer_get_conopeptide
 
-Get a full ConoServer conopeptide (cone-snail venom peptide) record by its ConoServer protein ID ...
+NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data,...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ConoServer_get_conopeptide(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get a full ConoServer conopeptide (cone-snail venom peptide) record by its ConoServer protein ID ...
+    NOTE (checked 2026-12-22): conoserver.org answered programs with a browser check instead of data,...
 
     Parameters
     ----------

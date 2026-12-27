@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
-from tooluniverse.cellmarker_tool import DEFAULT_RECORD_LIMIT, _page, _records
+from helpers.cellmarker import publish
+from tooluniverse.cellmarker_tool import DEFAULT_RECORD_LIMIT, CellMarkerTool, _page
 
 pytestmark = pytest.mark.unit
 
@@ -15,50 +15,32 @@ CONFIG = (
 )
 
 
-def _frame(rows):
-    columns = [
-        "species",
-        "tissue_class",
-        "tissue_type",
-        "cell_type",
-        "cell_name",
-        "cell_marker",
-        "source",
-        "supports",
-        "cellontology_id",
-        "uberon_id",
-        "gene_id",
-        "gene_name",
-        "gene_type",
-        "uniprot_id",
-        "technology_seq",
-        "pmid",
-        "title",
-        "journal",
-        "year",
-    ]
-    return pd.DataFrame(
-        [
-            {c: (1 if c == "supports" else f"{c}{i}") for c in columns}
-            for i in range(rows)
-        ]
-    )
+@pytest.fixture
+def records(monkeypatch, tmp_path):
+    publish(monkeypatch, tmp_path, [{"title": f"Study {i}"} for i in range(384)])
+    tool = CellMarkerTool({"name": "cellmarker_search_by_gene"})
+
+    def search(**paging):
+        arguments = {"operation": "search_by_gene", "gene_symbol": "CD19", **paging}
+        return tool.run(arguments)["data"]["records"]
+
+    return search
 
 
-def test_default_cap_is_unchanged():
+def test_default_cap_is_unchanged(records):
     assert _page({}) == (DEFAULT_RECORD_LIMIT, 0)
-    assert len(_records(_frame(384))) == DEFAULT_RECORD_LIMIT
+    assert len(records()) == DEFAULT_RECORD_LIMIT
 
 
-def test_limit_reaches_records_past_the_cap():
+def test_limit_reaches_records_past_the_cap(records):
     """total_records said 384 while only 200 were retrievable."""
-    limit, offset = _page({"limit": 500})
-    assert len(_records(_frame(384), limit, offset)) == 384
+    assert len(records(limit=500)) == 384
 
 
-def test_offset_pages_through_the_remainder():
-    limit, offset = _page({"limit": 50, "offset": 380})
-    assert len(_records(_frame(384), limit, offset)) == 4
+def test_offset_pages_through_the_remainder(records):
+    assert [r["title"] for r in records(limit=50, offset=380)] == [
+        f"Study {i}" for i in range(380, 384)
+    ]
 
 
 @pytest.mark.parametrize(

@@ -15,6 +15,19 @@
             "seq"
           ]
         },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100,
+          "description": "Records to return (default 100). The API itself does not page -- it returns every match in one body, and source=Human is 9,255 records / 3.7 MB -- so the page is applied by this tool. metadata.total_count is always the full number of matches; raise limit or walk metadata.next_offset to see the rest."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset into the matches."
+        },
         "dataValue": {
           "type": "string",
           "description": "Value to match for the chosen dataType. Examples: 'Anticancer' (with dataType=nature) -> ~166 records; 'Human' (with dataType=source) -> ~9255 records."
@@ -174,11 +187,13 @@
     "test_examples": [
       {
         "dataType": "nature",
-        "dataValue": "Anticancer"
+        "dataValue": "Anticancer",
+        "limit": 5
       },
       {
         "dataType": "source",
-        "dataValue": "Human"
+        "dataValue": "Human",
+        "limit": 3
       }
     ]
   }

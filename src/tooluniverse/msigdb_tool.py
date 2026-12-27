@@ -12,6 +12,7 @@ import urllib.request
 from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
@@ -26,6 +27,7 @@ class MSigDBTool(BaseTool):
         super().__init__(tool_config)
         self.operation = tool_config.get("fields", {}).get("operation", "get_gene_set")
 
+    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}, "auto"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation", self.operation)
 

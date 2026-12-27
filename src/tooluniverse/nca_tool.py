@@ -17,6 +17,7 @@ References:
 """
 
 import math
+from importlib.util import find_spec
 from typing import Dict, Any
 
 from .base_tool import BaseTool
@@ -30,13 +31,9 @@ try:
 except ImportError:
     HAS_NUMPY = False
 
-try:
-    from scipy.optimize import curve_fit
-    from scipy.stats import linregress
-
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
+# Imported by the calculations that need it: loading scipy.optimize takes longer than any
+# calculation here.
+HAS_SCIPY = find_spec("scipy") is not None
 
 # Unit conversion tables for automatic PK unit standardization
 _MASS_TO_NG: dict = {
@@ -64,6 +61,15 @@ _CONC_TO_NG_PER_ML: dict = {
     "g/ml": 1e9,
     "g/l": 1e6,
 }
+
+
+def _straight_line(x: "np.ndarray", y: "np.ndarray"):
+    """Least-squares slope, intercept and correlation, as scipy's linregress."""
+    dx, dy = x - np.mean(x), y - np.mean(y)
+    sxx, syy, sxy = (float(a @ b) / len(x) for a, b in ((dx, dx), (dy, dy), (dx, dy)))
+    slope = sxy / sxx
+    r = max(-1.0, min(1.0, sxy / math.sqrt(sxx * syy))) if syy else 0.0
+    return slope, float(np.mean(y)) - slope * float(np.mean(x)), r
 
 
 @register_tool("NCATool")
@@ -162,9 +168,6 @@ class NCATool(BaseTool):
 
         Returns: (lambda_z, r_squared, intercept) or (None, None, None) on failure.
         """
-        if not HAS_SCIPY:
-            return None, None, None
-
         # Use positive concentrations only
         valid = concs > 0
         t_valid = times[valid]
@@ -218,7 +221,7 @@ class NCATool(BaseTool):
             return None, None, None
 
         # log-linear fit: ln(C) = intercept - λz * t
-        slope, intercept, r_value, _, _ = linregress(t_term, np.log(c_term))
+        slope, intercept, r_value = _straight_line(t_term, np.log(c_term))
 
         if slope >= 0:
             return None, None, None  # Must be negative (declining)
@@ -856,6 +859,8 @@ class NCATool(BaseTool):
         try:
             c0_init = float(c_fit[0]) if c_fit[0] > 0 else float(np.max(c_fit))
             k_init = np.log(2) / (float(t_fit[-1]) / 2 + 1e-9)
+
+            from scipy.optimize import curve_fit
 
             popt, pcov = curve_fit(
                 one_compartment,

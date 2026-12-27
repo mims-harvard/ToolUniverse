@@ -170,6 +170,15 @@ def test_the_challenged_apis_are_recorded_with_their_evidence(slug):
         # records with WormBase attribution, so the tools work again.
         assert "Alliance" in entry["workaround"]
         assert "12/12" in entry["workaround"]
+    elif slug == "powo":
+        # So does this one, and the record said otherwise for months. GBIF's
+        # backbone includes Kew's data and answers automated clients, and the
+        # route is tools this repo already ships, so "None from an API client"
+        # was wrong in the way that costs most: a reader who believes it stops
+        # looking. The rule is the same as wormbase's -- if a route exists,
+        # the record has to name it.
+        assert "GBIF_match_name" in entry["workaround"]
+        assert "ipni.org" in entry["workaround"]
     else:
         assert "None from an API client" in entry["workaround"]
 

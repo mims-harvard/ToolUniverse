@@ -10,13 +10,16 @@ from .exceptions import (
     ToolServerError,
 )
 import json
+import marshal
 from pathlib import Path
-from typing import no_type_check, Optional, Dict, Any
+from typing import no_type_check, Optional, Dict, List, Any
 import hashlib
 import inspect
 import re
+from weakref import WeakKeyDictionary
 
 from .credentials import get_credential
+from .fork_connections import reset_sessions_after_fork
 
 
 def request_url(sent: Any, endpoint: str) -> str:
@@ -30,6 +33,35 @@ def request_url(sent: Any, endpoint: str) -> str:
     """
     resolved = getattr(sent, "url", None)
     return resolved if isinstance(resolved, str) and resolved else endpoint
+
+
+# For BaseTool._where_to_get: a sentence of a tool's description that names the
+# tool to get an identifier from.
+_SENTENCE_END = re.compile(r"(?<=[.;])\s+(?=[A-Z])")
+_FINDER_TOOL = re.compile(
+    r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_(?:search|find|lookup|resolve|list|get)_?\w*"
+)
+_IDENTIFIER_WORD = re.compile(
+    r"\b(?:ids?|identifiers?|accessions?|\w+_ids?)\b", re.IGNORECASE
+)
+
+
+def _cut_on_a_word(text: str, limit: int) -> str:
+    """``text`` shortened to ``limit`` characters without splitting a word.
+
+    Cutting at a fixed offset halves whatever sits there, and what sits there
+    is often the one token the caller needs. ModelDB_get_celltype's message
+    stopped eight letters into the name of ModelDB_list_celltypes, leaving a
+    name no tool has; Ensembl_get_assembly_info stopped three letters into the
+    species saccharomyces_cerevisiae. Nothing is lost by stopping at the space
+    before such a token, because a token the sentence is cut out of was
+    already unusable.
+    """
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 3]
+    spaced = head.rsplit(" ", 1)[0] if " " in head else head
+    return spaced.rstrip(" ,;:") + "..."
 
 
 def resolve_configured_operation(tool_config: Any) -> Optional[str]:
@@ -52,6 +84,35 @@ def resolve_configured_operation(tool_config: Any) -> Optional[str]:
         if isinstance(prop, dict):
             operation = prop.get("default")
     return operation if isinstance(operation, str) and operation else None
+
+
+def undeclared_arguments(tool_config: Any, arguments: Any) -> List[str]:
+    """Names in ``arguments`` that the tool's schema does not declare.
+
+    Empty when the schema declares nothing to compare with, or says that it
+    takes other names too.
+    """
+    schema = tool_config.get("parameter") if isinstance(tool_config, dict) else None
+    if not isinstance(schema, dict) or not isinstance(arguments, dict):
+        return []
+    if schema.get("additionalProperties") or schema.get("patternProperties"):
+        return []
+    declared = set(schema.get("properties") or {})
+    for key in ("anyOf", "oneOf", "allOf"):
+        for branch in schema.get(key) or []:
+            if isinstance(branch, dict):
+                declared.update(branch.get("properties") or {})
+    if not declared:
+        return []
+    # ToolUniverse fills in `operation` from the config; sending it is harmless.
+    implied = resolve_configured_operation(tool_config)
+    return [
+        name
+        for name, value in arguments.items()
+        if name not in declared
+        and value is not None
+        and not (name == "operation" and value == implied)
+    ]
 
 
 def null_result_error(tool_name: Any) -> Dict[str, Any]:
@@ -82,12 +143,74 @@ def null_result_error(tool_name: Any) -> Dict[str, Any]:
     }
 
 
+# class -> (STATIC_CACHE_VERSION, hasher); weak, for classes made at run time
+_class_version_hashers: "WeakKeyDictionary[type, Any]" = WeakKeyDictionary()
+
+
+def _class_version_hasher(tool_class: type, static_version: str):
+    """The part of get_cache_version() that all tools of a class share.
+
+    Finding the source of a class takes up to 10 ms, so it is done once.
+    """
+    known_version, hasher = _class_version_hashers.get(tool_class, (None, None))
+    if known_version != static_version:
+        hasher = hashlib.sha256(static_version.encode("utf-8"))
+        try:
+            hasher.update(inspect.getsource(tool_class).encode("utf-8"))
+        except (OSError, TypeError):
+            pass
+        _class_version_hashers[tool_class] = (static_version, hasher)
+    return hasher.copy()
+
+
+# Parameter schemas already found to be valid JSON Schema, by content.
+_CHECKED_SCHEMAS: set = set()
+_CHECKED_SCHEMAS_LIMIT = 4096
+
+
+def _validate_arguments(arguments: Dict[str, Any], schema: Any) -> None:
+    """``jsonschema.validate``, checking each schema itself only once.
+
+    That function first validates the schema against its metaschema, on every
+    call. That was most of the time spent on a small local call, and its answer
+    cannot change while the schema does not. Remembered by content, so a schema
+    edited in place is checked again.
+
+    A program that puts its own ``jsonschema.validate`` in place, for example to
+    bound the work on a hostile argument, still gets every call.
+    """
+    import jsonschema
+    from jsonschema.exceptions import best_match
+    from jsonschema.validators import validate, validator_for
+
+    if jsonschema.validate is not validate:
+        jsonschema.validate(arguments, schema)
+        return
+
+    validator_class = validator_for(schema)
+    try:
+        # Format 2, because later ones also encode which objects are shared.
+        key = hashlib.sha256(marshal.dumps(schema, 2)).digest()
+    except ValueError:  # Not plain JSON values: check it every time.
+        key = None
+    if key is None or key not in _CHECKED_SCHEMAS:
+        validator_class.check_schema(schema)
+        if key is not None:
+            if len(_CHECKED_SCHEMAS) >= _CHECKED_SCHEMAS_LIMIT:
+                _CHECKED_SCHEMAS.clear()
+            _CHECKED_SCHEMAS.add(key)
+    error = best_match(validator_class(schema).iter_errors(arguments))
+    if error is not None:
+        raise error
+
+
 class BaseTool:
     STATIC_CACHE_VERSION = "1"
 
     def __init__(self, tool_config):
         self.tool_config = self._apply_defaults(tool_config)
         self._cached_version_hash: Optional[str] = None
+        reset_sessions_after_fork(self)
 
     def credential(self, name: str, fallback: Optional[str] = None) -> Optional[str]:
         """Resolve a request-scoped credential with an environment fallback.
@@ -255,6 +378,36 @@ class BaseTool:
         required_params = schema.get("required", [])
         return required_params
 
+    def _where_to_get(self, name: str) -> str:
+        """What a missing parameter is and, when the config says, which tool finds it.
+
+        A caller who has a name and not the id sent `query` to
+        iNaturalist_get_taxon and was told only that 'taxon_id' is required.
+        The tool's own description already says "Use iNaturalist_search_taxa
+        first to find taxon IDs."
+        """
+        config = self.tool_config if isinstance(self.tool_config, dict) else {}
+        properties = (config.get("parameter") or {}).get("properties") or {}
+        about = properties.get(name)
+        about = about.get("description") if isinstance(about, dict) else None
+        parts = []
+        if isinstance(about, str) and about.strip():
+            about = " ".join(about.split())
+            parts.append(f"{name}: {_cut_on_a_word(about, 200)}")
+        for sentence in _SENTENCE_END.split(str(config.get("description") or "")):
+            tools = set(_FINDER_TOOL.findall(sentence)) - {config.get("name")}
+            if (
+                tools
+                and _IDENTIFIER_WORD.search(sentence)
+                and not any(tool in part for tool in tools for part in parts)
+            ):
+                parts.append(" ".join(sentence.split()))
+        if not parts:
+            return ""
+        return ". " + " ".join(
+            p if p.endswith((".", "...")) else p + "." for p in parts
+        )
+
     @staticmethod
     def _normalize_key(key: str) -> str:
         """Lowercase a parameter name and drop separators for fuzzy comparison."""
@@ -356,6 +509,45 @@ class BaseTool:
                 rendered = str(part)
         return rendered or "root"
 
+    # Longer texts are cut, or replaced by where to find them, in a validation reply.
+    _REPLY_TEXT_LIMIT = 200
+
+    @classmethod
+    def _describe_schema_failure(cls, error: Any) -> tuple:
+        """Return ``(message, validation_error, expected)`` for a jsonschema error.
+
+        ``str(error)`` prints the failing schema and the whole rejected value.
+        The reply carries the schema in ``details["schema"]`` already, and the
+        caller has the value, so an agent paid for the same text twice. What is
+        kept is the message, the rule that failed and where it stands in that
+        schema, and the rejected value where the message does not quote it.
+        """
+        limit = cls._REPLY_TEXT_LIMIT
+
+        def indices(path):
+            return "".join(f"[{part!r}]" for part in path)
+
+        value = short_value = repr(error.instance)
+        if len(value) > limit:
+            short_value = f"{value[:limit]}... ({len(value)} characters)"
+        message = error.message.replace(value, short_value, 1)
+
+        # The whole message is in the reply's "error" already.
+        quote = message if len(message) <= 2 * limit else f"{message[: 2 * limit]}..."
+        rule = list(error.absolute_schema_path)
+        text = (
+            f"{quote}\n\nFailed validating {error.validator!r} "
+            f"in schema{indices(rule[:-1])}\n"
+            f"On instance{indices(error.absolute_path)}"
+        )
+        if value not in error.message:
+            text += f": {short_value}"
+
+        expected = str(error.validator_value)
+        if len(expected) > limit:
+            expected = f"see schema{indices(rule)}"
+        return message, text, expected
+
     def validate_parameters(self, arguments: Dict[str, Any]) -> Optional[ToolError]:
         """
         Validate parameters against tool schema.
@@ -436,7 +628,7 @@ class BaseTool:
                     k: v for k, v in filtered_arguments.items() if k != "operation"
                 }
 
-            jsonschema.validate(filtered_arguments, schema)
+            _validate_arguments(filtered_arguments, schema)
 
             # Feature-14A-01 / Feature-14B-01: jsonschema only rejects an
             # unknown key when it causes a *required* property to end up
@@ -510,9 +702,10 @@ class BaseTool:
             # under anyOf/oneOf, jsonschema reports a sub-error whose `path`
             # is relative to the parameter, so it starts at the index.
             instance_path = list(e.absolute_path)
+            message, validation_error, expected = self._describe_schema_failure(e)
             error_msg = (
                 f"Parameter validation failed for "
-                f"'{self._format_instance_path(instance_path)}': {e.message}"
+                f"'{self._format_instance_path(instance_path)}': {message}"
             )
 
             # Add type hint if it's a type error
@@ -520,10 +713,6 @@ class BaseTool:
                 error_msg += (
                     f". Expected {e.validator_value}, got {type(e.instance).__name__}."
                 )
-
-            # Add allowed values if it's an enum error
-            if e.validator == "enum":
-                error_msg += f". Allowed values: {e.validator_value}."
 
             # Feature-25A-03: when a required property is missing, check if the user
             # provided a case-variant of it (e.g. kinase_id instead of kinase_ID).
@@ -562,6 +751,7 @@ class BaseTool:
                                 f" (unrecognized parameter(s): "
                                 f"{', '.join(repr(k) for k in unknown)})"
                             )
+                    error_msg += self._where_to_get(missing_prop)
 
             # Feature-14B-02: a "oneOf: [{required: [a]}, {required: [b]}, ...]"
             # schema (pick exactly one of several alternative search
@@ -609,15 +799,13 @@ class BaseTool:
             return ToolValidationError(
                 error_msg,
                 details={
-                    "validation_error": str(e),
-                    "path": list(e.absolute_path) if e.absolute_path else [],
+                    "validation_error": validation_error,
+                    "path": instance_path,
                     "schema": schema,
                     # The top level argument the caller passed; the full
                     # path stays in "path" above.
                     "parameter": str(instance_path[0]) if instance_path else "root",
-                    "expected": str(e.validator_value)
-                    if hasattr(e, "validator_value")
-                    else None,
+                    "expected": expected,
                 },
             )
         except Exception as e:
@@ -778,15 +966,7 @@ class BaseTool:
         if self._cached_version_hash:
             return self._cached_version_hash
 
-        hasher = hashlib.sha256()
-        hasher.update(self.STATIC_CACHE_VERSION.encode("utf-8"))
-
-        try:
-            source = inspect.getsource(self.__class__)
-            hasher.update(source.encode("utf-8"))
-        except (OSError, TypeError):
-            pass
-
+        hasher = _class_version_hasher(type(self), self.STATIC_CACHE_VERSION)
         try:
             schema = json.dumps(self.tool_config.get("parameter", {}), sort_keys=True)
             hasher.update(schema.encode("utf-8"))

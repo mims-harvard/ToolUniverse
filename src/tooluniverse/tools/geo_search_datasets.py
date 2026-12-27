@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def geo_search_datasets(
     query: Optional[str] = None,
-    organism: Optional[str] = "",
+    organism: Optional[str | int] = "",
     study_type: Optional[str] = "",
     platform: Optional[str] = "",
     record_type: Optional[str] = "both",
@@ -28,8 +28,8 @@ def geo_search_datasets(
     ----------
     query : str
         Search query terms (e.g., 'cancer', 'diabetes', 'microarray')
-    organism : str
-        Organism name (e.g., 'Homo sapiens', 'Mus musculus')
+    organism : str | int
+        Organism name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), ...
     study_type : str
         Type of study (e.g., 'Expression profiling by array', 'Expression profiling b...
     platform : str

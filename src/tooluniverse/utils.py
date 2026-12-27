@@ -137,6 +137,17 @@ def read_json_list(file_path):
     return data
 
 
+def function_call_problem(function_call):
+    """Why ``function_call`` cannot be a call at all, or None. A missing name is not judged."""
+    if not isinstance(function_call, dict):
+        kind = type(function_call).__name__
+        return f"A function call must be a dictionary, got {kind}."
+    name = function_call.get("name")
+    if name is not None and not isinstance(name, str):
+        return f"Function name must be a string, got {type(name).__name__}."
+    return None
+
+
 def evaluate_function_call(tool_definition, function_call):
     # Map for type conversion
     from pydantic._internal._model_construction import ModelMetaclass
@@ -151,6 +162,9 @@ def evaluate_function_call(tool_definition, function_call):
         "pydantic": ModelMetaclass,
     }
 
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+
     # Normalise arguments: missing key, None, or non-dict types all become {}
     raw_args = function_call.get("arguments")
     if not isinstance(raw_args, dict):
@@ -158,7 +172,7 @@ def evaluate_function_call(tool_definition, function_call):
         function_call["arguments"] = {}
 
     # Check if the function name matches
-    if tool_definition["name"] != function_call["name"]:
+    if tool_definition["name"] != function_call.get("name"):
         return False, "Function name does not match."
 
     # Handle the case where properties is None (no arguments expected)
@@ -292,7 +306,11 @@ def evaluate_function_call(tool_definition, function_call):
 
 
 def evaluate_function_call_from_toolbox(toolbox, function_call):
-    tool_name = function_call["name"]
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+    tool_name = function_call.get("name")
+    if not isinstance(tool_name, str):
+        return False, "Missing or invalid function name."
     this_tool_dec = toolbox.tool_specification(tool_name, return_prompt=True)
     if this_tool_dec is None:
         return False, "Tool not found."
@@ -344,8 +362,9 @@ def extract_function_call_json(lst, return_message=False, verbose=True, format="
             return lst, ""
         return lst
     elif isinstance(lst, list):
-        # Check if it's a list of function call dictionaries
-        if all(isinstance(item, dict) and "name" in item for item in lst):
+        # Pieces of text are joined below; anything else is a list of calls, and a
+        # call in it that is malformed gets its own error when it is run.
+        if not lst or not all(isinstance(item, str) for item in lst):
             if return_message:
                 return lst, ""
             return lst

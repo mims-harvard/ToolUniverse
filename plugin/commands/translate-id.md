@@ -46,7 +46,7 @@ For genes/proteins:
 For chemicals:
 - Drug name → all → `tu run ChEMBL_search_molecules '{"query":"<name>","limit":1}'`
   then `tu run PubChem_get_CID_by_name` for cross-ref
-- ChEMBL ID → all → `get_tool_info` to find the right cross-ref tool
+- ChEMBL ID → all → `find_tools` to find the right cross-ref tool, then run it
 
 For diseases:
 - Disease name → MONDO/DOID/EFO/OMIM → `tu run ols_search_terms '{"query":"<name>","ontologies":["mondo","doid","efo"]}'`

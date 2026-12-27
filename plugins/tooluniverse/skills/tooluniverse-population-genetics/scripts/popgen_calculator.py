@@ -252,16 +252,10 @@ def haplotype_count(n_snps: int, generations: int, recomb_rate: float) -> dict:
     # Over G generations: P(at least one recombination event somewhere)
     p_at_least_one_recomb = 1.0 - p_no_recomb_one_gen ** generations
 
-    # Rough haplotype diversity estimate using decay of linkage disequilibrium.
-    # Each generation, LD between flanking markers decays as (1 - r)^G.
-    # Haplotypes diversify as: H(G) ~ H_max * (1 - (1-r)^G) + 2  (at least 2 ancestral)
-    if generations == 0:
-        estimated_haplotypes = 2  # ancestral
-    else:
-        ld_decay = (1.0 - recomb_rate) ** generations
-        diversity_fraction = 1.0 - ld_decay
-        estimated_haplotypes = max(2, int(round(2 + (max_haplotypes - 2) * diversity_fraction)))
-        estimated_haplotypes = min(estimated_haplotypes, max_haplotypes)
+    # How many of them exist after G generations depends on the population size, which
+    # this function is not given: a population of N holds at most 2N. The former
+    # estimate ignored that and could exceed the number of chromosomes.
+    estimated_haplotypes = None
 
     # Table of cumulative expected crossovers per generation
     gen_table = []
@@ -292,21 +286,14 @@ def haplotype_count(n_snps: int, generations: int, recomb_rate: float) -> dict:
 
 
 def _haplotype_interpretation(
-    n_snps: int, gens: int, r: float, estimated: int, max_h: int
+    n_snps: int, generations: int, recomb_rate: float, estimated, max_h: int
 ) -> str:
-    pct = 100.0 * estimated / max_h if max_h > 0 else 0.0
-    if gens == 0:
-        return f"Before recombination: 2 ancestral haplotypes out of {max_h} theoretically possible."
     return (
-        f"After {gens} generation(s) with r={r} per interval: "
-        f"~{estimated} of {max_h} possible haplotypes expected ({pct:.1f}% of maximum diversity). "
-        f"{'High LD retained.' if r < 0.1 else 'Substantial LD decay expected.'}"
+        f"At most {max_h} haplotypes are possible with {n_snps} SNPs. The number present after "
+        f"{generations} generation(s) with r={recomb_rate} also depends on the population size: "
+        "use the PopGen_haplotype_count tool with population_size."
     )
 
-
-# ---------------------------------------------------------------------------
-# Chi-square p-value approximation (regularized incomplete gamma function)
-# ---------------------------------------------------------------------------
 
 def _chi2_pvalue(x: float, df: int = 1) -> float:
     """Approximate p-value for chi-square distribution using series expansion.

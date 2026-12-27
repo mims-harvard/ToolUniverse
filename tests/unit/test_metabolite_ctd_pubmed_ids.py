@@ -50,7 +50,9 @@ class TestCtdDiseasesPubmedExtraction:
         hits = [
             {
                 "_id": "MONDO:0013209",
-                "mondo": {"label": "metabolic dysfunction-associated steatotic liver disease"},
+                "mondo": {
+                    "label": "metabolic dysfunction-associated steatotic liver disease"
+                },
                 "ctd": {
                     "chemical_related_to_disease": [
                         {
@@ -72,7 +74,10 @@ class TestCtdDiseasesPubmedExtraction:
         assert len(rows) == 1
         assert rows[0]["PubMedIDs"] == ["29486218", "20557099"]
         assert rows[0]["DirectEvidence"] == "marker/mechanism"
-        assert rows[0]["DiseaseName"] == "metabolic dysfunction-associated steatotic liver disease"
+        assert (
+            rows[0]["DiseaseName"]
+            == "metabolic dysfunction-associated steatotic liver disease"
+        )
 
     def test_single_pubmed_string_becomes_single_item_list(self):
         tool = _tool()
@@ -114,6 +119,7 @@ class TestCtdDiseasesPubmedExtraction:
             side_effect=[_query_resp(hits), _ols_resp("necrosis")],
         ):
             rows = tool._ctd_diseases("cholesterol")
+            tool._name_diseases(rows)
 
         assert rows[0]["DiseaseName"] == "necrosis"
         assert rows[0]["DiseaseNameSource"] == "EBI OLS (efo)"
@@ -136,6 +142,7 @@ class TestCtdDiseasesPubmedExtraction:
             side_effect=[_query_resp(hits), _mesh_resp("Memory Disorders")],
         ):
             rows = tool._ctd_diseases("cholesterol")
+            tool._name_diseases(rows)
 
         assert rows[0]["DiseaseName"] == "Memory Disorders"
         assert rows[0]["DiseaseNameSource"] == "NLM MeSH"
@@ -158,6 +165,7 @@ class TestCtdDiseasesPubmedExtraction:
             side_effect=[_query_resp(hits), _mesh_resp("Memory Disorders")],
         ):
             rows = tool._ctd_diseases("cholesterol")
+            tool._name_diseases(rows)
 
         assert rows[0]["DiseaseName"] == "Memory Disorders"
 
@@ -240,26 +248,27 @@ class TestCtdDiseasesPubmedExtraction:
 class TestGetDiseasesPubmedIdsFormat:
     def test_list_format_pubmed_ids_passed_through(self):
         tool = _tool()
-        with patch.object(
-            tool,
-            "_resolve_ctd_term",
-            return_value=(
-                "cholesterol",
-                [
-                    {
-                        "DiseaseName": "atherosclerosis",
-                        "DiseaseID": "MONDO:0005311",
-                        "DirectEvidence": None,
-                        "PubMedIDs": ["111", "222"],
-                    }
-                ],
+        with (
+            patch.object(
+                tool,
+                "_resolve_ctd_term",
+                return_value=(
+                    "cholesterol",
+                    [
+                        {
+                            "DiseaseName": "atherosclerosis",
+                            "DiseaseID": "MONDO:0005311",
+                            "DirectEvidence": None,
+                            "PubMedIDs": ["111", "222"],
+                        }
+                    ],
+                ),
             ),
-        ), patch.object(
-            tool, "_get_properties", return_value={"Title": "cholesterol"}
-        ), patch.object(
-            tool, "_get_synonyms", return_value=[]
-        ), patch.object(
-            tool, "_resolve_to_cid", return_value=5997
+            patch.object(
+                tool, "_get_properties", return_value={"Title": "cholesterol"}
+            ),
+            patch.object(tool, "_get_synonyms", return_value=[]),
+            patch.object(tool, "_resolve_to_cid", return_value=5997),
         ):
             result = tool._get_diseases({"compound_name": "cholesterol"})
 
@@ -267,26 +276,27 @@ class TestGetDiseasesPubmedIdsFormat:
 
     def test_legacy_pipe_string_format_still_works(self):
         tool = _tool()
-        with patch.object(
-            tool,
-            "_resolve_ctd_term",
-            return_value=(
-                "cholesterol",
-                [
-                    {
-                        "DiseaseName": "atherosclerosis",
-                        "DiseaseID": "MONDO:0005311",
-                        "DirectEvidence": "marker/mechanism",
-                        "PubMedIDs": "111|222",
-                    }
-                ],
+        with (
+            patch.object(
+                tool,
+                "_resolve_ctd_term",
+                return_value=(
+                    "cholesterol",
+                    [
+                        {
+                            "DiseaseName": "atherosclerosis",
+                            "DiseaseID": "MONDO:0005311",
+                            "DirectEvidence": "marker/mechanism",
+                            "PubMedIDs": "111|222",
+                        }
+                    ],
+                ),
             ),
-        ), patch.object(
-            tool, "_get_properties", return_value={"Title": "cholesterol"}
-        ), patch.object(
-            tool, "_get_synonyms", return_value=[]
-        ), patch.object(
-            tool, "_resolve_to_cid", return_value=5997
+            patch.object(
+                tool, "_get_properties", return_value={"Title": "cholesterol"}
+            ),
+            patch.object(tool, "_get_synonyms", return_value=[]),
+            patch.object(tool, "_resolve_to_cid", return_value=5997),
         ):
             result = tool._get_diseases({"compound_name": "cholesterol"})
 

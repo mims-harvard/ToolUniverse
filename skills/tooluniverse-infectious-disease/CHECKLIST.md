@@ -32,7 +32,7 @@ Pre-delivery verification checklist for outbreak intelligence reports.
 ### Phase 3: Structure Prediction
 - [ ] NVIDIA_API_KEY availability documented
 - [ ] Structures predicted for top 3 targets (minimum)
-- [ ] Method stated (AlphaFold2/ESMFold)
+- [ ] Method stated (OpenFold2/ESMFold)
 - [ ] Mean pLDDT reported for each structure
 - [ ] pLDDT distribution by region included
 - [ ] Binding site regions identified
@@ -75,7 +75,7 @@ Pre-delivery verification checklist for outbreak intelligence reports.
 ```markdown
 *Source: NCBI Taxonomy via `NCBIDatasets_suggest_taxonomy` (TaxID: 2697049)*
 *Source: UniProt via `UniProt_search` (P0DTD1)*
-*Source: NVIDIA NIM via `NvidiaNIM_alphafold2` (pLDDT: 91.2)*
+*Source: NVIDIA NIM via `NvidiaNIM_openfold2` (pLDDT: 91.2)*
 *Source: NVIDIA NIM via `NvidiaNIM_diffdock` (score: 0.92)*
 *Source: ChEMBL via `ChEMBL_search_drugs`*
 ```

@@ -1,7 +1,7 @@
 """
 ebi_list_domains
 
-List all available EBI Search domains. Returns metadata about all searchable domains including do...
+List the searchable EBI Search domains (about 180, nested under their parent domain), each with i...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def ebi_list_domains(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List all available EBI Search domains. Returns metadata about all searchable domains including do...
+    List the searchable EBI Search domains (about 180, nested under their parent domain), each with i...
 
     Parameters
     ----------

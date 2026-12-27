@@ -11,8 +11,11 @@
           "description": "Search keywords (e.g., disease name, tissue type, experimental condition)"
         },
         "species": {
-          "type": "string",
-          "description": "Species name (e.g., 'Homo sapiens', 'Mus musculus')"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Searched as free words; a common name finds the most, because its synonyms are searched too."
         },
         "array": {
           "type": "string",

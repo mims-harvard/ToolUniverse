@@ -13,6 +13,7 @@ def EBI_profile_search(
     method: Optional[str] = None,
     database: Optional[str] = None,
     evalue: Optional[float] = None,
+    email: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def EBI_profile_search(
         Target database; valid values depend on method. Defaults to swissprot for phm...
     evalue : float
         E-value threshold, e.g. 0.001.
+    email : str
+        Email address of the person running the job, which EMBL-EBI requires. Default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def EBI_profile_search(
             "method": method,
             "database": database,
             "evalue": evalue,
+            "email": email,
         }.items()
         if v is not None
     }

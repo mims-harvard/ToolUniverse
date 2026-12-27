@@ -1407,8 +1407,11 @@
       "type": "object",
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Species name or taxonomy ID (e.g., 'Homo sapiens' or '9606'). IMPORTANT: Common names like 'human' or 'mouse' will return HTTP 404. Use exact scientific name (e.g., 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID. To find available species, use Reactome_list_species."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -3928,8 +3931,11 @@
       "type": "object",
       "properties": {
         "species": {
-          "type": "string",
-          "description": "Species taxonomy ID (e.g., '9606' for Homo sapiens) or species name. Taxonomy ID is recommended. To find available species and their taxonomy IDs, use Reactome_list_species."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Reactome_list_species lists the ones it has."
         }
       },
       "required": [

@@ -19,7 +19,8 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
-from .sabiork_tool import parse_solr_kinetic_law
+from .sabiork_tool import SABIO_ORGANISM, parse_solr_kinetic_law
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 BRENDA_WSDL = "https://www.brenda-enzymes.org/soap/brenda_zeep.wsdl"
@@ -95,6 +96,7 @@ class BRENDATool(BaseTool):
             ),
         }
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         # Feature-111B-006: enzyme_id as alias for ec_number
         if not arguments.get("ec_number") and arguments.get("enzyme_id"):
@@ -414,6 +416,7 @@ class BRENDATool(BaseTool):
         """
         query_parts = [f"ECNumber:{ec_number}"]
         if organism:
+            organism = SABIO_ORGANISM.convert(organism)[0]
             query_parts.append(f'Organism:"{organism}"')
         query = " AND ".join(query_parts)
 
