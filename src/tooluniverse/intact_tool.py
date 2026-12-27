@@ -5,6 +5,9 @@ This tool provides access to the IntAct database for protein-protein interaction
 molecular interactions, and interaction evidence.
 """
 
+import re
+from collections import Counter
+
 import requests
 from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
@@ -38,6 +41,88 @@ def _participants(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                     }
                 )
     return found
+
+
+_UNIPROT = re.compile(
+    r"([OPQ]\d[A-Z0-9]{3}\d|[A-NR-Z]\d(?:[A-Z][A-Z0-9]{2}\d){1,2})(-.+)?"
+)
+_ENSEMBL = re.compile(r"ENS[A-Z]*[GTP]\d+(\.\d+)?")
+
+
+def _same_protein(participants: List[Dict[str, Any]]) -> Dict[str, str]:
+    """accession -> the UniProt accession of the protein it is a form of.
+
+    Under one gene name and species IntAct files a protein (P04637), its isoforms
+    and chains (P04637-1), second UniProt entries for it (Q1MSW8) and its Ensembl
+    transcripts. IntAct's description tells them from two proteins of one gene:
+    CDKN2A is "Cyclin-dependent kinase inhibitor 2A" (P42771) and "Tumor
+    suppressor ARF" (Q8N726).
+    """
+    genes: Dict[tuple, List[Dict[str, Any]]] = {}
+    for p in participants:
+        genes.setdefault((p["name"], p["species"]), []).append(p)
+    protein_of = {}
+    for forms in genes.values():
+        entry = {p["accession"]: _UNIPROT.fullmatch(p["accession"]) for p in forms}
+        used = Counter(m[1] for m in (entry[p["accession"]] for p in forms) if m)
+        described: Dict[str, set] = {}
+        for p in forms:
+            match = entry[p["accession"]]
+            chain = match and "-PRO" in (match[2] or "")
+            # A withdrawn entry is described as "null".
+            if match and not chain and p["description"] not in (None, "null"):
+                described.setdefault(p["description"], set()).add(match[1])
+        # Of the entries for one protein, the one most interactions are filed under.
+        main = {
+            accession: max(sorted(entries), key=used.__getitem__)
+            for entries in described.values()
+            for accession in entries
+        }
+        only = next(iter(main.values())) if len(set(main.values())) == 1 else None
+        for accession, match in entry.items():
+            if match:
+                protein_of[accession] = main.get(match[1], only or match[1])
+            elif only and _ENSEMBL.fullmatch(accession):
+                protein_of[accession] = only
+    return protein_of
+
+
+def _interactor_named(
+    identifier: str, entries: List[Dict[str, Any]]
+) -> Tuple[Dict[str, Any], List[str]]:
+    """The interactor asked for, and the accessions of its other forms.
+
+    Every search hit is an interaction and may only mention the text. Raises
+    ``NotOneRecord`` when different interactors share the name.
+    """
+    participants = _participants(entries)
+    asked = identifier.strip().casefold()
+    for p in participants:
+        if p["accession"].casefold() == asked:
+            return p, []
+    protein_of = _same_protein(participants)
+
+    def protein(p):
+        return protein_of.get(p["accession"], p["accession"])
+
+    # The protein itself stands for its forms.
+    participants.sort(key=lambda p: protein(p) != p["accession"])
+    interactor, _ = the_one_named(
+        identifier,
+        participants,
+        (
+            # TP53 is human, Tp53 mouse.
+            lambda p: [identifier] if p["name"] == identifier.strip() else [],
+            lambda p: [p["name"]],
+            lambda p: [p["description"]],
+        ),
+        id_of=protein,
+        describe=lambda p: f"{p['name']} ({p['accession']}, {p['species']})",
+        what="IntAct interactors",
+        pass_instead="Pass the accession of the one you mean.",
+    )
+    others = {p["accession"] for p in participants if protein(p) == protein(interactor)}
+    return interactor, sorted(others - {interactor["accession"]})
 
 
 @register_tool("IntActRESTTool")
@@ -429,28 +514,9 @@ class IntActRESTTool(BaseTool):
 
             # For interactor lookup, try to get more details if possible
             if tool_name == "intact_get_interactor" and entries:
-                # Every search hit is an interaction, and may only mention the text:
-                # keep those the interactor itself takes part in.
                 try:
-                    interactor, _ = the_one_named(
-                        arguments["identifier"],
-                        _participants(entries),
-                        (
-                            lambda p: (
-                                [arguments["identifier"]]
-                                if arguments["identifier"]
-                                in (p["name"], p["accession"])
-                                else []
-                            ),
-                            lambda p: [p["name"], p["accession"]],
-                            lambda p: [p["description"]],
-                        ),
-                        id_of=lambda p: p["accession"],
-                        describe=lambda p: (
-                            f"{p['name']} ({p['accession']}, {p['species']})"
-                        ),
-                        what="IntAct interactors",
-                        pass_instead="Pass the accession of the one you mean.",
+                    interactor, other_forms = _interactor_named(
+                        arguments["identifier"], entries
                     )
                 except NotOneRecord as error:
                     return {"status": "error", "error": str(error)}
@@ -467,6 +533,8 @@ class IntActRESTTool(BaseTool):
                         "count": len(entries),
                         "hitCount": hit_count,
                         "interactor": interactor,
+                        # The same protein under other accessions, and its transcripts.
+                        "other_forms": other_forms,
                         "interaction_ids": interaction_ids,
                         "start": start,
                         "has_more": start + len(entries) < hit_count,

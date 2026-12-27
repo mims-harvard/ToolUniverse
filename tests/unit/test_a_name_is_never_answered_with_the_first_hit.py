@@ -404,6 +404,49 @@ def test_intact_returns_an_interaction_of_the_interactor_itself():
     assert "INSR (P06213" in result["error"]
 
 
+def _interactor(*participants, name):
+    from tooluniverse.intact_tool import _interactor_named
+
+    entries = [
+        {
+            "id": accession,
+            "molecule_a": gene,
+            "accession_a": accession,
+            "species_a": species,
+            "interactor_descriptions": [text],
+        }
+        for gene, accession, species, text in participants
+    ]
+    interactor, others = _interactor_named(name, entries)
+    return interactor["accession"], others
+
+
+P53 = ("TP53", "P04637", "Homo sapiens", "Cellular tumor antigen p53")
+TRANSCRIPT = ("TP53", "ENST00000269305", "Homo sapiens", "TP53-201")
+
+
+def test_intact_gives_the_protein_and_names_its_other_forms():
+    isoform = ("TP53", "P04637-1", "Homo sapiens", P53[3])
+    second_entry = ("TP53", "Q1MSW8", "Homo sapiens", P53[3])
+    assert _interactor(
+        TRANSCRIPT, second_entry, isoform, P53, P53, P53, name="TP53"
+    ) == ("P04637", ["ENST00000269305", "P04637-1", "Q1MSW8"])
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        # Another species.
+        ("TP53", "P13481", "Chlorocebus aethiops", P53[3]),
+        # Another protein of the same gene, as p14ARF is of CDKN2A.
+        ("TP53", "Q8N726", "Homo sapiens", "Tumor suppressor ARF"),
+    ],
+)
+def test_intact_does_not_choose_between_two_proteins(other):
+    with pytest.raises(NotOneRecord, match=rf"P04637.*{other[1]}"):
+        _interactor(P53, TRANSCRIPT, other, name="TP53")
+
+
 # ---------- ProteomicsDB, SIGNOR, ClinVar, the disease profile ----------
 
 
@@ -442,6 +485,80 @@ def test_signor_does_not_take_the_first_of_the_genes_called_sip1():
         with pytest.raises(NotOneRecord, match=r"SCAF11 \(Q99590\); ZEB2 \(O60315\)"):
             signor_tool._resolve_gene_to_uniprot("SIP1")
     signor_tool._RESOLVED.clear()
+
+
+def _signor_resolves(name, mygene):
+    """What the name resolves to when UniProt has it for GLI2 alone."""
+    from tooluniverse import signor_tool
+
+    gene = {"geneName": {"value": "GLI2"}, "synonyms": [{"value": "THP"}]}
+    uniprot = _resp({"results": [{"primaryAccession": "P10070", "genes": [gene]}]})
+
+    def get(url, **_):
+        return uniprot if "uniprot" in url else mygene
+
+    signor_tool._RESOLVED.clear()
+    try:
+        with patch.object(signor_tool.requests, "get", side_effect=get):
+            return signor_tool._resolve_gene_to_uniprot(name)
+    finally:
+        signor_tool._RESOLVED.clear()
+
+
+GLI2 = {"symbol": "GLI2", "alias": "THP", "uniprot": {"Swiss-Prot": "P10070"}}
+UMOD = {"symbol": "UMOD", "alias": ["THP"], "uniprot": {"Swiss-Prot": "P07911"}}
+
+
+@pytest.mark.parametrize("genes", [[UMOD], [GLI2, UMOD]])
+def test_signor_does_not_take_a_synonym_ncbi_has_for_another_gene(genes):
+    with pytest.raises(NotOneRecord, match=r"GLI2 \(P10070\).*UMOD \(P07911\)"):
+        _signor_resolves("THP", _resp({"hits": genes}))
+
+
+def test_signor_takes_a_synonym_of_one_gene_and_a_genes_own_name():
+    assert _signor_resolves("THP", _resp({"hits": [GLI2]})) == "P10070"
+    # MyGene also returns genes that only resemble the name.
+    near = {"symbol": "UMOD", "alias": ["THP-1"]}
+    assert _signor_resolves("THP", _resp({"hits": [near]})) == "P10070"
+    # A gene's own symbol needs no second opinion.
+    assert _signor_resolves("GLI2", _resp({}, status=500)) == "P10070"
+
+
+def test_signor_says_so_when_a_synonym_could_not_be_checked():
+    down = _resp({}, status=500)
+    down.raise_for_status.side_effect = OSError("500")
+    with pytest.raises(NotOneRecord, match=r"GLI2 \(P10070\), but .*not be checked"):
+        _signor_resolves("THP", down)
+
+
+def _find_rxcui(name, concepts):
+    from tooluniverse import rxnorm_extended_tool as rxnorm
+
+    def get(url, **_):
+        for rxcui, title, tty in concepts:
+            if url.endswith(f"/rxcui/{rxcui}/properties.json"):
+                return _resp({"properties": {"name": title, "tty": tty}})
+        return _resp({"idGroup": {"rxnormId": [c[0] for c in concepts]}})
+
+    tool = rxnorm.RxNormExtendedTool({"fields": {"operation": "find_rxcui"}})
+    with patch.object(rxnorm.requests, "get", side_effect=get):
+        return tool.run({"drug_name": name})
+
+
+def test_rxnorm_primary_is_not_the_first_of_several():
+    porcine = ("235473", "heparin, porcine", "PIN")
+    result = _find_rxcui("heparin", [porcine, ("5224", "heparin", "IN")])
+    assert result["data"]["primary_rxcui"] == "5224"
+    assert result["data"]["matches"][0]["name"] == "heparin, porcine"
+
+    salt = ("221176", "trimethoprim sulfate", "PIN")
+    result = _find_rxcui("TMP", [salt, ("10829", "trimethoprim", "IN")])
+    assert result["data"]["primary_rxcui"] == "10829"
+
+    result = _find_rxcui("X", [("1", "aspirin", "IN"), ("2", "warfarin", "IN")])
+    assert result["data"]["primary_rxcui"] is None
+    assert result["data"]["rxcuis"] == ["1", "2"]
+    assert "none is chosen" in result["metadata"]["note"]
 
 
 def test_clinvar_does_not_take_one_of_two_genes_with_the_alias():

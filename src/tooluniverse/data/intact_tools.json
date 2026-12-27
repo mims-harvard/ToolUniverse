@@ -2,7 +2,7 @@
   {
     "type": "IntActRESTTool",
     "name": "intact_get_interactor",
-    "description": "Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and metadata for all interaction entries fetched in this page. A name that belongs to several interactors, or to none, is an error naming those found. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
+    "description": "Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and metadata for all interaction entries fetched in this page. A gene name gives the protein; its isoforms, second UniProt entries and transcripts under the same name are listed in metadata.other_forms. A name that belongs to different proteins or species, or to none, is an error naming those found. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -23,7 +23,7 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of interactions to return (default 25). IntAct entries commonly have far more -- the response reports the true total as 'hitCount', so raise 'size' to that value to retrieve them all."
+          "description": "Maximum number of interactions to return (default 10). IntAct entries commonly have far more -- the response reports the true total as 'hitCount', so raise 'size' to that value to retrieve them all."
         }
       },
       "required": [
