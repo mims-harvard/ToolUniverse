@@ -33,7 +33,7 @@
         }
       },
       "hook_config": {
-        "temp_dir": "/tmp/tooluniverse_outputs",
+        "temp_dir": "~/.cache/tooluniverse/outputs",
         "file_prefix": "tool_output",
         "include_metadata": true,
         "auto_cleanup": true,
@@ -55,7 +55,7 @@
           }
         },
         "hook_config": {
-          "temp_dir": "/tmp/uniprot_outputs",
+          "temp_dir": "~/.cache/tooluniverse/outputs/uniprot",
           "file_prefix": "uniprot_entry",
           "include_metadata": true,
           "auto_cleanup": true,
@@ -76,7 +76,7 @@
           }
         },
         "hook_config": {
-          "temp_dir": "/tmp/chembl_outputs",
+          "temp_dir": "~/.cache/tooluniverse/outputs/chembl",
           "file_prefix": "chembl_compound",
           "include_metadata": true,
           "auto_cleanup": false,
@@ -99,7 +99,7 @@
           }
         },
         "hook_config": {
-          "temp_dir": "/tmp/database_outputs",
+          "temp_dir": "~/.cache/tooluniverse/outputs/database",
           "file_prefix": "db_query",
           "include_metadata": true,
           "auto_cleanup": true,
@@ -120,7 +120,7 @@
           }
         },
         "hook_config": {
-          "temp_dir": "/tmp/analysis_outputs",
+          "temp_dir": "~/.cache/tooluniverse/outputs/analysis",
           "file_prefix": "analysis_result",
           "include_metadata": true,
           "auto_cleanup": false,

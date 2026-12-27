@@ -59,7 +59,7 @@ Quick Start
                }
            },
            "hook_config": {
-               "temp_dir": "/tmp/my_outputs",
+               "temp_dir": "~/.cache/tooluniverse/outputs",
                "file_prefix": "my_tool_output",
                "include_metadata": True,
                "auto_cleanup": True,
@@ -161,7 +161,7 @@ Examples
            "type": "FileSaveHook",
            "enabled": True,
            "hook_config": {
-               "temp_dir": "/tmp/research_outputs",
+               "temp_dir": "~/.cache/tooluniverse/research_outputs",
                "file_prefix": "research_data",
                "auto_cleanup": True,
                "cleanup_age_hours": 6
@@ -171,7 +171,7 @@ Examples
 
    tu = ToolUniverse(hooks_enabled=True, hook_config=hook_config)
 
-   # Files will be saved to /tmp/research_outputs/
+   # Files will be saved to ~/.cache/tooluniverse/research_outputs/
    # and automatically cleaned up after 6 hours
 
 **External Tool Integration**

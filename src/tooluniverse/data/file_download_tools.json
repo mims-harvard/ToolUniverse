@@ -20,7 +20,7 @@
         },
         "output_path": {
           "type": "string",
-          "description": "Optional path to save the file. If not specified, file will be saved to system temp directory.",
+          "description": "Optional path to save the file. If not specified, it is saved in a new folder of the system temp directory (see file_path).",
           "example": "/tmp/downloaded_file.txt or C:\\Users\\Downloads\\file.txt"
         },
         "timeout": {

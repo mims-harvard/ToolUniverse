@@ -1301,6 +1301,7 @@ class FileSaveHook(OutputHook):
 
         # Create temp directory if specified
         if self.temp_dir:
+            self.temp_dir = self.os.path.expanduser(self.temp_dir)
             self.os.makedirs(self.temp_dir, exist_ok=True)
 
     def process(

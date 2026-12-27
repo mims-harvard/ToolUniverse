@@ -4562,14 +4562,7 @@ class ToolUniverse:
             tool_type = tool_name if tool_name else tool.get("type")
             mark_tool_unavailable(tool_type, e)
             self.logger.warning(f"Failed to initialize '{tool_type}': {e}")
-            try:
-                with open("/tmp/tu_init_error.txt", "a") as f:
-                    f.write(f"Failed to initialize '{tool_type}': {e}\nTraceback:\n")
-                    import traceback
-
-                    traceback.print_exc(file=f)
-            except Exception:
-                pass
+            self.logger.debug("Traceback:", exc_info=True)
 
             # Hide tools that cannot be initialized (e.g., missing optional deps)
             try:

@@ -89,13 +89,11 @@ class FileDownloadTool(BaseTool):
                         "error": f"Failed to create directory: {e}",
                     }
         else:
-            temp_dir = tempfile.gettempdir()
             parsed_url = urlparse(url)
             filename = os.path.basename(parsed_url.path) or "downloaded_file"
             filename = filename.split("?")[0]
             if not filename:
                 filename = "downloaded_file"
-            output_path = os.path.join(temp_dir, filename)
         try:
             response = requests.get(
                 url,
@@ -115,6 +113,12 @@ class FileDownloadTool(BaseTool):
                     "size": len(content),
                     "url": url,
                 }
+
+            if not output_path:
+                # A folder of its own: under a name that anybody can foresee,
+                # the file could be somebody else's, or an earlier download.
+                folder = tempfile.mkdtemp(prefix="tooluniverse-download-")
+                output_path = os.path.join(folder, filename)
 
             file_size = 0
             with open(output_path, "wb") as f:

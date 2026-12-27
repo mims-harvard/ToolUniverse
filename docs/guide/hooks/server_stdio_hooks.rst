@@ -88,7 +88,7 @@ Example Configurations
            }
          },
          "hook_config": {
-           "temp_dir": "/tmp/tooluniverse_outputs",
+           "temp_dir": "~/.cache/tooluniverse/outputs",
            "file_prefix": "tool_output",
            "include_metadata": true,
            "auto_cleanup": true,

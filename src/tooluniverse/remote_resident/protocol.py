@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import os
 import socket
+import stat
+from contextlib import suppress
 from typing import Any, Dict
 
 # Operations every resident worker answers, whatever model it holds.
@@ -39,17 +41,39 @@ def socket_path(slug: str, runtime_dir: str | None = None) -> str:
     """The worker socket for ``slug``.
 
     Under ``XDG_RUNTIME_DIR`` when the session has one (tmpfs, 0700, cleaned on
-    logout), else a per-uid directory under the temp dir -- never a shared path
-    another user could pre-create as a symlink.
+    logout), else a per-uid directory under the temp dir. Not the user's cache
+    folder: a socket's path may hold about 100 characters only, and home folders
+    are often on a network drive. Whoever owns the directory decides who answers
+    on the socket, so one that is not this user's is refused.
     """
     root = runtime_dir or os.environ.get("XDG_RUNTIME_DIR")
     if not root:
         root = os.path.join(
             os.environ.get("TMPDIR", "/tmp"), f"tooluniverse-remote-uid{os.getuid()}"
         )
+        _own_directory(root)
     root = os.path.join(root, "tooluniverse-remote")
-    os.makedirs(root, mode=0o700, exist_ok=True)
+    _own_directory(root)
     return os.path.join(root, f"{slug}.sock")
+
+
+def _own_directory(path: str) -> None:
+    """Make ``path`` a directory that only this user can use, or raise.
+
+    Kept here and not in ``tooluniverse.utils``: workers load this file by path
+    in environments without ToolUniverse's dependencies.
+    """
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with suppress(FileExistsError):
+        os.mkdir(path, 0o700)
+    found = os.lstat(path)
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
+        raise RuntimeError(
+            f"{path} belongs to another user or is not a directory; set "
+            "XDG_RUNTIME_DIR to a directory of your own"
+        )
+    if found.st_mode & 0o077:
+        os.chmod(path, 0o700)
 
 
 def send_line(sock: socket.socket, payload: Dict[str, Any]) -> None:

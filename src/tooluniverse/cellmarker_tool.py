@@ -322,20 +322,8 @@ def _build_index(lines: Iterable[str], path: str) -> None:
         db.commit()
 
 
-def _earlier_download() -> Optional[str]:
-    """This user's download by an earlier ToolUniverse version, if still there."""
-    path = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
-    try:
-        found = os.lstat(path)
-    except OSError:
-        return None
-    mine = not hasattr(os, "getuid") or found.st_uid == os.getuid()
-    usable = mine and stat.S_ISREG(found.st_mode) and zipfile.is_zipfile(path)
-    return path if usable else None
-
-
-def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None:
-    """Put the SQLite file made from a new download (or ``source``) in ``folder``.
+def _make_index(folder: str, timeout: int) -> None:
+    """Put the SQLite file made from a new download in ``folder``.
 
     Both are written under names of their own and the result is renamed, so
     another process sees no file or a complete one. Two processes that start
@@ -350,9 +338,8 @@ def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None
     parts = [os.path.join(folder, f"{uuid.uuid4().hex}.part") for _ in range(2)]
     download, built = parts
     try:
-        if source is None:
-            _download_marker_table(download, timeout)
-        with zipfile.ZipFile(source or download) as zf:
+        _download_marker_table(download, timeout)
+        with zipfile.ZipFile(download) as zf:
             with zf.open(_ZIP_MEMBER) as member:
                 _build_index(
                     io.TextIOWrapper(member, encoding="utf-8", newline=""), built
@@ -372,12 +359,7 @@ def _open_index(timeout: int = 180) -> sqlite3.Connection:
         folder = _data_folder()
         path = os.path.join(folder, _INDEX_NAME)
         if not os.path.exists(path):
-            earlier = _earlier_download()
-            if earlier:
-                with suppress(Exception):  # unreadable: download it anew below
-                    _make_index(folder, timeout, earlier)
-            if not os.path.exists(path):
-                _make_index(folder, timeout)
+            _make_index(folder, timeout)
         elif time.time() - os.path.getmtime(path) > _INDEX_MAX_AGE:
             try:
                 _make_index(folder, timeout=10)
