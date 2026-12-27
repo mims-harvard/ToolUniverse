@@ -16,12 +16,14 @@ import threading
 import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 SIGNOR_DATA_URL = "https://signor.uniroma2.it/getData.php"
 SIGNOR_PATHWAY_URL = "https://signor.uniroma2.it/getPathwayData.php"
 UNIPROT_SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
+MYGENE_QUERY_URL = "https://mygene.info/v3/query"
 
 # The organisms SIGNOR holds, in the order its own pages list them.
 SIGNOR_ORGANISMS = {9606: "human", 10090: "mouse", 10116: "rat"}
@@ -85,6 +87,69 @@ _RESOLVED_LOCK = threading.Lock()
 _RESOLVED_MAX = 256
 
 
+def _gene_names(entry: Dict[str, Any]) -> List[str]:
+    """A UniProt entry's gene symbols, the current one first."""
+    names = []
+    for gene in entry.get("genes") or []:
+        names += [gene["geneName"]] if gene.get("geneName") else []
+        names += gene.get("synonyms") or []
+    return [n["value"] for n in names if n.get("value")]
+
+
+def _check_synonym(name: str, hit: Dict[str, Any], taxon_id: int) -> None:
+    """Raise ``NotOneRecord`` unless NCBI knows the name as this gene's alone.
+
+    UniProt's synonyms are not complete: it has THP for GLI2 only, and NCBI has it
+    for UMOD, the Tamm-Horsfall protein.
+    """
+    accession = hit.get("primaryAccession")
+    found = f"UniProt has '{name}' as a synonym of {_gene_names(hit)[0]} ({accession})"
+    advice = "Pass the UniProt accession of the one you mean."
+    try:
+        resp = requests.get(
+            MYGENE_QUERY_URL,
+            params={
+                "q": f'symbol:"{name}" OR alias:"{name}"',
+                "species": taxon_id,
+                "fields": "symbol,alias,uniprot.Swiss-Prot",
+                "size": 100,
+            },
+            timeout=10,
+        )
+        resp.raise_for_status()
+        genes = resp.json().get("hits") or []
+    except Exception:
+        raise NotOneRecord(
+            f"{found}, but whether other genes have that name too could not be "
+            f"checked (MyGene did not answer). {advice}"
+        ) from None
+
+    def listed(value):
+        return value if isinstance(value, list) else [value] if value else []
+
+    others = [
+        gene
+        for gene in genes
+        if name.casefold()
+        in {str(n).casefold() for n in [gene.get("symbol"), *listed(gene.get("alias"))]}
+        and accession not in listed((gene.get("uniprot") or {}).get("Swiss-Prot"))
+    ]
+    if others:
+        names = "; ".join(
+            " ".join(
+                [
+                    str(gene.get("symbol")),
+                    *(
+                        f"({a})"
+                        for a in listed((gene.get("uniprot") or {}).get("Swiss-Prot"))
+                    ),
+                ]
+            )
+            for gene in others
+        )
+        raise NotOneRecord(f"{found}, and NCBI as a name of {names}. {advice}")
+
+
 def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
     """Resolve a gene symbol to a reviewed UniProt accession (cached per process).
 
@@ -92,6 +157,10 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
     This was an lru_cache, which also kept the "" returned for a timeout or a
     5xx, so one transient UniProt failure left that gene unresolvable for the
     rest of the process.
+
+    Raises ``NotOneRecord`` when the symbol is a synonym of several genes: SIP1 is
+    one of SCAF11, which UniProt lists first, of ZEB2 and of GEMIN2. A synonym
+    UniProt gives to one gene is checked against NCBI's (see ``_check_synonym``).
     """
     key = (gene_symbol, taxon_id)
     with _RESOLVED_LOCK:
@@ -102,9 +171,9 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
             UNIPROT_SEARCH_URL,
             params={
                 "query": f"gene_exact:{gene_symbol} AND organism_id:{taxon_id} AND reviewed:true",
-                "fields": "accession",
+                "fields": "accession,gene_names",
                 "format": "json",
-                "size": 1,
+                "size": 25,
             },
             timeout=10,
         )
@@ -113,7 +182,28 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
         hits = resp.json().get("results", [])
     except Exception:
         return ""
-    accession = hits[0].get("primaryAccession", "") if hits else ""
+    hit, synonym = (hits[0] if len(hits) == 1 else {}), False
+    if hit:
+        names = [n.casefold() for n in _gene_names(hit)]
+        synonym = gene_symbol.casefold() in names[1:]
+    elif hits:
+        hit, synonym = the_one_named(
+            gene_symbol,
+            hits,
+            (
+                lambda h: _gene_names(h)[:1],
+                _gene_names,
+            ),
+            id_of=lambda h: h.get("primaryAccession"),
+            describe=lambda h: (
+                f"{(_gene_names(h) or ['unnamed'])[0]} ({h.get('primaryAccession')})"
+            ),
+            what="UniProt proteins",
+            pass_instead="Pass the UniProt accession of the one you mean.",
+        )
+    if synonym and _gene_names(hit)[0].casefold() != gene_symbol.casefold():
+        _check_synonym(gene_symbol, hit, taxon_id)
+    accession = hit.get("primaryAccession", "")
     with _RESOLVED_LOCK:
         if len(_RESOLVED) >= _RESOLVED_MAX:
             _RESOLVED.pop(next(iter(_RESOLVED)))
@@ -253,6 +343,7 @@ class SIGNORTool(BaseTool):
             or params.get("uniprot_id")
             or ""
         )
+        asked_for = entity_id
         organism = params.get("organism", 9606)
         if not entity_id:
             return {
@@ -278,8 +369,13 @@ class SIGNORTool(BaseTool):
             return page_error
 
         # If no results and input looks like a gene symbol, try resolving to UniProt ID
+        # The '<!' test main carried here is gone: markup of any shape is
+        # already decided above, so what reaches this point is plain text.
         if resp.text.strip() in ("", "No result found."):
-            resolved = _resolve_gene_to_uniprot(entity_id, organism)
+            try:
+                resolved = _resolve_gene_to_uniprot(entity_id, organism)
+            except NotOneRecord as error:
+                return {"status": "error", "error": str(error)}
             if resolved and resolved != entity_id:
                 resp2 = self.session.get(
                     SIGNOR_DATA_URL,
@@ -316,6 +412,7 @@ class SIGNORTool(BaseTool):
             "data": interactions,
             "metadata": {
                 "entity_id": entity_id,
+                **({"asked_for": asked_for} if entity_id != asked_for else {}),
                 "organism": organism,
                 **pagination,
             },
