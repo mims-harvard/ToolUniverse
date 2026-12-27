@@ -152,6 +152,20 @@ class SwissLipidsTool(BaseTool):
                 "error": "SwissLipids returned a non-JSON response.",
             }
 
+    def _service_answers(self) -> bool:
+        """Whether an entry known to exist can be read right now."""
+        body, err = self._request("entity/SLM:000000510")
+        return err is None and bool(body)
+
+    @staticmethod
+    def _service_down(err: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "status": "error",
+            "error": f"{err['error']} for every entry, also for ones that exist: "
+            "the SwissLipids service is failing, so this says nothing about the id. "
+            "Try again later, or use the LIPID MAPS tools.",
+        }
+
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         term = arguments.get("query") or arguments.get("term")
         if not term or not str(term).strip():
@@ -225,8 +239,10 @@ class SwissLipidsTool(BaseTool):
         body, err = self._request(f"entity/{entity_id}")
         if err:
             # The entity endpoint returns HTTP 500 for non-existent or malformed
-            # ids, so translate any HTTP error into an actionable not-found.
+            # ids, and also while the whole service is down.
             if "HTTP" in err.get("error", ""):
+                if not self._service_answers():
+                    return self._service_down(err)
                 return {
                     "status": "error",
                     "error": f"No SwissLipids entry for '{entity_id}' (it may not exist "
@@ -306,6 +322,8 @@ class SwissLipidsTool(BaseTool):
         body, err = self._request("children", {"entity_id": entity_id})
         if err:
             if "HTTP" in err.get("error", ""):
+                if not self._service_answers():
+                    return self._service_down(err)
                 return {
                     "status": "error",
                     "error": f"No SwissLipids children for '{entity_id}' (the id may not "
