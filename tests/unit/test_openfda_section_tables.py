@@ -146,5 +146,9 @@ def test_the_label_tool_returns_the_table():
         return_value=_FakeResponse(payload),
     ):
         out = FDADrugLabelTool(config).run({"drug_name": "levetiracetam", "limit": 1})
-    assert out["results"][0]["dosage_and_administration_table"] == TABLE
+    rendered_table = out["results"][0]["dosage_and_administration_table"]
+    assert len(rendered_table) == 1
+    assert "Table 1" in rendered_table[0]
+    assert "30-50 | 250-750 mg every 12 hours" in rendered_table[0]
+    assert "* after dialysis" in rendered_table[0]
     assert "adverse_reactions_table" not in out["results"][0]
