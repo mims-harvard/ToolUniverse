@@ -179,7 +179,7 @@ Form your clinical hypothesis FIRST based on gene function and mutation type, TH
 
 | Tool | Key Parameters | Response Key Fields |
 |------|---------------|-------------------|
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | `data.target.drugAndClinicalCandidates.rows[]` |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | `data.target.drugAndClinicalCandidates.rows[]`; `drug.maximumClinicalStage` `APPROVAL` = approved for some disease, not necessarily this cancer |
 | `FDA_get_indications_by_drug_name` | `drug_name`, `limit` | `results[].indications_and_usage` |
 | `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL required) | `results[]` |
 
