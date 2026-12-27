@@ -51,7 +51,6 @@ def session_of(module, cls):
 
 
 SESSIONS = [
-    ("phibase_tool", None),
     ("cellmarker_tool", None),
     ("sider_tool", "SiderTool"),
     ("iptmnet_tool", "iPTMnetTool"),

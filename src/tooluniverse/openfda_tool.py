@@ -1,8 +1,11 @@
 import collections
 import copy
+import functools
 import hashlib
+import importlib
 import json
 import re
+import sys
 import threading
 from typing import Any, Dict
 
@@ -4008,6 +4011,27 @@ class FDADrugLabelFieldValueTool(BaseTool):
         )
 
 
+@functools.lru_cache(maxsize=1)
+def _brand_generic_maps():
+    """(brand -> generic, generic -> brand), read when a name is first looked up.
+
+    The list they come from is 50,417 dicts; it is dropped again once the two
+    maps are made.
+    """
+    name = "tooluniverse.data.fda_drugs_with_brand_generic_names_for_tool"
+    was_loaded = name in sys.modules
+    module = importlib.import_module(name)
+    maps = (
+        {drug["brand_name"]: drug["generic_name"] for drug in module.drug_list},
+        {drug["generic_name"]: drug["brand_name"] for drug in module.drug_list},
+    )
+    if not was_loaded and sys.modules.get(name) is module:
+        del sys.modules[name]
+        package, _, attribute = name.rpartition(".")
+        vars(sys.modules[package]).pop(attribute, None)
+    return maps
+
+
 @register_tool("FDADrugLabelGetDrugGenericNameTool")
 class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
     def __init__(self, tool_config=None, api_key=None):
@@ -4035,43 +4059,44 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
                 "label": ["FDADrugLabel", "purpose", "FDA"],
             }
 
-        from .data.fda_drugs_with_brand_generic_names_for_tool import drug_list
-
-        self.brand_to_generic = {
-            drug["brand_name"]: drug["generic_name"] for drug in drug_list
-        }
-        self.generic_to_brand = {
-            drug["generic_name"]: drug["brand_name"] for drug in drug_list
-        }
-
         super().__init__(tool_config, api_key)
 
     def run(self, arguments):
         drug_info = {}
 
         drug_name = arguments.get("drug_name")
-        if "-" in drug_name:
-            drug_name = drug_name.split("-")[
-                0
-            ]  # to handle some drug names such as tarlatamab-dlle
-        if drug_name in self.brand_to_generic:
-            drug_info["openfda.generic_name"] = self.brand_to_generic[drug_name]
+        brand_to_generic, generic_to_brand = _brand_generic_maps()
+        # The whole name first: "Senna-S" is another product than "Senna". An
+        # unknown name loses only the four-letter suffix of a biologic, such as
+        # tarlatamab-dlle; "Zyrtec-D" is looked up at openFDA as it is.
+        if drug_name not in brand_to_generic and drug_name not in generic_to_brand:
+            drug_name = re.sub(r"-[a-z]{4}$", "", drug_name.strip())
+        if drug_name in brand_to_generic:
+            drug_info["openfda.generic_name"] = brand_to_generic[drug_name]
             drug_info["openfda.brand_name"] = drug_name
-        elif drug_name in self.generic_to_brand:
-            drug_info["openfda.brand_name"] = self.generic_to_brand[drug_name]
+        elif drug_name in generic_to_brand:
+            drug_info["openfda.brand_name"] = generic_to_brand[drug_name]
             drug_info["openfda.generic_name"] = drug_name
         else:
             results = super().run(arguments)
-            if results is not None:
-                drug_info["openfda.generic_name"] = results["results"][0][
-                    "openfda.generic_name"
-                ][0]
-                drug_info["openfda.brand_name"] = results["results"][0][
-                    "openfda.brand_name"
-                ][0]
-                print("drug_info", drug_info)
-            else:
-                drug_info = None
+            if results is None:
+                return None
+            if results.get("error"):
+                return results
+            rows = [
+                row
+                for row in results.get("results") or []
+                if row.get("openfda.generic_name") and row.get("openfda.brand_name")
+            ]
+            if not rows:
+                return {
+                    "status": "error",
+                    "error": f"openFDA has no drug label named '{arguments['drug_name']}'. "
+                    "Check the spelling, or write a space instead of the hyphen. "
+                    "The name without its suffix can be another product.",
+                }
+            for field in ("openfda.generic_name", "openfda.brand_name"):
+                drug_info[field] = rows[0][field][0]
         return drug_info
 
 
