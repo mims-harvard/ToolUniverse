@@ -33,6 +33,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from .blas_threads import one_blas_thread_unless_set
 from .execute_function import ToolUniverse
 from .logging_config import get_logger
 from .server_security import (
@@ -110,6 +111,7 @@ class ToolUniverseManager:
                 if self._instance is None:
                     logger.info("Creating new ToolUniverse instance")
                     self._instance = ToolUniverse(**self._init_kwargs)
+                    one_blas_thread_unless_set()
         return self._instance
 
     def status_snapshot(self) -> tuple[bool, int]:

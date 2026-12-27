@@ -33,7 +33,6 @@ dependencies = [
     "lxml>=6.0.0",
     "huggingface_hub>=0.34.0",
     "jsonpath-ng>=1.6.0",
-    "rcsb-api>=1.4.0",
     # Imported at module scope by mcp_client_tool.py for the websocket
     # transport. It reached installs only as a transitive of fastmcp's
     # `fastmcp-slim[server]` extra, so a reshuffle upstream would have broken
@@ -98,8 +97,8 @@ dependencies = [
     #                  28 are ChEMBLRESTTool and never touch it (chem)
     #   ddgs           14 MB for 2 (websearch)
     # Against that, the ones that stay are cheap per tool: graphql-core is
-    # 0.8 MB for 84 tools, rcsb-api 7 MB for 39, lxml 12 MB for 30, pdfplumber
-    # 9 MB for 12, pandas 42 MB for 20.
+    # 0.8 MB for 84 tools, lxml 12 MB for 30, pdfplumber 9 MB for 12, pandas
+    # 42 MB for 20.
     #
     # Two of these also unblock a platform. markitdown is what drags in magika
     # and its onnxruntime, the package with no cp314 wheel that forces
@@ -260,6 +259,9 @@ browser = [
     # page in a real browser. 141 MB, and Claude Desktop can already fetch a
     # URL itself, so this is the least-missed thing in a sealed bundle.
     "playwright>=1.55.0",
+    # url_tool.py imports it when the page is rendered inside a running event
+    # loop (a notebook). It used to arrive only as a dependency of rcsb-api.
+    "nest-asyncio>=1.6.0",
 ]
 documents = [
     # MarkItDown (~32 MB: SpeechRecognition, youtube-transcript-api, pydub,

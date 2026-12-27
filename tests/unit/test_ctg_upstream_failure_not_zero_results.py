@@ -68,7 +68,11 @@ class _Response:
 
 
 def _patch_get(monkeypatch, response):
-    monkeypatch.setattr(restful_tool.requests, "get", lambda url, params=None: response)
+    monkeypatch.setattr(
+        restful_tool.requests,
+        "get",
+        lambda url, params=None, timeout=None: response,
+    )
 
 
 def test_http_400_body_is_returned_as_the_reason(monkeypatch):
@@ -110,7 +114,7 @@ def test_network_exceptions_still_propagate(monkeypatch):
     existing caller sees for a connection failure.
     """
 
-    def boom(url, params=None):
+    def boom(url, params=None, timeout=None):
         raise OSError("connection reset")
 
     monkeypatch.setattr(restful_tool.requests, "get", boom)
