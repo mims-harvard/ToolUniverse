@@ -11,6 +11,7 @@ Tools of type ``SpeciesRESTTool`` (species_rest_tool.py) declare the same thing 
 ``"fields": {"species_params": {"organism": "taxid"}}``.
 """
 
+import copy
 import functools
 import re
 from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
@@ -25,7 +26,7 @@ class Species(NamedTuple):
     aliases: Tuple[str, ...] = ()
 
 
-# Only names that mean one species. 'monkey', 'frog', 'hamster' and 'fish' do not.
+# Only names that mean one species. 'monkey', 'frog', 'fish' and 'nematode' do not.
 SPECIES = (
     Species("9606", "Homo sapiens", "human", "hsa", "HUMAN"),
     Species("10090", "Mus musculus", "mouse", "mmu", "MOUSE", ("house mouse",)),
@@ -47,7 +48,6 @@ SPECIES = (
         "worm",
         "cel",
         "CAEEL",
-        ("nematode", "roundworm"),
     ),
     Species(
         "4932",
@@ -161,11 +161,9 @@ class Form:
     def __call__(self, **spelt: Any) -> "Form":
         """This form with single species spelt differently: TAXID(yeast="559292")."""
         special = {_INDEX[_key(k)].taxid: v for k, v in spelt.items()}
-        return Form(
-            lambda s: special[s.taxid] if s.taxid in special else self.write(s),
-            self.accept,
-            self.needs,
-        )
+        form = copy.copy(self)
+        form.write = lambda s: special[s.taxid] if s.taxid in special else self.write(s)
+        return form
 
     def convert(self, value: Any, name: str = "species") -> Tuple[Any, Optional[str]]:
         """(value in this form, None), or (value, error text)."""
@@ -182,6 +180,23 @@ class Form:
             "name ('human'), a scientific name ('Homo sapiens') or an NCBI taxon id "
             f"(9606). {self.needs}"
         )
+
+
+class KeepsCommonNames(Form):
+    """For a source that knows common names itself, where 'mouse' finds more than
+    'Mus musculus'. Ids and scientific names are written as usual, and so are the
+    common names in ``unknown``, which the source does not know."""
+
+    def __init__(self, write, accept, needs, unknown: Tuple[str, ...] = ()):
+        super().__init__(write, accept, needs)
+        self.unknown = {_key(word) for word in unknown}
+
+    def convert(self, value: Any, name: str = "species") -> Tuple[Any, Optional[str]]:
+        species, key = find_species(value), _key(value)
+        if species and key not in self.unknown:
+            if key in map(_key, (species.common, *species.aliases)):
+                return str(value).strip(), None
+        return super().convert(value, name)
 
 
 class EachOf(Form):
@@ -259,6 +274,9 @@ SCIENTIFIC = Form(lambda s: s.scientific, _name, _NEEDS_NAME)
 SCIENTIFIC_OR_TEXT = Form(
     lambda s: s.scientific, lambda t: None if t.isdigit() else t, _NEEDS_NAME
 )
+COMMON_OR_SCIENTIFIC = KeepsCommonNames(
+    lambda s: s.scientific, lambda t: None if t.isdigit() else t, _NEEDS_NAME
+)
 COMMON = Form(lambda s: s.common, lambda t: None if t.isdigit() else t, _NEEDS_NAME)
 SLUG = Form(lambda s: s.scientific.lower().replace(" ", "_"), _slug, _NEEDS_NAME)
 SHORT = Form(
@@ -271,10 +289,16 @@ INITIAL = Form(  # h_sapiens
     lambda t: t if re.fullmatch(r"[a-z]_[a-z]+", t) else None,
     _NEEDS_NAME,
 )
-ENTREZ = Form(  # NCBI's [Organism] field takes a name of any rank, or txid<id>
+# NCBI's [Organism] field takes txid<id>, a name of any rank and most common names:
+# 'mouse' is there the genus Mus and Mus musculus, 'cattle' the genus Bos.
+ENTREZ = KeepsCommonNames(
     lambda s: s.scientific,
     lambda t: f"txid{_number(t)}" if _number(t) else t,
     _NEEDS_NAME,
+    unknown=(
+        *("fly", "fruitfly", "worm", "yeast", "budding yeast", "bakers yeast"),
+        *("pombe", "ecoli", "rhesus", "chimp", "corn"),
+    ),
 )
 KEGG = Form(
     lambda s: s.kegg,

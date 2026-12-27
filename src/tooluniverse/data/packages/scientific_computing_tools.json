@@ -32,7 +32,7 @@
       "repository": "https://github.com/numpy/numpy",
       "installation": {
         "pip": "pip install numpy",
-        "conda": "conda install numpy"
+        "conda": "conda install -c conda-forge numpy"
       },
       "usage_example": "import numpy as np\n\n# Create arrays\narr = np.array([1, 2, 3, 4, 5])\nmatrix = np.array([[1, 2], [3, 4]])\n\n# Basic operations\nprint(arr.mean())  # Calculate mean\nprint(matrix.dot(matrix))  # Matrix multiplication",
       "quick_start": [
@@ -178,7 +178,7 @@
       "repository": "https://github.com/scipy/scipy",
       "installation": {
         "pip": "pip install scipy",
-        "conda": "conda install scipy"
+        "conda": "conda install -c conda-forge scipy"
       },
       "usage_example": "import scipy\nfrom scipy import optimize, linalg, stats\nimport numpy as np\n\n# Optimization\nresult = optimize.minimize(lambda x: x**2, x0=2)\nprint(f'Minimum: {result.x}')\n\n# Linear algebra\nA = np.array([[1, 2], [3, 4]])\neigenvals = linalg.eigvals(A)\nprint(f'Eigenvalues: {eigenvals}')\n\n# Statistics\ndata = np.random.normal(0, 1, 100)\nstatistic, p_value = stats.shapiro(data)\nprint(f'Shapiro test p-value: {p_value}')",
       "quick_start": [
@@ -319,7 +319,7 @@
       "repository": "https://github.com/pandas-dev/pandas",
       "installation": {
         "pip": "pip install pandas",
-        "conda": "conda install pandas"
+        "conda": "conda install -c conda-forge pandas"
       },
       "usage_example": "import pandas as pd\n\n# Create a DataFrame\ndf = pd.DataFrame({\n    'name': ['Alice', 'Bob', 'Charlie'],\n    'age': [25, 30, 35],\n    'city': ['New York', 'London', 'Tokyo']\n})\n\n# Basic operations\nprint(df.head())  # Display first 5 rows\nprint(df.describe())  # Summary statistics\nfiltered = df[df['age'] > 25]  # Filter data",
       "quick_start": [
@@ -459,7 +459,7 @@
       "repository": "https://github.com/h5py/h5py",
       "installation": {
         "pip": "pip install h5py",
-        "conda": "conda install h5py"
+        "conda": "conda install -c conda-forge h5py"
       },
       "usage_example": "import h5py\nimport numpy as np\n\n# Create HDF5 file and write data\nwith h5py.File('data.h5', 'w') as f:\n    # Create dataset\n    data = np.random.randn(1000, 100)\n    f.create_dataset('my_data', data=data)\n    \n    # Add attributes\n    f.attrs['description'] = 'Random data'\n    f['my_data'].attrs['units'] = 'meters'\n\n# Read data back\nwith h5py.File('data.h5', 'r') as f:\n    loaded_data = f['my_data'][:]\n    print(f'Data shape: {loaded_data.shape}')\n    print(f'Description: {f.attrs[\"description\"]}')",
       "quick_start": [
@@ -599,7 +599,7 @@
       "repository": "https://github.com/tqdm/tqdm",
       "installation": {
         "pip": "pip install tqdm",
-        "conda": "conda install tqdm"
+        "conda": "conda install -c conda-forge tqdm"
       },
       "usage_example": "from tqdm import tqdm, trange\nimport time\n\n# Basic usage with loops\nfor i in tqdm(range(100)):\n    time.sleep(0.01)  # Simulate work\n\n# With description\nfor i in tqdm(range(50), desc='Processing'):\n    time.sleep(0.02)\n\n# Manual control\npbar = tqdm(total=100)\nfor i in range(100):\n    # Do work\n    time.sleep(0.01)\n    pbar.update(1)\npbar.close()",
       "quick_start": [
@@ -745,9 +745,9 @@
       "repository": "https://github.com/whitews/FlowUtils",
       "installation": {
         "pip": "pip install FlowUtils",
-        "conda": "conda install -c conda-forge flowutils"
+        "conda": "# no conda package; use the pip command"
       },
-      "usage_example": "import flowutils\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# Example data (typically would come from FCS file)\nevents = np.random.lognormal(3, 1, (10000, 4))  # Mock flow data\n\n# Apply logicle transformation\nfrom flowutils import transforms\n\nlogicle_transform = transforms.LogicleTransform(\n    t=262144,  # Top of scale\n    w=0.5,     # Width of linearization\n    m=4.5,     # Number of decades\n    a=0        # Additional decades of negative data\n)\n\n# Transform one channel\ntransformed_channel = logicle_transform.apply(events[:, 0])\n\n# Plot comparison\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))\n\nax1.hist(events[:, 0], bins=50, alpha=0.7)\nax1.set_title('Original Data')\nax1.set_xlabel('Raw Values')\nax1.set_ylabel('Frequency')\nax1.set_yscale('log')\n\nax2.hist(transformed_channel, bins=50, alpha=0.7)\nax2.set_title('Logicle Transformed')\nax2.set_xlabel('Transformed Values')\nax2.set_ylabel('Frequency')\n\nplt.tight_layout()\nplt.show()\n\nprint(f'Original range: {events[:, 0].min():.1f} - {events[:, 0].max():.1f}')\nprint(f'Transformed range: {transformed_channel.min():.1f} - {transformed_channel.max():.1f}')",
+      "usage_example": "import flowutils\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# Example data (typically would come from FCS file)\nevents = np.random.lognormal(3, 1, (10000, 4))  # Mock flow data\n\n# Apply logicle transformation\nfrom flowutils import transforms\n\n# Transform one channel\ntransformed_channel = transforms.logicle(\n    events,\n    channel_indices=[0],\n    t=262144,  # Top of scale\n    w=0.5,     # Width of linearization\n    m=4.5,     # Number of decades\n    a=0        # Additional decades of negative data\n)[:, 0]\n\n# Plot comparison\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))\n\nax1.hist(events[:, 0], bins=50, alpha=0.7)\nax1.set_title('Original Data')\nax1.set_xlabel('Raw Values')\nax1.set_ylabel('Frequency')\nax1.set_yscale('log')\n\nax2.hist(transformed_channel, bins=50, alpha=0.7)\nax2.set_title('Logicle Transformed')\nax2.set_xlabel('Transformed Values')\nax2.set_ylabel('Frequency')\n\nplt.tight_layout()\nplt.show()\n\nprint(f'Original range: {events[:, 0].min():.1f} - {events[:, 0].max():.1f}')\nprint(f'Transformed range: {transformed_channel.min():.1f} - {transformed_channel.max():.1f}')",
       "quick_start": [
         "Install: pip install FlowUtils",
         "Import transforms: from flowutils import transforms",
@@ -886,7 +886,7 @@
       "repository": "https://github.com/open2c/cooler",
       "installation": {
         "pip": "pip install cooler",
-        "conda": "conda install -c conda-forge cooler"
+        "conda": "conda install -c conda-forge -c bioconda cooler"
       },
       "usage_example": "import cooler\nimport numpy as np\n\n# Load cooler file\nc = cooler.Cooler('example.cool')\n\n# Basic information\nprint(f'Resolution: {c.binsize}')\nprint(f'Chromosomes: {list(c.chromnames)}')\nprint(f'Number of bins: {c.info[\"nbins\"]}')\n\n# Extract contact matrix for chromosome\nmatrix = c.matrix(balance=True).fetch('chr1')\nprint(f'Chr1 matrix shape: {matrix.shape}')\n\n# Get specific genomic region\nregion_matrix = c.matrix(balance=True).fetch('chr1:1000000-2000000')\nprint(f'Region matrix shape: {region_matrix.shape}')",
       "quick_start": [
@@ -1179,7 +1179,7 @@
       "repository": "https://github.com/sympy/sympy",
       "installation": {
         "pip": "pip install sympy",
-        "conda": "conda install sympy"
+        "conda": "conda install -c conda-forge sympy"
       },
       "usage_example": "import sympy as sp\nfrom sympy import symbols, diff, integrate, solve, expand, factor\n\n# Define symbols\nx, y, z = symbols('x y z')\na, b, c = symbols('a b c')\n\nprint('SymPy - Symbolic Mathematics in Python')\nprint('=' * 40)\n\n# Basic symbolic operations\nprint('\\n=== Basic Symbolic Operations ===')\nexpr = x**2 + 2*x + 1\nprint(f'Expression: {expr}')\nprint(f'Expanded: {expand(expr)}')\nprint(f'Factored: {factor(expr)}')\nprint(f'Simplified: {sp.simplify(expr)}')\n\n# Calculus operations\nprint('\\n=== Calculus ===')\nf = x**3 + 2*x**2 + x + 1\nprint(f'Function: f(x) = {f}')\nprint(f'Derivative: f\\'(x) = {diff(f, x)}')\nprint(f'Second derivative: f\\'\\'(x) = {diff(f, x, 2)}')\nprint(f'Integral: \u222bf(x)dx = {integrate(f, x)}')\nprint(f'Definite integral [0,1]: {integrate(f, (x, 0, 1))}')\n\n# Equation solving\nprint('\\n=== Equation Solving ===')\neq1 = sp.Eq(x**2 - 4, 0)\neq2 = sp.Eq(x**2 + y**2, 1)\nprint(f'Solve x\u00b2 - 4 = 0: {solve(eq1, x)}')\nprint(f'Solve x\u00b2 + y\u00b2 = 1 for y: {solve(eq2, y)}')\n\n# System of equations\nsystem = [x + y - 2, 2*x - y + 1]\nsolution = solve(system, [x, y])\nprint(f'System solution: {solution}')\n\n# Matrix operations\nprint('\\n=== Matrix Operations ===')\nM = sp.Matrix([[1, 2], [3, 4]])\nprint(f'Matrix M:\\n{M}')\nprint(f'Determinant: {M.det()}')\nprint(f'Inverse:\\n{M.inv()}')\nprint(f'Eigenvalues: {M.eigenvals()}')\n\n# Series and limits\nprint('\\n=== Series and Limits ===')\nexpr_limit = sp.sin(x)/x\nprint(f'lim(sin(x)/x, x->0) = {sp.limit(expr_limit, x, 0)}')\nseries_expr = sp.exp(x)\nprint(f'Taylor series of e^x around x=0:')\nprint(sp.series(series_expr, x, 0, 6))\n\n# Special functions\nprint('\\n=== Special Functions ===')\nprint(f'Factorial of 5: {sp.factorial(5)}')\nprint(f'Gamma function \u0393(4): {sp.gamma(4)}')\nprint(f'Beta function B(2,3): {sp.beta(2, 3)}')\nprint(f'Binomial coefficient C(10,3): {sp.binomial(10, 3)}')\n\n# Number theory\nprint('\\n=== Number Theory ===')\nprint(f'Prime factorization of 60: {sp.factorint(60)}')\nprint(f'Is 17 prime? {sp.isprime(17)}')\nprint(f'Next prime after 17: {sp.nextprime(17)}')\nprint(f'GCD of 48 and 18: {sp.gcd(48, 18)}')\n\n# Symbolic plotting preparation\nprint('\\n=== Symbolic Function Analysis ===')\nf_analysis = x**3 - 6*x**2 + 9*x + 1\nprint(f'Function: f(x) = {f_analysis}')\nprint(f'Critical points (f\\'(x) = 0): {solve(diff(f_analysis, x), x)}')\nprint(f'Inflection points (f\\'\\'(x) = 0): {solve(diff(f_analysis, x, 2), x)}')\n\n# LaTeX representation\nprint('\\n=== LaTeX Output ===')\ncomplex_expr = sp.sqrt(x**2 + y**2) + sp.sin(x*y)\nprint(f'Expression: {complex_expr}')\nprint(f'LaTeX: {sp.latex(complex_expr)}')\n\nprint('\\nSymPy provides:')\nprint('\u2022 Symbolic computation and algebra')\nprint('\u2022 Calculus: derivatives, integrals, limits')\nprint('\u2022 Equation solving and simplification')\nprint('\u2022 Matrix operations and linear algebra')\nprint('\u2022 Number theory and combinatorics')\nprint('\u2022 Special functions and series')\nprint('\u2022 LaTeX output for mathematical expressions')\nprint('\u2022 Integration with NumPy and matplotlib')",
       "quick_start": [
@@ -1440,6 +1440,12 @@
     "name": "get_dask_info",
     "description": "Get information about the dask package. Parallel computing with task scheduling",
     "package_name": "dask",
+    "local_info": {
+      "installation": {
+        "pip": "pip install dask",
+        "conda": "conda install -c conda-forge dask"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1545,6 +1551,12 @@
     "name": "get_zarr_info",
     "description": "Get information about the zarr package. Chunked, compressed, N-dimensional arrays",
     "package_name": "zarr",
+    "local_info": {
+      "installation": {
+        "pip": "pip install zarr",
+        "conda": "conda install -c conda-forge zarr"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1650,6 +1662,12 @@
     "name": "get_xarray_info",
     "description": "Get information about the xarray package. N-D labeled arrays and datasets in Python",
     "package_name": "xarray",
+    "local_info": {
+      "installation": {
+        "pip": "pip install xarray",
+        "conda": "conda install -c conda-forge xarray"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1755,6 +1773,12 @@
     "name": "get_cupy_info",
     "description": "Get information about the cupy package. NumPy-compatible array library accelerated with CUDA",
     "package_name": "cupy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install cupy",
+        "conda": "conda install -c conda-forge cupy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1860,6 +1884,12 @@
     "name": "get_joblib_info",
     "description": "Get information about the joblib package. Lightweight pipelining with Python functions",
     "package_name": "joblib",
+    "local_info": {
+      "installation": {
+        "pip": "pip install joblib",
+        "conda": "conda install -c conda-forge joblib"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -1965,6 +1995,12 @@
     "name": "get_patsy_info",
     "description": "Get information about the patsy package. Python library for describing statistical models",
     "package_name": "patsy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install patsy",
+        "conda": "conda install -c conda-forge patsy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},

@@ -13,7 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
-from .species_forms import SCIENTIFIC, species_params
+from .species_forms import SCIENTIFIC_OR_TEXT, species_params
 from .tool_registry import register_tool
 
 SCXA_BASE_URL = "https://www.ebi.ac.uk/gxa/sc/json"
@@ -48,7 +48,7 @@ class SCExpressionAtlasTool(BaseTool):
             "operation", "list_experiments"
         )
 
-    @species_params(species=SCIENTIFIC)
+    @species_params(species=SCIENTIFIC_OR_TEXT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the SCXA API call."""
         try:

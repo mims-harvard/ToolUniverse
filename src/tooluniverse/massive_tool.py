@@ -11,7 +11,7 @@ API: https://massive.ucsd.edu/ProteoSAFe/proxi/v0.1/datasets
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
-from .species_forms import TAXID, species_params
+from .species_forms import TAXID, Form, species_params
 from .tool_registry import register_tool
 
 MASSIVE_BASE_URL = "https://massive.ucsd.edu/ProteoSAFe/proxi/v0.1"
@@ -33,7 +33,8 @@ class MassIVETool(BaseTool):
             "operation", "search_datasets"
         )
 
-    @species_params(species=TAXID)
+    # MassIVE also looks a word up in its species names: 'Macaca' finds M. mulatta.
+    @species_params(species=Form(TAXID.write, lambda t: TAXID.accept(t) or t, ""))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the MassIVE API call."""
         op = self.operation

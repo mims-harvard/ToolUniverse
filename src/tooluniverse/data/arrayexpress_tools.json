@@ -15,7 +15,7 @@
             "string",
             "integer"
           ],
-          "description": "Species name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+          "description": "Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Searched as free words; a common name finds the most, because its synonyms are searched too."
         },
         "array": {
           "type": "string",

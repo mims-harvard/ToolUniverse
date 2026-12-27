@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
-from .sabiork_tool import parse_solr_kinetic_law
+from .sabiork_tool import SABIO_ORGANISM, parse_solr_kinetic_law
 from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
@@ -416,6 +416,7 @@ class BRENDATool(BaseTool):
         """
         query_parts = [f"ECNumber:{ec_number}"]
         if organism:
+            organism = SABIO_ORGANISM.convert(organism)[0]
             query_parts.append(f'Organism:"{organism}"')
         query = " AND ".join(query_parts)
 

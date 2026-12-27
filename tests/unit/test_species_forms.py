@@ -63,7 +63,14 @@ def test_every_form_sends_the_same_request(name, param, others, sent):
 
 
 @pytest.mark.parametrize(
-    "name,param,others,sent", [s for s in SENT if s[0] != "Dfam_search_families"]
+    "name,param,others,sent",
+    # The other three also look a word up themselves.
+    [
+        s
+        for s in SENT
+        if s[0]
+        not in ("Dfam_search_families", "MassIVE_search_datasets", "SCXA_search_gene")
+    ],
 )
 def test_an_unknown_species_is_an_error_that_names_the_forms(name, param, others, sent):
     with patch("requests.sessions.Session.request") as request:
@@ -119,6 +126,7 @@ def test_the_table_has_no_ambiguous_name():
         "frog",
         "hamster",
         "drosophila",
+        "nematode",
         "Mus musculus C57BL/6",
     ):
         assert sf.find_species(word) is None
@@ -212,3 +220,109 @@ def test_a_genus_and_a_list_of_ids_still_reach_the_service():
     assert sf.SCIENTIFIC.convert("drosofila")[1]
     form = get_tool_class_lazy(CONFIGS["jaspar_search_matrices"]["type"]).run
     assert form.species_forms["species"].convert("9606,10090")[0] == "9606,10090"
+
+
+@pytest.mark.parametrize(
+    "name,param,kept",
+    [
+        ("HAGR_AnAge_get_species", "species", "fly"),
+        ("arrayexpress_search_experiments", "species", "yeast"),
+        ("geo_search_datasets", "organism", "fruit fly"),
+        ("SRA_search_experiments", "organism", "cattle"),
+        ("NCBI_SRA_search_runs", "organism", "rat"),
+        ("NCBI_search_nucleotide", "organism", "arabidopsis"),
+    ],
+)
+def test_a_source_that_searches_common_names_gets_the_callers_word(name, param, kept):
+    """'human' finds 18,510 ArrayExpress experiments, 'Homo sapiens' 4,253."""
+    form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
+    for word in ("human", "mouse", kept, "axolotl", "monkey"):
+        assert form.convert(word) == (word, None)
+    for same in ("homo_sapiens", 9606, "H. sapiens"):
+        assert form.convert(same) == ("Homo sapiens", None)
+
+
+def test_a_word_the_source_does_not_know_is_still_translated():
+    """NCBI finds nothing for yeast[Organism] and BioStudies has no synonym of 'fly'."""
+    from tooluniverse.arrayexpress_tool import _SPECIES_WORDS
+    from tooluniverse.species_forms import ENTREZ
+
+    assert ENTREZ.convert("yeast")[0] == "Saccharomyces cerevisiae"
+    assert ENTREZ.convert(12345)[0] == "txid12345"
+    assert _SPECIES_WORDS.convert("Fly")[0] == "Drosophila melanogaster"
+
+
+ANAGE = [
+    {"Common name": common, "Genus": genus, "Species": species}
+    for common, genus, species in (
+        ("Fat mouse", "Steatomys", "pratensis"),
+        ("House mouse", "Mus", "musculus"),
+        ("Blue-naped mousebird", "Urocolius", "macrourus"),
+        ("Domestic dog", "Canis", "familiaris"),
+        ("Domestic cattle", "Bos", "taurus"),
+        ("Bronzed cowbird", "Molothrus", "aeneus"),
+    )
+]
+
+
+@pytest.mark.parametrize(
+    "asked,first,count,matched_by",
+    [
+        ("mouse", "House mouse", 3, "common_name"),
+        ("cow", "Domestic cattle", 2, "common_name"),
+        ("dog", "Domestic dog", 1, "common_name"),
+        ("Mus musculus", "House mouse", 1, "binomial"),
+        (10090, "House mouse", 1, "binomial"),
+        (9615, "Domestic dog", 1, "binomial"),
+        ("Canis lupus familiaris", "Domestic dog", 1, "binomial"),
+    ],
+)
+def test_anage_lists_every_match_with_the_usual_species_first(
+    asked, first, count, matched_by
+):
+    """'mouse' names 104 animals in AnAge; Mus musculus is the one usually meant."""
+    with patch("tooluniverse.hagr_tool._load_dataset", return_value=ANAGE):
+        result = _tool("HAGR_AnAge_get_species").run({"species": asked})
+    assert result["records"][0]["Common name"] == first
+    assert (result["match_count"], result["matched_by"]) == (count, matched_by)
+    assert ("usually means" in result.get("note", "")) == (count > 1)
+
+
+@pytest.mark.parametrize(
+    "name,param,word",
+    [
+        ("SCXA_list_experiments", "species", "drosophila"),
+        ("GxA_list_experiments", "species", "drosophila"),
+        ("MassIVE_search_datasets", "species", "Macaca"),
+    ],
+)
+def test_a_source_that_matches_part_of_a_name_gets_any_word(name, param, word):
+    """These found the genus's records before the species table existed."""
+    form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
+    assert form.convert(word) == (word, None)
+
+
+def test_the_dog_is_spelt_as_each_service_files_it():
+    """SABIO-RK has 141 kinetic laws of Canis familiaris, none of C. lupus f."""
+    for name, param, sent in (
+        ("WikiPathways_search", "organism", "Canis familiaris"),
+        ("WikiPathways_find_pathways_by_gene", "species", "Canis familiaris"),
+        ("ReactomeContent_search", "species", "Canis familiaris"),
+        ("SABIO_RK_search_reactions", "organism", "Canis familiaris"),
+        ("RCSBAdvSearch_search_structures", "organism", "Canis lupus familiaris"),
+    ):
+        form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
+        for asked in ("dog", "Canis familiaris", "Canis lupus familiaris", 9615):
+            assert form.convert(asked) == (sent, None), name
+
+
+@pytest.mark.parametrize("species,status", [("human", "success"), ("maize", "error")])
+def test_reactome_does_not_pass_off_human_entries_as_another_species(species, status):
+    """Reactome ignores a species it does not hold and answers for all."""
+    entry = {"stId": "R-HSA-109581", "name": "Apoptosis", "species": ["Homo sapiens"]}
+    body = {"results": [{"typeName": "Pathway", "entries": [entry]}]}
+    with patch("requests.sessions.Session.request", return_value=_response(body)):
+        result = _tool("ReactomeContent_search").run(
+            {"query": "apoptosis", "species": species}
+        )
+    assert result["status"] == status

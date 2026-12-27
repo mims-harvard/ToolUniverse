@@ -10,8 +10,6 @@ import time
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-import requests
-
 _MYGENE = "https://mygene.info/v3/query"
 _GENE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]{1,14}")
 
@@ -141,6 +139,8 @@ def _gene_named(arguments: Dict[str, Any]) -> Optional[str]:
 @lru_cache(maxsize=1024)
 def _human_genes(name: str) -> List[Dict[str, Any]]:
     """The human genes called ``name``: the one it is the symbol of, else all."""
+    import requests  # Only here and below: most processes never look a gene up.
+
     reply = requests.get(
         _MYGENE,
         params={
@@ -160,6 +160,8 @@ def _human_genes(name: str) -> List[Dict[str, Any]]:
 
 def _look_up(name: str) -> List[Dict[str, Any]]:
     global _no_lookup_before
+    import requests
+
     if time.monotonic() < _no_lookup_before:
         return []
     try:

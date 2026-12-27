@@ -18,6 +18,7 @@ from .species_forms import SCIENTIFIC, species_params
 
 REACTOME_CS_BASE_URL = "https://reactome.org/ContentService"
 
+
 def _species_names(value):
     """Reactome gives `species` as a record, a list of records, or a string."""
     if isinstance(value, dict):
@@ -51,7 +52,7 @@ class ReactomeContentTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search")
 
-    @species_params(species=SCIENTIFIC)
+    @species_params(species=SCIENTIFIC(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Reactome Content Service API call."""
         try:
@@ -203,6 +204,22 @@ class ReactomeContentTool(BaseTool):
                         "exact_type": entry.get("exactType"),
                     }
                 )
+
+        # Reactome drops a species it does not know and answers for all of them.
+        named = {str(s).lower() for e in all_entries for s in e["species"] or []}
+        if species and named and str(species).lower() not in named:
+            return {
+                "status": "error",
+                "error": (
+                    f"Reactome has no result for {query!r} under species "
+                    f"{species!r}: it ignored the species and returned entries of "
+                    f"others ({', '.join(sorted(named)[:3])}). Its species include "
+                    "Homo sapiens, Mus musculus, Rattus norvegicus, Bos taurus, "
+                    "Sus scrofa, Canis familiaris, Gallus gallus, Danio rerio and "
+                    "Xenopus tropicalis."
+                ),
+                "parameter": "species",
+            }
 
         # Fix-R19-1: `total_results` is documented in this tool's return_schema
         # as "Total number of results", but was computed as len(all_entries)

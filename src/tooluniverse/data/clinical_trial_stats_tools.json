@@ -2,7 +2,7 @@
   {
     "type": "ClinicalTrialAESeverityTestTool",
     "name": "clinical_trial_ae_severity_test",
-    "description": "Merge clinical trial demographics (DM) and adverse-events (AE) CSVs and run a statistical test on AE severity (AESEV) across treatment groups. Uses the correct convention: max(AESEV) per subject across ALL AE records (no AEPT pre-filtering), inner-joined to DM on USUBJID. Supports three tests: 'prepare' (merge only, returns n_subjects and AESEV distribution), 'chi-square' (group x AESEV contingency test, returns chi2/p/dof/contingency_table), and 'ordinal' (ordinal logistic regression with optional covariates, returns odds ratio, 95% CI, p-value, and model summary). Use for clinical trial safety signal analyses comparing AE severity by treatment arm or subgroup.",
+    "description": "Merge clinical trial demographics (DM) and adverse-events (AE) CSVs and run a statistical test on AE severity (AESEV) across treatment groups. Uses the correct convention: max(AESEV) per subject across ALL AE records (no AEPT pre-filtering), inner-joined to DM on USUBJID. Supports three tests: 'prepare' (merge only, returns n_subjects and AESEV distribution), 'chi-square' (group x AESEV contingency test, returns chi2/p/dof/contingency_table), and 'ordinal' (ordinal logistic regression with optional covariates, returns odds ratio, 95% CI, p-value, and model summary; a text group or covariate with three or more levels gets one odds ratio per level against the alphabetically first one, and p_value is then the overall likelihood-ratio test). Use for clinical trial safety signal analyses comparing AE severity by treatment arm or subgroup.",
     "parameter": {
       "type": "object",
       "properties": {
