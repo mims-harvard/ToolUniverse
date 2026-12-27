@@ -75,10 +75,14 @@ class _ToolIndex(dict):
     """
 
     def prepare(self) -> None:
-        """Work all of it out now, once every entry is in."""
-        for name, value in vars(type(self)).items():
-            if isinstance(value, cached_property):
-                getattr(self, name)
+        """Work out now what depends only on the names and descriptions.
+
+        Not ``lengths``: whoever extends the finder can still set the word counts of
+        the entries after the build, and any first search works them out.
+        """
+        self.names
+        self.joined_names  # makes name_forms too
+        self.joined_descriptions
 
     @cached_property
     def names(self) -> List[str]:
