@@ -638,13 +638,14 @@ def test_phase6_therapeutics(tu):
 
     # Test 47: OT drugs for Alzheimer
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0004975", size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0004975")
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs found"
         assert len(kd["rows"]) > 0, "No drug rows"
         drug = kd["rows"][0]
         assert "drug" in drug, "Missing drug"
-        assert "mechanismOfAction" in drug, "Missing mechanismOfAction"
+        assert drug["maxClinicalStage"], "Missing the stage for this disease"
+        assert drug["drug"]["maximumClinicalStage"], "Missing the stage for any disease"
         record("Phase6: OT drugs (Alzheimer)", "PASS")
     except Exception as e:
         record("Phase6: OT drugs (Alzheimer)", "FAIL", str(e))
@@ -670,8 +671,8 @@ def test_phase6_therapeutics(tu):
         # First get T2D ID
         r1 = tu.tools.OpenTargets_get_disease_id_description_by_name(diseaseName="type 2 diabetes")
         t2d_id = r1["data"]["search"]["hits"][0]["id"]
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=t2d_id, size=10)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=t2d_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for T2D"
         record("Phase6: OT drugs (T2D)", "PASS")
     except Exception as e:
@@ -836,8 +837,8 @@ def test_disease_specific_cystic_fibrosis(tu):
 
     # Test 60: CF drugs
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=cf_id, size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=cf_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for CF"
         # Should find ivacaftor, lumacaftor, etc.
         record("DS-CF: Drugs for CF", "PASS")
@@ -885,8 +886,8 @@ def test_disease_specific_rheumatoid_arthritis(tu):
 
     # Test 64: RA drugs
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=ra_id, size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=ra_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for RA"
         record("DS-RA: Drugs for RA", "PASS")
     except Exception as e:

@@ -77,7 +77,7 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
                 for row in target_rows[:10]:
                     target_id = row.get("target", {}).get("id")
                     target_symbol = row.get("target", {}).get("approvedSymbol")
-                    score = row.get("associationScore", {}).get("overall")
+                    score = row.get("score")
                     results["disease_targets"].append({
                         "id": target_id,
                         "symbol": target_symbol,
