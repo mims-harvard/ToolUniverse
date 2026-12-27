@@ -92,10 +92,10 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 
 ## Critical Parameter Notes
 
-1. **DrugBank tools**: ALL 4 parameters (`query`, `case_sensitive`, `exact_match`, `limit`) are REQUIRED
+1. **DrugBank tools**: only `query` is required; `case_sensitive`, `exact_match` and `limit` are optional
 2. **`search_clinical_trials`**: `query_term` is REQUIRED even for disease-only searches
-3. **`ClinicalTrials_search_studies`**: `action` must be exactly `"search_studies"`
-4. **`ClinicalTrials_get_study`**: `action` must be exactly `"get_study_details"`
+3. **`ClinicalTrials_search_studies`**: `query_cond`, `query_intr` and `query_term`; an `action` parameter is refused
+4. **`ClinicalTrials_get_study`**: `nct_id` is the only parameter you need
 5. **CIViC `civic_search_variants`**: Does NOT filter by query - returns alphabetically
 6. **CIViC `civic_get_variants_by_gene`**: Takes CIViC gene ID (integer), NOT gene symbol
 7. **OpenTargets drug lookup**: Use `drugName` (NOT `genericName`)
@@ -104,24 +104,29 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 
 ## Response Structure Cheat Sheet
 
+Most tools answer `{status, data, metadata}`; the shapes below are complete.
+
 ```
 search_clinical_trials:
-  {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition: [], phase: []}], nextPageToken, total_count}
+  {data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition: [], phase: []}], nextPageToken, total_count}}
 
 ClinicalTrials_search_studies:
-  {total_count, studies: [{nctId, title, status, conditions: []}]}
+  {data: {studies: [{nct_id, brief_title, status, conditions: [], locations: []}], total_count, next_page_token}}
+
+ClinicalTrials_get_study:
+  {data: {nct_id, brief_title, status, eligibility_criteria, interventions: [], locations: []}}
 
 get_clinical_trial_eligibility_criteria:
-  [{NCT ID, eligibility_criteria: "Inclusion Criteria:\n...\nExclusion Criteria:\n..."}]
+  {data: [{NCT ID, eligibility_criteria: "Inclusion Criteria:\n...\nExclusion Criteria:\n..."}]}
 
 get_clinical_trial_locations:
-  [{NCT ID, locations: [{facility, city, state, country}]}]
+  {data: [{NCT ID, locations: [{facility, city, state, country}]}]}
 
 get_clinical_trial_conditions_and_interventions:
-  [{NCT ID, condition: [], arm_groups: [{label, type, description, interventionNames}], interventions: [{type, name, description}]}]
+  {data: [{NCT ID, condition: [], arm_groups: [{label, type, description, interventionNames}], interventions: [{type, name, description}]}]}
 
 get_clinical_trial_status_and_dates:
-  [{NCT ID, overall_status, start_date, primary_completion_date, completion_date}]
+  {data: [{NCT ID, overall_status, start_date, primary_completion_date, completion_date}]}
 
 OpenTargets_get_drug_mechanisms_of_action_by_chemblId:
   {data: {drug: {id, name, mechanismsOfAction: {rows: [{mechanismOfAction, actionType, targetName, targets: [{id, approvedSymbol}]}]}}}}
@@ -135,8 +140,8 @@ fda_pharmacogenomic_biomarkers:
   {count, shown, results: [{Drug, TherapeuticArea, Biomarker, LabelingSection}]}
 
 MyGene_query_genes:
-  {hits: [{symbol, entrezgene, ensembl: {gene}, name}]}
+  {data: {hits: [{symbol, entrezgene, ensembl: {gene} or [{gene}], name}]}}
 
 PubMed_search_articles:
-  [{pmid, title, abstract, authors, journal, pub_date}]
+  {data: [{pmid, title, authors, journal, pub_date}]}
 ```

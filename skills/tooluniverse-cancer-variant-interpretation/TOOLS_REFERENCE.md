@@ -232,7 +232,7 @@ Every row comes back in one call; there is no size or page parameter.
 - `intervention` (string): Drug/intervention
 - `pageSize` (integer): Max results (default 10, max 1000)
 
-**Response**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ---
 

@@ -213,7 +213,7 @@ Phase 6: Integrated Safety Report
 **Tools**:
 - `search_clinical_trials` -- search ClinicalTrials.gov
   - Input: `query_term` (required), optional `condition`, `intervention`, `pageSize`
-  - Output: `{studies, nextPageToken, total_count}` or string if no results
+  - Output: `{data: {studies, nextPageToken, total_count}}`
 
 **Workflow**:
 1. Search for safety-focused trials: "[drug] safety" or "[drug] adverse events"

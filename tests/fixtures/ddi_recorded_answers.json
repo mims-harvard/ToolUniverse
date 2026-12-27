@@ -1,0 +1,3970 @@
+{
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
+"meta": {
+"total": 316
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: SUICIDAL THOUGHTS AND BEHAVIORS Antidepressants increased the risk of suicidal thoughts and behaviors in pediatric and young adult patients in short-term studies. Closely monitor all antidepressant-treated patients for clinical worsening, and for emergence of suicidal thoughts and behaviors [see Warnings and Precautions (5.1) ] . Citalopram is not approved for use in pediatric patients [see Use in Specific Populations (8.4) ]. WARNING: SUICIDAL THOUGHTS AND BEHAVIORS See full prescribing information for complete boxed warning. Increased risk of suicidal thoughts and behavior in pediatric and young adult patients taking antidepressants. Closely monitor all antidepressant-treated patients for clinical worsening and emergence of suicidal thoughts and behaviors ( 5.1 ) . Citalopram is not approved for use in pediatric patients ( 8.4 )."
+],
+"openfda.brand_name": [
+"Citalopram"
+],
+"openfda.generic_name": [
+"CITALOPRAM HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"ezetimibe\", \"limit\": 25}]": {
+"meta": {
+"total": 109
+},
+"results": [
+{
+"boxed_warning": null,
+"openfda.brand_name": [
+"EZETIMIBE"
+],
+"openfda.generic_name": [
+"EZETIMIBE"
+]
+},
+{
+"boxed_warning": null,
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"gemfibrozil\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"boxed_warning": [
+"BOXED WARNING"
+],
+"openfda.brand_name": [
+"Gemfibrozil"
+],
+"openfda.generic_name": [
+"GEMFIBROZIL"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"losartan\", \"limit\": 25}]": {
+"meta": {
+"total": 637
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: FETAL TOXICITY When pregnancy is detected, discontinue losartan potassium as soon as possible. Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus [see Warnings and Precautions (5.1) ]. WARNING: FETAL TOXICITY See full prescribing information for complete boxed warning. When pregnancy is detected, discontinue losartan potassium as soon as possible. Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus. (5.1)"
+],
+"openfda.brand_name": [
+"Losartan Potassium"
+],
+"openfda.generic_name": [
+"LOSARTAN POTASSIUM"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"lovastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 189
+},
+"results": [
+{
+"boxed_warning": null,
+"openfda.brand_name": [
+"Lovastatin"
+],
+"openfda.generic_name": [
+"LOVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"nitroglycerin\", \"limit\": 25}]": {
+"meta": {
+"total": 4
+},
+"results": [
+{
+"boxed_warning": [
+"You must consult your doctor for important information before using this drug."
+],
+"openfda.brand_name": [
+"Nitroglycerin Transdermal Infusion System"
+],
+"openfda.generic_name": [
+"NITROGLYCERIN"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"phenelzine\", \"limit\": 25}]": {
+"meta": {
+"total": 7
+},
+"results": [
+{
+"boxed_warning": [
+"Suicidality and Antidepressant Drugs Antidepressants increased the risk compared to placebo of suicidal thinking and behavior (suicidality) in children, adolescents, and young adults in short-term studies of major depressive disorder (MDD) and other psychiatric disorders. Anyone considering the use of Phenelzine Sulfate Tablets or any other antidepressant in a child, adolescent, or young adult must balance this risk with the clinical need. Short-term studies did not show an increase in the risk of suicidality with antidepressants compared to placebo in adults beyond age 24; there was a reduction in risk with antidepressants compared to placebo in adults aged 65 and older. Depression and certain other psychiatric disorders are themselves associated with increases in the risk of suicide. Patients of all ages who are started on antidepressant therapy should be monitored appropriately and observed closely for clinical worsening, suicidality, or unusual changes in behavior. Families and caregivers should be advised of the need for close observation and communication with the prescriber. Phenelzine Sulfate Tablets is not approved for use in pediatric patients. (See Warnings: Clinical Worsening and Suicide Risk , Precautions: Information for Patients , and Precautions: Pediatric Use )"
+],
+"openfda.brand_name": [
+"Phenelzine Sulfate"
+],
+"openfda.generic_name": [
+"PHENELZINE SULFATE"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"pimozide\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"boxed_warning": null,
+"openfda.brand_name": [
+"Pimozide"
+],
+"openfda.generic_name": [
+"PIMOZIDE"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"posaconazole\", \"limit\": 25}]": {
+"meta": {
+"total": 37
+},
+"results": [
+{
+"boxed_warning": null,
+"openfda.brand_name": [
+"posaconazole"
+],
+"openfda.generic_name": [
+"POSACONAZOLE"
+]
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"potassium chloride\", \"limit\": 25}]": {
+"meta": {
+"total": 100
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: SUICIDAL THOUGHTS AND BEHAVIORS; AND NEUROPSYCHIATRIC REACTIONS SUICIDALITY AND ANTIDEPRESSANT DRUGS Antidepressants increased the risk of suicidal thoughts and behavior in children, adolescents, and young adults in short-term trials. These trials did not show an increase in the risk of suicidal thoughts and behavior with antidepressant use in subjects over age 24; there was a reduction in risk with antidepressant use in subjects aged 65 and older [ see Warnings and Precautions ( 5.1 )] . In patients of all ages who are started on antidepressant therapy, monitor closely for worsening, and for emergence of suicidal thoughts and behaviors. Advise families and caregivers of the need for close observation and communication with the prescriber [ see Warnings and Precautions ( 5.1 )] . NEUROPSYCHIATRIC REACTIONS IN PATIENTS TAKING BUPROPION FOR SMOKING CESSATION Serious neuropsychiatric reactions have occurred in patients taking bupropion for smoking cessation [ see Warnings and Precautions ( 5.2 )]. The majority of these reactions occurred during bupropion treatment, but some occurred in the context of discontinuing treatment. In many cases, a causal relationship to bupropion treatment is not certain, because depressed mood may be a symptom of nicotine withdrawal. However, some of the cases occurred in patients taking bupropion who continued to smoke. Although bupropion hydrochloride tablets are not approved for smoking cessation, observe all patients for neuropsychiatric reactions. Instruct the patient to contact a healthcare provider if such reactions occur [ see Warnings and Precautions ( 5.2 )] . WARNING: SUICIDAL THOUGHTS AND BEHAVIORS; AND NEUROPSYCHIATRIC REACTIONS See full prescribing information for complete boxed warning. • Increased risk of suicidal thinking and behavior in children, adolescents, and young adults taking antidepressants. ( 5.1 ) • Monitor for worsening and emergence of suicidal thoughts and behaviors. ( 5.1 ) • Serious neuropsychiatric events have been reported in patients taking bupropion for smoking cessation. ( 5.2 )"
+],
+"openfda.brand_name": null,
+"openfda.generic_name": null
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 25}]": {
+"meta": {
+"total": 12
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: RISKS FROM CONCOMITANT USE WITH BENZODIAZEPINES OR OTHER CNS DEPRESSANTS WARNING: ADDICTION, ABUSE, AND MISUSE; LIFE-THREATENING RESPIRATORY DEPRESSION; ACCIDENTAL INGESTION; MEDICATION ERRORS; CYTOCHROME P450 3A4 INTERACTION; CONCOMITANT USE WITH BENZODIAZEPINES OR OTHER CNS DEPRESSANTS; INTERACTION WITH ALCOHOL; NEONATAL OPIOID WITHDRAWAL SYNDROME WARNING: ADDICTION, ABUSE, AND MISUSE; LIFE-THREATENING RESPIRATORY DEPRESSION; ACCIDENTAL INGESTION; MEDICATION ERRORS; CYTOCHROME P450 3A4 INTERACTION; CONCOMITANT USE WITH BENZODIAZEPINES OR OTHER CNS DEPRESSANTS; INTERACTION WITH ALCOHOL; NEONATAL OPIOID WITHDRAWAL SYNDROME"
+],
+"openfda.brand_name": null,
+"openfda.generic_name": null
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"sildenafil\", \"limit\": 25}]": {
+"meta": {
+"total": 2
+},
+"results": [
+{
+"boxed_warning": [
+"Figure 1: Mean Sildenafil Plasma Concentrations in Healthy Male Volunteers.",
+"Figure 2: Mean Change from Baseline in Sitting Systolic Blood Pressure, Healthy Volunteers.",
+"Figure 3. Effect of VIAGRA and Placebo on Maintenance of Erection by Baseline Score.",
+"Figure 4. Percentage of Patients Reporting an Improvement in Erections.",
+"Figure 5: Mean Standing Systolic Blood Pressure Change from Baseline",
+"Figure 6: Mean Standing Systolic Blood Pressure Change from Baseline",
+"Figure 7: Mean Standing Systolic Blood Pressure Change from Baseline"
+],
+"openfda.brand_name": null,
+"openfda.generic_name": null
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"simvastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 3
+},
+"results": [
+{
+"boxed_warning": [
+"Figure 1 The Effects of Treatment with simvastatin on Major Vascular Events and Major Coronary Events in HPS N= number of patients in each subgroup. The inverted triangles are point estimates of the relative risk, with their 95% confidence intervals represented as a line. The area of a triangle is proportional to the number of patients with MVE or MCE in the subgroup relative to the number with MVE or MCE, respectively, in the entire study population. The vertical solid line represents a relative risk of one. The vertical dashed line represents the point estimate of relative risk in the entire study population. Figure 1"
+],
+"openfda.brand_name": null,
+"openfda.generic_name": null
+}
+]
+},
+"[\"FDA_get_boxed_warning_info_by_drug_name\", {\"drug_name\": \"triazolam\", \"limit\": 25}]": {
+"meta": {
+"total": 22
+},
+"results": [
+{
+"boxed_warning": [
+"WARNING: RISKS FROM CONCOMITANT USE WITH OPIOIDS; ABUSE, MISUSE AND ADDICTION; and DEPENDENCE AND WITHDRAWAL REACTIONS Concomitant use of benzodiazepines and opioids may result in profound sedation, respiratory depression, coma, and death. Reserve concomitant prescribing of these drugs in patients for whom alternative treatment options are inadequate. Limit dosages and durations to the minimum required. Follow patients for signs and symptoms of respiratory depression and sedation [see Warnings and Precautions ( 5.1 ), Drug Interactions ( 7.1 )]. The use of benzodiazepines, including triazolam, exposes users to risks of abuse, misuse and addiction, which can lead to overdose or death. Abuse and misuse of benzodiazepines commonly involve concomitant use of other medications, alcohol and/or illicit substances, which is associated with an increased frequency of serious adverse outcomes. Before prescribing triazolam and throughout treatment, assess each patient's risk for abuse, misuse and addiction [see Warnings and Precautions ( 5.2 )]. The continued use of benzodiazepines, including triazolam, may lead to clinically significant physical dependence. The risks of dependence and withdrawal increase with longer treatment duration and higher daily dose. Abrupt discontinuation or rapid dosage reduction of triazolam after continued use may precipitate acute withdrawal reactions, which can be life-threatening. To reduce the risk of withdrawal reactions, use a gradual taper to discontinue triazolama or reduce the dosage [see Dosage and Administration ( 2.3 ), Warnings and Precautions ( 5.3 )]. WARNING: RISKS FROM CONCOMITANT USE WITH OPIOIDS; ABUSE, MISUSE AND ADDICTION; and DEPENDENCE AND WITHDRAWAL REACTIONS See full prescribing information for complete boxed warning . Concomitant use of benzodiazepines and opioids may result in profound sedation, respiratory depression, coma, and death. Reserve concomitant prescribing of these drugs in patients for whom alternative treatment options are inadequate. Limit dosages and durations to the minimum required. Follow patients for signs and symptoms of respiratory depression and sedation ( 5.1 , 7.1 ). The use of benzodiazepines, including triazolam, exposes users to risks of abuse, misuse and addiction, which can lead to overdose or death. Before prescribing triazolam and throughout treatment, assess each patient's risk for abuse, misuse and addiction ( 5.2 ). Abrupt discontinuation or rapid dosage reduction of triazolam af"
+],
+"openfda.brand_name": [
+"Triazolam"
+],
+"openfda.generic_name": [
+"TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
+"meta": {
+"total": 318
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Citalopram tablets are contraindicated in patients: taking, or within 14 days of stopping, MAOIs (including MAOIs such as linezolid or intravenous methylene blue) because of an increased risk of serotonin syndrome [see Warnings and Precautions (5.3) , Drug Interactions (7) ] . taking pimozide because of risk of QT prolongation [see Drug Interactions (7) ] . with known hypersensitivity to citalopram or any of the inactive ingredients in citalopram tablets. Reactions have included angioedema and anaphylaxis [see Adverse Reactions (6.2) ]. Concomitant use of monoamine oxidase inhibitors (MAOIs) or use within 14 days of discontinuing a MAOI ( 4 ). Concomitant use of pimozide ( 4 ). Known hypersensitivity to citalopram or any of the inactive ingredients of citalopram ( 4 )."
+],
+"openfda.brand_name": [
+"Citalopram"
+],
+"openfda.generic_name": [
+"CITALOPRAM HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"ezetimibe\", \"limit\": 25}]": {
+"meta": {
+"total": 111
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Ezetimibe tablets are contraindicated in patients with a known hypersensitivity to ezetimibe or any of the excipients in ezetimibe tablets. Hypersensitivity reactions including anaphylaxis, angioedema, rash, and urticaria have been reported [see Adverse Reactions (6.2) ]. When used in combination with a statin, fenofibrate, or other LDL-C lowering therapy, ezetimibe tablets are contraindicated in patients for whom a statin, fenofibrate, or other LDL-C lowering therapy are contraindicated. Refer to the Prescribing Information of these products for a list of their contraindications [see Warnings and Precautions (5.1) ]. • Hypersensitivity to ezetimibe or any excipient of ezetimibe tablets. ( 4 ) • When used in combination with a statin, fenofibrate, or other LDL-C lowering therapy, ezetimibe tablets are contraindicated in patients for whom a statin, fenofibrate, or other LDL-C lowering therapy are contraindicated. Refer to the Prescribing Information of these products for a list of their contraindications. ( 4 )"
+],
+"openfda.brand_name": [
+"EZETIMIBE"
+],
+"openfda.generic_name": [
+"EZETIMIBE"
+]
+},
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Ezetimibe and simvastatin tablets are contraindicated in the following conditions: • Concomitant administration of strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone, and cobicistat-containing products) [ see Warnings and Precautions ( 5.1 ) ]. • Concomitant administration of gemfibrozil, cyclosporine, or danazol [ see Warnings and Precautions ( 5.1 ) ]. • Hypersensitivity to any component of this medication [ see Adverse Reactions ( 6.2 ) ]. • Active liver disease or unexplained persistent elevations in hepatic transaminase levels [ see Warnings and Precautions ( 5.3 ) ]. • Women who are pregnant or may become pregnant. Serum cholesterol and triglycerides increase during normal pregnancy, and cholesterol or cholesterol derivatives are essential for fetal development. Because HMG-CoA reductase inhibitors (statins), such as simvastatin, decrease cholesterol synthesis and possibly the synthesis of other biologically active substances derived from cholesterol, ezetimibe and simvastatin tablets may cause fetal harm when administered to a pregnant woman. Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. There are no adequate and well-controlled studies of ezetimibe and simvastatin tablet use during pregnancy; however, in rare reports congenital anomalies were observed following intrauterine exposure to statins. In rat and rabbit animal reproduction studies, simvastatin revealed no evidence of teratogenicity. Ezetimibe and simvastatin tablets should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, ezetimibe and simvastatin tablets should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus [ see Use in Specific Populations ( 8.1 ) ]. • Nursing mothers. It is not known whether simvastatin is excreted into human milk; however, a small amount of another drug in this class does pass into breast milk. Because statins have the potential for serious adverse reactions in nursing infants, women who require ezetimibe and simvastatin tablet treatment should not breastfeed their infants [ see Use in Specific Populatio"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"gemfibrozil\", \"limit\": 25}]": {
+"meta": {
+"total": 144
+},
+"results": [
+{
+"contraindications": [
+"CONTRAINDICATIONS Hepatic or severe renal dysfunction, including primary biliary cirrhosis. Preexisting gallbladder disease (see WARNINGS ). Hypersensitivity to gemfibrozil. Combination therapy of gemfibrozil with simvastatin (see WARNINGS and PRECAUTIONS ). Combination therapy of gemfibrozil with repaglinide (see PRECAUTIONS ). Combination therapy of gemfibrozil with dasabuvir (see PRECAUTIONS ). Combination therapy of gemfibrozil with selexipag (see PRECAUTIONS )."
+],
+"openfda.brand_name": [
+"Gemfibrozil"
+],
+"openfda.generic_name": [
+"GEMFIBROZIL"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"losartan\", \"limit\": 25}]": {
+"meta": {
+"total": 650
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Losartan potassium is contraindicated: • In patients who are hypersensitive to any component of this product. • For coadministration with aliskiren in patients with diabetes. • Hypersensitivity to any component. (4) • Coadministration with aliskiren in patients with diabetes. (4)"
+],
+"openfda.brand_name": [
+"Losartan Potassium"
+],
+"openfda.generic_name": [
+"LOSARTAN POTASSIUM"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"lovastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 189
+},
+"results": [
+{
+"contraindications": [
+"CONTRAINDICATIONS Hypersensitivity to any component of this medication. Active liver disease or unexplained persistent elevations of serum transaminases (see WARNINGS ). Concomitant administration with strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone and cobicistat-containing products) (see WARNINGS , Myopathy/Rhabdomyolysis ). Pregnancy and Lactation (See PRECAUTIONS , Pregnancy and Nursing Mothers .) Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. Moreover, cholesterol and other products of the cholesterol biosynthesis pathway are essential components for fetal development, including synthesis of steroids and cell membranes. Because of the ability of inhibitors of HMG-CoA reductase such as lovastatin to decrease the synthesis of cholesterol and possibly other products of the cholesterol biosynthesis pathway, lovastatin is contraindicated during pregnancy and in nursing mothers. Lovastatin should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, lovastatin should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus (see PRECAUTIONS , Pregnancy )."
+],
+"openfda.brand_name": [
+"Lovastatin"
+],
+"openfda.generic_name": [
+"LOVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"nitroglycerin\", \"limit\": 25}]": {
+"meta": {
+"total": 174
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS • Use of phosphodiesterase type 5 (PDE-5) inhibitors, such as avanafil, sildenafil, tadalafil, or vardenafil, or soluble guanylate cyclase (sGC) stimulators. ( 4.1 , 7.1 ) • Severe anemia ( 4.2 ) • Increased intracranial pressure ( 4.3 ) • Hypersensitivity to nitroglycerin or to other nitrates or nitrites or any excipient ( 4.4 ) • Circulatory failure and shock ( 4.5 ) 4.1 PDE-5-Inhibitors and sGC-Stimulators Do not use nitroglycerin sublingual tablets in patients who are taking PDE-5 Inhibitors, such as avanafil, sildenafil, tadalafil, vardenafil hydrochloride. Concomitant use can cause severe hypotension, syncope, or myocardial ischemia [see Drug Interactions (7.1) ]. Do not use nitroglycerin sublingual tablets in patients who are taking the soluble guanylate cyclase stimulators, such as riociguat. Concomitant use can cause hypotension. 4.2 Severe Anemia Nitroglycerin sublingual tablets are contraindicated in patients with severe anemia (large doses of nitroglycerin may cause oxidation of hemoglobin to methemoglobin and could exacerbate anemia). 4.3 Increased Intracranial Pressure Nitroglycerin sublingual tablets may precipitate or aggravate increased intracranial pressure and thus should not be used in patients with possible increased intracranial pressure (e.g., cerebral hemorrhage or traumatic brain injury). 4.4 Hypersensitivity Nitroglycerin sublingual tablets are contraindicated in patients who are allergic to nitroglycerin, other nitrates or nitrites or any excipient. 4.5 Circulatory Failure and Shock Nitroglycerin sublingual tablets are contraindicated in patients with acute circulatory failure or shock."
+],
+"openfda.brand_name": [
+"NITROGLYCERIN"
+],
+"openfda.generic_name": [
+"NITROGLYCERIN"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"phenelzine\", \"limit\": 25}]": {
+"meta": {
+"total": 7
+},
+"results": [
+{
+"contraindications": [
+"CONTRAINDICATIONS Phenelzine Sulfate Tablets should not be used in patients who are hypersensitive to the drug or its ingredients, with pheochromocytoma, congestive heart failure, severe renal impairment or renal disease, a history of liver disease, or abnormal liver function tests. The potentiation of sympathomimetic substances and related compounds by MAO inhibitors may result in hypertensive crises (see WARNINGS ). Therefore, patients being treated with Phenelzine Sulfate Tablets should not take sympathomimetic drugs (including amphetamines, cocaine, methylphenidate, dopamine, epinephrine, and norepinephrine) or related compounds (including methyldopa, L-dopa, L-tryptophan, L-tyrosine, and phenylalanine). Hypertensive crises during Phenelzine Sulfate Tablets therapy may also be caused by the ingestion of foods with a high concentration of tyramine or dopamine. Therefore, patients being treated with Phenelzine Sulfate Tablets should avoid high protein food that has undergone protein breakdown by aging, fermentation, pickling, smoking, or bacterial contamination. Patients should also avoid cheeses (especially aged varieties), pickled herring, beer, wine, liver, yeast extract (including brewer's yeast in large quantities), dry sausage (including Genoa salami, hard salami, pepperoni, and Lebanon bologna), pods of broad beans (fava beans), and yogurt. Excessive amounts of caffeine and chocolate may also cause hypertensive reactions. Phenelzine Sulfate Tablets should not be used in combination with dextromethorphan or with CNS depressants such as alcohol and certain narcotics. Excitation, seizures, delirium, hyperpyrexia, circulatory collapse, coma, and death have been reported in patients receiving MAOI therapy who have been given a single dose of meperidine. Phenelzine Sulfate Tablets should not be administered together with or in rapid succession to other MAO inhibitors because HYPERTENSIVE CRISES and convulsive seizures, fever, marked sweating, excitation, delirium, tremor, coma, and circulatory collapse may occur. Concomitant use with meperidine is contraindicated (see WARNINGS ). A List of MAO Inhibitors by Generic Name Follows: pargyline hydrochloride pargyline hydrochloride and methylclothiazide furazolidone isocarboxazid procarbazine tranylcypromine Phenelzine Sulfate Tablets should also not be used in combination with buspirone HCl, since several cases of elevated blood pressure have been reported in patients taking MAO inhibitors who were then give"
+],
+"openfda.brand_name": [
+"Phenelzine Sulfate"
+],
+"openfda.generic_name": [
+"PHENELZINE SULFATE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"pimozide\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"contraindications": [
+"CONTRAINDICATIONS Pimozide is contraindicated in the treatment of simple tics or tics other than those associated with Tourette’s Disorder. Pimozide should not be used in patients taking drugs that may, themselves, cause motor and phonic tics (e.g., pemoline, methylphenidate and amphetamines) until such patients have been withdrawn from these drugs to determine whether or not the drugs, rather than Tourette’s Disorder, are responsible for the tics. Because pimozide prolongs the QT interval of the electrocardiogram it is contraindicated in patients with congenital long QT syndrome, patients with a history of cardiac arrhythmias, patients taking other drugs which prolong the QT interval of the electrocardiogram or patients with known hypokalemia or hypomagnesemia (see also PRECAUTIONS - Drug Interactions ). Pimozide is contraindicated in patients with severe toxic central nervous system depression or comatose states from any cause. Pimozide is contraindicated in patients with hypersensitivity to it. As it is not known whether cross-sensitivity exists among the antipsychotics, pimozide should be used with appropriate caution in patients who have demonstrated hypersensitivity to other antipsychotic drugs. Ventricular arrhythmias have been rarely associated with the use of macrolide antibiotics in patients with prolonged QT intervals, as might be produced by pimozide. Specifically, two sudden deaths have been reported when clarithromycin was added to ongoing pimozide therapy. Furthermore, some evidence suggests that pimozide is metabolized partly by the enzyme system cytochrome P450 3A4 (CYP 3A4). Macrolide antibiotics are inhibitors of CYP 3A4, and thus could potentially impede pimozide metabolism. For these reasons, pimozide is contraindicated in patients receiving the macrolide antibiotics clarithromycin, erythromycin, azithromycin, dirithromycin, and troleandomycin. Concomitant use in patients taking Celexa or Lexapro is contraindicated (see PRECAUTIONS - Drug Interactions - Pimozide and Celexa ). Clinical drug interaction studies have demonstrated that pimozide is also metabolized by CYP 2D6. Concomitant use of pimozide with paroxetine and other strong CYP 2D6 inhibitors is contraindicated (See PRECAUTIONS – Drug Interactions ). Concomitant use of pimozide in patients taking sertraline is contraindicated (See PRECAUTIONS – Drug Interactions ). Because azole antifungal agents are also inhibitors of the CYP 3A4 enzymes and thus may likewise impair pimozide m"
+],
+"openfda.brand_name": [
+"Pimozide"
+],
+"openfda.generic_name": [
+"PIMOZIDE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"posaconazole\", \"limit\": 25}]": {
+"meta": {
+"total": 37
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Known hypersensitivity to posaconazole or other azole antifungal agents. ( 4.1 ) Coadministration of posaconazole with the following drugs is contraindicated; posaconazole increases concentrations and toxicities of: Sirolimus ( 4.2 , 5.1 , 7.1 ) CYP3A4 substrates (pimozide, quinidine): can result in QTc interval prolongation and cases of torsades de pointes (TdP) ( 4.3 , 5.2 , 7.2 ) HMG-CoA Reductase Inhibitors Primarily Metabolized through CYP3A4 ( 4.4 , 7.3 ) Ergot alkaloids ( 4.5 , 7.4 ) Venetoclax: In patients with chronic lymphocytic leukemia (CLL) or small lymphocytic lymphoma (SLL) at initiation and during the ramp-up phase ( 4.6 , 5.11 , 7.16 ) 4.1 Hypersensitivity Posaconazole is contraindicated in persons with known hypersensitivity to posaconazole or other azole antifungal agents. 4.2 Use with Sirolimus Posaconazole is contraindicated with sirolimus. Concomitant administration of posaconazole with sirolimus increases the sirolimus blood concentrations by approximately 9-fold and can result in sirolimus toxicity [ see Drug Interactions (7.1) and Clinical Pharmacology (12.3) ]. 4.3 QT Prolongation with Concomitant Use with CYP3A4 Substrates Posaconazole is contraindicated with CYP3A4 substrates that prolong the QT interval. Concomitant administration of posaconazole with the CYP3A4 substrates, pimozide and quinidine may result in increased plasma concentrations of these drugs, leading to QTc prolongation and cases of torsades de pointes [ see Warnings and Precautions (5.2) and Drug Interactions (7.2) ]. 4.4 HMG-CoA Reductase Inhibitors Primarily Metabolized Through CYP3A4 Coadministration with the HMG-CoA reductase inhibitors that are primarily metabolized through CYP3A4 (e.g., atorvastatin, lovastatin, and simvastatin) is contraindicated since increased plasma concentration of these drugs can lead to rhabdomyolysis [ see Drug Interactions (7.3) and Clinical Pharmacology (12.3) ]. 4.5 Use with Ergot Alkaloids Posaconazole may increase the plasma concentrations of ergot alkaloids (ergotamine and dihydroergotamine) which may lead to ergotism [ see Drug Interactions (7.4) ]. 4.6 Use with Venetoclax Coadministration of posaconazole with venetoclax at initiation and during the ramp-up phase is contraindicated in patients with chronic lymphocytic leukemia (CLL) or small lymphocytic lymphoma (SLL) due to the potential for increased risk of tumor lysis syndrome [ see Warnings and Precautions (5.11) and Drug Interactions (7.16) ]."
+],
+"openfda.brand_name": [
+"posaconazole"
+],
+"openfda.generic_name": [
+"POSACONAZOLE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"potassium chloride\", \"limit\": 25}]": {
+"meta": {
+"total": 1037
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Potassium chloride is contraindicated in patients on triamterene and amiloride. Concomitant use with triamterene and amiloride (4)"
+],
+"openfda.brand_name": [
+"Potassium Chloride"
+],
+"openfda.generic_name": [
+"POTASSIUM CHLORIDE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 25}]": {
+"meta": {
+"total": 143
+},
+"results": [
+{
+"contraindications": [
+"CONTRAINDICATIONS Hypersensitivity to any of the ingredients. Do not use in the newborn, in premature infants, in nursing mothers, or in patients with severe hypertension or severe coronary artery disease. Do not use dextromethorphan in patients receiving monoamine oxidase inhibitors (MAOI) (see PRECAUTIONS - Drug Interactions ). Antihistamines should not be used to treat lower respiratory tract conditions including asthma."
+],
+"openfda.brand_name": [
+"Brompheniramine Maleate, Pseudoephedrine Hydrochloride and Dextromethorphan Hydrobromide"
+],
+"openfda.generic_name": [
+"BROMPHENIRAMINE MALEATE, PSEUDOEPHEDRINE HYDROCHLORIDE, AND DEXTROMETHORPHAN HYDROBROMIDE"
+]
+},
+{
+"contraindications": [
+"CONTRAINDICATIONS Hypersensitivity to any of the ingredients. Do not use in the newborn, in premature infants, in nursing mothers, or in patients with severe hypertension or severe coronary artery disease. Do not use dextromethorphan in patients receiving monoamine oxidase (MAOI) inhibitors ( see PRECAUTIONS – Drug Interactions ). Antihistamines should not be used to treat lower respiratory tract conditions including asthma."
+],
+"openfda.brand_name": [
+"Brompheniramine Maleate, Pseudoephedrine Hydrochloride and Dextromethorphan Hydrobromide"
+],
+"openfda.generic_name": [
+"BROMPHENIRAMINE MALEATE, PSEUDOEPHEDRINE HYDROCHLORIDE AND DEXTROMETHORPHAN HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"sildenafil\", \"limit\": 25}]": {
+"meta": {
+"total": 309
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Administration of sildenafil tablets to patients using nitric oxide donors, such as organic nitrates or organic nitrites in any form. Sildenafil tablets was shown to potentiate the hypotensive effect of nitrates ( 4.1 , 7.1 , 12.2 ) Known hypersensitivity to sildenafil or any component of tablet ( 4.2 ) Administration with guanylate cyclase (GC) stimulators, such as riociguat ( 4.3 ) 4.1 Nitrates Consistent with its known effects on the nitric oxide/cGMP pathway [ see Clinical Pharmacology (12.1 , 12.2 ) ], sildenafil tablets was shown to potentiate the hypotensive effects of nitrates, and its administration to patients who are using nitric oxide donors such as organic nitrates or organic nitrites in any form either regularly and/or intermittently is therefore contraindicated. After patients have taken sildenafil tablets, it is unknown when nitrates, if necessary, can be safely administered. Although plasma levels of sildenafil at 24 hours post dose are much lower than at peak concentration, it is unknown whether nitrates can be safely co-administered at this time point [ see Dosage and Administration (2.3) , Drug Interactions (7.1) , and Clinical Pharmacology (12.2) ]. 4.2 Hypersensitivity Reactions Sildenafil tablets are contraindicated in patients with a known hypersensitivity to sildenafil, as contained in sildenafil tablets and REVATIO, or any component of the tablet. Hypersensitivity reactions have been reported, including rash and urticaria [ see Adverse Reactions (6.1) ]. 4.3 Concomitant Guanylate Cyclase (GC) Stimulators Do not use sildenafil tablets in patients who are using a GC stimulator, such as riociguat. PDE5 inhibitors, including sildenafil, may potentiate the hypotensive effects of GC stimulators."
+],
+"openfda.brand_name": [
+"SILDENAFIL CITRATE"
+],
+"openfda.generic_name": [
+"SILDENAFIL CITRATE"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"simvastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 355
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Simvastatin is contraindicated in the following conditions: Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone) [see DRUG INTERACTIONS ( 7.1 )]. Concomitant use of cyclosporine, danazol or gemfibrozil [see DRUG INTERACTIONS ( 7.1 )]. Acute liver failure or decompensated cirrhosis [see WARNINGS AND PRECAUTIONS ( 5.3 )] Hypersensitivity to simvastatin or any excipients in simvastatin tablets USP. Hypersensitivity reactions, including anaphylaxis, angioedema and Stevens-Johnson syndrome, have been reported [see ADVERSE REACTIONS ( 6.2 )] Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone) ( 4 , 7.1 ) Concomitant use of cyclosporine, danazol or gemfibrozil ( 4 , 7.1 ) Acute liver failure or decompensated cirrhosis ( 4 , 5.3 ) Hypersensitivity to simvastatin or any excipient in simvastatin tablets USP ( 4 , 6.2 )"
+],
+"openfda.brand_name": [
+"SIMVASTATIN"
+],
+"openfda.generic_name": [
+"SIMVASTATIN"
+]
+},
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Ezetimibe and simvastatin tablets are contraindicated in the following conditions: • Concomitant administration of strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone, and cobicistat-containing products) [ see Warnings and Precautions ( 5.1 ) ]. • Concomitant administration of gemfibrozil, cyclosporine, or danazol [ see Warnings and Precautions ( 5.1 ) ]. • Hypersensitivity to any component of this medication [ see Adverse Reactions ( 6.2 ) ]. • Active liver disease or unexplained persistent elevations in hepatic transaminase levels [ see Warnings and Precautions ( 5.3 ) ]. • Women who are pregnant or may become pregnant. Serum cholesterol and triglycerides increase during normal pregnancy, and cholesterol or cholesterol derivatives are essential for fetal development. Because HMG-CoA reductase inhibitors (statins), such as simvastatin, decrease cholesterol synthesis and possibly the synthesis of other biologically active substances derived from cholesterol, ezetimibe and simvastatin tablets may cause fetal harm when administered to a pregnant woman. Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. There are no adequate and well-controlled studies of ezetimibe and simvastatin tablet use during pregnancy; however, in rare reports congenital anomalies were observed following intrauterine exposure to statins. In rat and rabbit animal reproduction studies, simvastatin revealed no evidence of teratogenicity. Ezetimibe and simvastatin tablets should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, ezetimibe and simvastatin tablets should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus [ see Use in Specific Populations ( 8.1 ) ]. • Nursing mothers. It is not known whether simvastatin is excreted into human milk; however, a small amount of another drug in this class does pass into breast milk. Because statins have the potential for serious adverse reactions in nursing infants, women who require ezetimibe and simvastatin tablet treatment should not breastfeed their infants [ see Use in Specific Populatio"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_contraindications_by_drug_name\", {\"drug_name\": \"triazolam\", \"limit\": 25}]": {
+"meta": {
+"total": 28
+},
+"results": [
+{
+"contraindications": [
+"4 CONTRAINDICATIONS Triazolam is contraindicated in: Patients with known hypersensitivity to triazolam, any of component of triazolam, or other benzodiazepines. Reactions consistent with angioedema (involving the tongue, glottis, or larynx), dyspnea, and throat closing have been reported and may be fatal. Concomitant administration of strong cytochrome P450 (CYP 3A) enzyme inhibitors (e.g., ketoconazole, itraconazole, nefazodone, lopinavir, ritonavir) [see Warnings and Precautions ( 5.8 ), Drug Interactions ( 7.1 )]. Known hypersensitivity to triazolam or other benzodiazepines ( 4 ) Concomitant use with medications that significantly impair the oxidative metabolism mediated by cytochrome P450 3A (CYP 3A) including ketoconazole, itraconazole, nefazodone, and several human immunodeficiency virus (HIV) protease inhibitors ( 4 , 5.8 , 17 )"
+],
+"openfda.brand_name": [
+"Triazolam"
+],
+"openfda.generic_name": [
+"TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
+"meta": {
+"total": 318
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Citalopram tablets are contraindicated in patients: taking, or within 14 days of stopping, MAOIs (including MAOIs such as linezolid or intravenous methylene blue) because of an increased risk of serotonin syndrome [see Warnings and Precautions (5.3) , Drug Interactions (7) ] . taking pimozide because of risk of QT prolongation [see Drug Interactions (7) ] . with known hypersensitivity to citalopram or any of the inactive ingredients in citalopram tablets. Reactions have included angioedema and anaphylaxis [see Adverse Reactions (6.2) ]. Concomitant use of monoamine oxidase inhibitors (MAOIs) or use within 14 days of discontinuing a MAOI ( 4 ). Concomitant use of pimozide ( 4 ). Known hypersensitivity to citalopram or any of the inactive ingredients of citalopram ( 4 )."
+],
+"openfda.brand_name": [
+"Citalopram"
+],
+"openfda.generic_name": [
+"CITALOPRAM HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"ezetimibe\", \"limit\": 25}]": {
+"meta": {
+"total": 111
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Ezetimibe tablets are contraindicated in patients with a known hypersensitivity to ezetimibe or any of the excipients in ezetimibe tablets. Hypersensitivity reactions including anaphylaxis, angioedema, rash, and urticaria have been reported [see Adverse Reactions (6.2) ]. When used in combination with a statin, fenofibrate, or other LDL-C lowering therapy, ezetimibe tablets are contraindicated in patients for whom a statin, fenofibrate, or other LDL-C lowering therapy are contraindicated. Refer to the Prescribing Information of these products for a list of their contraindications [see Warnings and Precautions (5.1) ]. • Hypersensitivity to ezetimibe or any excipient of ezetimibe tablets. ( 4 ) • When used in combination with a statin, fenofibrate, or other LDL-C lowering therapy, ezetimibe tablets are contraindicated in patients for whom a statin, fenofibrate, or other LDL-C lowering therapy are contraindicated. Refer to the Prescribing Information of these products for a list of their contraindications. ( 4 )"
+],
+"openfda.brand_name": [
+"EZETIMIBE"
+],
+"openfda.generic_name": [
+"EZETIMIBE"
+]
+},
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Ezetimibe and simvastatin tablets are contraindicated in the following conditions: • Concomitant administration of strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone, and cobicistat-containing products) [ see Warnings and Precautions ( 5.1 ) ]. • Concomitant administration of gemfibrozil, cyclosporine, or danazol [ see Warnings and Precautions ( 5.1 ) ]. • Hypersensitivity to any component of this medication [ see Adverse Reactions ( 6.2 ) ]. • Active liver disease or unexplained persistent elevations in hepatic transaminase levels [ see Warnings and Precautions ( 5.3 ) ]. • Women who are pregnant or may become pregnant. Serum cholesterol and triglycerides increase during normal pregnancy, and cholesterol or cholesterol derivatives are essential for fetal development. Because HMG-CoA reductase inhibitors (statins), such as simvastatin, decrease cholesterol synthesis and possibly the synthesis of other biologically active substances derived from cholesterol, ezetimibe and simvastatin tablets may cause fetal harm when administered to a pregnant woman. Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. There are no adequate and well-controlled studies of ezetimibe and simvastatin tablet use during pregnancy; however, in rare reports congenital anomalies were observed following intrauterine exposure to statins. In rat and rabbit animal reproduction studies, simvastatin revealed no evidence of teratogenicity. Ezetimibe and simvastatin tablets should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, ezetimibe and simvastatin tablets should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus [ see Use in Specific Populations ( 8.1 ) ]. • Nursing mothers. It is not known whether simvastatin is excreted into human milk; however, a small amount of another drug in this class does pass into breast milk. Because statins have the potential for serious adverse reactions in nursing infants, women who require ezetimibe and simvastatin tablet treatment should not breastfeed their infants [ see Use in Specific Populatio"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"gemfibrozil\", \"limit\": 25}]": {
+"meta": {
+"total": 144
+},
+"results": [
+{
+"do_not_use": [
+"CONTRAINDICATIONS Hepatic or severe renal dysfunction, including primary biliary cirrhosis. Preexisting gallbladder disease (see WARNINGS ). Hypersensitivity to gemfibrozil. Combination therapy of gemfibrozil with simvastatin (see WARNINGS and PRECAUTIONS ). Combination therapy of gemfibrozil with repaglinide (see PRECAUTIONS ). Combination therapy of gemfibrozil with dasabuvir (see PRECAUTIONS ). Combination therapy of gemfibrozil with selexipag (see PRECAUTIONS )."
+],
+"openfda.brand_name": [
+"Gemfibrozil"
+],
+"openfda.generic_name": [
+"GEMFIBROZIL"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"losartan\", \"limit\": 25}]": {
+"meta": {
+"total": 650
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Losartan potassium is contraindicated: • In patients who are hypersensitive to any component of this product. • For coadministration with aliskiren in patients with diabetes. • Hypersensitivity to any component. (4) • Coadministration with aliskiren in patients with diabetes. (4)"
+],
+"openfda.brand_name": [
+"Losartan Potassium"
+],
+"openfda.generic_name": [
+"LOSARTAN POTASSIUM"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"lovastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 189
+},
+"results": [
+{
+"do_not_use": [
+"CONTRAINDICATIONS Hypersensitivity to any component of this medication. Active liver disease or unexplained persistent elevations of serum transaminases (see WARNINGS ). Concomitant administration with strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone and cobicistat-containing products) (see WARNINGS , Myopathy/Rhabdomyolysis ). Pregnancy and Lactation (See PRECAUTIONS , Pregnancy and Nursing Mothers .) Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. Moreover, cholesterol and other products of the cholesterol biosynthesis pathway are essential components for fetal development, including synthesis of steroids and cell membranes. Because of the ability of inhibitors of HMG-CoA reductase such as lovastatin to decrease the synthesis of cholesterol and possibly other products of the cholesterol biosynthesis pathway, lovastatin is contraindicated during pregnancy and in nursing mothers. Lovastatin should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, lovastatin should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus (see PRECAUTIONS , Pregnancy )."
+],
+"openfda.brand_name": [
+"Lovastatin"
+],
+"openfda.generic_name": [
+"LOVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"nitroglycerin\", \"limit\": 25}]": {
+"meta": {
+"total": 12
+},
+"results": [
+{
+"do_not_use": [
+"Do not use if tamper evident seal is torn, broken or missing."
+],
+"openfda.brand_name": [
+"Migraine Headache Therapy"
+],
+"openfda.generic_name": [
+"ATROPA BELLADONNA - BRYONIA ALBA ROOT - BLACK COHOSH - ARABICA COFFEE BEAN - NITROGLYCERIN - IRIS VERSICOLOR ROOT - SODIUM CHLORIDE -"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"phenelzine\", \"limit\": 25}]": {
+"meta": {
+"total": 7
+},
+"results": [
+{
+"do_not_use": [
+"CONTRAINDICATIONS Phenelzine Sulfate Tablets should not be used in patients who are hypersensitive to the drug or its ingredients, with pheochromocytoma, congestive heart failure, severe renal impairment or renal disease, a history of liver disease, or abnormal liver function tests. The potentiation of sympathomimetic substances and related compounds by MAO inhibitors may result in hypertensive crises (see WARNINGS ). Therefore, patients being treated with Phenelzine Sulfate Tablets should not take sympathomimetic drugs (including amphetamines, cocaine, methylphenidate, dopamine, epinephrine, and norepinephrine) or related compounds (including methyldopa, L-dopa, L-tryptophan, L-tyrosine, and phenylalanine). Hypertensive crises during Phenelzine Sulfate Tablets therapy may also be caused by the ingestion of foods with a high concentration of tyramine or dopamine. Therefore, patients being treated with Phenelzine Sulfate Tablets should avoid high protein food that has undergone protein breakdown by aging, fermentation, pickling, smoking, or bacterial contamination. Patients should also avoid cheeses (especially aged varieties), pickled herring, beer, wine, liver, yeast extract (including brewer's yeast in large quantities), dry sausage (including Genoa salami, hard salami, pepperoni, and Lebanon bologna), pods of broad beans (fava beans), and yogurt. Excessive amounts of caffeine and chocolate may also cause hypertensive reactions. Phenelzine Sulfate Tablets should not be used in combination with dextromethorphan or with CNS depressants such as alcohol and certain narcotics. Excitation, seizures, delirium, hyperpyrexia, circulatory collapse, coma, and death have been reported in patients receiving MAOI therapy who have been given a single dose of meperidine. Phenelzine Sulfate Tablets should not be administered together with or in rapid succession to other MAO inhibitors because HYPERTENSIVE CRISES and convulsive seizures, fever, marked sweating, excitation, delirium, tremor, coma, and circulatory collapse may occur. Concomitant use with meperidine is contraindicated (see WARNINGS ). A List of MAO Inhibitors by Generic Name Follows: pargyline hydrochloride pargyline hydrochloride and methylclothiazide furazolidone isocarboxazid procarbazine tranylcypromine Phenelzine Sulfate Tablets should also not be used in combination with buspirone HCl, since several cases of elevated blood pressure have been reported in patients taking MAO inhibitors who were then give"
+],
+"openfda.brand_name": [
+"Phenelzine Sulfate"
+],
+"openfda.generic_name": [
+"PHENELZINE SULFATE"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"pimozide\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"do_not_use": [
+"CONTRAINDICATIONS Pimozide is contraindicated in the treatment of simple tics or tics other than those associated with Tourette’s Disorder. Pimozide should not be used in patients taking drugs that may, themselves, cause motor and phonic tics (e.g., pemoline, methylphenidate and amphetamines) until such patients have been withdrawn from these drugs to determine whether or not the drugs, rather than Tourette’s Disorder, are responsible for the tics. Because pimozide prolongs the QT interval of the electrocardiogram it is contraindicated in patients with congenital long QT syndrome, patients with a history of cardiac arrhythmias, patients taking other drugs which prolong the QT interval of the electrocardiogram or patients with known hypokalemia or hypomagnesemia (see also PRECAUTIONS - Drug Interactions ). Pimozide is contraindicated in patients with severe toxic central nervous system depression or comatose states from any cause. Pimozide is contraindicated in patients with hypersensitivity to it. As it is not known whether cross-sensitivity exists among the antipsychotics, pimozide should be used with appropriate caution in patients who have demonstrated hypersensitivity to other antipsychotic drugs. Ventricular arrhythmias have been rarely associated with the use of macrolide antibiotics in patients with prolonged QT intervals, as might be produced by pimozide. Specifically, two sudden deaths have been reported when clarithromycin was added to ongoing pimozide therapy. Furthermore, some evidence suggests that pimozide is metabolized partly by the enzyme system cytochrome P450 3A4 (CYP 3A4). Macrolide antibiotics are inhibitors of CYP 3A4, and thus could potentially impede pimozide metabolism. For these reasons, pimozide is contraindicated in patients receiving the macrolide antibiotics clarithromycin, erythromycin, azithromycin, dirithromycin, and troleandomycin. Concomitant use in patients taking Celexa or Lexapro is contraindicated (see PRECAUTIONS - Drug Interactions - Pimozide and Celexa ). Clinical drug interaction studies have demonstrated that pimozide is also metabolized by CYP 2D6. Concomitant use of pimozide with paroxetine and other strong CYP 2D6 inhibitors is contraindicated (See PRECAUTIONS – Drug Interactions ). Concomitant use of pimozide in patients taking sertraline is contraindicated (See PRECAUTIONS – Drug Interactions ). Because azole antifungal agents are also inhibitors of the CYP 3A4 enzymes and thus may likewise impair pimozide m"
+],
+"openfda.brand_name": [
+"Pimozide"
+],
+"openfda.generic_name": [
+"PIMOZIDE"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"posaconazole\", \"limit\": 25}]": {
+"meta": {
+"total": 37
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Known hypersensitivity to posaconazole or other azole antifungal agents. ( 4.1 ) Coadministration of posaconazole with the following drugs is contraindicated; posaconazole increases concentrations and toxicities of: Sirolimus ( 4.2 , 5.1 , 7.1 ) CYP3A4 substrates (pimozide, quinidine): can result in QTc interval prolongation and cases of torsades de pointes (TdP) ( 4.3 , 5.2 , 7.2 ) HMG-CoA Reductase Inhibitors Primarily Metabolized through CYP3A4 ( 4.4 , 7.3 ) Ergot alkaloids ( 4.5 , 7.4 ) Venetoclax: In patients with chronic lymphocytic leukemia (CLL) or small lymphocytic lymphoma (SLL) at initiation and during the ramp-up phase ( 4.6 , 5.11 , 7.16 ) 4.1 Hypersensitivity Posaconazole is contraindicated in persons with known hypersensitivity to posaconazole or other azole antifungal agents. 4.2 Use with Sirolimus Posaconazole is contraindicated with sirolimus. Concomitant administration of posaconazole with sirolimus increases the sirolimus blood concentrations by approximately 9-fold and can result in sirolimus toxicity [ see Drug Interactions (7.1) and Clinical Pharmacology (12.3) ]. 4.3 QT Prolongation with Concomitant Use with CYP3A4 Substrates Posaconazole is contraindicated with CYP3A4 substrates that prolong the QT interval. Concomitant administration of posaconazole with the CYP3A4 substrates, pimozide and quinidine may result in increased plasma concentrations of these drugs, leading to QTc prolongation and cases of torsades de pointes [ see Warnings and Precautions (5.2) and Drug Interactions (7.2) ]. 4.4 HMG-CoA Reductase Inhibitors Primarily Metabolized Through CYP3A4 Coadministration with the HMG-CoA reductase inhibitors that are primarily metabolized through CYP3A4 (e.g., atorvastatin, lovastatin, and simvastatin) is contraindicated since increased plasma concentration of these drugs can lead to rhabdomyolysis [ see Drug Interactions (7.3) and Clinical Pharmacology (12.3) ]. 4.5 Use with Ergot Alkaloids Posaconazole may increase the plasma concentrations of ergot alkaloids (ergotamine and dihydroergotamine) which may lead to ergotism [ see Drug Interactions (7.4) ]. 4.6 Use with Venetoclax Coadministration of posaconazole with venetoclax at initiation and during the ramp-up phase is contraindicated in patients with chronic lymphocytic leukemia (CLL) or small lymphocytic lymphoma (SLL) due to the potential for increased risk of tumor lysis syndrome [ see Warnings and Precautions (5.11) and Drug Interactions (7.16) ]."
+],
+"openfda.brand_name": [
+"posaconazole"
+],
+"openfda.generic_name": [
+"POSACONAZOLE"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"potassium chloride\", \"limit\": 25}]": {
+"meta": {
+"total": 572
+},
+"results": [
+{
+"do_not_use": [
+"Tamper Evident Do not use this product if tamper-evident seal on base of bottle cap is missing or broken or if imprinted security strip on carton is torn."
+],
+"openfda.brand_name": null,
+"openfda.generic_name": null
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 25}]": {
+"meta": {
+"total": 806
+},
+"results": [
+{
+"do_not_use": [
+"Do not use if you are now taking a prescription monoamine oxidase inhibitor (MAOI) (certain drugs for depression, psychiatric or emotional conditions, or Parkinson's disease), or for 2 weeks after stopping the MAOI drug. If you do not know if your prescription drug contains an MAOI, ask a doctor or pharmacist before taking this product."
+],
+"openfda.brand_name": [
+"Pseudoephedrine hydrochloride"
+],
+"openfda.generic_name": [
+"PSEUDOEPHEDRINE HYDROCHLORIDE"
+]
+},
+{
+"do_not_use": [
+"Do not use if you are now taking a prescription monoamine oxidase inhibitor (MAOI) (certain drugs for depression, psychiatric, or emotional conditions, or Parkinson’s disease), or for 2 weeks after stopping the MAOI drug. If you do not know if your prescription drug contains an MAOI, ask a doctor or pharmacist before taking this product."
+],
+"openfda.brand_name": [
+"Mucus Relief D"
+],
+"openfda.generic_name": [
+"GUAIFENESIN AND PSEUDOEPHEDRINE HCL"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"sildenafil\", \"limit\": 25}]": {
+"meta": {
+"total": 309
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Administration of sildenafil tablets to patients using nitric oxide donors, such as organic nitrates or organic nitrites in any form. Sildenafil tablets was shown to potentiate the hypotensive effect of nitrates ( 4.1 , 7.1 , 12.2 ) Known hypersensitivity to sildenafil or any component of tablet ( 4.2 ) Administration with guanylate cyclase (GC) stimulators, such as riociguat ( 4.3 ) 4.1 Nitrates Consistent with its known effects on the nitric oxide/cGMP pathway [ see Clinical Pharmacology (12.1 , 12.2 ) ], sildenafil tablets was shown to potentiate the hypotensive effects of nitrates, and its administration to patients who are using nitric oxide donors such as organic nitrates or organic nitrites in any form either regularly and/or intermittently is therefore contraindicated. After patients have taken sildenafil tablets, it is unknown when nitrates, if necessary, can be safely administered. Although plasma levels of sildenafil at 24 hours post dose are much lower than at peak concentration, it is unknown whether nitrates can be safely co-administered at this time point [ see Dosage and Administration (2.3) , Drug Interactions (7.1) , and Clinical Pharmacology (12.2) ]. 4.2 Hypersensitivity Reactions Sildenafil tablets are contraindicated in patients with a known hypersensitivity to sildenafil, as contained in sildenafil tablets and REVATIO, or any component of the tablet. Hypersensitivity reactions have been reported, including rash and urticaria [ see Adverse Reactions (6.1) ]. 4.3 Concomitant Guanylate Cyclase (GC) Stimulators Do not use sildenafil tablets in patients who are using a GC stimulator, such as riociguat. PDE5 inhibitors, including sildenafil, may potentiate the hypotensive effects of GC stimulators."
+],
+"openfda.brand_name": [
+"SILDENAFIL CITRATE"
+],
+"openfda.generic_name": [
+"SILDENAFIL CITRATE"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"simvastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 355
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Simvastatin is contraindicated in the following conditions: Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone) [see DRUG INTERACTIONS ( 7.1 )]. Concomitant use of cyclosporine, danazol or gemfibrozil [see DRUG INTERACTIONS ( 7.1 )]. Acute liver failure or decompensated cirrhosis [see WARNINGS AND PRECAUTIONS ( 5.3 )] Hypersensitivity to simvastatin or any excipients in simvastatin tablets USP. Hypersensitivity reactions, including anaphylaxis, angioedema and Stevens-Johnson syndrome, have been reported [see ADVERSE REACTIONS ( 6.2 )] Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone) ( 4 , 7.1 ) Concomitant use of cyclosporine, danazol or gemfibrozil ( 4 , 7.1 ) Acute liver failure or decompensated cirrhosis ( 4 , 5.3 ) Hypersensitivity to simvastatin or any excipient in simvastatin tablets USP ( 4 , 6.2 )"
+],
+"openfda.brand_name": [
+"SIMVASTATIN"
+],
+"openfda.generic_name": [
+"SIMVASTATIN"
+]
+},
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Ezetimibe and simvastatin tablets are contraindicated in the following conditions: • Concomitant administration of strong CYP3A4 inhibitors (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, HIV protease inhibitors, boceprevir, telaprevir, erythromycin, clarithromycin, telithromycin, nefazodone, and cobicistat-containing products) [ see Warnings and Precautions ( 5.1 ) ]. • Concomitant administration of gemfibrozil, cyclosporine, or danazol [ see Warnings and Precautions ( 5.1 ) ]. • Hypersensitivity to any component of this medication [ see Adverse Reactions ( 6.2 ) ]. • Active liver disease or unexplained persistent elevations in hepatic transaminase levels [ see Warnings and Precautions ( 5.3 ) ]. • Women who are pregnant or may become pregnant. Serum cholesterol and triglycerides increase during normal pregnancy, and cholesterol or cholesterol derivatives are essential for fetal development. Because HMG-CoA reductase inhibitors (statins), such as simvastatin, decrease cholesterol synthesis and possibly the synthesis of other biologically active substances derived from cholesterol, ezetimibe and simvastatin tablets may cause fetal harm when administered to a pregnant woman. Atherosclerosis is a chronic process and the discontinuation of lipid-lowering drugs during pregnancy should have little impact on the outcome of long-term therapy of primary hypercholesterolemia. There are no adequate and well-controlled studies of ezetimibe and simvastatin tablet use during pregnancy; however, in rare reports congenital anomalies were observed following intrauterine exposure to statins. In rat and rabbit animal reproduction studies, simvastatin revealed no evidence of teratogenicity. Ezetimibe and simvastatin tablets should be administered to women of childbearing age only when such patients are highly unlikely to conceive. If the patient becomes pregnant while taking this drug, ezetimibe and simvastatin tablets should be discontinued immediately and the patient should be apprised of the potential hazard to the fetus [ see Use in Specific Populations ( 8.1 ) ]. • Nursing mothers. It is not known whether simvastatin is excreted into human milk; however, a small amount of another drug in this class does pass into breast milk. Because statins have the potential for serious adverse reactions in nursing infants, women who require ezetimibe and simvastatin tablet treatment should not breastfeed their infants [ see Use in Specific Populatio"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_do_not_use_info_by_drug_name\", {\"drug_name\": \"triazolam\", \"limit\": 25}]": {
+"meta": {
+"total": 28
+},
+"results": [
+{
+"do_not_use": [
+"4 CONTRAINDICATIONS Triazolam is contraindicated in: Patients with known hypersensitivity to triazolam, any of component of triazolam, or other benzodiazepines. Reactions consistent with angioedema (involving the tongue, glottis, or larynx), dyspnea, and throat closing have been reported and may be fatal. Concomitant administration of strong cytochrome P450 (CYP 3A) enzyme inhibitors (e.g., ketoconazole, itraconazole, nefazodone, lopinavir, ritonavir) [see Warnings and Precautions ( 5.8 ), Drug Interactions ( 7.1 )]. Known hypersensitivity to triazolam or other benzodiazepines ( 4 ) Concomitant use with medications that significantly impair the oxidative metabolism mediated by cytochrome P450 3A (CYP 3A) including ketoconazole, itraconazole, nefazodone, and several human immunodeficiency virus (HIV) protease inhibitors ( 4 , 5.8 , 17 )"
+],
+"openfda.brand_name": [
+"Triazolam"
+],
+"openfda.generic_name": [
+"TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
+"meta": {
+"total": 267
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Table 5 presents clinically important drug interactions with citalopram. Table 5: Clinically Important Drug Interactions with Citalopram Monoamine Oxidase Inhibitors (MAOIs) Clinical Impact Concomitant use of SSRIs, including citalopram, and MAOIs increases the risk of serotonin syndrome. Intervention Citalopram is contraindicated in patients taking MAOIs, including MAOIs such as linezolid or intravenous methylene blue [see Dosage and Administration (2.5) , Contraindications (4) , Warnings and Precautions (5.3) ] . Pimozide Clinical Impact: Concomitant use of citalopram with pimozide increases plasma concentrations of pimozide, a drug with a narrow therapeutic index, and may increase the risk of QT prolongation and/or ventricular arrhythmias compared to use of citalopram alone [see Clinical Pharmacology (12.2) ]. Intervention: Citalopram is contraindicated in patients taking pimozide [see Contraindications (4) , Warnings and Precautions (5.2) ]. Drugs that Prolong the QTc Interval Clinical Impact: Concomitant use of citalopram with drugs that prolong QT can cause additional QT prolongation compared to the use of citalopram alone [see Clinical Pharmacology (12.2) ]. Intervention: Avoid concomitant use of citalopram with drugs that prolong the QT interval (citalopram is contraindicated in patients taking pimozide) [see Contraindications (4) , Warnings and Precautions (5.2) ]. CYP2C19 Inhibitors Clinical Impact: Concomitant use of citalopram with CYP2C19 inhibitors increases the risk of QT prolongation and/or ventricular arrhythmias compared to the use of citalopram alone [see Clinical Pharmacology (12.2) ]. Intervention: The maximum recommended dosage of citalopram is 20 mg daily when used concomitantly with a CYP2C19 inhibitor [see Dosage and Administration (2.4) , Warnings and Precautions (5.2) ]. Other Serotonergic Drugs Clinical Impact: Concomitant use of citalopram and other serotonergic drugs (including other SSRIs, SNRIs, triptans, tricyclic antidepressants, opioids, lithium, buspirone, amphetamines, tryptophan, and St. John's Wort) increases the risk of serotonin syndrome. Intervention: Monitor patients for signs and symptoms of serotonin syndrome, particularly during citalopram initiation and dosage increases. If serotonin syndrome occurs, consider discontinuation of citalopram and/or concomitant serotonergic drugs [see Warning and Precautions (5.3) ]. Drugs That Interfere With Hemostasis (antiplatelet agents and anticoagulants) "
+],
+"openfda.brand_name": [
+"Citalopram"
+],
+"openfda.generic_name": [
+"CITALOPRAM HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"ezetimibe\", \"limit\": 25}]": {
+"meta": {
+"total": 111
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Table 3 includes a list of drugs with clinically important drug interactions when administered concomitantly with ezetimibe and instructions for preventing or managing them. Table 3: Clinically Important Drug Interactions with Ezetimibe Cyclosporine Clinical Impact: Concomitant use of ezetimibe and cyclosporine increases ezetimibe and cyclosporine concentrations. The degree of increase in ezetimibe exposure may be greater in patients with severe renal insufficiency [see Clinical Pharmacology (12.3) ] . Intervention: Monitor cyclosporine concentrations in patients receiving ezetimibe and cyclosporine. In patients treated with cyclosporine, weigh the potential effects of the increased exposure to ezetimibe from concomitant use against the benefits of alterations in lipid levels provided by ezetimibe. Fibrates Clinical Impact: Both fenofibrate and ezetimibe may increase cholesterol excretion into the bile, leading to cholelithiasis. Co-administration of ezetimibe with fibrates other than fenofibrate is not recommended [see Adverse Reactions (6.1) ] . Intervention: If cholelithiasis is suspected in a patient receiving ezetimibe and fenofibrate, gallbladder studies are indicated, and alternative lipid-lowering therapy should be considered. Bile Acid Sequestrants Clinical Impact: Concomitant cholestyramine administration decreased the mean exposure of total ezetimibe. This may result in a reduction of efficacy [see Clinical Pharmacology (12.3) ] . Intervention: In patients taking a bile acid sequestrant, administer ezetimibe at least 2 hours before or 4 hours after the bile acid sequestrant [see Dosage and Administration (2) ] . • Cyclosporine: Combination increases exposure of ezetimibe and cyclosporine. Cyclosporine concentrations should be monitored in patients taking ezetimibe concomitantly. ( 7 ) • Fibrates: Coadministration of ezetimibe with fibrates other than fenofibrate is not recommended until use in patients is adequately studied. If cholelithiasis is suspected in a patient receiving ezetimibe and fenofibrate, gallbladder studies are indicated, and alternative lipid-lowering therapy should be considered. ( 7 ) • Bile Acid Sequestrants: Cholestyramine combination decreases exposure of ezetimibe. ( 7 )"
+],
+"openfda.brand_name": [
+"EZETIMIBE"
+],
+"openfda.generic_name": [
+"EZETIMIBE"
+]
+},
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS [ See Clinical Pharmacology ( 12.3 ). ] Ezetimibe and Simvastatin Tablets Drug Interactions Associated With Increased Risk of Myopathy/Rhabdomyolysis ( 2.3 , 2.4 , 4 , 5.1 , 7.1 , 7.2 , 7.3 , 7.8 , 12.3 ) Interacting Agents Prescribing Recommendations Strong CYP3A4 Inhibitors, (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, erythromycin, clarithromycin, telithromycin, HIV protease inhibitors, boceprevir, telaprevir, nefazodone, cobicistat-containing products), gemfibrozil, cyclosporine, danazol Contraindicated with ezetimibe and simvastatin tablets Niacin (≥1 g/day) For Chinese patients, not recommended with ezetimibe and simvastatin tablets Verapamil, diltiazem, dronedarone Do not exceed 10 mg/10 mg ezetimibe and simvastatin tablets, daily Amiodarone, amlodipine, ranolazine Do not exceed 10 mg/20 mg ezetimibe and simvastatin tablets, daily Lomitapide For patients with HoFH, do not exceed 10 mg/20 mg ezetimibe and simvastatin tablets 1 Daptomycin Temporally suspend ezetimibe and simvastatin tablets Grapefruit juice Avoid grapefruit juice 1. For patients with HoFH who have been taking 80 mg simvastatin chronically (e.g., for 12 months or more) without evidence of muscle toxicity, do not exceed 10 mg/40 mg ezetimibe and simvastatin tablets when taking lomitapide. • Coumarin anticoagulants: simvastatin prolongs INR. Achieve stable INR prior to starting ezetimibe and simvastatin tablets. Monitor INR frequently until stable upon initiation or alteration of ezetimibe and simvastatin tablet therapy. ( 7.8 ) • Cholestyramine: Combination decreases exposure of ezetimibe. ( 2.3 , 7.5 ) • Other Lipid-lowering Medications: Use with fenofibrates or lipid-modifying doses (≥1 g/day) of niacin increases the risk of adverse skeletal muscle effects. Caution should be used when prescribing with ezetimibe and simvastatin tablets. ( 5.1 , 7.2 , 7.4 ) • Fenofibrates: Combination increases exposure of ezetimibe. If cholelithiasis is suspected in a patient receiving ezetimibe and a fenofibrate, gallbladder studies are indicated and alternative lipid-lowering therapy should be considered. ( 7.2 , 7.7 , 12.3 ) 7.1 Strong CYP3A4 Inhibitors, Cyclosporine, or Danazol Strong CYP3A4 inhibitors: The risk of myopathy is increased by reducing the elimination of the simvastatin component of ezetimibe and simvastatin tablets. Hence when ezetimibe and simvastatin tablets are used with an inhibitor of CYP3A4 (e.g., as listed below), elevated plasma levels of ",
+"7.10 Daptomycin Cases of rhabdomyolysis have been reported with ezetimibe and simvastatin tablets administered with daptomycin. Both ezetimibe and simvastatin tablets and daptomycin can cause myopathy and rhabdomyolysis when given alone and the risk of myopathy and rhabdomyolysis may be increased by coadministration. Temporarily suspend ezetimibe and simvastatin tablets in patients taking daptomycin [see Warnings and Precautions ( 5.1 )]"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"gemfibrozil\", \"limit\": 25}]": {
+"meta": {
+"total": 64
+},
+"results": [
+{
+"drug_interactions": [
+"3. Drug Interactions ( A) HMG-CoA Reductase Inhibitors: The concomitant administration of gemfibrozil with simvastatin is contraindicated (see CONTRAINDICATIONS and WARNINGS ). Avoid concomitant use of gemfibrozil with rosuvastatin. If concomitant use cannot be avoided, initiate rosuvastatin at 5 mg once daily. The dose of rosuvastatin should not exceed 10 mg once daily. The risk of myopathy and rhabdomyolysis is increased with combined gemfibrozil and HMG-CoA reductase inhibitor therapy. Myopathy or rhabdomyolysis with or without acute renal failure have been reported as early as three weeks after initiation of combined therapy or after several months (see WARNINGS ). There is no assurance that periodic monitoring of creatine kinase will prevent the occurrence of severe myopathy and kidney damage. (B) Anticoagulants: CAUTION SHOULD BE EXERCISED WHEN WARFARIN IS GIVEN IN CONJUNCTION WITH GEMFIBROZIL. THE DOSAGE OF WARFARIN SHOULD BE REDUCED TO MAINTAIN THE PROTHROMBIN TIME AT THE DESIRED LEVEL TO PREVENT BLEEDING COMPLICATIONS. FREQUENT PROTHROMBIN DETERMINATIONS ARE ADVISABLE UNTIL IT HAS BEEN DEFINITELY DETERMINED THAT THE PROTHROMBIN LEVEL HAS STABILIZED. (C) CYP2C8 Substrates: Gemfibrozil is a strong inhibitor of CYP2C8 and may increase exposure of drugs mainly metabolized by CYP2C8 (e.g., dabrafenib, enzalutamide, loperamide, montelukast, paclitaxel, pioglitazone, rosiglitazone). Therefore, dosing reduction of drugs that are mainly metabolized by CYP2C8 enzyme may be required when gemfibrozil is used concomitantly (see WARNINGS ). Repaglinide: In healthy volunteers, co-administration with gemfibrozil (600 mg twice daily for 3 days) resulted in an 8.1-fold (range 5.5-to 15.0­fold) higher repaglinide AUC and a 28.6-fold (range 18.5- to 80.1- fold) higher repaglinide plasma concentration 7 hours after the dose. In the same study, gemfibrozil (600 mg twice daily for 3 days) + itraconazole (200 mg in the morning and 100 mg in the evening at Day 1, then 100 mg twice daily at Day 2–3) resulted in a 19.4-(range 12.9- to 24.7-fold) higher repaglinide AUC and a 70.4­ fold (range 42.9-to 119.2-fold) higher repaglinide plasma concentration 7 hours after the dose. In addition, gemfibrozil alone or gemfibrozil + itraconazole prolonged the hypoglycemic effects of repaglinide. Co-administration of gemfibrozil and repaglinide increases the risk of severe hypoglycemia and is contraindicated (see CONTRAINDICATIONS ). Dasabuvir: Co-administration of gemfibrozil with dasa"
+],
+"openfda.brand_name": [
+"Gemfibrozil"
+],
+"openfda.generic_name": [
+"GEMFIBROZIL"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"losartan\", \"limit\": 25}]": {
+"meta": {
+"total": 598
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS • Agents Increasing Serum Potassium: Risk of hyperkalemia. (7.1) • Lithium: Risk of lithium toxicity. (7.2) • NSAIDs: Increased risk of renal impairment and reduced diuretic, natriuretic, and antihypertensive effects. (7.3) • Dual Inhibition of the Renin-Angiotensin System: Increased risk of renal impairment, hypotension, syncope, and hyperkalemia. (7.4) 7.1 Agents Increasing Serum Potassium Coadministration of losartan with other drugs that raise serum potassium levels may result in hyperkalemia. Monitor serum potassium in such patients. 7.2 Lithium Increases in serum lithium concentrations and lithium toxicity have been reported during concomitant administration of lithium with angiotensin II receptor antagonists. Monitor serum lithium levels during concomitant use. 7.3 Non-Steroidal Anti-Inflammatory Drugs (NSAIDs) Including Selective Cyclooxygenase-2 Inhibitors (COX-2 Inhibitors) In patients who are elderly, volume-depleted (including those on diuretic therapy), or with compromised renal function, coadministration of NSAIDs, including selective COX-2 inhibitors, with angiotensin II receptor antagonists (including losartan) may result in deterioration of renal function, including possible acute renal failure. These effects are usually reversible. Monitor renal function periodically in patients receiving losartan and NSAID therapy. The antihypertensive effect of angiotensin II receptor antagonists, including losartan, may be attenuated by NSAIDs, including selective COX-2 inhibitors. 7.4 Dual Blockade of the Renin-Angiotensin System (RAS) Dual blockade of the RAS with angiotensin receptor blockers, ACE inhibitors, or aliskiren is associated with increased risks of hypotension, syncope, hyperkalemia, and changes in renal function (including acute renal failure) compared to monotherapy. The Veterans Affairs Nephropathy in Diabetes (VA NEPHRON-D) trial enrolled 1448 patients with type 2 diabetes, elevated urinary-albumin-to-creatinine ratio, and decreased estimated glomerular filtration rate (GFR 30 to 89.9 mL/min), randomized them to lisinopril or placebo on a background of losartan therapy and followed them for a median of 2.2 years. Patients receiving the combination of losartan and lisinopril did not obtain any additional benefit compared to monotherapy for the combined endpoint of decline in GFR, end stage renal disease, or death, but experienced an increased incidence of hyperkalemia and acute kidney injury compared with the monoth"
+],
+"openfda.brand_name": [
+"Losartan Potassium"
+],
+"openfda.generic_name": [
+"LOSARTAN POTASSIUM"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"lovastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 111
+},
+"results": [
+{
+"drug_interactions": [
+"Drug Interactions CYP3A4 Interactions Lovastatin is metabolized by CYP3A4 but has no CYP3A4 inhibitory activity; therefore it is not expected to affect the plasma concentrations of other drugs metabolized by CYP3A4. Strong inhibitors of CYP3A4 (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, clarithromycin, telithromycin, HIV protease inhibitors, boceprevir, telaprevir, nefazodone, erythromycin, and cobicistat-containing products), and grapefruit juice increase the risk of myopathy by reducing the elimination of lovastatin (see CONTRAINDICATIONS , WARNINGS , Myopathy/Rhabdomyolysis , and CLINICAL PHARMACOLOGY , Pharmacokinetics ). Interactions With Lipid-Lowering Drugs That Can Cause Myopathy When Given Alone The risk of myopathy is also increased by the following lipid-lowering drugs that are not strong CYP3A4 inhibitors, but which can cause myopathy when given alone. See WARNINGS, Myopathy/Rhabdomyolysis. Gemfibrozil Other fibrates Niacin (nicotinic acid) (≥ 1 g/day) Other Drug Interactions Cyclosporine The risk of myopathy/rhabdomyolysis is increased by concomitant administration of cyclosporine (see WARNINGS , Myopathy/Rhabdomyolysis ). Danazol, Diltiazem, Dronedarone or Verapamil The risk of myopathy/rhabdomyolysis is increased by concomitant administration of danazol, diltiazem, dronedarone or verapamil particularly with higher doses of lovastatin (see WARNINGS , Myopathy/Rhabdomyolysis ; CLINICAL PHARMACOLOGY , Pharmacokinetics ). Amiodarone The risk of myopathy/rhabdomyolysis is increased when amiodarone is used concomitantly with a closely related member of the HMG-CoA reductase inhibitor class (see WARNINGS , Myopathy/Rhabdomyolysis ). Coumarin Anticoagulants In a small clinical trial in which lovastatin was administered to warfarin treated patients, no effect on prothrombin time was detected. However, another HMG-CoA reductase inhibitor has been found to produce a less than two-second increase in prothrombin time in healthy volunteers receiving low doses of warfarin. Also, bleeding and/or increased prothrombin time have been reported in a few patients taking coumarin anticoagulants concomitantly with lovastatin. It is recommended that in patients taking anticoagulants, prothrombin time be determined before starting lovastatin and frequently enough during early therapy to insure that no significant alteration of prothrombin time occurs. Once a stable prothrombin time has been documented, prothrombin times can be monitored at the int"
+],
+"openfda.brand_name": [
+"Lovastatin"
+],
+"openfda.generic_name": [
+"LOVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"nitroglycerin\", \"limit\": 25}]": {
+"meta": {
+"total": 155
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Ergotamine: increased bioavailability of ergotamine. Avoid concomitant use. ( 7.2 ) 7.1 PDE-5-Inhibitors and sGC-Stimulators Nitroglycerin sublingual tablets are contraindicated in patients who are using a selective inhibitor of cyclic guanosine monophosphate (cGMP)-specific phosphodiesterase type 5 (PDE-5). PDE-5-Inhibitors such as avanafil, sildenafil, vardenafil, and tadalafil have been shown to potentiate the hypotensive effects of organic nitrates. Nitroglycerin sublingual tablets are contraindicated in patients who are taking soluble guanylate cyclase (sGC) stimulators. Concomitant use can cause hypotension. The time course and dose dependence of these interactions have not been studied, and use within a few days of one another is not recommended. Appropriate supportive care for the severe hypotension has not been studied, but it seems reasonable to treat this as a nitrate overdose, with elevation of the extremities and with central volume expansion. 7.2 Ergotamine Oral administration of nitroglycerin markedly decreases the first-pass metabolism of dihydroergotamine and subsequently increases its oral bioavailability. Ergotamine is known to precipitate angina pectoris. Therefore, patients receiving sublingual nitroglycerin should avoid ergotamine and related drugs or be monitored for symptoms of ergotism if this is not possible.",
+"Drug interactions Aspirin: Coadministration of nitroglycerin with high dose aspirin (1000 mg) results in increased exposure to nitroglycerin. The vasodilatory and hemodynamic effects of nitroglycerin may be enhanced by concomitant administration of nitroglycerin with high dose aspirin. Tissue-type plasminogen activator (t-PA) : Concomitant administration of t-PA and intravenous nitroglycerin has been shown to reduce plasma levels of t-PA and its thrombolytic effect."
+],
+"openfda.brand_name": [
+"NITROGLYCERIN"
+],
+"openfda.generic_name": [
+"NITROGLYCERIN"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"phenelzine\", \"limit\": 25}]": {
+"meta": {
+"total": 6
+},
+"results": [
+{
+"drug_interactions": [
+"Drug Interactions In patients receiving nonselective monoamine oxidase (MAO) inhibitors in combination with serotoninergic agents (e.g., dexfenfluramine, fluoxetine, fluvoxamine, paroxetine, sertraline, citalopram, venlafaxine) there have been reports of serious, sometimes fatal, reactions. Because Phenelzine Sulfate Tablets is a monoamine oxidase (MAO) inhibitor, Phenelzine Sulfate Tablets should not be used concomitantly with a serotoninergic agent (See CONTRAINDICATIONS ). Administration of guanethidine to patients receiving an MAO inhibitor can produce moderate to severe hypertension due to release of catecholamines. At least two weeks should elapse between withdrawal of the MAO inhibitor and the initiation of guanethidine. (see CONTRAINDICATIONS ) Geriatric Use Clinical studies of Phenelzine Sulfate Tablets did not include sufficient numbers of subjects aged 65 and over to determine whether they respond differently from younger subjects. Other reported clinical experience has not identified differences in responses between the elderly and younger patients. In general, dose selection for an elderly patient should be cautious, usually starting at the low end of the dosing range, reflecting the greater frequency of decreased hepatic, renal, or cardiac function, and of concomitant disease or other drug therapy."
+],
+"openfda.brand_name": [
+"Phenelzine Sulfate"
+],
+"openfda.generic_name": [
+"PHENELZINE SULFATE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"pimozide\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"drug_interactions": [
+"DRUG INTERACTIONS Because pimozide prolongs the QT interval of the electrocardiogram, an additive effect on QT interval would be anticipated if administered with other drugs, such as phenothiazines, tricyclic antidepressants or antiarrhythmic agents, which prolong the QT interval. Accordingly, pimozide should not be given with dofetilide, sotalol, quinidine, other Class Ia and III anti-arrhythmics, mesoridazine, thioridazine, chlorpromazine, droperidol, sparfloxacin, gatifloxacin, moxifloxacin, halofantrine, mefloquine, pentamidine, arsenic trioxide, levomethadyl acetate, dolasetron mesylate, probucol, tacrolimus, ziprasidone, or other drugs that have demonstrated QT prolongation as one of their pharmacodynamic effects. Also, the use of macrolide antibiotics in patients with prolonged QT intervals has been rarely associated with ventricular arrhythmias. Such concomitant administration should not be undertaken (see CONTRAINDICATIONS ). Since pimozide is partly metabolized via CYP 3A4, it should not be administered concomitantly with inhibitors of this metabolic system, such as azole antifungal agents and protease inhibitor drugs (see CONTRAINDICATIONS ). Pimozide and Celexa: In a controlled study, a single dose of pimozide 2 mg coadministered with racemic citalopram 40 mg given once daily for 11 days was associated with a mean increase in QTc values of approximately 10 msec compared to pimozide given alone. Racemic citalopram did not alter the mean AUC or C max of pimozide. The mechanism of this pharmacodynamic interaction is not known. Concomitant use of Pimozide and Celexa or Lexapro is contraindicated (See CONTRAINDICATIONS ). CYP 2D6 inhibitors: In healthy subjects, co-administration of pimozide 2 mg (single dose) and paroxetine 60 mg resulted in a 151% increase in pimozide AUC and a 62% increase in pimozide C max compared to pimozide administered alone. The increase in pimozide AUC and C max is related to the CYP 2D6 inhibitory properties of paroxetine. Concomitant use of pimozide and paroxetine or other strong CYP 2D6 inhibitors are contraindicated (see CONTRAINDICATIONS ). As CYP 1A2 may also contribute to the metabolism of pimozide, prescribers should be aware of the theoretical potential for drug interactions with inhibitors of this enzymatic system. Pimozide may be capable of potentiating CNS depressants, including analgesics, sedatives, anxiolytics, and alcohol. Rare case reports have suggested possible additive effects of pimozide and fluoxetine"
+],
+"openfda.brand_name": [
+"Pimozide"
+],
+"openfda.generic_name": [
+"PIMOZIDE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"posaconazole\", \"limit\": 25}]": {
+"meta": {
+"total": 37
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Posaconazole is primarily metabolized via UDP glucuronosyltransferase and is a substrate of p-­glycoprotein (P-gp) efflux. Therefore, inhibitors or inducers of these clearance pathways may affect posaconazole plasma concentrations. Coadministration of drugs that can decrease the plasma concentrations of posaconazole should generally be avoided unless the benefit outweighs the risk. If such drugs are necessary, patients should be monitored closely for breakthrough fungal infections. Posaconazole is also a strong inhibitor of CYP3A4. Therefore, plasma concentrations of drugs predominantly metabolized by CYP3A4 may be increased by posaconazole [ see Clinical Pharmacology (12.3) ]. The following information was derived from data with Noxafil ® oral suspension or early tablet formulation unless otherwise noted. All drug interactions with Noxafil ® oral suspension, except for those that affect the absorption of posaconazole (via gastric pH and motility), are considered relevant to posaconazole delayed-release tablet as well [see Drug Interactions (7.9) and (7.13) ]. Interaction Drug Interaction Rifabutin, phenytoin, efavirenz, cimetidine, esomeprazole* Avoid coadministration unless the benefit outweighs the risks ( 7.6 , 7.7 , 7.8 , 7.9 ) Other drugs metabolized by CYP3A4 Consider dosage adjustment and monitor for adverse effects and toxicity ( 7.1 , 7.10 , 7.11 ) Digoxin Monitor digoxin plasma concentrations ( 7.12 ) Fosamprenavir, metoclopramide* Monitor for breakthrough fungal infections ( 7.6 , 7.13 ) *The drug interactions with esomeprazole and metoclopramide do not apply to posaconazole tablets. 7.1 Immunosuppressants Metabolized by CYP3A4 Sirolimus: Concomitant administration of posaconazole with sirolimus increases the sirolimus blood concentrations by approximately 9-fold and can result in sirolimus toxicity. Therefore, posaconazole is contraindicated with sirolimus [ see Contraindications (4.2) and Clinical Pharmacology (12.3) ]. Tacrolimus: Posaconazole has been shown to significantly increase the C max and AUC of tacrolimus. At initiation of posaconazole treatment, reduce the tacrolimus dose to approximately one-third of the original dose. Frequent monitoring of tacrolimus whole blood trough concentrations should be performed during and at discontinuation of posaconazole treatment and the tacrolimus dose adjusted accordingly [ see Warnings and Precautions (5.1) and Clinical Pharmacology (12.3) ]. Cyclosporine: Posaconazole has bee"
+],
+"openfda.brand_name": [
+"posaconazole"
+],
+"openfda.generic_name": [
+"POSACONAZOLE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"potassium chloride\", \"limit\": 25}]": {
+"meta": {
+"total": 793
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Triamterene and amiloride: Concomitant use is contraindicated (7.1) Renin-angiotensin-aldosterone inhibitors: Monitor for hyperkalemia (7.2) Nonsteroidal anti-inflammatory drugs: Monitor for hyperkalemia (7.3) 7.1 Triamterene or amiloride Use with triamterene or amiloride can produce severe hyperkalemia. Concomitant use is contraindicated [see Contraindications (4) ]. 7.2 Renin-angiotensin-aldosterone Inhibitors Drugs that inhibit the renin-angiotensin-aldosterone system (RAAS) including angiotensin converting enzyme (ACE) inhibitors, angiotensin receptor blockers (ARBs), spironolactone, eplerenone, or aliskiren produce potassium retention by inhibiting aldosterone production. Closely monitor potassium in patients on concomitant RAAS inhibitors. 7.3 Nonsteroidal Anti-inflammatory Drugs (NSAIDs) NSAIDS may produce potassium retention by reducing renal synthesis of prostaglandin E and imparing the renin-angiotensin system. Closely monitor potassium in patients on concomitant NSAIDs."
+],
+"openfda.brand_name": [
+"Potassium Chloride"
+],
+"openfda.generic_name": [
+"POTASSIUM CHLORIDE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 25}]": {
+"meta": {
+"total": 121
+},
+"results": [
+{
+"drug_interactions": [
+"Drug Interactions Monoamine oxidase inhibitors (MAOI) Hyperpyrexia, hypotension, and death have been reported coincident with the coadministration of MAOI and products containing dextromethorphan. In addition, MAOI prolong and intensify the anticholinergic (drying) effects of antihistamines and may enhance the effect of pseudoephedrine. Concomitant administration of brompheniramine maleate, pseudoephedrine hydrochloride, and dextromethorphan hydrobromide syrup and MAOI should be avoided (see CONTRAINDICATIONS ). Central nervous system (CNS) depressants Antihistamines have additive effects with alcohol and other CNS depressants (hypnotics, sedatives, tranquilizers, antianxiety agents, etc.). Antihypertensive drugs Sympathomimetic may reduce the effects of antihypertensive drugs."
+],
+"openfda.brand_name": [
+"Brompheniramine Maleate, Pseudoephedrine Hydrochloride and Dextromethorphan Hydrobromide"
+],
+"openfda.generic_name": [
+"BROMPHENIRAMINE MALEATE, PSEUDOEPHEDRINE HYDROCHLORIDE, AND DEXTROMETHORPHAN HYDROBROMIDE"
+]
+},
+{
+"drug_interactions": [
+"Drug Interactions Monoamine oxidase (MAO) inhibitors Hyperpyrexia, hypotension, and death have been reported coincident with the coadministration of MAO inhibitors and products containing dextromethorphan. In addition, MAO inhibitors prolong and intensify the anticholinergic (drying) effects of antihistamines and may enhance the effect of pseudoephedrine. Concomitant administration of Brompheniramine Maleate, Pseudoephedrine Hydrochloride and Dextromethorphan Hydrobromide Oral Syrup and MAO inhibitors should be avoided ( see CONTRAINDICATIONS ). Central Nervous System (CNS) depressants Antihistamines have additive effects with alcohol and other CNS depressants (hypnotics, sedatives, tranquilizers, antianxiety agents, etc.). Antihypertensive drugs Sympathomimetic may reduce the effects of antihypertensive drugs."
+],
+"openfda.brand_name": [
+"Brompheniramine Maleate, Pseudoephedrine Hydrochloride and Dextromethorphan Hydrobromide"
+],
+"openfda.generic_name": [
+"BROMPHENIRAMINE MALEATE, PSEUDOEPHEDRINE HYDROCHLORIDE AND DEXTROMETHORPHAN HYDROBROMIDE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"sildenafil\", \"limit\": 25}]": {
+"meta": {
+"total": 308
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Sildenafil can potentiate the hypotensive effects of nitrates, alpha blockers, and anti-hypertensives ( 4.1 , 5.5 , 7.1 , 7.2 , 7.3 , 12.2 ) With concomitant use of alpha blockers, initiate sildenafil at 25 mg dose ( 2.3 ) CYP3A4 inhibitors (e.g., ritonavir, ketoconazole, itraconazole, erythromycin): Increase sildenafil exposure ( 2.4 , 7.4 , 12.3 ) Ritonavir: Do not exceed a maximum single dose of 25 mg in a 48 hour period ( 2.4 , 5.6 ) Erythromycin or strong CYP3A4 inhibitors (e.g., ketoconazole, itraconazole, saquinavir): Consider a starting dose of 25 mg ( 2.4 , 7.4 ) 7.1 Nitrates Administration of sildenafil with nitric oxide donors such as organic nitrates or organic nitrites in any form is contraindicated. Consistent with its known effects on the nitric oxide/cGMP pathway, sildenafil was shown to potentiate the hypotensive effects of nitrates [ see Dosage and Administration (2.3) , Contraindications (4.1) , Clinical Pharmacology (12.2) ]. 7.2 Alpha-blockers Use caution when co-administering alpha-blockers with sildenafil because of potential additive blood pressure-lowering effects. When sildenafil is co-administered with an alpha-blocker, patients should be stable on alpha-blocker therapy prior to initiating sildenafil treatment and sildenafil should be initiated at the lowest dose [ see Dosage and Administration (2.3) , Warnings and Precautions (5.5) , Clinical Pharmacology (12.2) ]. 7.3 Amlodipine When sildenafil 100 mg was co-administered with amlodipine (5 mg or 10 mg) to hypertensive patients, the mean additional reduction on supine blood pressure was 8 mmHg systolic and 7 mmHg diastolic [ see Warnings and Precautions (5.5) , Clinical Pharmacology (12.2) ]. 7.4 Ritonavir and other CYP3A4 inhibitors Co-administration of ritonavir, a strong CYP3A4 inhibitor, greatly increased the systemic exposure of sildenafil (11-fold increase in AUC). It is therefore recommended not to exceed a maximum single dose of 25 mg of sildenafil in a 48 hour period [ see Dosage and Administration (2.4) , Warnings and Precautions (5.6) , Clinical Pharmacology (12.3) ]. Co-administration of erythromycin, a moderate CYP3A4 inhibitor, resulted in a 160% and 182% increases in sildenafil C max and AUC, respectively. Co-administration of saquinavir, a strong CYP3A4 inhibitor, resulted in 140% and 210% increases in sildenafil C max and AUC, respectively. Stronger CYP3A4 inhibitors such as ketoconazole or itraconazole could be expected to have greater effec"
+],
+"openfda.brand_name": [
+"SILDENAFIL CITRATE"
+],
+"openfda.generic_name": [
+"SILDENAFIL CITRATE"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"simvastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 355
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS See full prescribing information for details regarding concomitant use of simvastatin with other drugs or grapefruit juice that increase the risk of myopathy and rhabdomyolysis. ( 2.5 , 7.1 ) Coumarin Anticoagulants: Obtain INR before simvastatin initiation and monitor INR during simvastatin dosage initiation or adjustment. ( 7.2 ) Digoxin: During simvastatin initiation, monitor digoxin levels. ( 7.2 ) 7.1 Drug Interactions that Increase the Risk of Myopathy and Rhabdomyolysis with Simvastatin Simvastatin is a substrate of CYP3A4 and of the transport protein OATP1B1. Simvastatin exposure can be significantly increased with concomitant administration of inhibitors of CYP3A4 and OATP1B1. Table 2 includes a list of drugs that increase the risk of myopathy and rhabdomyolysis when used concomitantly with simvastatin and instructions for preventing or managing them [see WARNINGS AND PRECAUTIONS ( 5.1 ) AND CLINICAL PHARMACOLOGY ( 12.3 )] . Table 2: Drug Interactions that Increase the Risk of Myopathy and Rhabdomyolysis with Simvastatin Strong CYP3A4 inhibitors Clinical Impact: Simvastatin is a substrate of CYP3A4. Concomitant use of strong CYP3A4 inhibitors with simvastatin increases simvastatin exposure and increases the risk of myopathy and rhabdomyolysis, particularly with higher simvastatin dosages. Intervention: Concomitant use of strong CYP3A4 inhibitors with Simvastatin is contraindicated [see CONTRAINDICATIONS ( 4 )] . If treatment with a CYP3A4 inhibitor is unavoidable, suspend simvastatin during the course of strong CYP3A4 inhibitor treatment. Examples: Select azole anti-fungals (e.g., itraconazole, ketoconazole, posaconazole, and voriconazole), select macrolide antibiotics (e.g., erythromycin and clarithromycin), select HIV protease inhibitors (e.g., nelfinavir, ritonavir, and darunavir/ritonavir), select HCV protease inhibitors (e.g., boceprevir and telaprevir), cobicistat-containing products, and nefazodone. Cyclosporine, Danazol, or Gemfibrozil Clinical Impact: The risk of myopathy and rhabdomyolysis is increased with concomitant use of cyclosporine, danazol, or gemfibrozil with simvastatin. Gemfibrozil may cause myopathy when given alone. Intervention: Concomitant use of cyclosporine, danazol, or gemfibrozil with simvastatin is contraindicated [see CONTRAINDICATIONS ( 4 )] . Amiodarone, Dronedarone, Ranolazine, or Calcium Channel Blockers Clinical Impact: The risk of myopathy and rhabdomyolysis is increased by concomitant use o"
+],
+"openfda.brand_name": [
+"SIMVASTATIN"
+],
+"openfda.generic_name": [
+"SIMVASTATIN"
+]
+},
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS [ See Clinical Pharmacology ( 12.3 ). ] Ezetimibe and Simvastatin Tablets Drug Interactions Associated With Increased Risk of Myopathy/Rhabdomyolysis ( 2.3 , 2.4 , 4 , 5.1 , 7.1 , 7.2 , 7.3 , 7.8 , 12.3 ) Interacting Agents Prescribing Recommendations Strong CYP3A4 Inhibitors, (e.g., itraconazole, ketoconazole, posaconazole, voriconazole, erythromycin, clarithromycin, telithromycin, HIV protease inhibitors, boceprevir, telaprevir, nefazodone, cobicistat-containing products), gemfibrozil, cyclosporine, danazol Contraindicated with ezetimibe and simvastatin tablets Niacin (≥1 g/day) For Chinese patients, not recommended with ezetimibe and simvastatin tablets Verapamil, diltiazem, dronedarone Do not exceed 10 mg/10 mg ezetimibe and simvastatin tablets, daily Amiodarone, amlodipine, ranolazine Do not exceed 10 mg/20 mg ezetimibe and simvastatin tablets, daily Lomitapide For patients with HoFH, do not exceed 10 mg/20 mg ezetimibe and simvastatin tablets 1 Daptomycin Temporally suspend ezetimibe and simvastatin tablets Grapefruit juice Avoid grapefruit juice 1. For patients with HoFH who have been taking 80 mg simvastatin chronically (e.g., for 12 months or more) without evidence of muscle toxicity, do not exceed 10 mg/40 mg ezetimibe and simvastatin tablets when taking lomitapide. • Coumarin anticoagulants: simvastatin prolongs INR. Achieve stable INR prior to starting ezetimibe and simvastatin tablets. Monitor INR frequently until stable upon initiation or alteration of ezetimibe and simvastatin tablet therapy. ( 7.8 ) • Cholestyramine: Combination decreases exposure of ezetimibe. ( 2.3 , 7.5 ) • Other Lipid-lowering Medications: Use with fenofibrates or lipid-modifying doses (≥1 g/day) of niacin increases the risk of adverse skeletal muscle effects. Caution should be used when prescribing with ezetimibe and simvastatin tablets. ( 5.1 , 7.2 , 7.4 ) • Fenofibrates: Combination increases exposure of ezetimibe. If cholelithiasis is suspected in a patient receiving ezetimibe and a fenofibrate, gallbladder studies are indicated and alternative lipid-lowering therapy should be considered. ( 7.2 , 7.7 , 12.3 ) 7.1 Strong CYP3A4 Inhibitors, Cyclosporine, or Danazol Strong CYP3A4 inhibitors: The risk of myopathy is increased by reducing the elimination of the simvastatin component of ezetimibe and simvastatin tablets. Hence when ezetimibe and simvastatin tablets are used with an inhibitor of CYP3A4 (e.g., as listed below), elevated plasma levels of ",
+"7.10 Daptomycin Cases of rhabdomyolysis have been reported with ezetimibe and simvastatin tablets administered with daptomycin. Both ezetimibe and simvastatin tablets and daptomycin can cause myopathy and rhabdomyolysis when given alone and the risk of myopathy and rhabdomyolysis may be increased by coadministration. Temporarily suspend ezetimibe and simvastatin tablets in patients taking daptomycin [see Warnings and Precautions ( 5.1 )]"
+],
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+]
+}
+]
+},
+"[\"FDA_get_drug_interactions_by_drug_name\", {\"drug_name\": \"triazolam\", \"limit\": 25}]": {
+"meta": {
+"total": 26
+},
+"results": [
+{
+"drug_interactions": [
+"7 DRUG INTERACTIONS Use with Opioids: Increase the risk of respiratory depression ( 7.1 ) Use with Other CNS Depressants: Produces additive CNS depressant effects ( 7.1 ) Use with CYP 3A4 Inhibitors: Increased risk of adverse reactions ( 4 , 5.8 , 7.1 ) 7.1 Drugs Having Clinically Important Interactions With Triazolam Table 2 includes clinically significant drug interactions with triazolam [see Clinical Pharmacology ( 12.3 )] . Table 2 Clinically Important Drug Interactions with Triazolam Opioids Clinical implication The concomitant use of benzodiazepines and opioids increases the risk of respiratory depression because of actions at different receptor sites in the CNS that control respiration. Benzodiazepines interact at GABA A sites and opioids interact primarily at mu receptors. When benzodiazepines and opioids are combined, the potential for benzodiazepines to significantly worsen opioid-related respiratory depression exists. Prevention or management Limit dosage and duration of concomitant use of triazolam and opioids, and monitor patients closely for respiratory depression and sedation [see Warnings and Precautions ( 5.1 )] . CNS Depressants Clinical implication Triazolam produces additive CNS depressant effects when co-administered with other CNS depressants. Prevention or management Limit dosage and duration of triazolam during concomitant use with CNS depressants. Strong Inhibitors of CYP 3A Clinical implication Concomitant use of triazolam with strong CYP3A inhibitors has a profound effect on the clearance of triazolam, resulting in increased concentrations of triazolam and increased risk of adverse reactions [see Clinical Pharmacology ( 12.3 )]. Prevention or management Do not administer triazolam with a strong CYP3A4 inhibitor [see Contraindications ( 4 ), Warnings and Precautions ( 5.8 )]. Moderate and Weak Inhibitors of CYP 3A Clinical implication Concomitant use of triazolam with moderate or weak inhibitors of CYP3A inhibitors may increase the concentrations of triazolam, resulting in increased risk of adverse reactions [see Clinical Pharmacology ( 12.3 )]. Prevention or management Use with caution and consider appropriate dose reduction of triazolam when coadministered with moderate and weak CYP3A inhibitors [see Warnings and Precautions ( 5.8 )]. Strong Inducers of CYP 3A Clinical implication Coadministration of triazolam with strong inducers of CYP3A4 can significantly decrease the plasma concentration of triazolam and may decrease effecti"
+],
+"openfda.brand_name": [
+"Triazolam"
+],
+"openfda.generic_name": [
+"TRIAZOLAM"
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"citalopram\", \"limit\": 25}]": {
+"meta": {
+"total": 319
+},
+"results": [
+{
+"openfda.brand_name": [
+"Citalopram"
+],
+"openfda.generic_name": [
+"CITALOPRAM HYDROBROMIDE"
+],
+"warnings": null
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"ezetimibe\", \"limit\": 25}]": {
+"meta": {
+"total": 109
+},
+"results": [
+{
+"openfda.brand_name": [
+"EZETIMIBE"
+],
+"openfda.generic_name": [
+"EZETIMIBE"
+],
+"warnings": null
+},
+{
+"openfda.brand_name": [
+"Ezetimibe and Simvastatin"
+],
+"openfda.generic_name": [
+"EZETIMIBE AND SIMVASTATIN"
+],
+"warnings": null
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"gemfibrozil\", \"limit\": 25}]": {
+"meta": {
+"total": 144
+},
+"results": [
+{
+"openfda.brand_name": [
+"Gemfibrozil"
+],
+"openfda.generic_name": [
+"GEMFIBROZIL"
+],
+"warnings": [
+"WARNINGS 1. Because of chemical, pharmacological, and clinical similarities between gemfibrozil and clofibrate, the adverse findings with clofibrate in two large clinical studies may also apply to gemfibrozil. In the first of those studies, the Coronary Drug Project, 1,000 subjects with previous myocardial infarction were treated for five years with clofibrate. There was no difference in mortality between the clofibrate-treated subjects and 3,000 placebo-treated subjects, but twice as many clofibrate-treated subjects developed cholelithiasis and cholecystitis requiring surgery. In the other study, conducted by the World Health Organization (WHO), 5,000 subjects without known coronary heart disease were treated with clofibrate for five years and followed one year beyond. There was a statistically significant (44%) higher age-adjusted total mortality in the clofibrate-treated group than in a comparable placebo-treated control group during the trial period. The excess mortality was due to a 33% increase in non-cardiovascular causes, including malignancy, post-cholecystectomy complications, and pancreatitis. The higher risk of clofibrate-treated subjects for gallbladder disease was confirmed. Because of the more limited size of the Helsinki Heart Study, the observed difference in mortality from any cause between the gemfibrozil and placebo groups is not statistically significantly different from the 29% excess mortality reported in the clofibrate group in the separate WHO study at the nine year follow-up (see CLINICAL PHARMACOLOGY ). Noncoronary heart disease related mortality showed an excess in the group originally randomized to gemfibrozil primarily due to cancer deaths observed during the open-label extension. During the five year primary prevention component of the Helsinki Heart Study, mortality from any cause was 44 (2.2%) in the gemfibrozil group and 43 (2.1%) in the placebo group; including the 3.5 year follow-up period since the trial was completed, cumulative mortality from any cause was 101 (4.9%) in the gemfibrozil group and 83 (4.1%) in the group originally randomized to placebo (hazard ratio 1:20 in favor of placebo). Because of the more limited size of the Helsinki Heart Study, the observed difference in mortality from any cause between the gemfibrozil and placebo groups at Year-5 or at Year-8.5 is not statistically significantly different from the 29% excess mortality reported in the clofibrate group in the separate WHO study at the nine year "
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"losartan\", \"limit\": 25}]": {
+"meta": {
+"total": 639
+},
+"results": [
+{
+"openfda.brand_name": [
+"Losartan Potassium"
+],
+"openfda.generic_name": [
+"LOSARTAN POTASSIUM"
+],
+"warnings": null
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"lovastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 187
+},
+"results": [
+{
+"openfda.brand_name": [
+"Lovastatin"
+],
+"openfda.generic_name": [
+"LOVASTATIN"
+],
+"warnings": [
+"WARNINGS Myopathy/Rhabdomyolysis Lovastatin, like other inhibitors of HMG-CoA reductase, occasionally causes myopathy manifested as muscle pain, tenderness or weakness with creatine kinase (CK) above ten times the upper limit of normal (ULN). Myopathy sometimes takes the form of rhabdomyolysis with or without acute renal failure secondary to myoglobinuria, and rare fatalities have occurred. The risk of myopathy is increased by high levels of HMG-CoA reductase inhibitory activity in plasma. The risk of myopathy/rhabdomyolysis is dose related. In a clinical study (EXCEL) in which patients were carefully monitored and some interacting drugs were excluded, there was one case of myopathy among 4933 patients randomized to lovastatin 20 to 40 mg daily for 48 weeks, and 4 among 1649 patients randomized to 80 mg daily. There have been rare reports of immune-mediated necrotizing myopathy (IMNM), an autoimmune myopathy, associated with statin use. IMNM is characterized by: proximal muscle weakness and elevated serum creatine kinase, which persist despite discontinuation of statin treatment; muscle biopsy showing necrotizing myopathy without significant inflammation; improvement with immunosuppressive agents. All patients starting therapy with lovastatin, or whose dose of lovastatin is being increased, should be advised of the risk of myopathy and told to report promptly any unexplained muscle pain, tenderness or weakness particularly if accompanied by malaise or fever or if muscle signs and symptoms persist after discontinuing lovastatin. Lovastatin therapy should be discontinued immediately if myopathy is diagnosed or suspected. In most cases, muscle symptoms and CK increases resolved when treatment was promptly discontinued. Periodic CK determinations may be considered in patients starting therapy with lovastatin or whose dose is being increased, but there is no assurance that such monitoring will prevent myopathy. Many of the patients who have developed rhabdomyolysis on therapy with lovastatin have had complicated medical histories, including renal insufficiency usually as a consequence of long-standing diabetes mellitus. Such patients merit closer monitoring. Lovastatin therapy should be discontinued if markedly elevated CPK levels occur or myopathy is diagnosed or suspected. Lovastatin therapy should also be temporarily withheld in any patient experiencing an acute or serious condition predisposing to the development of renal failure secondary to rhabdomyolysis, e.g., sepsis; hypotension; major surgery; trauma; severe metabolic, endocrine, or electrolyte disorders; or uncontrolled epilepsy. The risk of myopathy/rhabdomyolysis is increased by concomitant use of lovastatin with the following: Strong inhibitors of CYP3A4: Lovastatin, like several other inhibitors of HMG-CoA reductase, is a substrate of cytochrome P450 3A4 (CYP3A4). Certain drugs which inhibit this metabolic pathway can raise the plasma levels of lovastatin and may increase the risk of myopathy. These include itraconazole, ketoconazole, posaconazole, voriconazole, the macrolide antibiotics erythromycin and clarithromycin, the ketolide antibiotic telithromycin, HIV protease inhibitors, boceprevir, telaprevir, the antidepressant nefazodone, or cobicistat-containing products. Combination of these drugs with lovastatin is contraindicated. If short-term treatment with strong CYP3A4 inhibitors is unavoidable, therapy with lovastatin should be suspended during the course of treatment (see CONTRAINDICATIONS ; PRECAUTIONS , Drug Interactions ). Gemfibrozil: The combined use of lovastatin with gemfibrozil should be avoided. Other lipid-lowering drugs (other fibrates or ≥ 1 g/day of niacin): Caution should be used when prescribing other fibrates or lipid-lowering doses (≥ 1 g/day) of niacin with lovastatin, as these agents can cause myopathy when given alone. The benefit of further alterations in lipid levels by the combined use of lovastatin with other fibrates or niacin should be carefully weighed against the potential risks of these combinations. Cyclosporine: The use of lovastatin with cyclosporine should be avoided. Danazol, diltiazem, dronedarone, or verapamil with higher doses of lovastatin: The dose of lovastatin should not exceed 20 mg daily in patients receiving concomitant medication with danazol, diltiazem, dronedarone, or verapamil. The benefits of the use of lovastatin in patients receiving danazol, diltiazem, dronedarone, or verapamil should be carefully weighed against the risks of these combinations. Amiodarone: The dose of lovastatin should not exceed 40 mg daily in patients receiving concomitant medication with amiodarone. The combined use of lovastatin at doses higher than 40 mg daily with amiodarone should be avoided unless the clinical benefit is likely to outweigh the increased risk of myopathy. The risk of myopathy/rhabdomyolysis is increased when amiodarone is used concomitantly with higher doses of a closely related member of the HMG-CoA reductase inhibitor class. Colchicine: Cases of myopathy, including rhabdomyolysis, have been reported with lovastatin coadministered with colchicine, and caution should be exercised when prescribing lovastatin with colchicine (see PRECAUTIONS , Drug Interactions ). Ranolazine: The risk of myopathy, including rhabdomyolysis, may be increased by concomitant administration of ranolazine. Dose adjustment of lovastatin may be considered during coadministration with ranolazine. Prescribing recommendations for interacting agents are summarized in Table VII (see also CLINICAL PHARMACOLOGY , Pharmacokinetics ; PRECAUTIONS , Drug Interactions ; DOSAGE AND ADMINISTRATION ). Table VII: Drug Interactions Associated With Increased Risk of Myopathy/Rhabdomyolysis Interacting Agents Prescribing Recommendations Strong CYP3A4 inhibitors, e.g.: Contraindicated with lovastatin Ketoconazole Itraconazole Posaconazole Voriconazole Erythromycin Clarithromycin Telithromycin HIV protease inhibitors Boceprevir Telaprevir Nefazodone Cobicistat-containing products Gemfibrozil Avoid with lovastatin Cyclosporine Danazol Do not exceed 20 mg lovastatin daily Diltiazem Dronedarone Verapamil Amiodarone Do not exceed 40 mg lovastatin daily Grapefruit juice Avoid grapefruit juice Liver Dysfunction Persistent increases (to more than 3 times the upper limit of normal) in serum transaminases occurred in 1.9% of adult patients who received lovastatin for at least one year in early clinical trials (see ADVERSE REACTIONS). When the drug was interrupted or discontinued in these patients, the transaminase levels usually fell slowly to pretreatment levels. The increases usually appeared 3 to 12 months after the start of therapy with lovastatin, and were not associated with jaundice or other clinical signs or symptoms. There was no evidence of hypersensitivity. In the EXCEL study (see CLINICAL PHARMACOLOGY , Clinical Studies in Adults ), the incidence of persistent increases in serum transaminases over 48 weeks was 0.1% for placebo, 0.1% at 20 mg/day, 0.9% at 40 mg/day, and 1.5% at 80 mg/day in patients on lovastatin. However, in postmarketing experience with lovastatin, symptomatic liver disease has been reported rarely at all dosages (see ADVERSE REACTIONS ). In AFCAPS/TexCAPS, the number of participants with consecutive elevations of either alanine aminotransferase (ALT) or aspartate aminotransferase (AST) (> 3 times the upper limit of normal), over a median of 5.1 years of follow-up, was not significantly different between the lovastatin and placebo groups (18 [0.6%] vs. 11 [0.3%]). The starting dose of lovastatin was 20 mg/day; 50% of the lovastatin treated participants were titrated to 40 mg/day at Week 18. Of the 18 participants on lovastatin with consecutive elevations of either ALT or AST, 11 (0.7%) elevations occurred in participants taking 20 mg/day, while 7 (0.4%) elevations occurred in participants titrated to 40 mg/day. Elevated transaminases resulted in discontinuation of 6 (0.2%) participants from therapy in the lovastatin group (n = 3,304) and 4 (0.1%) in the placebo group (n = 3,301). It is recommended that liver enzyme tests be obtained prior to initiating therapy with lovastatin and repeated as clinically indicated. There have been rare postmarketing reports of fatal and non-fatal hepatic failure in patients taking statins, including lovastatin. If serious liver injury with clinical symptoms and/or hyperbilirubinemia or jaundice occurs during treatment with lovastatin, promptly interrupt therapy. If an alternate etiology is not found do not restart lovastatin. The drug should be used with caution in patients who consume substantial quantities of alcohol and/or have a past history of liver disease. Active liver disease or unexplained transaminase elevations are contraindications to the use of lovastatin. Moderate (less than three times the upper limit of normal) elevations of serum transaminases have been reported following therapy with lovastatin (see ADVERSE REACTIONS ). These changes appeared soon after initiation of therapy with lovastatin, were often transient, were not accompanied by any symptoms and interruption of treatment was not required."
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"nitroglycerin\", \"limit\": 25}]": {
+"meta": {
+"total": 319
+},
+"results": [
+{
+"openfda.brand_name": [
+"GLAUTARAKT"
+],
+"openfda.generic_name": [
+"GOLD TRICHLORIDE, SOLANUM DULCAMARA TOP, EUPHRASIA STRICTA, NITROGLYCERIN, HEDERA HELIX FLOWERING TWIG, RUTA GRAVEOLENS FLOWERING TOP, TOBACCO LEAF, AND CYNARA SCOLYMUS WHOLE"
+],
+"warnings": [
+"Warning If symptoms persist, contact a licensed practitioner. If you have known sensitivity to any of the ingredients, please consult your licensed practitioner before use. If you are pregnant or nursing a baby, seek the advice of a health care professional before use. Keep out of the reach of children. Protect from light and heat. Tamper Evident Do not use this product if tamper evident strip is broken or removed from base of cap."
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"phenelzine\", \"limit\": 25}]": {
+"meta": {
+"total": 7
+},
+"results": [
+{
+"openfda.brand_name": [
+"Phenelzine Sulfate"
+],
+"openfda.generic_name": [
+"PHENELZINE SULFATE"
+],
+"warnings": [
+"WARNINGS Clinical Worsening and Suicide Risk Patients with major depressive disorder (MDD), both adult and pediatric, may experience worsening of their depression and/or the emergence of suicidal ideation and behavior (suicidality) or unusual changes in behavior, whether or not they are taking antidepressant medications, and this risk may persist until significant remission occurs. Suicide is a known risk of depression and certain other psychiatric disorders, and these disorders themselves are the strongest predictors of suicide. There has been a long-standing concern, however, that antidepressants may have a role in inducing worsening of depression and the emergence of suicidality in certain patients during the early phases of treatment. Pooled analyses of short term placebo-controlled trials of antidepressant drugs (SSRIs and others) showed that these drugs increase the risk of suicidal thinking and behavior (suicidality) in children, adolescents, and young adults (ages 18–24) with major depressive disorder (MDD) and other psychiatric disorders. Short-term studies did not show an increase in the risk of suicidality with antidepressants compared to placebo in adults beyond age 24; there was a reduction with antidepressants compared to placebo in adults aged 65 and older. The pooled analyses of placebo-controlled trials in children and adolescents with MDD, obsessive compulsive disorder (OCD), or other psychiatric disorders included a total of 24 short-term trials of 9 antidepressant drugs in over 4400 patients. The pooled analyses of placebo-controlled trials in adults with MDD or other psychiatric disorders included a total of 295 short-term trials (median duration of 2 months) of 11 antidepressant drugs in over 77,000 patients. There was considerable variation in risk of suicidality among drugs, but a tendency toward an increase in the younger patients for almost all drugs studied. There were differences in absolute risk of suicidality across the different indications, with the highest incidence in MDD. The risk differences (drug vs placebo), however, were relatively stable within age strata and across indications. These risk differences (drug-placebo difference in the number of cases of suicidality per 1000 patients treated) are provided in Table 1. Table 1 Age Range Drug-Placebo Difference in Number of Cases of Suicidality per 1000 Patients Treated Increases Compared to Placebo <18 14 additional cases 18–24 5 additional cases Decreases Compared to Pla"
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"pimozide\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"openfda.brand_name": [
+"Pimozide"
+],
+"openfda.generic_name": [
+"PIMOZIDE"
+],
+"warnings": [
+"WARNINGS The use of pimozide in the treatment of Tourette’s Disorder involves different risk/benefit considerations than when antipsychotic drugs are used to treat other conditions. Consequently, a decision to use pimozide should take into consideration the following (see also PRECAUTIONS - Information for Patients ). Tardive Dyskinesia A syndrome consisting of potentially irreversible, involuntary, dyskinetic movements may develop in patients treated with antipsychotic drugs. Although the prevalence of the syndrome appears to be highest among the elderly, especially elderly women, it is impossible to rely upon prevalence estimates to predict, at the inception of antipsychotic treatment, which patients are likely to develop the syndrome. Whether antipsychotic drug products differ in their potential to cause tardive dyskinesia is unknown. Both the risk of developing tardive dyskinesia and the likelihood that it will become irreversible are believed to increase as the duration of treatment and the total cumulative dose of antipsychotic drugs administered to the patient increase. However, the syndrome can develop, although much less commonly, after relatively brief treatment periods at low doses. There is no known treatment for established cases of tardive dyskinesia, although the syndrome may remit, partially or completely, if antipsychotic treatment is withdrawn. Antipsychotic treatment itself, however, may suppress (or partially suppress) the signs and symptoms of the syndrome and thereby may possibly mask the underlying process. The effect that symptomatic suppression has upon the long-term course of the syndrome is unknown. Given these considerations, antipsychotic drugs should be prescribed in a manner that is most likely to minimize the occurrence of tardive dyskinesia. Chronic antipsychotic treatment should generally be reserved for patients who suffer from a chronic illness, that 1) is known to respond to antipsychotic drugs, and, 2) for whom alternative, equally effective, but potentially less harmful treatments are not available or appropriate. In patients who do require chronic treatment, the smallest dose and the shortest duration of treatment producing a satisfactory clinical response should be sought. The need for continued treatment should be reassessed periodically. If signs and symptoms of tardive dyskinesia appear in a patient on antipsychotics, drug discontinuation should be considered. However, some patients may require treatment despite "
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"posaconazole\", \"limit\": 25}]": {
+"meta": {
+"total": 37
+},
+"results": [
+{
+"openfda.brand_name": [
+"posaconazole"
+],
+"openfda.generic_name": [
+"POSACONAZOLE"
+],
+"warnings": null
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"potassium chloride\", \"limit\": 25}]": {
+"meta": {
+"total": 2090
+},
+"results": [
+{
+"openfda.brand_name": [
+"Potassium Chloride"
+],
+"openfda.generic_name": [
+"POTASSIUM CHLORIDE"
+],
+"warnings": [
+"WARNINGS Hyperkalemia (see OVERDOSAGE ): In patients with impaired mechanisms for excreting potassium, the administration of potassium salts can produce hyperkalemia and cardiac arrest. This occurs most commonly in patients given potassium by the intravenous route but may also occur in patients given potassium orally. Potentially fatal hyperkalemia can develop rapidly and be asymptomatic. The use of potassium salts in patients with chronic renal disease, or any other condition which impairs potassium excretion, requires particularly careful monitoring of the serum potassium concentration and appropriate dosage adjustment. Interaction with Potassium-Sparing Diuretics : Hypokalemia should not be treated by the concomitant administration of potassium salts and a potassium-sparing diuretic (e.g. spironolactone, triamterene, or amiloride) since the simultaneous administration of these agents can produce severe hyperkalemia. Interaction with Renin-Angiotensin-Aldosterone System Inhibitors: Drugs that inhibit the renin-angiotensin aldosterone system (RAAS) including angiotensin converting enzyme (ACE) inhibitors, angiotensin receptor blockers (ARBs), spironolactone, eplerenone, or aliskiren produce potassium retention by inhibiting aldosterone production. Closely monitor potassium in patients receiving concomitant RAAS therapy. Interaction with Nonsteroidal Anti-Inflammatory Drugs: Nonsteroidal anti-inflammatory drugs (NSAIDs) may produce potassium retention by reducing renal synthesis of prostaglandin E and impairing the renin-angiotensin system. Closely monitor potassium in patients receiving concomitant NSAID therapy. Gastrointestinal Lesions: Solid oral dosage forms of potassium chloride can produce ulcerative and/or stenotic lesions of the gastrointestinal tract. Based on spontaneous adverse reaction reports, enteric-coated preparations of potassium chloride are associated with an increased frequency of small bowel lesions (40-50 per 100,000 patient years) compared to sustained release wax matrix formulations (less than one per 100,000 patient years). Because of the lack of extensive marketing experience with microencapsulated products, a comparison between such products and wax matrix or enteric-coated products is not available. Potassium Chloride Extended Release Tablets, USP, 20 mEq are tablets formulated to provide a controlled rate of release of microencapsulated potassium chloride and thus to minimize the possibility of a high local concentration of po"
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 25}]": {
+"meta": {
+"total": 1043
+},
+"results": [
+{
+"openfda.brand_name": [
+"Pseudoephedrine hydrochloride"
+],
+"openfda.generic_name": [
+"PSEUDOEPHEDRINE HYDROCHLORIDE"
+],
+"warnings": [
+"Warnings Do not use if you are now taking a prescription monoamine oxidase inhibitor (MAOI) (certain drugs for depression, psychiatric or emotional conditions, or Parkinson's disease), or for 2 weeks after stopping the MAOI drug. If you do not know if your prescription drug contains an MAOI, ask a doctor or pharmacist before taking this product. Ask a doctor before use if you have heart disease high blood pressure thyroid disease diabetes trouble urinating due to an enlarged prostate gland When using this product do not exceed recommended dosage Stop use and ask a doctor if nervousness, dizziness, or sleeplessness occur symptoms do not improve within 7 days or occur with a fever If pregnant or breast-feeding, ask a health professional before use. Keep out of reach of children. In case of overdose, get medical help or contact a Poison Control Center right away. (1-800-222-1222)"
+]
+},
+{
+"openfda.brand_name": [
+"Mucus Relief D"
+],
+"openfda.generic_name": [
+"GUAIFENESIN AND PSEUDOEPHEDRINE HCL"
+],
+"warnings": [
+"Warnings Do not use if you are now taking a prescription monoamine oxidase inhibitor (MAOI) (certain drugs for depression, psychiatric, or emotional conditions, or Parkinson’s disease), or for 2 weeks after stopping the MAOI drug. If you do not know if your prescription drug contains an MAOI, ask a doctor or pharmacist before taking this product. Ask a doctor before use if you have heart disease high blood pressure thyroid disease diabetes trouble urinating due to an enlarged prostate gland persistent or chronic cough such as occurs with smoking, asthma, chronic bronchitis, or emphysema cough accompanied by too much phlegm (mucus) When using this product do not use more than directed Stop use and ask doctor if you get nervous, dizzy, or sleepless symptoms do not get better within 7 days, come back or occur with a fever, rash, or persistent headache. These could be signs of a serious illness. If pregnant or breast-feeding, ask a health professional before use. Keep out of reach of children. In case of overdose, get medical help or contact a Poison Control Center right away (1-800-222-1222)."
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"sildenafil\", \"limit\": 25}]": {
+"meta": {
+"total": 3
+},
+"results": [
+{
+"openfda.brand_name": null,
+"openfda.generic_name": null,
+"warnings": [
+"WARNINGS There is a potential for cardiac risk of sexual activity in patients with preexisting cardiovascular disease. Therefore, treatments for erectile dysfunction, including VIAGRA, should not be generally used in men for whom sexual activity is inadvisable because of their underlying cardiovascular status. VIAGRA has systemic vasodilatory properties that resulted in transient decreases in supine blood pressure in healthy volunteers (mean maximum decrease of 8.4/5.5 mmHg), (see CLINICAL PHARMACOLOGY: Pharmacodynamics ). While this normally would be expected to be of little consequence in most patients, prior to prescribing VIAGRA, physicians should carefully consider whether their patients with underlying cardiovascular disease could be affected adversely by such vasodilatory effects, especially in combination with sexual activity. Patients with the following underlying conditions can be particularly sensitive to the actions of vasodilators including VIAGRA – those with left ventricular outflow obstruction (e.g. aortic stenosis, idiopathic hypertrophic subaortic stenosis) and those with severely impaired autonomic control of blood pressure. There is no controlled clinical data on the safety or efficacy of VIAGRA in the following groups; if prescribed, this should be done with caution. Patients who have suffered a myocardial infarction, stroke, or life-threatening arrhythmia within the last 6 months; Patients with resting hypotension (BP <90/50) or hypertension (BP >170/110); Patients with cardiac failure or coronary artery disease causing unstable angina; Patients with retinitis pigmentosa (a minority of these patients have genetic disorders of retinal phosphodiesterases); Patients with sickle cell or related anemias. Prolonged erection greater than 4 hours and priapism (painful erections greater than 6 hours in duration) have been reported infrequently since market approval of VIAGRA. In the event of an erection that persists longer than 4 hours, the patient should seek immediate medical assistance. If priapism is not treated immediately, penile tissue damage and permanent loss of potency could result. The concomitant administration of the protease inhibitor ritonavir substantially increases serum concentrations of sildenafil ( 11-fold increase in AUC ). If VIAGRA is prescribed to patients taking ritonavir, caution should be used. Data from subjects exposed to high systemic levels of sildenafil are limited. Visual disturbances occurred more commonly at"
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"simvastatin\", \"limit\": 25}]": {
+"meta": {
+"total": 5
+},
+"results": [
+{
+"openfda.brand_name": null,
+"openfda.generic_name": null,
+"warnings": [
+"WARNINGS Myopathy/Rhabdomyolysis Simvastatin, like other inhibitors of HMG-CoA reductase, occasionally causes myopathy manifested as muscle pain, tenderness or weakness with creatine kinase (CK) above ten times the upper limit of normal (ULN). Myopathy sometimes takes the form of rhabdomyolysis with or without acute renal failure secondary to myoglobinuria, and rare fatalities have occurred. The risk of myopathy is increased by high levels of HMG-CoA reductase inhibitory activity in plasma. As with other HMG-CoA reductase inhibitors, the risk of myopathy/rhabdomyolysis is dose related. In a clinical trial database in which 41,050 patients were treated with simvastatin with 24,747 (approximately 60%) treated for at least 4 years, the incidence of myopathy was approximately 0.02%, 0.08% and 0.53% at 20, 40 and 80 mg/day, respectively. In these trials, patients were carefully monitored and some interacting medicinal products were excluded. All patients starting therapy with simvastatin or whose dose of simvastatin is being increased, should be advised of the risk of myopathy and told to report promptly any unexplained muscle pain, tenderness or weakness. Simvastatin therapy should be discontinued immediately if myopathy is diagnosed or suspected. In most cases, muscle symptoms and CK increases resolved when treatment was promptly discontinued. Periodic CK determinations may be considered in patients starting therapy with simvastatin or whose dose is being increased, but there is no assurance that such monitoring will prevent myopathy. Many of the patients who have developed rhabdomyolysis on therapy with simvastatin have had complicated medical histories, including renal insufficiency usually as a consequence of long-standing diabetes mellitus. Such patients merit closer monitoring. Therapy with simvastatin should be temporarily stopped a few days prior to elective major surgery and when any major medical or surgical condition supervenes. The risk of myopathy/rhabdomyolysis is increased by concomitant use of simvastatin with the following: Potent inhibitors of CYP3A4: Simvastatin, like several other inhibitors of HMG-CoA reductase, is a substrate of cytochrome P450 3A4 (CYP3A4). When simvastatin is used with a potent inhibitor of CYP3A4, elevated plasma levels of HMG-CoA reductase inhibitory activity can increase the risk of myopathy and rhabdomyolysis, particularly with higher doses of simvastatin. The use of simvastatin concomitantly with the potent CYP3A4 "
+]
+}
+]
+},
+"[\"FDA_get_warnings_by_drug_name\", {\"drug_name\": \"triazolam\", \"limit\": 25}]": {
+"meta": {
+"total": 28
+},
+"results": [
+{
+"openfda.brand_name": [
+"Triazolam"
+],
+"openfda.generic_name": [
+"TRIAZOLAM"
+],
+"warnings": null
+}
+]
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"citalopram\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "ANTIDEPRESSANTS,OTHER",
+"drugName": "citalopram 20 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Selective serotonin reuptake inhibitors",
+"drugName": "citalopram 20 MG Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTIDEPRESSANTS,OTHER",
+"drugName": "citalopram 20 MG Oral Tablet [Celexa]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Linezolid",
+"drugName": "citalopram hydrobromide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Methylene Blue",
+"drugName": "citalopram hydrobromide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Pimozide",
+"drugName": "citalopram hydrobromide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Serotonin Uptake Inhibitors",
+"drugName": "citalopram hydrobromide",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Monoamine Oxidase Inhibitors",
+"drugName": "citalopram hydrobromide",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Selective serotonin re-uptake inhibitor-containing product",
+"drugName": "citalopram",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Serotonin Uptake Inhibitors",
+"drugName": "citalopram",
+"rela": "has_moa",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Serotonin Reuptake Inhibitor",
+"drugName": "citalopram",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Selective serotonin reuptake inhibitors",
+"drugName": "citalopram",
+"rela": "",
+"relaSource": "ATC"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"ezetimibe\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Other lipid modifying agents",
+"drugName": "ezetimibe",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Mechanism of Action",
+"drugName": "ezetimibe",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Dietary Cholesterol Absorption Inhibitor",
+"drugName": "ezetimibe",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Other lipid modifying agents",
+"drugName": "ezetimibe 10 MG Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "ezetimibe 10 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "ezetimibe 10 MG Oral Tablet [Zetia]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"gemfibrozil\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Fibrates",
+"drugName": "gemfibrozil 600 MG Oral Tablet [Lopid]",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "gemfibrozil 600 MG Oral Tablet [Lopid]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "gemfibrozil 600 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Fibrates",
+"drugName": "gemfibrozil",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Pyridines",
+"drugName": "gemfibrozil",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Fibric Acids",
+"drugName": "gemfibrozil",
+"rela": "has_chemical_structure",
+"relaSource": "FDASPL"
+},
+{
+"className": "Peroxisome Proliferator-activated Receptor alpha Agonists",
+"drugName": "gemfibrozil",
+"rela": "has_moa",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Peroxisome Proliferator-activated Receptor alpha Agonist",
+"drugName": "gemfibrozil",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"losartan\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Angiotensin 2 Receptor Antagonists",
+"drugName": "losartan potassium",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Renal Arterial Vasoconstriction",
+"drugName": "losartan potassium",
+"rela": "ci_pe",
+"relaSource": "MEDRT"
+},
+{
+"className": "Angiotensin II receptor blockers (ARBs), plain",
+"drugName": "losartan potassium 10 MG/ML Oral Suspension",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANGIOTENSIN II INHIBITOR",
+"drugName": "losartan potassium 10 MG/ML Oral Suspension",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "ANGIOTENSIN II INHIBITOR",
+"drugName": "losartan potassium 10 MG/ML Oral Suspension [Arbli]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Angiotensin II receptor antagonist-containing product",
+"drugName": "losartan",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Angiotensin II receptor blockers (ARBs), plain",
+"drugName": "losartan",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Angiotensin 2 Receptor Antagonists",
+"drugName": "losartan",
+"rela": "has_moa",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Angiotensin 2 Receptor Blocker",
+"drugName": "losartan",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"lovastatin\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "HMG CoA reductase inhibitors",
+"drugName": "lovastatin 10 MG Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "lovastatin 10 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "HMG-CoA reductase inhibitor-containing product",
+"drugName": "lovastatin",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "HMG CoA reductase inhibitors",
+"drugName": "lovastatin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Cobicistat",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Erythromycin",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ketoconazole",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Oligopeptides",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Piperazines",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Proline",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Triazoles",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Clarithromycin",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Itraconazole",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ketolides",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Voriconazole",
+"drugName": "lovastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+"drugName": "lovastatin",
+"rela": "has_moa",
+"relaSource": "DAILYMED"
+},
+{
+"className": "HIV Protease Inhibitors",
+"drugName": "lovastatin",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "HMG-CoA Reductase Inhibitor",
+"drugName": "lovastatin",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Cytochrome P450 3A4 Inhibitors",
+"drugName": "lovastatin",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"nitroglycerin\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Muscle relaxants",
+"drugName": "nitroglycerin 0.004 MG/MG Rectal Ointment",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "RECTAL,LOCAL OTHER",
+"drugName": "nitroglycerin 0.004 MG/MG Rectal Ointment",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "RECTAL,LOCAL OTHER",
+"drugName": "nitroglycerin 0.004 MG/MG Rectal Ointment [Rectiv]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Organic nitrates",
+"drugName": "nitroglycerin 0.4 MG Sublingual Powder",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTIANGINALS",
+"drugName": "nitroglycerin 0.4 MG Sublingual Powder",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "ANTIANGINALS",
+"drugName": "nitroglycerin 0.4 MG Sublingual Powder [Gonitro]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Organic nitrates",
+"drugName": "nitroglycerin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Muscle relaxants",
+"drugName": "nitroglycerin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Tadalafil",
+"drugName": "nitroglycerin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Sildenafil Citrate",
+"drugName": "nitroglycerin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Vardenafil Dihydrochloride",
+"drugName": "nitroglycerin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Nitrates",
+"drugName": "nitroglycerin",
+"rela": "has_chemical_structure",
+"relaSource": "FDASPL"
+},
+{
+"className": "Pyrazoles",
+"drugName": "nitroglycerin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Pyrimidines",
+"drugName": "nitroglycerin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Nitric Oxide Donors",
+"drugName": "nitroglycerin",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Phosphodiesterase 5 Inhibitors",
+"drugName": "nitroglycerin",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Nitrate Vasodilator",
+"drugName": "nitroglycerin",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Guanylate Cyclase Activators",
+"drugName": "nitroglycerin",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"phenelzine\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "MONAMINE OXIDASE INHIBITOR ANTIDEPRESSANTS",
+"drugName": "phenelzine 15 MG Oral Tablet [Nardil]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Monoamine oxidase inhibitors, non-selective",
+"drugName": "phenelzine 15 MG Oral Tablet [Nardil]",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "MONAMINE OXIDASE INHIBITOR ANTIDEPRESSANTS",
+"drugName": "phenelzine 15 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Monoamine oxidase inhibitor-containing product",
+"drugName": "phenelzine",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Amphetamines",
+"drugName": "phenelzine",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Catecholamines",
+"drugName": "phenelzine",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Cocaine",
+"drugName": "phenelzine",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Meperidine",
+"drugName": "phenelzine",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Monoamine Oxidase Inhibitors",
+"drugName": "phenelzine",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Monoamine Oxidase Inhibitors",
+"drugName": "phenelzine",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Monoamine Oxidase Inhibitor",
+"drugName": "phenelzine",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Increased Blood Pressure",
+"drugName": "phenelzine",
+"rela": "ci_pe",
+"relaSource": "MEDRT"
+},
+{
+"className": "Monoamine oxidase inhibitors, non-selective",
+"drugName": "phenelzine",
+"rela": "",
+"relaSource": "ATC"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"pimozide\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "CNS MEDICATIONS,OTHER",
+"drugName": "pimozide 4 MG Oral Tablet",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Diphenylbutylpiperidine derivatives",
+"drugName": "pimozide 4 MG Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "CNS MEDICATIONS,OTHER",
+"drugName": "pimozide 2 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Histamine H1 receptor antagonist-containing product",
+"drugName": "pimozide",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Escitalopram",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Amphetamines",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Erythromycin",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Hydroxyurea",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ketoconazole",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Mesoridazine",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Methylphenidate",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Pemoline",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Piperazines",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Thiazoles",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Thioridazine",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Troleandomycin",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Triazoles",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Fluvoxamine",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Clarithromycin",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Paroxetine",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Azithromycin",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Itraconazole",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Macrolides",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ritonavir",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Indinavir",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Nelfinavir",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Sertraline",
+"drugName": "pimozide",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Protease Inhibitors",
+"drugName": "pimozide",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Dopamine Antagonists",
+"drugName": "pimozide",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Decreased Central Nervous System Organized Electrical Activity",
+"drugName": "pimozide",
+"rela": "ci_pe",
+"relaSource": "MEDRT"
+},
+{
+"className": "Antipsychotic Agent",
+"drugName": "pimozide",
+"rela": "has_tc",
+"relaSource": "FMTSME"
+},
+{
+"className": "Typical Antipsychotic",
+"drugName": "pimozide",
+"rela": "has_epc",
+"relaSource": "FDASPL"
+},
+{
+"className": "Cytochrome P450 2D6 Inhibitors",
+"drugName": "pimozide",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Diphenylbutylpiperidine derivatives",
+"drugName": "pimozide",
+"rela": "",
+"relaSource": "ATC"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"posaconazole\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "ANTIFUNGALS",
+"drugName": "posaconazole 100 MG Delayed Release Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Triazole and tetrazole derivatives",
+"drugName": "posaconazole 100 MG Delayed Release Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTIFUNGALS",
+"drugName": "posaconazole 100 MG Delayed Release Oral Tablet [Noxafil]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Atorvastatin",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Azoles",
+"drugName": "posaconazole",
+"rela": "has_chemical_structure",
+"relaSource": "FDASPL"
+},
+{
+"className": "Dihydroergotamine",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ergotamine",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Lovastatin",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Simvastatin",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Sirolimus",
+"drugName": "posaconazole",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Triazole and tetrazole derivatives",
+"drugName": "posaconazole",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+"drugName": "posaconazole",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ergosterol Synthesis Inhibitors",
+"drugName": "posaconazole",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "14-alpha Demethylase Inhibitors",
+"drugName": "posaconazole",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Azole Antifungal",
+"drugName": "posaconazole",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Antifungal Agent",
+"drugName": "posaconazole",
+"rela": "has_tc",
+"relaSource": "FMTSME"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"potassium chloride\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Potassium",
+"drugName": "potassium chloride 1.33 MEQ Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "POTASSIUM",
+"drugName": "Microencapsulated potassium chloride 20 MEQ Extended Release Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "POTASSIUM",
+"drugName": "Microencapsulated potassium chloride 20 MEQ Extended Release Oral Tablet [Klor-Con]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Electrolyte solutions",
+"drugName": "5 ML potassium chloride 2 MEQ/ML Injection",
+"rela": "",
+"relaSource": "ATCPROD"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"pseudoephedrine\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Sympathomimetics",
+"drugName": "pseudoephedrine hydrochloride 3 MG/ML Oral Solution",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "DECONGESTANTS,SYSTEMIC",
+"drugName": "12 HR pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "DECONGESTANTS,SYSTEMIC",
+"drugName": "12 HR pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Sudogest]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"sildenafil\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "ANTIHYPERTENSIVES,OTHER",
+"drugName": "sildenafil 10 MG/ML Oral Suspension",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Drugs used in erectile dysfunction",
+"drugName": "sildenafil 10 MG/ML Oral Suspension",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTIHYPERTENSIVES,OTHER",
+"drugName": "sildenafil 10 MG/ML Oral Suspension [Revatio]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "Phosphodiesterase 5 inhibitor-containing product",
+"drugName": "sildenafil",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "Nitroglycerin",
+"drugName": "sildenafil",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Nitrates",
+"drugName": "sildenafil",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Pyrazoles",
+"drugName": "sildenafil",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Pyrimidines",
+"drugName": "sildenafil",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Drugs used in erectile dysfunction",
+"drugName": "sildenafil",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Phosphodiesterase 5 Inhibitors",
+"drugName": "sildenafil",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Phosphodiesterase 5 Inhibitor",
+"drugName": "sildenafil",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "GENITO-URINARY AGENTS,OTHER",
+"drugName": "sildenafil 25 MG Oral Tablet [Viagra]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "GENITO-URINARY AGENTS,OTHER",
+"drugName": "sildenafil 100 MG Oral Film",
+"rela": "has_VAClass",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"simvastatin\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "HMG CoA reductase inhibitors",
+"drugName": "simvastatin 10 MG Oral Tablet [Zocor]",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "simvastatin 10 MG Oral Tablet [Zocor]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+},
+{
+"className": "ANTILIPEMIC AGENTS",
+"drugName": "simvastatin 4 MG/ML Oral Suspension",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "HMG-CoA reductase inhibitor-containing product",
+"drugName": "simvastatin",
+"rela": "isa_disposition",
+"relaSource": "SNOMEDCT"
+},
+{
+"className": "HMG CoA reductase inhibitors",
+"drugName": "simvastatin",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "Cobicistat",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Danazol",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Erythromycin",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ketoconazole",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Oligopeptides",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Piperazines",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Proline",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Triazoles",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Gemfibrozil",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Cyclosporine",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Clarithromycin",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Itraconazole",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Ketolides",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Voriconazole",
+"drugName": "simvastatin",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+"drugName": "simvastatin",
+"rela": "has_moa",
+"relaSource": "DAILYMED"
+},
+{
+"className": "HIV Protease Inhibitors",
+"drugName": "simvastatin",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "HMG-CoA Reductase Inhibitor",
+"drugName": "simvastatin",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Cytochrome P450 3A4 Inhibitors",
+"drugName": "simvastatin",
+"rela": "ci_moa",
+"relaSource": "MEDRT"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxClass_get_drug_classes\", {\"drug_name\": \"triazolam\", \"limit\": 200, \"offset\": 0, \"rela_source\": \"ALL\"}]": {
+"data": [
+{
+"className": "Benzodiazepines",
+"drugName": "triazolam",
+"rela": "has_chemical_structure",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Ketoconazole",
+"drugName": "triazolam",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Piperazines",
+"drugName": "triazolam",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Triazoles",
+"drugName": "triazolam",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "Itraconazole",
+"drugName": "triazolam",
+"rela": "ci_chemclass",
+"relaSource": "MEDRT"
+},
+{
+"className": "GABA A Modulators",
+"drugName": "triazolam",
+"rela": "has_moa",
+"relaSource": "MEDRT"
+},
+{
+"className": "Benzodiazepine",
+"drugName": "triazolam",
+"rela": "has_epc",
+"relaSource": "DAILYMED"
+},
+{
+"className": "Benzodiazepine derivatives",
+"drugName": "triazolam",
+"rela": "",
+"relaSource": "ATC"
+},
+{
+"className": "BENZODIAZEPINE DERIVATIVE SEDATIVES/HYPNOTICS",
+"drugName": "triazolam 0.125 MG Oral Tablet",
+"rela": "has_VAClass",
+"relaSource": "VA"
+},
+{
+"className": "Benzodiazepine derivatives",
+"drugName": "triazolam 0.125 MG Oral Tablet",
+"rela": "",
+"relaSource": "ATCPROD"
+},
+{
+"className": "SCHEDULE IV",
+"drugName": "triazolam 0.125 MG Oral Tablet",
+"rela": "has_schedule",
+"relaSource": "RXNORM"
+},
+{
+"className": "BENZODIAZEPINE DERIVATIVE SEDATIVES/HYPNOTICS",
+"drugName": "triazolam 0.25 MG Oral Tablet [Halcion]",
+"rela": "has_VAClass_extended",
+"relaSource": "VA"
+}
+],
+"metadata": {
+"next_offset": null
+},
+"status": "success"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"citalopram\"}]": {
+"concepts": [
+{
+"name": "Celexa",
+"tty": "BN"
+}
+],
+"drug_name": "citalopram",
+"names": [
+"citalopram",
+"Celexa"
+],
+"rxcui": "2556"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"ezetimibe\"}]": {
+"concepts": [
+{
+"name": "Nexlizet",
+"tty": "BN"
+},
+{
+"name": "Roszet",
+"tty": "BN"
+},
+{
+"name": "Zetia",
+"tty": "BN"
+},
+{
+"name": "Vytorin",
+"tty": "BN"
+}
+],
+"drug_name": "ezetimibe",
+"names": [
+"ezetimibe",
+"Nexlizet",
+"Roszet",
+"Zetia",
+"Vytorin"
+],
+"rxcui": "341248"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"gemfibrozil\"}]": {
+"concepts": [
+{
+"name": "Lopid",
+"tty": "BN"
+}
+],
+"drug_name": "gemfibrozil",
+"names": [
+"gemfibrozil",
+"Lopid"
+],
+"rxcui": "4719"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"losartan\"}]": {
+"concepts": [
+{
+"name": "Cozaar",
+"tty": "BN"
+},
+{
+"name": "Hyzaar",
+"tty": "BN"
+},
+{
+"name": "Arbli",
+"tty": "BN"
+}
+],
+"drug_name": "losartan",
+"names": [
+"losartan",
+"Cozaar",
+"Hyzaar",
+"Arbli"
+],
+"rxcui": "52175"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"lovastatin\"}]": {
+"concepts": [
+{
+"name": "Altoprev",
+"tty": "BN"
+}
+],
+"drug_name": "lovastatin",
+"names": [
+"lovastatin",
+"Altoprev"
+],
+"rxcui": "6472"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"nitroglycerin\"}]": {
+"concepts": [
+{
+"name": "Rectiv",
+"tty": "BN"
+},
+{
+"name": "Nitrolingual",
+"tty": "BN"
+},
+{
+"name": "Gonitro",
+"tty": "BN"
+},
+{
+"name": "Nitro-Dur",
+"tty": "BN"
+},
+{
+"name": "Nitro-Bid",
+"tty": "BN"
+},
+{
+"name": "Nitrostat",
+"tty": "BN"
+}
+],
+"drug_name": "nitroglycerin",
+"names": [
+"nitroglycerin",
+"glyceryl trinitrate",
+"Rectiv",
+"Nitrolingual",
+"Gonitro",
+"Nitro-Dur"
+],
+"rxcui": "4917"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"phenelzine\"}]": {
+"concepts": [
+{
+"name": "Nardil",
+"tty": "BN"
+}
+],
+"drug_name": "phenelzine",
+"names": [
+"phenelzine",
+"Nardil"
+],
+"rxcui": "8123"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"pimozide\"}]": {
+"concepts": [],
+"drug_name": "pimozide",
+"names": [
+"pimozide"
+],
+"rxcui": "8331"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"posaconazole\"}]": {
+"concepts": [
+{
+"name": "Posatex",
+"tty": "BN"
+},
+{
+"name": "Mometamax Single",
+"tty": "BN"
+},
+{
+"name": "Noxafil",
+"tty": "BN"
+}
+],
+"drug_name": "posaconazole",
+"names": [
+"posaconazole",
+"Posatex",
+"Mometamax Single",
+"Noxafil"
+],
+"rxcui": "282446"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"potassium chloride\"}]": {
+"concepts": [
+{
+"name": "Medi-Lyte",
+"tty": "BN"
+},
+{
+"name": "Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+"tty": "BN"
+},
+{
+"name": "Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+"tty": "BN"
+},
+{
+"name": "Isolyte S in 5 % Dextrose",
+"tty": "BN"
+},
+{
+"name": "Normosol-R in 5 % Dextrose",
+"tty": "BN"
+},
+{
+"name": "Nutrilyte",
+"tty": "BN"
+}
+],
+"drug_name": "potassium chloride",
+"names": [
+"potassium chloride",
+"Medi-Lyte",
+"Aminosyn II 8.5 % with Electrolytes, Sulfite-Free",
+"Aminosyn 8.5 % with Electrolytes, Sulfite-Free",
+"Isolyte S in 5 % Dextrose",
+"Normosol-R in 5 % Dextrose"
+],
+"rxcui": "8591"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"pseudoephedrine\"}]": {
+"concepts": [
+{
+"name": "Wal-Act",
+"tty": "BN"
+},
+{
+"name": "Wal-itin D",
+"tty": "BN"
+},
+{
+"name": "Lortuss EX",
+"tty": "BN"
+},
+{
+"name": "Wal-Fex D",
+"tty": "BN"
+},
+{
+"name": "M-End Max D",
+"tty": "BN"
+},
+{
+"name": "Stahist AD",
+"tty": "BN"
+}
+],
+"drug_name": "pseudoephedrine",
+"names": [
+"pseudoephedrine",
+"Wal-Act",
+"Wal-itin D",
+"Lortuss EX",
+"Wal-Fex D",
+"M-End Max D"
+],
+"rxcui": "8896"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"sildenafil\"}]": {
+"concepts": [
+{
+"name": "Viagra",
+"tty": "BN"
+},
+{
+"name": "Liqrev",
+"tty": "BN"
+},
+{
+"name": "Vybrique",
+"tty": "BN"
+},
+{
+"name": "Revatio",
+"tty": "BN"
+}
+],
+"drug_name": "sildenafil",
+"names": [
+"sildenafil",
+"Viagra",
+"Liqrev",
+"Vybrique",
+"Revatio"
+],
+"rxcui": "136411"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"simvastatin\"}]": {
+"concepts": [
+{
+"name": "Flolipid",
+"tty": "BN"
+},
+{
+"name": "Zocor",
+"tty": "BN"
+},
+{
+"name": "Vytorin",
+"tty": "BN"
+}
+],
+"drug_name": "simvastatin",
+"names": [
+"simvastatin",
+"Flolipid",
+"Zocor",
+"Vytorin"
+],
+"rxcui": "36567"
+},
+"[\"RxNorm_get_drug_names\", {\"drug_name\": \"triazolam\"}]": {
+"concepts": [
+{
+"name": "Halcion",
+"tty": "BN"
+}
+],
+"drug_name": "triazolam",
+"names": [
+"triazolam",
+"Halcion"
+],
+"rxcui": "10767"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Citalopram\", \"nested_offset\": 0, \"query\": \"Pimozide\"}]": {
+"data": {
+"query": "Pimozide",
+"results": [
+{
+"drug_name": "Pimozide",
+"drugbank_id": "DB01100",
+"interacting_drugs": [
+{
+"description": "The risk or severity of QTc prolongation and ventricular arrhythmias can be increased when Citalopram is combined with Pimozide.",
+"id": "DB00215",
+"name": "Citalopram"
+},
+{
+"description": "The risk or severity of QTc prolongation can be increased when Pimozide is combined with Escitalopram.",
+"id": "DB01175",
+"name": "Escitalopram"
+}
+],
+"interacting_drugs_matching_count": 2,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 2,
+"interacting_drugs_total_count": 1577,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Citalopram",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Ezetimibe\", \"nested_offset\": 0, \"query\": \"Simvastatin\"}]": {
+"data": {
+"query": "Simvastatin",
+"results": [
+{
+"drug_name": "Simvastatin",
+"drugbank_id": "DB00641",
+"interacting_drugs": [],
+"interacting_drugs_matching_count": 0,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 0,
+"interacting_drugs_total_count": 1002,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Ezetimibe",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Gemfibrozil\", \"nested_offset\": 0, \"query\": \"Lovastatin\"}]": {
+"data": {
+"query": "Lovastatin",
+"results": [
+{
+"drug_name": "Lovastatin",
+"drugbank_id": "DB00227",
+"interacting_drugs": [
+{
+"description": "The risk or severity of rhabdomyolysis, myoglobinuria, and elevated creatine kinase (CPK) can be increased when Gemfibrozil is combined with Lovastatin.",
+"id": "DB01241",
+"name": "Gemfibrozil"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 568,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Gemfibrozil",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Losartan\", \"nested_offset\": 0, \"query\": \"Potassium chloride\"}]": {
+"data": {
+"query": "Potassium chloride",
+"results": [
+{
+"drug_name": "Potassium chloride",
+"drugbank_id": "DB00761",
+"interacting_drugs": [
+{
+"description": "Potassium chloride may increase the hyperkalemic activities of Losartan.",
+"id": "DB00678",
+"name": "Losartan"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 949,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Losartan",
+"nested_offset": 0
+},
+"total_matches": 2,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Lovastatin\", \"nested_offset\": 0, \"query\": \"Gemfibrozil\"}]": {
+"data": {
+"query": "Gemfibrozil",
+"results": [
+{
+"drug_name": "Gemfibrozil",
+"drugbank_id": "DB01241",
+"interacting_drugs": [
+{
+"description": "The risk or severity of rhabdomyolysis, myoglobinuria, and elevated creatine kinase (CPK) can be increased when Gemfibrozil is combined with Lovastatin.",
+"id": "DB00227",
+"name": "Lovastatin"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1273,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Lovastatin",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Nitroglycerin\", \"nested_offset\": 0, \"query\": \"Sildenafil\"}]": {
+"data": {
+"query": "Sildenafil",
+"results": [
+{
+"drug_name": "Sildenafil",
+"drugbank_id": "DB00203",
+"interacting_drugs": [
+{
+"description": "The risk or severity of hypotension can be increased when Nitroglycerin is combined with Sildenafil.",
+"id": "DB00727",
+"name": "Nitroglycerin"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1193,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Nitroglycerin",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Phenelzine\", \"nested_offset\": 0, \"query\": \"Pseudoephedrine\"}]": {
+"data": {
+"query": "Pseudoephedrine",
+"results": [
+{
+"drug_name": "Pseudoephedrine",
+"drugbank_id": "DB00852",
+"interacting_drugs": [
+{
+"description": "Phenelzine may increase the hypertensive activities of Pseudoephedrine.",
+"id": "DB00780",
+"name": "Phenelzine"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1079,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Phenelzine",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Pimozide\", \"nested_offset\": 0, \"query\": \"Citalopram\"}]": {
+"data": {
+"query": "Citalopram",
+"results": [
+{
+"drug_name": "Citalopram",
+"drugbank_id": "DB00215",
+"interacting_drugs": [
+{
+"description": "The risk or severity of QTc prolongation and ventricular arrhythmias can be increased when Citalopram is combined with Pimozide.",
+"id": "DB01100",
+"name": "Pimozide"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1689,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Pimozide",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Posaconazole\", \"nested_offset\": 0, \"query\": \"Triazolam\"}]": {
+"data": {
+"query": "Triazolam",
+"results": [
+{
+"drug_name": "Triazolam",
+"drugbank_id": "DB00897",
+"interacting_drugs": [
+{
+"description": "The metabolism of Triazolam can be decreased when combined with Posaconazole.",
+"id": "DB01263",
+"name": "Posaconazole"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1633,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Posaconazole",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Potassium chloride\", \"nested_offset\": 0, \"query\": \"Losartan\"}]": {
+"data": {
+"query": "Losartan",
+"results": [
+{
+"drug_name": "Losartan",
+"drugbank_id": "DB00678",
+"interacting_drugs": [
+{
+"description": "Potassium chloride may increase the hyperkalemic activities of Losartan.",
+"id": "DB00761",
+"name": "Potassium chloride"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1129,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Potassium chloride",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Pseudoephedrine\", \"nested_offset\": 0, \"query\": \"Phenelzine\"}]": {
+"data": {
+"query": "Phenelzine",
+"results": [
+{
+"drug_name": "Phenelzine",
+"drugbank_id": "DB00780",
+"interacting_drugs": [
+{
+"description": "Phenelzine may increase the hypertensive activities of Pseudoephedrine.",
+"id": "DB00852",
+"name": "Pseudoephedrine"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1756,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Pseudoephedrine",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Sildenafil\", \"nested_offset\": 0, \"query\": \"Nitroglycerin\"}]": {
+"data": {
+"query": "Nitroglycerin",
+"results": [
+{
+"drug_name": "Nitroglycerin",
+"drugbank_id": "DB00727",
+"interacting_drugs": [
+{
+"description": "The risk or severity of hypotension can be increased when Nitroglycerin is combined with Sildenafil.",
+"id": "DB00203",
+"name": "Sildenafil"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 716,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Sildenafil",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Simvastatin\", \"nested_offset\": 0, \"query\": \"Ezetimibe\"}]": {
+"data": {
+"query": "Ezetimibe",
+"results": [
+{
+"drug_name": "Ezetimibe",
+"drugbank_id": "DB00973",
+"interacting_drugs": [],
+"interacting_drugs_matching_count": 0,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 0,
+"interacting_drugs_total_count": 274,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Simvastatin",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"nested_contains\": \"Triazolam\", \"nested_offset\": 0, \"query\": \"Posaconazole\"}]": {
+"data": {
+"query": "Posaconazole",
+"results": [
+{
+"drug_name": "Posaconazole",
+"drugbank_id": "DB01263",
+"interacting_drugs": [
+{
+"description": "The metabolism of Triazolam can be decreased when combined with Posaconazole.",
+"id": "DB00897",
+"name": "Triazolam"
+}
+],
+"interacting_drugs_matching_count": 1,
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 1,
+"interacting_drugs_total_count": 1101,
+"interacting_drugs_truncated": false
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": "Triazolam",
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"citalopram\"}]": {
+"data": {
+"query": "citalopram",
+"results": [
+{
+"drug_name": "Citalopram",
+"drugbank_id": "DB00215",
+"interacting_drugs": [
+{
+"description": "The serum concentration of Tizanidine can be increased when it is combined with Citalopram.",
+"id": "DB00697",
+"name": "Tizanidine"
+},
+{
+"description": "The metabolism of Lomitapide can be decreased when combined with Citalopram.",
+"id": "DB08827",
+"name": "Lomitapide"
+},
+{
+"description": "The serum concentration of Cilostazol can be increased when it is combined with Citalopram.",
+"id": "DB01166",
+"name": "Cilostazol"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1689,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"ezetimibe\"}]": {
+"data": {
+"query": "ezetimibe",
+"results": [
+{
+"drug_name": "Ezetimibe",
+"drugbank_id": "DB00973",
+"interacting_drugs": [
+{
+"description": "Troglitazone may decrease the excretion rate of Ezetimibe which could result in a higher serum level.",
+"id": "DB00197",
+"name": "Troglitazone"
+},
+{
+"description": "Reserpine may decrease the excretion rate of Ezetimibe which could result in a higher serum level.",
+"id": "DB00206",
+"name": "Reserpine"
+},
+{
+"description": "Progesterone may decrease the excretion rate of Ezetimibe which could result in a higher serum level.",
+"id": "DB00396",
+"name": "Progesterone"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 274,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"gemfibrozil\"}]": {
+"data": {
+"query": "gemfibrozil",
+"results": [
+{
+"drug_name": "Gemfibrozil",
+"drugbank_id": "DB01241",
+"interacting_drugs": [
+{
+"description": "The risk or severity of rhabdomyolysis, myoglobinuria, and elevated creatine kinase (CPK) can be increased when Gemfibrozil is combined with Pravastatin.",
+"id": "DB00175",
+"name": "Pravastatin"
+},
+{
+"description": "The risk or severity of rhabdomyolysis, myoglobinuria, and elevated creatine kinase (CPK) can be increased when Gemfibrozil is combined with Lovastatin.",
+"id": "DB00227",
+"name": "Lovastatin"
+},
+{
+"description": "The risk or severity of rhabdomyolysis, myoglobinuria, and elevated creatine kinase (CPK) can be increased when Gemfibrozil is combined with Cerivastatin.",
+"id": "DB00439",
+"name": "Cerivastatin"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1273,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"losartan\"}]": {
+"data": {
+"query": "losartan",
+"results": [
+{
+"drug_name": "Losartan",
+"drugbank_id": "DB00678",
+"interacting_drugs": [
+{
+"description": "The risk or severity of orthostatic hypotension and syncope can be increased when Losartan is combined with Duloxetine.",
+"id": "DB00476",
+"name": "Duloxetine"
+},
+{
+"description": "The risk or severity of hypotension and orthostatic hypotension can be increased when Losartan is combined with Levodopa.",
+"id": "DB01235",
+"name": "Levodopa"
+},
+{
+"description": "Losartan may increase the hypotensive activities of Risperidone.",
+"id": "DB00734",
+"name": "Risperidone"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1129,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"lovastatin\"}]": {
+"data": {
+"query": "lovastatin",
+"results": [
+{
+"drug_name": "Lovastatin",
+"drugbank_id": "DB00227",
+"interacting_drugs": [
+{
+"description": "The metabolism of Lovastatin can be increased when combined with Reserpine.",
+"id": "DB00206",
+"name": "Reserpine"
+},
+{
+"description": "The metabolism of Nifedipine can be decreased when combined with Lovastatin.",
+"id": "DB01115",
+"name": "Nifedipine"
+},
+{
+"description": "The serum concentration of Lovastatin can be increased when it is combined with Cyclosporine.",
+"id": "DB00091",
+"name": "Cyclosporine"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 568,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"nitroglycerin\"}]": {
+"data": {
+"query": "nitroglycerin",
+"results": [
+{
+"drug_name": "Nitroglycerin",
+"drugbank_id": "DB00727",
+"interacting_drugs": [
+{
+"description": "The serum concentration of Alteplase can be decreased when it is combined with Nitroglycerin.",
+"id": "DB00009",
+"name": "Alteplase"
+},
+{
+"description": "The risk or severity of orthostatic hypotension and syncope can be increased when Nitroglycerin is combined with Duloxetine.",
+"id": "DB00476",
+"name": "Duloxetine"
+},
+{
+"description": "The risk or severity of hypotension and orthostatic hypotension can be increased when Nitroglycerin is combined with Levodopa.",
+"id": "DB01235",
+"name": "Levodopa"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 716,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"phenelzine\"}]": {
+"data": {
+"query": "phenelzine",
+"results": [
+{
+"drug_name": "Phenelzine",
+"drugbank_id": "DB00780",
+"interacting_drugs": [
+{
+"description": "Phenelzine may increase the hypotensive activities of Risperidone.",
+"id": "DB00734",
+"name": "Risperidone"
+},
+{
+"description": "The serum concentration of Cilostazol can be increased when it is combined with Phenelzine.",
+"id": "DB01166",
+"name": "Cilostazol"
+},
+{
+"description": "Doxylamine may increase the central nervous system depressant (CNS depressant) activities of Phenelzine.",
+"id": "DB00366",
+"name": "Doxylamine"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1756,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"pimozide\"}]": {
+"data": {
+"query": "pimozide",
+"results": [
+{
+"drug_name": "Pimozide",
+"drugbank_id": "DB01100",
+"interacting_drugs": [
+{
+"description": "The metabolism of Pimozide can be increased when combined with Modafinil.",
+"id": "DB00745",
+"name": "Modafinil"
+},
+{
+"description": "The metabolism of Pimozide can be increased when combined with Armodafinil.",
+"id": "DB06413",
+"name": "Armodafinil"
+},
+{
+"description": "The metabolism of Pimozide can be increased when combined with Phenytoin.",
+"id": "DB00252",
+"name": "Phenytoin"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1577,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"posaconazole\"}]": {
+"data": {
+"query": "posaconazole",
+"results": [
+{
+"drug_name": "Posaconazole",
+"drugbank_id": "DB01263",
+"interacting_drugs": [
+{
+"description": "The therapeutic efficacy of Amphotericin B can be decreased when used in combination with Posaconazole.",
+"id": "DB00681",
+"name": "Amphotericin B"
+},
+{
+"description": "Didanosine can cause a decrease in the absorption of Posaconazole resulting in a reduced serum concentration and potentially a decrease in efficacy.",
+"id": "DB00900",
+"name": "Didanosine"
+},
+{
+"description": "The metabolism of Eliglustat can be decreased when combined with Posaconazole.",
+"id": "DB09039",
+"name": "Eliglustat"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1101,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"potassium chloride\"}]": {
+"data": {
+"query": "potassium chloride",
+"results": [
+{
+"drug_name": "Potassium chloride",
+"drugbank_id": "DB00761",
+"interacting_drugs": [
+{
+"description": "The risk or severity of gastrointestinal ulceration can be increased when Tramadol is combined with Potassium chloride.",
+"id": "DB00193",
+"name": "Tramadol"
+},
+{
+"description": "The risk or severity of gastrointestinal ulceration can be increased when Trospium is combined with Potassium chloride.",
+"id": "DB00209",
+"name": "Trospium"
+},
+{
+"description": "The risk or severity of gastrointestinal ulceration can be increased when Benzatropine is combined with Potassium chloride.",
+"id": "DB00245",
+"name": "Benzatropine"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 949,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 2,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"pseudoephedrine\"}]": {
+"data": {
+"query": "pseudoephedrine",
+"results": [
+{
+"drug_name": "Pseudoephedrine",
+"drugbank_id": "DB00852",
+"interacting_drugs": [
+{
+"description": "Pseudoephedrine may decrease the antihypertensive activities of Valsartan.",
+"id": "DB00177",
+"name": "Valsartan"
+},
+{
+"description": "Pseudoephedrine may decrease the antihypertensive activities of Ramipril.",
+"id": "DB00178",
+"name": "Ramipril"
+},
+{
+"description": "Pseudoephedrine may decrease the antihypertensive activities of Remikiren.",
+"id": "DB00212",
+"name": "Remikiren"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1079,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"sildenafil\"}]": {
+"data": {
+"query": "sildenafil",
+"results": [
+{
+"drug_name": "Sildenafil",
+"drugbank_id": "DB00203",
+"interacting_drugs": [
+{
+"description": "The serum concentration of Afatinib can be increased when it is combined with Sildenafil.",
+"id": "DB08916",
+"name": "Afatinib"
+},
+{
+"description": "The serum concentration of Bosutinib can be increased when it is combined with Sildenafil.",
+"id": "DB06616",
+"name": "Bosutinib"
+},
+{
+"description": "The serum concentration of Brentuximab vedotin can be increased when it is combined with Sildenafil.",
+"id": "DB08870",
+"name": "Brentuximab vedotin"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1193,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"simvastatin\"}]": {
+"data": {
+"query": "simvastatin",
+"results": [
+{
+"drug_name": "Simvastatin",
+"drugbank_id": "DB00641",
+"interacting_drugs": [
+{
+"description": "The serum concentration of Afatinib can be increased when it is combined with Simvastatin.",
+"id": "DB08916",
+"name": "Afatinib"
+},
+{
+"description": "The serum concentration of Bosutinib can be increased when it is combined with Simvastatin.",
+"id": "DB06616",
+"name": "Bosutinib"
+},
+{
+"description": "The serum concentration of Brentuximab vedotin can be increased when it is combined with Simvastatin.",
+"id": "DB08870",
+"name": "Brentuximab vedotin"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1002,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+},
+"[\"drugbank_get_drug_interactions_by_drug_name_or_id\", {\"exact_match\": true, \"limit\": 1, \"query\": \"triazolam\"}]": {
+"data": {
+"query": "triazolam",
+"results": [
+{
+"drug_name": "Triazolam",
+"drugbank_id": "DB00897",
+"interacting_drugs": [
+{
+"description": "Triazolam may increase the central nervous system depressant (CNS depressant) activities of Buprenorphine.",
+"id": "DB00921",
+"name": "Buprenorphine"
+},
+{
+"description": "Doxylamine may increase the central nervous system depressant (CNS depressant) activities of Triazolam.",
+"id": "DB00366",
+"name": "Doxylamine"
+},
+{
+"description": "Dronabinol may increase the central nervous system depressant (CNS depressant) activities of Triazolam.",
+"id": "DB00470",
+"name": "Dronabinol"
+}
+],
+"interacting_drugs_offset": 0,
+"interacting_drugs_shown_count": 25,
+"interacting_drugs_total_count": 1633,
+"interacting_drugs_truncated": true
+}
+],
+"search_parameters": {
+"case_sensitive": false,
+"exact_match": true,
+"limit": 1,
+"nested_contains": null,
+"nested_offset": 0
+},
+"total_matches": 1,
+"total_returned_results": 1
+},
+"status": "success"
+}
+}

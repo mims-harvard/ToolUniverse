@@ -10,10 +10,8 @@ Tests all functionality including:
 6. Edge cases
 """
 
-import sys
-sys.path.insert(0, '/Users/shgao/logs/25.05.28tooluniverse/codes/ToolUniverse-auto/src')
-
 import json
+import sys
 from python_implementation import interpret_snp, SNPInterpretationReport
 from tooluniverse import ToolUniverse
 

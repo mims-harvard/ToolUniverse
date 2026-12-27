@@ -190,7 +190,7 @@ interactions = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
     query="warfarin"
 )
 # data.results[0].interacting_drugs is a 25-entry WINDOW in raw database order;
-# interacting_drugs_total_count is how many the record holds (warfarin: ~1,700).
+# interacting_drugs_total_count is how many the record holds (warfarin: 2059).
 
 # To ask about one pair, name the partner -- never read the window and
 # conclude that the pair is absent:

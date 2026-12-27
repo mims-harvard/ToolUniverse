@@ -77,6 +77,22 @@ def test_dict_form_is_checked():
     assert "'foo'" in problem and "missing_required=['foo_id']" in problem
 
 
+def test_a_call_through_a_helper_of_the_file_is_checked():
+    helper = "def run(name, **arguments):\n    return call(name, arguments)\n\n\n"
+    good = "run('Foo_search', query='x')\n"
+    bad = "run('Foo_search', q='x')\n"
+    assert not _check(helper + good)
+    assert "unknown=['q']" in _check(helper + bad)[0][1]
+    # another function given a tool's name is no call of the tool
+    assert not _check("log('Foo_search', level='x')\n")
+
+
+def test_the_shared_client_is_not_taken_for_a_tool():
+    assert not _check(
+        "from tooluniverse.tools import get_shared_client\nget_shared_client()\n"
+    )
+
+
 def test_calls_outside_code_fences_are_ignored():
     assert checker.check_markdown("prose tools.Foo_get() and more", SCHEMAS) == []
 

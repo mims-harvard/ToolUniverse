@@ -2,9 +2,6 @@
 Phase 2: Quick Tool Testing for GWAS SNP Interpretation Skill
 """
 
-import sys
-sys.path.insert(0, '/Users/shgao/logs/25.05.28tooluniverse/codes/ToolUniverse-auto/src')
-
 import json
 from tooluniverse import ToolUniverse
 

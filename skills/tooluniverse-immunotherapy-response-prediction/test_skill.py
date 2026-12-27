@@ -9,6 +9,33 @@ import time
 import traceback
 from typing import Any
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # Test tracking
 TESTS_RUN = 0
 TESTS_PASSED = 0
@@ -31,6 +58,7 @@ def init_tu():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
     return tu
 
 
@@ -42,10 +70,11 @@ def test_phase1_cancer_resolution(tu):
     """Test cancer type resolution to EFO IDs."""
     print("\n=== Phase 1: Cancer Resolution ===")
 
+    # Open Targets moved most diseases from EFO to MONDO.
     cancer_types = {
-        'melanoma': 'EFO_0000756',
-        'non-small cell lung carcinoma': 'EFO_0003060',
-        'colorectal cancer': 'EFO_0000365',
+        'melanoma': 'MONDO_0005105',
+        'non-small cell lung carcinoma': 'MONDO_0005233',
+        'colorectal cancer': 'MONDO_0005575',
         'bladder carcinoma': None,  # Just check it returns something
         'renal cell carcinoma': None,
         'head and neck squamous cell carcinoma': None,
@@ -75,7 +104,7 @@ def test_phase1_gene_resolution(tu):
     genes = {
         'BRAF': {'ensembl': 'ENSG00000157764', 'entrez': '673'},
         'STK11': {'ensembl': 'ENSG00000118046', 'entrez': '6794'},
-        'PTEN': {'ensembl': 'ENSG00000284792', 'entrez': '5728'},
+        'PTEN': {'ensembl': 'ENSG00000171862', 'entrez': '5728'},
         'PDCD1': {'ensembl': 'ENSG00000188389', 'entrez': '5133'},
         'CD274': {'ensembl': 'ENSG00000120217', 'entrez': '29126'},
         'JAK1': {'ensembl': 'ENSG00000162434', 'entrez': '3716'},
@@ -95,19 +124,18 @@ def test_phase1_gene_resolution(tu):
             )
             if hits:
                 hit = hits[0]
-                ensembl_id = hit.get('ensembl', {})
-                if isinstance(ensembl_id, dict):
-                    ensembl_id = ensembl_id.get('gene', '')
-                elif isinstance(ensembl_id, list):
-                    ensembl_id = ensembl_id[0].get('gene', '') if ensembl_id else ''
+                # One entry, or a list when the gene is on alternative contigs too.
+                ensembl = hit.get('ensembl') or []
+                ensembl = [ensembl] if isinstance(ensembl, dict) else ensembl
+                ensembl_ids = [entry.get('gene') for entry in ensembl]
                 entrez_id = str(hit.get('_id', ''))
                 symbol = hit.get('symbol', '')
 
                 passed = (symbol == gene and
-                         ensembl_id == expected['ensembl'] and
+                         expected['ensembl'] in ensembl_ids and
                          entrez_id == expected['entrez'])
                 log_test(f"Gene resolution: {gene}", passed,
-                        f"Got symbol={symbol}, ensembl={ensembl_id}, entrez={entrez_id}")
+                        f"Got symbol={symbol}, ensembl={ensembl_ids}, entrez={entrez_id}")
             else:
                 log_test(f"Gene resolution: {gene}", False, "No hits")
         except Exception as e:
@@ -337,16 +365,11 @@ def test_phase5_pdl1_prognostics(tu):
         result = tu.tools.HPA_get_cancer_prognostics_by_gene(
             ensembl_id="ENSG00000120217"  # CD274 (PD-L1)
         )
-        has_data = result is not None
-        if isinstance(result, dict):
-            data = result.get('data', result)
-            log_test("HPA PD-L1 prognostics", has_data,
-                    f"Type: {type(data).__name__}")
-        elif isinstance(result, list):
-            log_test("HPA PD-L1 prognostics", len(result) > 0,
-                    f"Found {len(result)} entries")
-        else:
-            log_test("HPA PD-L1 prognostics", has_data, f"Type: {type(result).__name__}")
+        data = result["data"]
+        log_test("HPA PD-L1 prognostics",
+                data["gene"] == "CD274" and data["cancers_assessed_count"] > 0,
+                f"{data['prognostic_cancers_count']} of"
+                f" {data['cancers_assessed_count']} cancers")
     except Exception as e:
         log_test("HPA PD-L1 prognostics", False, str(e)[:100])
 
@@ -359,13 +382,19 @@ def test_phase6_immune_gene_prognostics(tu):
     """Test immune checkpoint gene prognostics."""
     print("\n=== Phase 6: Immune Gene Prognostics ===")
 
-    immune_genes = ['CD274', 'PDCD1', 'CTLA4', 'CD8A', 'IFNG']
+    # The tool takes Ensembl IDs only, not symbols.
+    immune_genes = {
+        'CD274': 'ENSG00000120217',
+        'PDCD1': 'ENSG00000188389',
+        'CTLA4': 'ENSG00000163599',
+        'CD8A': 'ENSG00000153563',
+        'IFNG': 'ENSG00000111537',
+    }
 
-    for gene in immune_genes:
+    for gene, ensembl_id in immune_genes.items():
         try:
-            result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id=gene)
-            has_data = result is not None
-            log_test(f"HPA prognostics: {gene}", has_data)
+            result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id=ensembl_id)
+            log_test(f"HPA prognostics: {gene}", result["data"]["gene"] == gene)
         except Exception as e:
             log_test(f"HPA prognostics: {gene}", False, str(e)[:100])
 
@@ -572,7 +601,7 @@ def test_phase8_drugbank_info(tu):
         result = tu.tools.drugbank_get_drug_basic_info_by_drug_name_or_id(
             query='pembrolizumab', case_sensitive=False, exact_match=True, limit=5)
         if isinstance(result, dict):
-            results = result.get('results', [])
+            results = result['data']['results']
             if results:
                 drug = results[0]
                 name = drug.get('drug_name', '')
@@ -603,7 +632,7 @@ def test_phase8_clinical_trials(tu):
             result = tu.tools.ClinicalTrials_search_studies(
                 condition=cancer, intervention=drug, page_size=5
             )
-            if isinstance(result, dict) and "studies" in result:
+            if "studies" in result.get("data", {}):
                 studies = result["data"]["studies"]
                 log_test(
                     f"Clinical trials: {drug} in {cancer}",
@@ -630,12 +659,9 @@ def test_phase8_pubmed_evidence(tu):
     for query in queries:
         try:
             result = tu.tools.PubMed_search_articles(query=query, max_results=5)
-            if isinstance(result, list):
-                has_data = len(result) > 0
-                log_test(f"PubMed: {query[:50]}", has_data,
-                        f"Found {len(result)} articles")
-            else:
-                log_test(f"PubMed: {query[:50]}", False, f"Type: {type(result).__name__}")
+            articles = result["data"]
+            log_test(f"PubMed: {query[:50]}", len(articles) > 0,
+                    f"Found {len(articles)} articles")
         except Exception as e:
             log_test(f"PubMed: {query[:50]}", False, str(e)[:100])
 
@@ -669,16 +695,7 @@ def test_phase9_gene_constraints(tu):
     for gene in resistance_genes:
         try:
             result = tu.tools.gnomad_get_gene_constraints(gene_symbol=gene)
-            if isinstance(result, dict) and result.get('status') == 'error':
-                error_msg = result.get('error', '')
-                # gnomAD is often overloaded - treat as soft pass
-                if 'overloaded' in error_msg.lower() or 'timeout' in error_msg.lower():
-                    log_test(f"gnomAD constraints: {gene}", True,
-                            f"Service overloaded (transient) - soft pass")
-                else:
-                    log_test(f"gnomAD constraints: {gene}", False, error_msg[:100])
-            else:
-                log_test(f"gnomAD constraints: {gene}", True)
+            log_test(f"gnomAD constraints: {gene}", True)
         except Exception as e:
             log_test(f"gnomAD constraints: {gene}", False, str(e)[:100])
 
@@ -1019,9 +1036,9 @@ def test_integration_low_nsclc_stk11(tu):
     try:
         result = tu.tools.PubMed_search_articles(
             query='STK11 NSCLC immunotherapy resistance', max_results=5)
-        has_articles = isinstance(result, list) and len(result) > 0
-        log_test("Integration low NSCLC: resistance literature", has_articles,
-                f"Found {len(result) if isinstance(result, list) else 0} articles")
+        articles = result["data"]
+        log_test("Integration low NSCLC: resistance literature", len(articles) > 0,
+                f"Found {len(articles)} articles")
     except Exception as e:
         log_test("Integration low NSCLC: resistance literature", False, str(e)[:100])
 
@@ -1130,12 +1147,8 @@ def test_fda_mechanism_of_action(tu):
             and len(result["results"]) > 0
         )
         if has_data:
-            moa_text = str(result["results"][0])[:200]
-            has_pd1 = (
-                "PD-1" in moa_text
-                or "programmed death" in moa_text.lower()
-                or "PD" in moa_text
-            )
+            moa_text = str(result["results"][0]["mechanism_of_action"])
+            has_pd1 = "PD-1" in moa_text
             log_test("FDA MOA: pembrolizumab", has_pd1, f"Contains PD-1 reference")
         else:
             log_test("FDA MOA: pembrolizumab", False, "No results")
@@ -1150,9 +1163,8 @@ def test_drugbank_targets(tu):
     try:
         result = tu.tools.drugbank_get_targets_by_drug_name_or_drugbank_id(
             query='pembrolizumab', case_sensitive=False, exact_match=True, limit=5)
-        has_data = isinstance(result, dict) and 'results' in result
-        if has_data:
-            results = result['results']
+        results = result['data']['results']
+        if results:
             log_test("DrugBank targets: pembrolizumab", len(results) > 0,
                     f"Found {len(results)} target entries")
         else:

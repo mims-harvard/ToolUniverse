@@ -1069,24 +1069,18 @@ def test_toolUniverse_integration():
         # Test 13.1: HPA gene search
         try:
             result = tu.tools.HPA_search_genes_by_query(
-                search_query="CD14 monocyte marker"
+                search_query="CD14"
             )
-            has_results = result is not None and len(result) > 0
-            record("HPA gene search",
-                   has_results,
-                   f"Results: {len(result) if has_results else 0}")
+            genes = result["data"]["genes"]
+            record("HPA gene search", len(genes) > 0, f"Results: {len(genes)}")
         except Exception as e:
             record("HPA gene search", False, f"Error: {e}")
 
         # Test 13.2: MyGene query
         try:
             result = tu.tools.MyGene_query_genes(query="CD14")
-            has_hits = result is not None and "hits" in result
-            record(
-                "MyGene gene query",
-                has_hits,
-                f"Hits: {len(result.get('data', {}).get('hits', [])) if has_hits else 0}",
-            )
+            hits = result["data"]["hits"]
+            record("MyGene gene query", len(hits) > 0, f"Hits: {len(hits)}")
         except Exception as e:
             record("MyGene gene query", False, f"Error: {e}")
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""
-DRUG-DRUG INTERACTION ANALYSIS - COMPLETE WORKING PIPELINE
+"""Write a report on what the sources say about a drug pair.
 
-Fixed version using correct ToolUniverse tools (1,264 available).
-This pipeline actually works and produces DDI risk reports.
+The report quotes: label sections and DrugBank entries, each sentence with its
+source (see ddi_sources.py). It gives no verdict, no severity and no score.
+Numbers of articles and of FAERS reports are shown as numbers only.
+
+    python ddi_pipeline.py sildenafil nitroglycerin
 """
 
 import os
@@ -13,554 +15,161 @@ from datetime import datetime
 from tooluniverse import ToolUniverse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ddi_severity  # noqa: E402
+import ddi_sources  # noqa: E402
+
+PHARMACOLOGY = "drugbank_get_pharmacology_by_drug_name_or_drugbank_id"
+TOOLS = [
+    "RxNorm_get_drug_names",
+    "RxClass_get_drug_classes",
+    ddi_sources.DRUGBANK,
+    *(tool for tool, _ in ddi_sources.SECTIONS.values()),
+    PHARMACOLOGY,
+    "PubMed_search_articles",
+    "OpenFDA_search_drug_events",
+]
 
 
 class DDIAnalyzer:
-    """Complete DDI analysis pipeline using ToolUniverse."""
+    """Asks the sources about a drug pair and writes the report."""
 
-    def __init__(self):
-        """Initialize ToolUniverse and available tools."""
-        print("Initializing ToolUniverse...")
-        self.tu = ToolUniverse()
-        self.tu.load_tools()
-        print(f"✅ Loaded {len(self.tu.all_tool_dict)} tools\n")
+    def __init__(self, tu=None):
+        if tu is None:
+            tu = ToolUniverse()
+            tu.load_tools(include_tools=TOOLS)
+        self.tu = tu
+
+    def _call(self, name, arguments):
+        return self.tu.run({"name": name, "arguments": arguments})
+
+    def _ask(self, label, failed, name, arguments):
+        """The answer, or None after recording that this source failed."""
+        try:
+            answer = self._call(name, arguments)
+            kind, message = ddi_sources._error(answer)
+        except Exception as error:
+            answer, kind, message = None, "failed", f"{type(error).__name__}: {error}"
+        if kind == "failed":
+            failed.append({"source": label, "status": "failed", "detail": message})
+            return None
+        return answer if kind is None else {}
 
     def analyze(self, drug_a, drug_b, output_file=None):
-        """
-        Complete DDI analysis between two drugs.
-
-        Args:
-            drug_a: First drug name
-            drug_b: Second drug name
-            output_file: Optional markdown report file
-
-        Returns:
-            dict with complete analysis
-        """
-        if output_file is None:
-            output_file = f"DDI_report_{drug_a}_{drug_b}.md"
-
-        print("=" * 80)
-        print(f"DDI ANALYSIS: {drug_a.upper()} + {drug_b.upper()}")
-        print("=" * 80)
-
-        # Create report structure
-        report = {
-            "drug_a": drug_a,
-            "drug_b": drug_b,
-            "timestamp": datetime.now().isoformat(),
-            "identifiers": {},
-            "mechanisms": [],
-            "literature": {},
-            "clinical_evidence": {},
-            "label_sections": {},
-            "finding": {},
-            "evidence_found": {},
-            "severity": "Unknown",
-            "recommendations": [],
-        }
-
-        # Create markdown report file first (report-first approach)
-        self._create_report_file(output_file, drug_a, drug_b)
-
-        # Run analysis pipeline
-        print("\n🔬 Running Analysis Pipeline...")
-        print("-" * 80)
-
-        # STEP 1: Drug Identification
-        report['identifiers'] = self._identify_drugs(drug_a, drug_b)
-        self._update_report(output_file, "## 1. Drug Identification", report['identifiers'])
-
-        # STEP 2: Mechanism Analysis (DrugBank)
-        report['mechanisms'] = self._analyze_mechanisms(
-            drug_a, drug_b, report['identifiers']
+        """Ask about one pair. Returns the finding and writes the report file."""
+        output_file = output_file or f"DDI_report_{drug_a}_{drug_b}.md".replace(
+            " ", "_"
         )
-        self._update_report(output_file, "## 2. Interaction Mechanisms", report['mechanisms'])
+        # The file exists from the start, so an interrupted run is visible.
+        with open(output_file, "w") as file:
+            file.write(f"# {drug_a} + {drug_b}\n\n[Analyzing...]\n")
 
-        # STEP 3: Pharmacology (DrugBank)
-        pharmacology = self._get_pharmacology(drug_a, drug_b)
-        self._update_report(output_file, "## 3. Pharmacology", pharmacology)
+        finding = ddi_sources.collect(self._call, drug_a, drug_b)
+        failed = finding["failed"]
+        finding["pharmacology"] = self._pharmacology(finding, failed)
+        finding["counts"] = self._counts(finding, failed)
+        finding["timestamp"] = datetime.now().isoformat(timespec="seconds")
 
-        # STEP 4: What the FDA labels of both drugs say about the other
-        report['label_sections'] = self._read_label_sections(
-            drug_a, drug_b, report['identifiers']
-        )
-        self._update_report(
-            output_file, "## 4. FDA Label Sections", report['label_sections']
-        )
-
-        # STEP 5: Literature Evidence (PubMed)
-        report['literature'] = self._search_literature(drug_a, drug_b)
-        self._update_report(output_file, "## 5. Literature Evidence", report['literature'])
-
-        # STEP 6: Adverse Events (FAERS)
-        report['clinical_evidence'] = self._query_adverse_events(drug_a, drug_b)
-        self._update_report(output_file, "## 6. Post-Market Surveillance", report['clinical_evidence'])
-
-        # STEP 7: The verdict, taken from what the sources state
-        report['finding'] = self._read_the_sources(report)
-        report['severity'] = report['finding']['verdict']
-        report['evidence_found'] = self._count_evidence(report)
-        self._update_report(output_file, "## 7. What the sources state", {
-            'verdict': report['severity'],
-            'verdict sentence': ddi_severity.verdict_sentence(report['finding']),
-            'statements': report['finding']['statements'],
-            'counts (not severity)': report['evidence_found'],
-        })
-
-        # STEP 8: Management Recommendations
-        report['recommendations'] = self._generate_recommendations(report)
-        self._update_report(output_file, "## 8. Clinical Management", report['recommendations'])
-
-        print(f"\n✅ Analysis complete! Report saved to: {output_file}")
-        print(f"📊 Verdict: {report['severity']}")
-
-        return report
-
-    def _create_report_file(self, filename, drug_a, drug_b):
-        """Create initial report file with headers."""
-        with open(filename, 'w') as f:
-            f.write(f"# Drug-Drug Interaction Analysis Report\n\n")
-            f.write(f"**Drug Pair**: {drug_a.upper()} + {drug_b.upper()}\n")
-            f.write(f"**Analysis Date**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-            f.write(f"**Generated by**: ToolUniverse DDI Pipeline\n\n")
-            f.write("---\n\n")
-            f.write("[Analysis in progress...]\n\n")
-
-    def _update_report(self, filename, section, data):
-        """Update report file with new section."""
-        with open(filename, 'a') as f:
-            f.write(f"\n{section}\n\n")
-            if isinstance(data, dict):
-                for key, value in data.items():
-                    f.write(f"**{key}**: {value}\n\n")
-            elif isinstance(data, list):
-                for item in data:
-                    f.write(f"- {item}\n")
-                f.write("\n")
-            else:
-                f.write(f"{data}\n\n")
-
-    def _identify_drugs(self, drug_a, drug_b):
-        """Identify drugs using multiple tools."""
-        print("\n1️⃣ Drug Identification")
-        identifiers = {}
-
-        # Try RxNorm
-        print(f"   Searching RxNorm for {drug_a}...")
-        try:
-            result = self.tu.tools.RxNorm_get_drug_names(drug_name=drug_a)
-            # RxNorm answers with the record itself: no status/data wrapper, and
-            # names is a list of strings.
-            if isinstance(result, dict) and result.get("names"):
-                identifiers[drug_a] = {
-                    "rxcui": result.get("rxcui", "N/A"),
-                    "name": result.get("drug_name", drug_a),
-                    "synonyms": result["names"][:5],
-                    "source": "RxNorm",
-                }
-                print(f"   ✅ Found: {result.get('drug_name', drug_a)}")
-        except Exception as e:
-            print(f"   ⚠️ RxNorm failed: {e}")
-
-        # Try DrugBank for more info
-        print(f"   Searching DrugBank for {drug_a}...")
-        try:
-            result = self.tu.tools.drugbank_get_drug_basic_info_by_drug_name_or_id(
-                query=drug_a,
-                case_sensitive=False,
-                exact_match=False,
-                limit=1
-            )
-            if result.get("data", {}).get("results"):
-                drug_info = result["data"]["results"][0]
-                if drug_a not in identifiers:
-                    identifiers[drug_a] = {}
-                identifiers[drug_a].update({
-                    'drugbank_id': drug_info.get('drugbank_id', 'N/A'),
-                    'description': drug_info.get('description', 'N/A')[:200] + '...'
-                })
-                print(f"   ✅ DrugBank ID: {drug_info.get('drugbank_id')}")
-        except Exception as e:
-            print(f"   ⚠️ DrugBank failed: {e}")
-
-        # Same for drug_b
-        print(f"   Searching for {drug_b}...")
-        try:
-            result = self.tu.tools.RxNorm_get_drug_names(drug_name=drug_b)
-            if isinstance(result, dict) and result.get("names"):
-                identifiers[drug_b] = {
-                    "rxcui": result.get("rxcui", "N/A"),
-                    "name": result.get("drug_name", drug_b),
-                    "synonyms": result["names"][:5],
-                    "source": "RxNorm",
-                }
-                print(f"   ✅ Found: {result.get('drug_name', drug_b)}")
-        except Exception as e:
-            print(f"   ⚠️ RxNorm failed: {e}")
-
-        return identifiers
-
-    def _partner_terms(self, drug, identifiers):
-        """Every name a source might use for this drug."""
-        synonyms = (identifiers.get(drug) or {}).get("synonyms") or []
-        return ddi_severity.partner_terms(drug, synonyms)
-
-    def _drugbank_direction(self, query_drug, partner_terms):
-        """Ask DrugBank whether query_drug's record names the partner.
-
-        interacting_drugs is a 25-entry window in raw database order, so the
-        question has to be asked with nested_contains -- sildenafil's record
-        holds 1,193 interactions and nitroglycerin is not in the first 25.
-        """
-        matches, note = [], {}
-        # The drug's own names first, then the class wording; four terms is
-        # enough to cover a brand name and a class without a call per synonym.
-        for term in partner_terms[:4]:
-            try:
-                result = self.tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
-                    query=query_drug,
-                    case_sensitive=False,
-                    exact_match=True,
-                    limit=1,
-                    nested_contains=term,
-                )
-            except Exception as e:
-                print(f"   ⚠️ Error: {e}")
-                self._source_failures.append(f"DrugBank ({query_drug}): {e}")
-                continue
-            if isinstance(result, dict) and result.get("status") == "error":
-                print(f"   ⚠️ DrugBank error: {result.get('error')}")
-                self._source_failures.append(
-                    f"DrugBank ({query_drug}): {result.get('error')}"
-                )
-                continue
-            found, note = ddi_severity.drugbank_matches(result, [term])
-            if found:
-                matches = found
-                note["searched_for"] = term
-                break
-        return matches, note
-
-    def _analyze_mechanisms(self, drug_a, drug_b, identifiers):
-        """What DrugBank states about this pair, asked in both directions."""
-        print("\n2️⃣ Mechanism Analysis (DrugBank)")
-        mechanisms = []
-        self._drugbank_entries = []
-        self._drugbank_notes = []
-        self._source_failures = getattr(self, "_source_failures", [])
-
-        for query_drug, partner in ((drug_a, drug_b), (drug_b, drug_a)):
-            print(f"   Checking {query_drug} → {partner}...")
-            terms = self._partner_terms(partner, identifiers)
-            found, note = self._drugbank_direction(query_drug, terms)
-            if note:
-                self._drugbank_notes.append({"query": query_drug, **note})
-                total = note.get("total_interactions")
-                if total:
-                    print(f"   ℹ️ {query_drug} has {total} interactions on record")
-            for entry in found:
-                self._drugbank_entries.append(entry)
-                mechanisms.append(
-                    {
-                        "direction": f"{query_drug} → {partner}",
-                        "description": entry.get("description", "No description"),
-                        "source": f"DrugBank {entry.get('id', '')}",
-                    }
-                )
-                print("   ✅ DrugBank lists this pair")
-
-        if not mechanisms:
-            asked = ", ".join(
-                str(note.get("searched_for") or "n/a") for note in self._drugbank_notes
-            ) or "n/a"
-            print("   ℹ️ DrugBank does not list this pair")
-            mechanisms.append(
-                {
-                    "direction": "N/A",
-                    "description": (
-                        "DrugBank's record for neither drug names the other. "
-                        f"Asked with nested_contains for: {asked}, so this is the "
-                        "whole interaction list and not the first 25 entries. "
-                        "The absence of an entry is not evidence of safety."
-                    ),
-                    "source": "DrugBank",
-                }
-            )
-
-        return mechanisms
-
-    def _get_pharmacology(self, drug_a, drug_b):
-        """Get pharmacology information."""
-        print("\n3️⃣ Pharmacology Analysis")
-        pharmacology = {}
-
-        for drug in [drug_a, drug_b]:
-            print(f"   Getting pharmacology for {drug}...")
-            try:
-                result = (
-                    self.tu.tools.drugbank_get_pharmacology_by_drug_name_or_drugbank_id(
-                        query=drug, case_sensitive=False, exact_match=False, limit=1
-                    )
-                )
-
-                if result.get("data", {}).get("results"):
-                    pharm = result["data"]["results"][0]
-                    pharmacology[drug] = {
-                        "mechanism": pharm.get("mechanism_of_action", "N/A")[:200],
-                        "absorption": pharm.get("absorption", "N/A")[:100],
-                    }
-                    print(f"   ✅ Retrieved")
-            except Exception as e:
-                print(f"   ⚠️ Error: {e}")
-                pharmacology[drug] = {'mechanism': 'Not available', 'absorption': 'Not available'}
-
-        return pharmacology
-
-    def _read_label_sections(self, drug_a, drug_b, identifiers):
-        """The label sections that decide the verdict, for both drugs.
-
-        A label names the partner's class as often as the partner itself
-        ("nitric oxide donors, such as organic nitrates"), so the search terms
-        include the class wording.
-        """
-        print("\n4️⃣ FDA label sections (contraindications, boxed, interactions)")
-        sections = {
-            "contraindications": [],
-            "boxed_warnings": [],
-            "label_interactions": [],
-        }
-        tools = {
-            "contraindications": (
-                "FDA_get_contraindications_by_drug_name",
-                "contraindications",
-            ),
-            "boxed_warnings": (
-                "FDA_get_boxed_warning_info_by_drug_name",
-                "boxed_warning",
-            ),
-            "label_interactions": (
-                "FDA_get_drug_interactions_by_drug_name",
-                "drug_interactions",
-            ),
-        }
-
-        for drug, partner in ((drug_a, drug_b), (drug_b, drug_a)):
-            terms = self._partner_terms(partner, identifiers)
-            for key, (tool_name, field) in tools.items():
-                try:
-                    # Several products share one drug name, so read a few.
-                    answer = self.tu.run(
-                        {
-                            "name": tool_name,
-                            "arguments": {"drug_name": drug, "limit": 5},
-                        }
-                    )
-                except Exception as e:
-                    print(f"   ⚠️ {tool_name} failed for {drug}: {e}")
-                    self._source_failures.append(f"{tool_name} ({drug}): {e}")
-                    continue
-                if isinstance(answer, dict) and answer.get("status") == "error":
-                    print(f"   ⚠️ {tool_name} error for {drug}: {answer.get('error')}")
-                    self._source_failures.append(
-                        f"{tool_name} ({drug}): {answer.get('error')}"
-                    )
-                    continue
-                hits = ddi_severity.label_mentions(answer, field, terms)
-                for hit in hits:
-                    sections[key].append({"drug": drug, **hit})
-                if hits:
-                    print(f"   ✅ {drug}: {len(hits)} mention(s) in {field}")
-        if not any(sections.values()):
-            print("   ℹ️ Neither label names the other drug in those sections")
-
-        return sections
-
-    def _search_literature(self, drug_a, drug_b):
-        """Search PubMed for interaction literature."""
-        print("\n5️⃣ Literature Search (PubMed)")
-        literature = {}
-
-        query = f'("{drug_a}"[Title/Abstract] AND "{drug_b}"[Title/Abstract] AND "drug interaction"[Title/Abstract])'
-        print(f"   Query: {query}")
-
-        try:
-            result = self.tu.tools.PubMed_search_articles(
-                query=query,
-                max_results=10
-            )
-
-            if result.get("data"):
-                articles = result["data"]
-                literature["count"] = len(articles)
-                literature["top_articles"] = [
-                    {
-                        "title": art.get("title", "N/A")[:100],
-                        "pmid": art.get("pmid", "N/A"),
-                    }
-                    for art in articles[:3]
-                ]
-                print(f"   ✅ Found {len(articles)} articles")
-            else:
-                literature['count'] = 0
-                print(f"   ℹ️ No articles found")
-        except Exception as e:
-            print(f"   ⚠️ Error: {e}")
-            literature['count'] = 0
-
-        return literature
-
-    def _query_adverse_events(self, drug_a, drug_b):
-        """Query FAERS for adverse events."""
-        print("\n6️⃣ Adverse Events (FAERS)")
-        adverse_events = {}
-
-        for drug in [drug_a, drug_b]:
-            print(f"   Querying FAERS for {drug}...")
-            try:
-                result = self.tu.tools.FAERS_count_reactions_by_drug_event(
-                    medicinalproduct=drug,
-                )
-
-                # The answer is {"results": [{"term": ..., "count": ...}, ...]}
-                # with no status/data wrapper.
-                rows = result.get("results") if isinstance(result, dict) else None
-                count = sum(row.get("count", 0) for row in rows or [])
-                adverse_events[drug] = count
-                print(f"   ✅ {count} reports over {len(rows or [])} reactions")
-            except Exception as e:
-                print(f"   ⚠️ Error: {e}")
-                adverse_events[drug] = 0
-
-        # Reports naming BOTH drugs: single-drug counts say nothing about a pair.
-        print(f"   Querying FAERS for {drug_a} + {drug_b} together...")
-        try:
-            search = (
-                f'patient.drug.medicinalproduct:"{drug_a}"'
-                f' AND patient.drug.medicinalproduct:"{drug_b}"'
-                ' AND patient.reaction.reactionmeddrapt:"drug interaction"'
-            )
-            result = self.tu.tools.OpenFDA_search_drug_events(search=search, limit=1)
-            meta = ((result.get("data") or {}).get("meta") or {}).get("results") or {}
-            adverse_events["pair_reports"] = meta.get("total", 0)
-            print(f"   ✅ {adverse_events['pair_reports']} reports name both drugs")
-        except Exception as e:
-            print(f"   ⚠️ Error: {e}")
-            adverse_events["pair_reports"] = 0
-
-        return adverse_events
-
-    def _read_the_sources(self, report):
-        """The verdict, from what the sources state -- not from counts."""
-        print("\n7️⃣ Reading the sources")
-        sections = report.get("label_sections") or {}
-        finding = ddi_severity.classify(
-            report["drug_a"],
-            report["drug_b"],
-            drugbank_entries=getattr(self, "_drugbank_entries", []),
-            contraindications=sections.get("contraindications") or [],
-            boxed_warnings=sections.get("boxed_warnings") or [],
-            label_interactions=sections.get("label_interactions") or [],
-        )
-        print(f"   📊 {finding['verdict']}")
-        print(f"   {ddi_severity.verdict_sentence(finding)}")
+        # The line on failed sources comes first, before the title.
+        text = ddi_sources.to_markdown(finding)
+        with open(output_file, "w") as file:
+            file.write(text + self._appendix(finding))
+        finding["report_file"] = output_file
         return finding
 
-    def _count_evidence(self, report):
-        """Counts are shown as counts. They never decide the severity."""
+    def _pharmacology(self, finding, failed):
+        """How each drug works, as DrugBank describes it."""
+        found = {}
+        for info in finding["drugs"].values():
+            for record in info["records"]:
+                answer = self._ask(
+                    f"DrugBank pharmacology, {record}",
+                    failed,
+                    PHARMACOLOGY,
+                    {"query": record, "exact_match": True, "limit": 1},
+                )
+                results = ((answer or {}).get("data") or {}).get("results") or []
+                text = results[0].get("mechanism_of_action") if results else None
+                if text:
+                    found[record] = text
+        return found
+
+    def _counts(self, finding, failed):
+        """How often the two appear together. None means: not known."""
+        first, second = (info["ingredients"][0] for info in finding["drugs"].values())
+        articles = self._ask(
+            "PubMed",
+            failed,
+            "PubMed_search_articles",
+            {
+                "query": f'"{first}"[Title/Abstract] AND "{second}"[Title/Abstract]'
+                ' AND "interaction"[Title/Abstract]',
+                "max_results": 10,
+            },
+        )
+        reports = self._ask(
+            "FAERS",
+            failed,
+            "OpenFDA_search_drug_events",
+            {
+                "search": f'patient.drug.medicinalproduct:"{first}"'
+                f' AND patient.drug.medicinalproduct:"{second}"',
+                "limit": 1,
+            },
+        )
+        rows = (articles or {}).get("data") or []
+        meta = (((reports or {}).get("data") or {}).get("meta") or {}).get("results")
         return {
-            "articles naming both drugs": report.get("literature", {}).get("count", 0),
-            "FAERS reports naming both drugs": report.get("clinical_evidence", {}).get(
-                "pair_reports", 0
-            ),
-            "DrugBank entries for the pair": len(
-                getattr(self, "_drugbank_entries", [])
-            ),
+            "articles": None if articles is None else rows,
+            "faers_reports": None if reports is None else (meta or {}).get("total", 0),
         }
 
-    def _generate_recommendations(self, report):
-        """What to do, in the words of the sources that said it."""
-        print("\n8️⃣ Management")
-        finding = report.get("finding") or {}
-        verdict = finding.get("verdict", ddi_severity.NOT_STATED)
-        recommendations = []
-
-        if verdict == ddi_severity.CONTRAINDICATED:
-            recommendations.append(
-                "A label contraindicates this combination. Do not combine the two."
-            )
-        elif verdict == ddi_severity.BOXED_WARNING:
-            recommendations.append(
-                "A boxed warning names the other drug. Follow the warning."
-            )
-        elif verdict == ddi_severity.DOCUMENTED:
-            recommendations.append(
-                "The sources document this pair. Act on what they state, quoted below."
-            )
+    def _appendix(self, finding):
+        lines = ["", "### How each drug works (DrugBank)", ""]
+        for name, text in finding["pharmacology"].items():
+            lines += [f"**{name}**: {text}", ""]
+        if not finding["pharmacology"]:
+            lines += ["No description found.", ""]
+        counts = finding["counts"]
+        lines += [
+            "### Counts",
+            "",
+            "Numbers of articles and reports say how often the two drugs are"
+            " written about or taken together. They say nothing on severity.",
+            "",
+        ]
+        articles, reports = counts["articles"], counts["faers_reports"]
+        if articles is None:
+            lines.append("- PubMed: not known, the source failed")
         else:
-            recommendations.append(
-                "No source consulted states a severity for this pair: DrugBank was "
-                "asked for the partner in both directions, and the labels' "
-                "contraindications, boxed warning and interaction sections were read."
-            )
-            recommendations.append(
-                "That is not a finding of safety. Read the label for both drugs, and "
-                "check whether a source was unreachable during this run."
-            )
-
-        # Every further line is a quotation with its source attached. The
-        # pipeline adds no advice of its own -- in particular it never says a
-        # combination may be used unless a source says so.
-        for item in finding.get("statements", []):
-            recommendations.append(f"{item['source']}: \"{item['statement']}\"")
-
-        failures = getattr(self, "_source_failures", [])
-        if failures:
-            recommendations.append(
-                "A source did not answer during this run, so the sources read "
-                f"here are incomplete: {'; '.join(failures[:5])}"
-            )
-
-        if verdict != ddi_severity.NOT_STATED and not finding.get("severity_stated"):
-            recommendations.append(
-                "The sources name the other drug but state no severity; read the "
-                "label before combining them."
-            )
-
-        print(f"   ✅ {len(recommendations)} lines, each with its source")
-        return recommendations
+            at_least = "at least " if len(articles) >= 10 else ""
+            lines.append(f"- PubMed: {at_least}{len(articles)} articles")
+            lines += [f"  - {a.get('title')} (PMID {a.get('pmid')})" for a in articles]
+        lines.append(
+            "- FAERS: not known, the source failed"
+            if reports is None
+            else f"- FAERS: {reports} reports list both drugs"
+        )
+        lines += ["", f"Written {finding['timestamp']}.", ""]
+        return "\n".join(lines)
 
 
 def main():
-    """Run DDI analysis examples."""
-    print("=" * 80)
-    print("DRUG-DRUG INTERACTION PIPELINE - FIXED VERSION")
-    print("Using ToolUniverse's 1,264 tools")
-    print("=" * 80)
-    print()
-
+    pairs = (
+        [tuple(sys.argv[1:3])]
+        if len(sys.argv) > 2
+        else [
+            ("warfarin", "amoxicillin"),
+            ("simvastatin", "ketoconazole"),
+        ]
+    )
     analyzer = DDIAnalyzer()
-
-    # Example 1: Warfarin + Antibiotic
-    print("\n" + "=" * 80)
-    print("EXAMPLE 1: Warfarin + Amoxicillin")
-    print("=" * 80)
-    _ = analyzer.analyze("warfarin", "amoxicillin")
-
-    # Example 2: Statin + Azole
-    print("\n\n" + "=" * 80)
-    print("EXAMPLE 2: Simvastatin + Ketoconazole")
-    print("=" * 80)
-    _ = analyzer.analyze("simvastatin", "ketoconazole")
-
-    print("\n" + "=" * 80)
-    print("✅ PIPELINE COMPLETE")
-    print("=" * 80)
-    print(f"\n📄 Reports generated:")
-    print(f"   - DDI_report_warfarin_amoxicillin.md")
-    print(f"   - DDI_report_simvastatin_ketoconazole.md")
-    print(f"\n💡 DDI skill is now functional with correct tool usage!")
+    for drug_a, drug_b in pairs:
+        finding = analyzer.analyze(drug_a, drug_b)
+        print(
+            f"{drug_a} + {drug_b}: {len(finding['named'])} sentences name the other"
+            f" drug, {len(finding['class'])} name a class, {len(finding['open'])}"
+            f" open questions, {len(finding['failed'])} sources failed."
+            f" Read {finding['report_file']}"
+        )
 
 
 if __name__ == "__main__":

@@ -364,7 +364,7 @@ def find_clinical_trials(tu, gene_symbol, variant_name, cancer_type=None):
     return {'variant_specific': result1, 'gene_level': result2}
 ```
 
-**Response structure**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response structure**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ### 6.2 Trial Filtering
 

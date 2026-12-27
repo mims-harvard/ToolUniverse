@@ -123,19 +123,9 @@ def test_mygene_query():
         fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot,entrezgene",
     )
     assert result is not None, "MyGene returned None"
-    # Result can be dict or list
-    if isinstance(result, list):
-        assert len(result) > 0, "MyGene returned empty list"
-        hit = result[0]
-    else:
-        hit = result
-        if "hits" in result:
-            assert len(result["data"]["hits"]) > 0, "No hits"
-            hit = result["data"]["hits"][0]
-    # Should contain gene info
-    assert "symbol" in hit or "name" in hit or "_id" in hit, (
-        f"Missing gene fields. Keys: {list(hit.keys())[:10]}"
-    )
+    hits = result["data"]["hits"]
+    assert hits, "No hits"
+    assert hits[0].get("symbol") == "EGFR", f"First hit: {hits[0]}"
 
 
 def test_ensembl_lookup():
@@ -233,7 +223,7 @@ def test_ot_diseases():
 
 def test_ot_target_disease_evidence():
     result = tu.tools.OpenTargets_target_disease_evidence(
-        efoId="EFO_0003060", ensemblId="ENSG00000146648"
+        efoId="MONDO_0005233", ensemblId="ENSG00000146648"
     )
     assert result is not None, "OT target-disease evidence returned None"
 
@@ -268,7 +258,7 @@ def test_ot_publications():
 
 def test_ot_evidence_by_datasource():
     result = tu.tools.OpenTargets_get_evidence_by_datasource(
-        efoId="EFO_0003060", ensemblId="ENSG00000146648",
+        efoId="MONDO_0005233", ensemblId="ENSG00000146648",
         datasourceIds=["ot_genetics_portal", "eva"],
         size=20,
     )
@@ -383,10 +373,12 @@ def test_ot_associated_drugs():
 
 
 def test_chembl_search_mechanisms():
+    # The mechanism endpoint has no filter by target; ask for a drug of the target.
     result = tu.tools.ChEMBL_search_mechanisms(
-        target_chembl_id="CHEMBL203", limit=20
+        drug_chembl_id="CHEMBL3353410", limit=20
     )
-    assert result is not None, "ChEMBL mechanisms returned None"
+    mechanisms = result["data"]["mechanisms"]
+    assert mechanisms, "No mechanism for osimertinib"
 
 
 def test_dgidb_gene_info():
@@ -398,7 +390,7 @@ run_test("ChEMBL target activities (CHEMBL203)", test_chembl_target_activities)
 run_test("BindingDB ligands (P00533)", test_bindingdb_ligands)
 run_test("PubChem assays by gene (EGFR)", test_pubchem_assays_by_gene)
 run_test("OT associated drugs (EGFR)", test_ot_associated_drugs)
-run_test("ChEMBL drug mechanisms (CHEMBL203)", test_chembl_search_mechanisms)
+run_test("ChEMBL drug mechanisms (osimertinib)", test_chembl_search_mechanisms)
 run_test("DGIdb gene info (EGFR)", test_dgidb_gene_info)
 
 # ============================================================
@@ -585,7 +577,8 @@ def test_go_annotations():
 
 def test_string_enrichment():
     result = tu.tools.STRING_functional_enrichment(
-        protein_ids=["EGFR"], species=9606
+        # Enrichment of a set: the tool wants at least two proteins.
+        protein_ids=["EGFR", "ERBB2", "KRAS", "BRAF"], species=9606
     )
     assert result is not None, "STRING enrichment returned None"
 

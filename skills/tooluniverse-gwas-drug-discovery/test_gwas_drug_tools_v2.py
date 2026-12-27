@@ -6,8 +6,37 @@ Tests ALL tools needed for the workflow with known drug targets:
 - Hypercholesterolemia (HMGCR → statins)
 """
 
-from tooluniverse import ToolUniverse
+from tooluniverse.tools import get_shared_client
 from tooluniverse.tools.execute_tool import execute_tool
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
 
 
 def test_gwas_tools():
@@ -15,9 +44,6 @@ def test_gwas_tools():
     print("\n" + "="*80)
     print("PHASE 1: Testing GWAS Tools")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     # Test 1: Search associations for Type 2 Diabetes
     print("\n[Test 1] Search GWAS associations for Type 2 Diabetes...")
@@ -91,9 +117,6 @@ def test_opentargets_genetics_tools():
     print("PHASE 2: Testing Open Targets Genetics Tools")
     print("="*80)
 
-    tu = ToolUniverse()
-    tu.load_tools()
-
     # Test 1: Search GWAS studies
     print("\n[Test 1] Search GWAS studies for Type 2 Diabetes...")
     try:
@@ -148,9 +171,6 @@ def test_opentargets_platform_tools():
     print("\n" + "="*80)
     print("PHASE 3: Testing Open Targets Platform Tools")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     # Test 1: Get targets for disease
     print("\n[Test 1] Get targets for Type 2 Diabetes...")
@@ -214,9 +234,6 @@ def test_chembl_tools():
     print("PHASE 4: Testing ChEMBL Tools")
     print("="*80)
 
-    tu = ToolUniverse()
-    tu.load_tools()
-
     # Test 1: Search drugs
     print("\n[Test 1] Search drugs for metformin...")
     try:
@@ -237,7 +254,7 @@ def test_chembl_tools():
         return False
 
     # Test 2: Get drug mechanisms
-    print("\n[Test 2] Get mechanisms for atorvastatin (CHEMBL1431)...")
+    print("\n[Test 2] Get mechanisms for metformin (CHEMBL1431)...")
     try:
         result = execute_tool(
             "ChEMBL_get_drug_mechanisms",
@@ -267,9 +284,6 @@ def test_integration_workflow():
     print("\n" + "="*80)
     print("PHASE 5: Testing Integrated Workflow")
     print("="*80)
-
-    tu = ToolUniverse()
-    tu.load_tools()
 
     print("\n[WORKFLOW] Drug target discovery for Type 2 Diabetes:")
     print("-" * 80)

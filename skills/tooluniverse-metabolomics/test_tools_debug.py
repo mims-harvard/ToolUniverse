@@ -42,6 +42,9 @@ tu = ToolUniverse()
 tu.load_tools()
 fail_on_tool_error(tu)
 
+# Every failed call ends up here and makes the script exit with 1.
+FAILURES = []
+
 # Check which metabolomics tools are available
 print("\n[1] Checking available metabolomics tools...")
 print("-" * 80)
@@ -67,6 +70,7 @@ try:
     print(f"Result: {json.dumps(result, indent=2)[:500]}...")
 except Exception as e:
     print(f"ERROR: {e}")
+    FAILURES.append(str(e))
     import traceback
     traceback.print_exc()
 
@@ -85,6 +89,7 @@ try:
         print(f"First 3 items: {result[:3]}")
 except Exception as e:
     print(f"ERROR: {e}")
+    FAILURES.append(str(e))
     import traceback
     traceback.print_exc()
 
@@ -100,6 +105,7 @@ try:
         print(f"Result: {json.dumps(result, indent=2)[:500]}...")
 except Exception as e:
     print(f"ERROR: {e}")
+    FAILURES.append(str(e))
     import traceback
     traceback.print_exc()
 
@@ -118,6 +124,7 @@ try:
         print(f"First 3 items: {data[:3] if isinstance(data, list) else data}")
 except Exception as e:
     print(f"ERROR: {e}")
+    FAILURES.append(str(e))
     import traceback
     traceback.print_exc()
 
@@ -133,9 +140,12 @@ try:
         print(f"Result: {json.dumps(result, indent=2)[:500]}...")
 except Exception as e:
     print(f"ERROR: {e}")
+    FAILURES.append(str(e))
     import traceback
     traceback.print_exc()
 
 print("\n" + "="*80)
 print("DEBUG TEST COMPLETE")
 print("="*80)
+if FAILURES:
+    raise SystemExit(f"{len(FAILURES)} calls failed")

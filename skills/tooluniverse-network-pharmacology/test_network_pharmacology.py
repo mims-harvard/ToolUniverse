@@ -94,8 +94,36 @@ print("Loading ToolUniverse...")
 t0 = time.time()
 
 from tooluniverse import ToolUniverse
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
 tu = ToolUniverse()
 tu.load_tools()
+fail_on_tool_error(tu)
 print(f"Loaded {len(tu.all_tool_dict)} tools in {time.time()-t0:.1f}s")
 print()
 
@@ -129,8 +157,7 @@ def test_resolve_compound_pubchem():
     """Test PubChem CID resolution for metformin."""
     r = tu.tools.PubChem_get_CID_by_compound_name(name="metformin")
     assert_not_none(r)
-    assert_in('IdentifierList', r)
-    cids = r['IdentifierList']['CID']
+    cids = r['data']['IdentifierList']['CID']
     assert_gt(len(cids), 0, "No CID for metformin")
     RESOLVED['metformin_cid'] = cids[0]
 
@@ -383,7 +410,8 @@ def test_string_ppi():
     """Test STRING protein-protein interaction retrieval."""
     genes = NETWORK_DATA.get('alzheimer_genes', ['PSEN1', 'APP', 'APOE'])[:5]
     r = tu.tools.STRING_get_interaction_partners(
-        identifiers=genes, species=9606, limit=20
+        # One string; the proteins are separated by a carriage return.
+        identifiers="\r".join(genes), species=9606, limit=20
     )
     assert_not_none(r)
     assert_isinstance(r, dict)
@@ -402,8 +430,8 @@ def test_string_ppi():
 def test_string_network():
     """Test STRING network retrieval."""
     genes = NETWORK_DATA.get("alzheimer_genes", ["PSEN1", "APP", "APOE"])[:5]
-    r = tu.tools.STRING_get_network(identifiers=genes, species=9606)
-    assert_not_none(r)
+    r = tu.tools.STRING_get_network(identifiers="\r".join(genes), species=9606)
+    assert_gt(len(r["data"]), 0, "No STRING network")
 
 
 def test_opentargets_ppi():
@@ -431,7 +459,7 @@ def test_drug_disease_clinical_trials():
         query_term="metformin", condition="Alzheimer", pageSize=5
     )
     assert_not_none(r)
-    assert_in("studies", r)
+    assert_in("studies", r["data"])
     assert_gt(
         len(r["data"]["studies"]), 0, "No clinical trials for metformin + Alzheimer"
     )
@@ -447,7 +475,7 @@ def test_ctd_chemical_diseases():
         if isinstance(data, list):
             assert_gt(len(data), 0, "No CTD chemical-disease data")
             # Check for therapeutic entries
-            therapeutic = [d for d in data if d.get('DirectEvidence') == 'therapeutic']
+            therapeutic = [d for d in data if d.get('direct_evidence') == 'therapeutic']
             assert_gt(len(therapeutic), 0, "No therapeutic CTD entries for metformin")
 
 
@@ -457,7 +485,7 @@ def test_pubmed_comention():
         query="metformin Alzheimer disease", max_results=10
     )
     assert_not_none(r)
-    assert_isinstance(r, list)
+    r = r["data"]
     assert_gt(len(r), 0, "No PubMed papers for metformin + Alzheimer")
     # Verify structure
     first = r[0]
@@ -813,11 +841,9 @@ def test_faers_death_reports():
     """Test FAERS death-related reports for metformin."""
     r = tu.tools.FAERS_count_death_related_by_drug(medicinalproduct="metformin")
     assert_not_none(r)
-    assert_isinstance(r, list)
-    assert_gt(len(r), 0, "No FAERS death data for metformin")
-    # Should have alive and death counts
-    terms = [item['term'] for item in r]
-    assert_true('death' in terms or 'alive' in terms, "No death/alive terms in FAERS")
+    assert_gt(len(r["results"]), 0, "No FAERS death data for metformin")
+    terms = [item['term'] for item in r["results"]]
+    assert_in('death criterion met', terms)
 
 
 def test_faers_disproportionality():
@@ -919,7 +945,7 @@ def test_literature_evidence_pubmed():
         query="metformin Alzheimer disease repurposing", max_results=20
     )
     assert_not_none(r)
-    assert_isinstance(r, list)
+    r = r["data"]
     assert_gt(len(r), 0, "No PubMed papers found")
     # Check article structure
     for article in r[:3]:

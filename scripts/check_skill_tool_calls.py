@@ -290,8 +290,17 @@ def iter_python_calls(tree, schemas):
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
         for alias in node.names
-        if (node.module or "").startswith("tooluniverse.tools")
-        or (node.module == "tooluniverse" and alias.name in schemas)
+        if alias.name not in ("get_shared_client", "reset_shared_client")
+        and (
+            (node.module or "").startswith("tooluniverse.tools")
+            or (node.module == "tooluniverse" and alias.name in schemas)
+        )
+    }
+    # def run(name, **arguments): run("SomeTool", query="x")
+    helpers = {
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.args.args and node.args.kwarg
     }
     for node in ast.walk(tree):
         if isinstance(node, ast.Dict):
@@ -310,6 +319,10 @@ def iter_python_calls(tree, schemas):
             keys = _dict_keys(node.args[1]) if len(node.args) > 1 else None
             if keys is not None:
                 yield node.lineno, first.value, keys, False
+            elif isinstance(func, ast.Name) and func.id in helpers:
+                given = {k.arg: k.value for k in node.keywords if k.arg}
+                splat = len(node.args) > 1 or len(given) < len(node.keywords)
+                yield node.lineno, first.value, given, splat
             continue
         name = None
         if isinstance(func, ast.Attribute):

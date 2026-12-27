@@ -6,9 +6,13 @@ that failed. Eleven calls in these scripts were passing a renamed parameter a
 value of the wrong kind -- HPA ensembl_id="BRCA1", PharmGKB
 annotation_id="CYP2C19" -- and every one of them was reported as a pass.
 
-A script satisfies this either by installing the ``fail_on_tool_error`` guard,
-which turns an error answer into an exception, or by checking for an error
-itself.
+Every script that calls a tool therefore installs ``fail_on_tool_error``, which
+turns an error answer into an exception, on every client it uses, and ends with
+a failing exit code when something failed. Looking for an error in one place and
+not in another is what let the calls above through, so that is not enough.
+
+Not covered: scripts that only run a skill's own python_implementation.py and
+read the report it writes.
 """
 
 import re
@@ -21,54 +25,106 @@ pytestmark = pytest.mark.unit
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS = REPO_ROOT / "skills"
 
-CALLS_A_TOOL = re.compile(r"tu\.tools\.|tu\.run\(|run_one_function\(")
-# The guard counts only where it is installed, not where it is defined: its own
-# body reads result.get("error"), which would otherwise satisfy the check for
-# every script that merely carries a copy of it.
-GUARD_INSTALLED = re.compile(r"^\s*fail_on_tool_error\(", re.M)
-CHECKS_AN_ERROR = re.compile(
-    r"""status.{0,4}==.{0,4}["'](?:success|error)["']"""
-    r"""|["']error["']\s+in\s"""
-    r"""|\.get\(\s*["']error["']"""
+CALLS_A_TOOL = re.compile(r"\btu\.tools\.|\btu\.run\(|run_one_function\(\s*\{")
+IMPORTS_WRAPPERS = re.compile(
+    r"^from tooluniverse\.tools(?:\.\w+)? import (\([^)]*\)|.*)", re.M
 )
+GUARD_INSTALLED = re.compile(r"^\s*fail_on_tool_error\(", re.M)
+A_CLIENT = re.compile(r"^\s*(?:\w+\.)?\w+\.load_tools\(", re.M)
+SHARED_CLIENT_GUARDED = "fail_on_tool_error(get_shared_client())"
+FAILING_EXIT = re.compile(r"\b(?:sys\.)?exit\(|raise SystemExit")
+# These run at module level without catching anything: the exception ends them.
+ENDS_ON_THE_EXCEPTION = {
+    "tooluniverse-gwas-snp-interpretation/test_gwas_snp_tools_simple.py",
+    "tooluniverse-metabolomics/test_detailed.py",
+}
 
 
-def _apart_from_the_guard(text):
-    """The script without the guard's own definition."""
-    start = text.find("def fail_on_tool_error(")
-    if start == -1:
-        return text
-    end = text.find("\n    return tu\n", start)
-    return text[:start] + (text[end:] if end != -1 else "")
+def _calls_a_wrapper(text):
+    names = {
+        name
+        for imported in IMPORTS_WRAPPERS.findall(text)
+        for name in re.findall(r"\w+", imported)
+    } - {"get_shared_client"}
+    return any(re.search(rf"\b{name}\(", text) for name in names)
 
 
-def _blind(path):
+def _problem(path):
+    """What is missing in the script, or None."""
     text = path.read_text(encoding="utf-8")
-    if GUARD_INSTALLED.search(text):
-        return False
-    return not CHECKS_AN_ERROR.search(_apart_from_the_guard(text))
+    if _calls_a_wrapper(text) and SHARED_CLIENT_GUARDED not in text:
+        return "guard not installed on get_shared_client()"
+    if CALLS_A_TOOL.search(text):
+        guarded = len(GUARD_INSTALLED.findall(text))
+        clients = len(A_CLIENT.findall(text))
+        if guarded == 0 or guarded < clients:
+            return f"guard installed {guarded} times for {clients} clients"
+    name = path.relative_to(SKILLS).as_posix()
+    if name in ENDS_ON_THE_EXCEPTION:
+        if re.search(r"^\s*except\b", text, re.M):
+            return "catches exceptions and has no failing exit"
+    elif not FAILING_EXIT.search(text):
+        return "no failing exit"
+    return None
 
 
 def _scripts():
     return sorted(
         path
         for path in SKILLS.glob("*/test*.py")
-        if CALLS_A_TOOL.search(path.read_text(encoding="utf-8"))
+        if CALLS_A_TOOL.search(text := path.read_text(encoding="utf-8"))
+        or _calls_a_wrapper(text)
     )
 
 
 def test_there_are_scripts_to_check():
-    assert len(_scripts()) > 15
+    assert len(_scripts()) > 20
 
 
 def test_every_tool_calling_script_treats_an_error_as_a_failure():
-    blind = [str(path.relative_to(REPO_ROOT)) for path in _scripts() if _blind(path)]
-    assert not blind, (
-        "these skill test scripts judge a tool answer without ever looking for "
-        "an error, so a failed call is reported as a pass. Install the "
-        "fail_on_tool_error guard after tu.load_tools(), or check the answer's "
-        "status: " + ", ".join(blind)
+    problems = {
+        path.relative_to(SKILLS).as_posix(): problem
+        for path in _scripts()
+        if (problem := _problem(path))
+    }
+    assert not problems, (
+        "a failed tool call can pass in these skill test scripts. Call "
+        "fail_on_tool_error(tu) after every load_tools(), and exit non-zero "
+        f"when a check failed: {problems}"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ("tu.load_tools()\nr = tu.tools.X()\nsys.exit(1)", "installed 0 times"),
+        (
+            "tu.load_tools()\nfail_on_tool_error(tu)\n"
+            "tu.load_tools()\nr = tu.tools.X()\nsys.exit(1)",
+            "installed 1 times for 2",
+        ),
+        # looking for an error itself is not enough
+        (
+            "tu.load_tools()\nr = tu.tools.X()\nif r.get('error'): sys.exit(1)",
+            "installed 0 times",
+        ),
+        ("tu.load_tools()\nfail_on_tool_error(tu)\ntu.tools.X()", "no failing exit"),
+        (
+            "from tooluniverse.tools import (\n    X,\n)\nX(a=1)\nsys.exit(1)",
+            "get_shared_client",
+        ),
+        (
+            "tu.load_tools()\nfail_on_tool_error(tu)\ntu.tools.X()\nsys.exit(1)",
+            None,
+        ),
+    ],
+)
+def test_the_check_sees_what_is_missing(tmp_path, monkeypatch, text, problem):
+    monkeypatch.setitem(globals(), "SKILLS", tmp_path)
+    path = tmp_path / "test_skill.py"
+    path.write_text(text, encoding="utf-8")
+    found = _problem(path)
+    assert found is None if problem is None else problem in found
 
 
 def test_the_guard_turns_an_error_answer_into_a_failure():

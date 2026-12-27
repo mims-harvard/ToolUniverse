@@ -1138,13 +1138,9 @@ def test_40_wikipathways_search():
     fail_on_tool_error(tu)
 
     result = tu.tools.WikiPathways_search(query='cell cycle', organism='Homo sapiens')
-    assert result is not None, "No WikiPathways result"
-    if isinstance(result, dict):
-        data = result.get('data', {})
-        pathways = data.get('result', [])
-        print(f"    Found {len(pathways)} WikiPathways for 'cell cycle'")
-    elif isinstance(result, list):
-        print(f"    Found {len(result)} WikiPathways")
+    pathways = result["data"]
+    assert any(row["title"] == "Cell cycle" for row in pathways), pathways
+    print(f"    Found {len(pathways)} WikiPathways for 'cell cycle'")
 
 
 # ============================================================

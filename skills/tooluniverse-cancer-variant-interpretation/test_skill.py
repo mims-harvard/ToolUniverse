@@ -11,6 +11,33 @@ import sys
 import time
 from collections import Counter
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # Track results
 test_results = []
 total_start = time.time()
@@ -34,6 +61,7 @@ def run_tests():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
     print(f"Loaded {len(tu.all_tool_dict)} tools")
 
     # ========================================================================
@@ -74,7 +102,7 @@ def run_tests():
     # 1c: UniProt search for EGFR
     try:
         result = tu.tools.UniProt_search(query='gene:EGFR', organism='human', limit=3)
-        results = result.get('results', [])
+        results = result['data']['results']
         has_p00533 = any(r.get('accession') == 'P00533' for r in results)
         record_result("1c: UniProt EGFR lookup", has_p00533,
                        f"P00533 found: {has_p00533}, total results: {len(results)}")
@@ -269,7 +297,7 @@ def run_tests():
         result = tu.tools.drugbank_get_drug_basic_info_by_drug_name_or_id(
             query='osimertinib', case_sensitive=False, exact_match=False, limit=3
         )
-        db_results = result.get('results', [])
+        db_results = result['data']['results']
         has_db = len(db_results) > 0
         has_db09330 = any('DB09330' in str(r.get('drugbank_id', '')) for r in db_results)
         record_result("4c: DrugBank osimertinib", has_db and has_db09330,

@@ -184,9 +184,9 @@ EGFR=19, BRAF=5, ALK=1, ABL1=4, KRAS=30, TP53=45, ERBB2=20, NTRK1=197, NTRK2=560
 
 ### Critical Parameter Notes
 
-1. **DrugBank tools**: ALL 4 parameters (`query`, `case_sensitive`, `exact_match`, `limit`) are REQUIRED
+1. **DrugBank tools**: only `query` is required; `case_sensitive`, `exact_match` and `limit` are optional
 2. **`search_clinical_trials`**: `query_term` is REQUIRED even for disease-only searches
-3. **`search_clinical_trials`**: `action` must be exactly `"search_studies"`
+3. **`ClinicalTrials_search_studies`**: takes no `action`; use `query_cond`, `query_intr`, `query_term`
 4. **CIViC `civic_search_variants`**: Does NOT filter by query - returns alphabetically
 5. **CIViC `civic_get_variants_by_gene`**: Takes CIViC gene ID (integer), NOT gene symbol
 6. **Batch clinical trial tools**: Accept arrays of NCT IDs, process in batches of 10

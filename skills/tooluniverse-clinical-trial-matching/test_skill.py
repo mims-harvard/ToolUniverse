@@ -92,7 +92,10 @@ def test_01_disease_resolution_nsclc():
     hits = result.get('data', {}).get('search', {}).get('hits', [])
     assert len(hits) > 0, "No disease hits returned"
     top = hits[0]
-    assert top.get("id") == "EFO_0003060", f"Expected EFO_0003060, got {top.get('id')}"
+    # Open Targets moved most diseases from EFO to MONDO (was EFO_0003060).
+    assert top.get("id") == "MONDO_0005233", (
+        f"Expected MONDO_0005233, got {top.get('id')}"
+    )
     assert "non-small cell" in top.get("name", "").lower(), (
         f"Name mismatch: {top.get('name')}"
     )
@@ -135,10 +138,8 @@ def test_05_disease_resolution_ols_fallback():
     data = result.get("data", {})
     terms = data.get("terms", [])
     assert len(terms) > 0, "No OLS terms returned"
-    top = terms[0]
-    assert "EFO_0003060" in top.get("short_form", ""), (
-        f"Expected EFO_0003060, got {top.get('short_form')}"
-    )
+    top = next((t for t in terms if t.get("short_form") == "MONDO_0005233"), None)
+    assert top, f"MONDO_0005233 not in {[t.get('short_form') for t in terms]}"
     print(f"       OLS resolved: {top.get('label')} ({top.get('short_form')})")
 
 
@@ -330,7 +331,7 @@ def test_18_alternative_search():
     studies = result.get("data", {}).get("studies", [])
     assert len(studies) > 0, "No studies from alternative search"
     study = studies[0]
-    assert 'nctId' in study, f"Missing 'nctId'. Keys: {list(study.keys())}"
+    assert "nct_id" in study, f"Missing 'nct_id'. Keys: {list(study.keys())}"
     print(f"       Alternative search found {len(studies)} trials")
 
 
@@ -345,7 +346,8 @@ def test_19_search_pagination():
     )
     assert not isinstance(result1, str), "No results"
     studies1 = result1.get("data", {}).get("studies", [])
-    next_token = result1.get("nextPageToken")
+    next_token = result1["data"].get("nextPageToken")
+    assert next_token, "More trials exist, so there must be a next page"
     assert len(studies1) > 0, "No first page results"
     total = result1.get("data", {}).get("total_count", 0)
     print(
@@ -361,11 +363,10 @@ def test_20_get_trial_details():
     """Phase 3: Get full trial details by NCT ID."""
     tu = load_tu()
     result = tu.tools.ClinicalTrials_get_study(nct_id="NCT02841579")
-    assert isinstance(result, dict), f"Expected dict, got {type(result)}"
-    assert 'nctId' in result, f"Missing 'nctId'. Keys: {list(result.keys())}"
-    assert result.get('nctId') == 'NCT02841579', f"Wrong NCT ID: {result.get('nctId')}"
-    assert 'eligibility' in result, "Missing eligibility"
-    print(f"       Got details for {result.get('nctId')}: {result.get('title', '')[:80]}...")
+    study = result["data"]
+    assert study.get("nct_id") == "NCT02841579", f"Wrong NCT ID: {study.get('nct_id')}"
+    assert study.get("eligibility_criteria"), f"No eligibility. Keys: {list(study)}"
+    print(f"       Got details for {study['nct_id']}: {study['brief_title'][:80]}...")
 
 
 def test_21_get_eligibility_criteria():
@@ -374,7 +375,7 @@ def test_21_get_eligibility_criteria():
     result = tu.tools.get_clinical_trial_eligibility_criteria(
         nct_ids=['NCT04765059', 'NCT02841579'],
         eligibility_criteria='all'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list, got {type(result)}"
     assert len(result) >= 1, f"Expected >= 1 results, got {len(result)}"
     for item in result:
@@ -396,7 +397,7 @@ def test_22_get_conditions_and_interventions():
     result = tu.tools.get_clinical_trial_conditions_and_interventions(
         nct_ids=['NCT04765059'],
         condition_and_intervention='all'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list, got {type(result)}"
     assert len(result) > 0, "No results"
     item = result[0]
@@ -416,7 +417,7 @@ def test_23_get_trial_locations():
     result = tu.tools.get_clinical_trial_locations(
         nct_ids=['NCT04765059'],
         location='all'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list, got {type(result)}"
     assert len(result) > 0, "No results"
     item = result[0]
@@ -434,7 +435,7 @@ def test_24_get_trial_status():
     result = tu.tools.get_clinical_trial_status_and_dates(
         nct_ids=['NCT04765059'],
         status_and_date='all'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list, got {type(result)}"
     assert len(result) > 0, "No results"
     item = result[0]
@@ -449,7 +450,7 @@ def test_25_get_trial_descriptions():
     result = tu.tools.get_clinical_trial_descriptions(
         nct_ids=['NCT04765059'],
         description_type='full'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list, got {type(result)}"
     assert len(result) > 0, "No results"
     item = result[0]
@@ -536,8 +537,8 @@ def test_28_drug_resolution_osimertinib():
     assert top.get("id") == "CHEMBL3353410", (
         f"Expected CHEMBL3353410, got {top.get('id')}"
     )
-    assert "approved" in top.get("description", "").lower(), (
-        "Drug not described as approved"
+    assert "approval" in top.get("description", "").lower(), (
+        f"Not described as approved: {top.get('description')}"
     )
     print(f"       Drug resolved: {top.get('name')} ({top.get('id')})")
 
@@ -635,6 +636,7 @@ def test_35_drugbank_targets():
     result = tu.tools.drugbank_get_targets_by_drug_name_or_drugbank_id(
         query='osimertinib', case_sensitive=False, exact_match=False, limit=3
     )
+    result = result["data"]
     matches = result.get('total_matches', 0)
     assert matches > 0, "No DrugBank matches for osimertinib"
     results = result.get('results', [])
@@ -669,8 +671,8 @@ def test_37_pubmed_evidence():
     """Phase 6: Search PubMed for clinical evidence."""
     tu = load_tu()
     result = tu.tools.PubMed_search_articles(
-        query='EGFR L858R osimertinib NSCLC clinical trial',
-        max_results=3
+        query='EGFR L858R osimertinib NSCLC',
+        limit=3
     )
     articles = result.get("data", [])
     assert len(articles) > 0, "No PubMed articles found"
@@ -729,7 +731,7 @@ def test_41_location_analysis():
     result = tu.tools.get_clinical_trial_locations(
         nct_ids=['NCT04765059'],
         location='all'
-    )
+    )["data"]
     assert isinstance(result, list), f"Expected list"
     item = result[0]
     locations = item.get('locations', [])
@@ -749,7 +751,7 @@ def test_42_trial_status_check():
     result = tu.tools.get_clinical_trial_status_and_dates(
         nct_ids=['NCT04765059'],
         status_and_date='all'
-    )
+    )["data"]
     assert isinstance(result, list)
     item = result[0]
     status = item.get('overall_status')
@@ -845,7 +847,7 @@ def test_46_end_to_end_egfr_nsclc():
     # Step 1: Resolve disease
     disease = tu.tools.OpenTargets_get_disease_id_description_by_name(diseaseName='non-small cell lung cancer')
     efo_id = disease.get('data', {}).get('search', {}).get('hits', [{}])[0].get('id')
-    assert efo_id == 'EFO_0003060', f"Disease resolution failed: {efo_id}"
+    assert efo_id == 'MONDO_0005233', f"Disease resolution failed: {efo_id}"
 
     # Step 2: Resolve gene
     gene = tu.tools.MyGene_query_genes(query="EGFR", species="human")
@@ -872,7 +874,7 @@ def test_46_end_to_end_egfr_nsclc():
     elig = tu.tools.get_clinical_trial_eligibility_criteria(
         nct_ids=[nct_id],
         eligibility_criteria='all'
-    )
+    )["data"]
     assert isinstance(elig, list) and len(elig) > 0, "No eligibility"
 
     print(f"       End-to-end: {efo_id} + {ensembl_id} -> {len(studies)} trials -> {nct_id} with eligibility")
