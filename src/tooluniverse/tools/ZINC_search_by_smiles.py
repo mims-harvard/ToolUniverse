@@ -1,7 +1,7 @@
 """
 ZINC_search_by_smiles
 
-Structure-search the ZINC22 database by SMILES via the CartBlanche22 async structure-search API. ...
+Structure-search ZINC by SMILES on SmallWorld (https://sw.docking.org), the graph-search service ...
 """
 
 from typing import Any, Optional, Callable
@@ -12,8 +12,7 @@ def ZINC_search_by_smiles(
     smiles: str,
     operation: Optional[str] = "search_by_smiles",
     dist: Optional[int] = 0,
-    adist: Optional[int] = 0,
-    database: Optional[str] = "zinc20,zinc22",
+    database: Optional[str] = "zinc20-all",
     count: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -21,22 +20,20 @@ def ZINC_search_by_smiles(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Structure-search the ZINC22 database by SMILES via the CartBlanche22 async structure-search API. ...
+    Structure-search ZINC by SMILES on SmallWorld (https://sw.docking.org), the graph-search service ...
 
     Parameters
     ----------
     operation : str
         Operation type
     smiles : str
-        SMILES string to search for. Examples: c1ccccc1 (benzene), CC(=O)Oc1ccccc1C(=...
+        SMILES of the query structure. Examples: c1ccccc1 (benzene), CC(=O)Oc1ccccc1C...
     dist : int
-        Graph-edit-distance for similarity search. 0 = exact match; higher = more per...
-    adist : int
-        Anonymized (atom-type-agnostic) graph-edit-distance. 0 = exact on the anonymi...
+        How many graph edits a hit may be from the query. 0 (default) returns the que...
     database : str
-        Comma-separated databases to search: zinc20, zinc22, or both (default). The e...
+        Which ZINC set to search, resolved against SmallWorld's current release: zinc...
     count : int
-        Maximum number of results to return (default: 10, max: 100)
+        Maximum number of hits to return, nearest first (default: 10, max: 100).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -57,7 +54,6 @@ def ZINC_search_by_smiles(
             "operation": operation,
             "smiles": smiles,
             "dist": dist,
-            "adist": adist,
             "database": database,
             "count": count,
         }.items()

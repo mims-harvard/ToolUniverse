@@ -17,7 +17,9 @@ and a gene HPA does not hold at all was a SUCCESS carrying expression_value
 ``find_gene_row`` in the same module already asks the restricted question
 (``gene_name:`` matches the symbol and its synonyms; an Ensembl id is searched
 as itself) and refuses to answer with another gene. All three tools now use it.
-Offline: HPA's answers are mocked.
+Offline: HPA's answers are mocked, with only the columns that were asked for, as
+HPA does. A mock that returns whole rows hid that Ensembl ids had stopped
+working: the ``eg`` column they are recognised by was never requested.
 """
 
 import json
@@ -44,6 +46,7 @@ CONFIGS = json.loads(
 INSULIN_ROWS = [
     {
         "Gene": "INSR",
+        "Ensembl": "ENSG00000171105",
         "Gene synonym": ["CD220"],
         "Tissue RNA - pancreas [nTPM]": "60.3",
         "Subcellular main location": ["Plasma membrane"],
@@ -58,6 +61,7 @@ INSULIN_ROWS = [
 ]
 ERBB2_ROW = {
     "Gene": "ERBB2",
+    "Ensembl": "ENSG00000141736",
     "Gene synonym": ["HER2", "NEU"],
     "Tissue RNA - liver [nTPM]": "30.7",
     "Subcellular main location": ["Plasma membrane"],
@@ -65,13 +69,32 @@ ERBB2_ROW = {
 }
 
 
-def _hpa(rows):
-    """Mock HPA, recording the search terms it was asked for."""
+COLUMN_LABELS = {
+    "g": "Gene",
+    "gs": "Gene synonym",
+    "eg": "Ensembl",
+    "scml": "Subcellular main location",
+    "scal": "Subcellular additional location",
+    "upbp": "Biological process",
+    "t_RNA_liver": "Tissue RNA - liver [nTPM]",
+    "t_RNA_pancreas": "Tissue RNA - pancreas [nTPM]",
+}
+
+
+def _hpa(rows, by_name=None):
+    """Mock HPA: only the columns asked for, and `gene_name:` as its own search.
+
+    `rows` answers a free-text search, `by_name` (default: the same rows) one
+    restricted to symbols and synonyms.
+    """
     searches = []
 
     def answer(search_term, columns, format_type="json"):
-        searches.append(search_term)
-        return rows
+        searches.append((search_term, columns))
+        labels = {COLUMN_LABELS.get(c) for c in columns.split(",")}
+        restricted = search_term.startswith("gene_name:") and by_name is not None
+        found = by_name if restricted else rows
+        return [{k: v for k, v in row.items() if k in labels} for row in found]
 
     return answer, searches
 
@@ -94,7 +117,7 @@ TOOLS = [
 
 @pytest.mark.parametrize("cls, name, extra", TOOLS)
 def test_another_gene_is_never_passed_off_as_the_one_asked_for(cls, name, extra):
-    answer, searches = _hpa(INSULIN_ROWS)
+    answer, searches = _hpa(INSULIN_ROWS, by_name=[])
     tool = _tool(cls, name)
 
     with patch.object(tool, "_make_api_request", side_effect=answer):
@@ -102,11 +125,43 @@ def test_another_gene_is_never_passed_off_as_the_one_asked_for(cls, name, extra)
 
     assert result["status"] == "error", result
     assert "insulin" in result["error"]
-    # The receptor's number must not appear anywhere in the answer.
-    assert "60.3" not in json.dumps(result)
-    assert "INSR" not in json.dumps(result)
-    # The question asked was the restricted one.
-    assert searches and all(s.startswith("gene_name:") for s in searches), searches
+    # Named as candidates only: none of their values, and none asked for.
+    assert result["candidate_genes"] == ["INSR", "IGF1R", "INS"]
+    assert "INSR, IGF1R, INS" in result["error"]
+    text = json.dumps(result)
+    for value in ("60.3", "12197.1", "Plasma membrane", "Carbohydrate"):
+        assert value not in text
+    assert searches[0][0] == "gene_name:insulin"
+    free_text = [columns for term, columns in searches if term == "insulin"]
+    assert free_text == ["g,gs,eg"], searches
+
+
+@pytest.mark.parametrize("gene", ["ENSG00000141736", "ensg00000141736.18"])
+@pytest.mark.parametrize("cls, name, extra", TOOLS)
+def test_an_ensembl_id_finds_its_gene(cls, name, extra, gene):
+    answer, searches = _hpa([ERBB2_ROW], by_name=[])
+    tool = _tool(cls, name)
+
+    with patch.object(tool, "_make_api_request", side_effect=answer):
+        result = tool.run({"gene_name": gene, **{**extra, "source_name": "liver"}})
+
+    assert result["status"] == "success", result
+    assert searches[0][0] == "ENSG00000141736"
+    assert "ERBB2" in json.dumps(result["data"]) or "30.7" in json.dumps(result["data"])
+    # The column added to recognise the gene stays out of the answer.
+    assert "Ensembl" not in result["data"]
+
+
+@pytest.mark.parametrize("cls, name, extra", TOOLS)
+def test_an_unknown_ensembl_id_is_an_error(cls, name, extra):
+    answer, _ = _hpa([])
+    tool = _tool(cls, name)
+
+    with patch.object(tool, "_make_api_request", side_effect=answer):
+        result = tool.run({"gene_name": "ENSG00000999999", **extra})
+
+    assert result["status"] == "error", result
+    assert "ENSG00000999999" in result["error"]
 
 
 @pytest.mark.parametrize("cls, name, extra", TOOLS)
@@ -118,7 +173,8 @@ def test_a_gene_hpa_does_not_hold_is_an_error_not_an_empty_success(cls, name, ex
         result = tool.run({"gene_name": "FAKEGENE123", **extra})
 
     assert result["status"] == "error", result
-    assert "FAKEGENE123" in result["error"]
+    # Said once: no copy of the whole error under `data`.
+    assert json.dumps(result).count("FAKEGENE123") == 1, result
     assert "Gene not found" not in json.dumps(result)
 
 
