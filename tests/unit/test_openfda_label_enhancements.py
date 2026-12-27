@@ -1,8 +1,12 @@
 """Unit tests for OpenFDA generic dedup guard, SPL table compaction, name resolution, and FDA_search_label_text."""
 
+import json
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+import tooluniverse
 
 from tooluniverse.openfda_tool import (
     FDADrugLabelTool,
@@ -10,56 +14,22 @@ from tooluniverse.openfda_tool import (
     _class_name_error,
     _compact_label_tables,
     _fix5_dedup_rows,
-    _fix5_dedup_split,
     _g7_plan,
     _html_table_to_text,
 )
 
 
 @pytest.mark.unit
-def test_dedup_collapses_same_route_generic_but_preserves_unique_dose_and_other_routes():
-    """Near-duplicate generic labels collapse only when route matches and numeric dose facts are preserved."""
-    base_prose = (
-        "Dosage and Administration: Recommended adult dosage for acute gout flares is 1.2 mg at the first sign "
-        "of a flare followed by 0.6 mg one hour later for a maximum total dose of 1.8 mg over a one hour period. "
-        "Patients with severe renal impairment require careful dose reduction and close monitoring for myopathy "
-        "and myelosuppression throughout therapy. Avoid concomitant strong CYP3A4 inhibitors in renal impairment."
-    )
-    row_oral_1 = {
-        "openfda.route": ["ORAL"],
-        "effective_time": "20250101",
-        "dosage_and_administration": [
-            base_prose + " Manufactured by Generic Pharma A, Street 100."
-        ],
-    }
-    row_oral_2 = {
-        "openfda.route": ["ORAL"],
-        "effective_time": "20240101",
-        "dosage_and_administration": [
-            base_prose + " Distributed by Generic Pharma B, Street 200."
-        ],
-    }
-    row_oral_unique_dose = {
-        "openfda.route": ["ORAL"],
-        "effective_time": "20240101",
-        "dosage_and_administration": [
-            base_prose
-            + " For pediatric familial Mediterranean fever, give 0.3 mg once daily in children aged 4 to 6 years."
-        ],
-    }
-    row_iv = {
-        "openfda.route": ["INTRAVENOUS"],
-        "effective_time": "20240101",
-        "dosage_and_administration": [base_prose],
-    }
-    kept, dropped = _fix5_dedup_rows(
-        [row_oral_1, row_oral_2, row_oral_unique_dose, row_iv]
-    )
-    assert dropped == 1
-    assert len(kept) == 3
-    routes = [r["openfda.route"][0] for r in kept]
-    assert "INTRAVENOUS" in routes
-    assert any("0.3 mg once daily" in r["dosage_and_administration"][0] for r in kept)
+def test_only_labels_with_exactly_the_same_text_are_dropped():
+    """One sentence more, in one label only, is what a reader may be looking for."""
+    prose = "Give 1.2 mg at the first sign of a flare. " * 20
+    rows = [
+        {"warnings": [prose]},
+        {"warnings": [prose]},
+        {"warnings": [prose + "Not for patients with mitochondrial disease."]},
+    ]
+    kept, dropped = _fix5_dedup_rows(rows)
+    assert dropped == 1 and kept == [rows[0], rows[2]]
 
 
 @pytest.mark.unit
@@ -218,19 +188,222 @@ def test_a_failed_request_for_a_class_name_is_reported_as_the_failure():
     )
     failure = {"error": {"code": "TRANSPORT_ERROR", "message": "down"}}
     with patch("tooluniverse.openfda_tool._g7_unresolved_run", return_value=failure):
-        assert tool.run({"drug_name": "statins"}) == failure
+        assert tool.run({"drug_name": "ACE inhibitor"}) == failure
+
+
+FAILURE = {"error": {"code": "TRANSPORT_ERROR", "message": "down"}}
+NOT_FOUND = {"error": {"code": "NOT_FOUND", "message": "No matches found!"}}
+
+
+def _raw(brand, generic, **sections):
+    """A label as openFDA returns it."""
+    return {
+        "set_id": brand,
+        "effective_time": "20250101",
+        "openfda": {
+            "brand_name": [brand],
+            "generic_name": [generic],
+            "route": ["ORAL"],
+            "product_type": ["HUMAN PRESCRIPTION DRUG"],
+        },
+        **{k: [v] for k, v in sections.items()},
+    }
+
+
+def _search(drug, query, *labels, answer=None):
+    tool = FDALabelTextSearchTool({"name": "FDA_search_label_text", "fields": {}})
+    payload = {"meta": {"results": {"total": len(labels)}}, "results": list(labels)}
+    with patch(
+        "tooluniverse.openfda_tool._openfda_get",
+        side_effect=answer or (lambda url: payload),
+    ):
+        return tool.run({"drug_name": drug, "query": query})
 
 
 @pytest.mark.unit
-def test_near_duplicates_are_counted_apart_from_exact_ones():
-    prose = " ".join("word%d" % i for i in range(120))
-    rows = [
-        {"openfda.route": ["ORAL"], "effective_time": day, "warnings": [text]}
-        for day, text in [
-            ("20250101", prose),
-            ("20250101", prose),
-            ("20240101", prose + " Made by Pharma B."),
-        ]
+@pytest.mark.parametrize(
+    "one, other",
+    [
+        ("to 5 mg once daily", "to 2 mg once daily"),
+        ("to 5 mg once daily", "to 5 mcg once daily"),
+        ("if below 30 mL/min", "if above 30 mL/min"),
+        ("if <30 mL/min", "if >30 mL/min"),
+    ],
+)
+def test_sentences_that_differ_in_one_sign_are_both_shown(one, other):
+    text = "In patients with renal impairment reduce the dose of this medicine %s."
+    out = _search(
+        "drugazole",
+        "renal impairment",
+        _raw("A", "DRUGAZOLE", warnings=text % one),
+        _raw("B", "DRUGAZOLE", warnings=text % other),
+    )
+    assert len(out["passages"]) == 2
+    assert not any("also_in_labels" in p for p in out["passages"])
+
+
+@pytest.mark.unit
+def test_also_in_labels_counts_labels_and_the_limit_is_told():
+    def text(name):
+        return f"{name} may cause renal failure [see Warnings (5.1)]."
+
+    twice = text("Drugazole") + " Stop it. " + text("Drugazole")
+    many = " ".join(f"Renal case number {i} was mild." for i in range(20))
+    out = _search(
+        "drugazole",
+        "renal failure",
+        _raw("Alpha", "DRUGAZOLE", warnings=text("ALPHA"), precautions=many),
+        _raw("Beta", "DRUGAZOLE", warnings=twice, adverse_reactions=twice),
+        _raw("Gamma", "DRUGAZOLE", warnings=twice),
+    )
+    assert out["passages"][0]["also_in_labels"] == 2
+    assert len(out["passages"]) == 8
+    assert out["more_matches"] == 13
+    assert "At most 8 are shown; 13 other sentences" in out["note"]
+
+
+@pytest.mark.unit
+def test_a_hit_inside_a_table_points_to_the_table():
+    html = (
+        "<table><tr><th>CrCl</th><th>Dose</th></tr>"
+        "<tr><td>30 to 50</td><td>250 mg renal dose daily</td></tr></table>"
+    )
+    label = _raw(
+        "A",
+        "DRUGAZOLE",
+        dosage_and_administration="CrCl Dose 30 to 50 250 mg renal dose daily",
+        warnings="Watch renal function.",
+    )
+    label["dosage_and_administration_table"] = [html]
+    label["warnings_table"] = [html]
+    label["precautions"] = ["A 250 mg renal dose daily was well tolerated by all."]
+    label["precautions_table"] = [html]
+    by_section = {
+        p["section"]: p for p in _search("drugazole", "renal", label)["passages"]
+    }
+    hit = by_section["dosage_and_administration"]
+    assert hit["table_field"] == "dosage_and_administration_table"
+    assert "FDA_get_dosage" in hit["table_note"]
+    assert "table_field" not in by_section["warnings"]
+    assert "table_field" not in by_section["precautions"]
+
+
+@pytest.mark.unit
+def test_a_strength_in_the_query_is_looked_for():
+    text = "Give a dose of 5 mg twice daily. Give a dose of 2.5 mg twice daily."
+    out = _search("drugazole", "dose 2.5 mg", _raw("A", "DRUGAZOLE", dosage=text))
+    assert "2.5 mg" in out["passages"][0]["sentence"]
+
+
+@pytest.mark.unit
+def test_the_antidote_of_a_drug_is_not_the_drug():
+    antidote = _raw("DigiFab", "OVINE DIGOXIN IMMUNE FAB", warnings="Renal failure.")
+    unnamed = {
+        "set_id": "x",
+        "spl_product_data_elements": ["DIGIBIND digoxin immune fab ovine DIGOXIN"],
+        "warnings": ["Renal failure."],
+    }
+    lanoxin = _raw("Lanoxin", "DIGOXIN", warnings="Reduce in renal failure.")
+    out = _search("digoxin", "renal", antidote, unnamed, lanoxin)
+    assert [label["product"] for label in out["labels_searched"]] == ["Lanoxin"]
+    out = _search("digibind", "renal", unnamed)
+    assert out["status"] == "success"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["NSAID", "NSAIDs", "opioids"])
+def test_a_class_is_refused_though_product_names_contain_it(name):
+    label = _raw("Ibuprofen (NSAID) opioids nsaids", "IBUPROFEN", warnings="Renal.")
+    assert "drug class" in _search(name, "renal", label)["error"]
+    with patch("tooluniverse.openfda_tool._g7_unresolved_run") as run:
+        assert "drug class" in _section_tool().run({"drug_name": name})["error"]
+    run.assert_not_called()
+
+
+def _section_tool():
+    fields = {
+        "search_fields": {"drug_name": ["openfda.generic_name"]},
+        "return_fields": ["dosage_and_administration"],
+    }
+    return FDADrugLabelTool({"name": "FDA_get_dosage_by_drug_name", "fields": fields})
+
+
+def _ask_sections(name, answers, combination=NOT_FOUND):
+    """The section tool with openFDA answering per drug name."""
+    with (
+        patch(
+            "tooluniverse.openfda_tool._g7_unresolved_run",
+            side_effect=lambda tool, args: answers.get(args["drug_name"], NOT_FOUND),
+        ),
+        patch("tooluniverse.openfda_tool._openfda_get", return_value=combination),
+    ):
+        return _section_tool().run({"drug_name": name})
+
+
+OXACILLIN = {"meta": {"total": 1}, "results": [_label("OXACILLIN", "OXACILLIN")]}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "other, answers, words",
+    [
+        ("nafcillin", {"nafcillin": FAILURE}, "request for 'nafcillin' FAILED (down)"),
+        ("xyzzyx", {}, "No label is named 'xyzzyx'"),
+    ],
+)
+def test_the_missing_half_of_two_drugs_is_named(other, answers, words):
+    out = _ask_sections(f"oxacillin/{other}", {"oxacillin": OXACILLIN, **answers})
+    assert words in out["note"]
+    assert [e["searched_as"] for e in out["name_resolution"]["per_name"]] == [
+        "oxacillin",
+        other,
     ]
-    kept, exact, near = _fix5_dedup_split(rows)
-    assert (len(kept), exact + near, near) == (1, 2, 1)
+
+
+@pytest.mark.unit
+def test_a_combination_that_could_not_be_looked_up_is_an_error():
+    """Not the labels of one half, as if the combination did not exist."""
+    name = "sacubitril/valsartan"
+    half = {"valsartan": {"results": [_label("DIOVAN", "VALSARTAN")]}}
+    assert _ask_sections(name, {**half, name: FAILURE}) == FAILURE
+    combined = {**half, "sacubitril and valsartan": FAILURE}
+    assert _ask_sections(name, combined) == FAILURE
+    assert _ask_sections(name, half, combination=FAILURE) == FAILURE
+
+
+@pytest.mark.unit
+def test_text_search_names_the_unknown_half_and_fails_with_a_failed_one():
+    label = _raw("OXACILLIN", "OXACILLIN", warnings="Renal failure.")
+
+    def answer(url):
+        if "xyzzyx" in url.lower():
+            return NOT_FOUND
+        if "nafcillin" in url.lower() and "oxacillin" not in url.lower():
+            return FAILURE
+        if "nafcillin" in url.lower():
+            return NOT_FOUND
+        return {"results": [label]}
+
+    out = _search("oxacillin/xyzzyx", "renal", answer=answer)
+    assert out["name_resolution"]["not_found"] == ["xyzzyx"]
+    assert "No label is named 'xyzzyx'" in out["note"]
+    assert _search("oxacillin/nafcillin", "renal", answer=answer)["status"] == "error"
+
+
+@pytest.mark.unit
+def test_every_field_of_an_answer_is_in_the_schema():
+    path = Path(tooluniverse.__file__).parent / "data/fda_drug_labeling_tools.json"
+    configs = {t["name"]: t for t in json.loads(path.read_text())}
+    schema = configs["FDA_search_label_text"]["return_schema"]["properties"]
+    label = _raw("OXACILLIN", "OXACILLIN", warnings="Renal failure.")
+    empty = {"results": []}
+    out = _search(
+        "oxacillin/xyzzyx",
+        "renal",
+        answer=lambda url: empty if "xyzzyx" in url.lower() else {"results": [label]},
+    )
+    assert set(out) <= set(schema)
+    assert set(out["passages"][0]) <= set(schema["passages"]["items"]["properties"])
+    assert set(out["labels_searched"][0]) <= set(
+        schema["labels_searched"]["items"]["properties"]
+    )
