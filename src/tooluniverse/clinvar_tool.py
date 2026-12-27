@@ -11,6 +11,7 @@ import time
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
 from .bounded_retry import retry_after_seconds
+from .exact_match import NotOneRecord, the_one_named
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
@@ -840,7 +841,10 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         # hardcoding a growing alias list.
         substituted_gene = None
         if "gene" in arguments and int(data["esearchresult"].get("count", 0)) == 0:
-            resolved_gene = self._resolve_deprecated_gene_symbol(gene)
+            try:
+                resolved_gene = self._resolve_deprecated_gene_symbol(gene)
+            except NotOneRecord as error:
+                return {"status": "error", "error": str(error)}
             if resolved_gene and resolved_gene.upper() != gene.upper():
                 resolved_query_parts = [f"{resolved_gene}[gene]"] + query_parts[1:]
                 resolved_params = dict(params, term=" AND ".join(resolved_query_parts))
@@ -1168,8 +1172,9 @@ class ClinVarSearchVariants(ClinVarRESTTool):
         """Look up `gene` in NCBI's own gene database (which tracks
         deprecated/previous symbols as aliases, e.g. "GBA" -> current
         official symbol "GBA1") and return its current official symbol.
-        Best-effort: returns None on any failure or if no gene is found,
-        never raises -- this is a fallback, not a hard requirement."""
+        Best-effort: returns None on any failure or if no gene is found -- this
+        is a fallback, not a hard requirement. Raises ``NotOneRecord`` when the
+        symbol is an alias of several genes (NRF2: NFE2L2 and GABPA)."""
         try:
             search_result = self._make_request(
                 "/esearch.fcgi",
@@ -1187,14 +1192,30 @@ class ClinVarSearchVariants(ClinVarRESTTool):
             if not ids:
                 return None
             summary_result = self._make_request(
-                "/esummary.fcgi", {"db": "gene", "id": ids[0], "retmode": "json"}
+                "/esummary.fcgi",
+                {"db": "gene", "id": ",".join(ids), "retmode": "json"},
             )
             if summary_result.get("status") != "success":
                 return None
-            gene_data = summary_result.get("data", {}).get("result", {}).get(ids[0], {})
-            return gene_data.get("name") or None
+            records = summary_result.get("data", {}).get("result", {})
+            genes = [records[i] for i in ids if records.get(i, {}).get("name")]
         except Exception:
             return None
+        if len(genes) < 2:
+            return genes[0]["name"] if genes else None
+        record, _ = the_one_named(
+            gene,
+            genes,
+            (
+                lambda g: [g["name"]],
+                lambda g: str(g.get("otheraliases") or "").split(", "),
+            ),
+            id_of=lambda g: g["name"],
+            describe=lambda g: f"{g['name']} ({g.get('description')})",
+            what="human genes",
+            pass_instead="Pass the current symbol of the one you mean.",
+        )
+        return record["name"]
 
 
 @register_tool("ClinVarGetVariantDetails")

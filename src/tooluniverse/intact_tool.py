@@ -8,6 +8,7 @@ molecular interactions, and interaction evidence.
 import requests
 from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .species_forms import TAXID_OR_NAME, species_params
 from .tool_registry import register_tool
 
@@ -18,6 +19,25 @@ from .tool_registry import register_tool
 # request is served in full and in a stable order, so every later page is cut
 # out of that.
 _EBI_SEARCH_MAX_SIZE = 1000
+
+
+def _participants(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The two molecules of each interaction entry."""
+    found = []
+    for entry in entries:
+        # One description per molecule; a molecule with itself has one or two.
+        texts = entry.get("interactor_descriptions") or []
+        for side, text in (("a", texts[:1]), ("b", texts[-1:])):
+            if entry.get(f"accession_{side}"):
+                found.append(
+                    {
+                        "accession": entry[f"accession_{side}"],
+                        "name": entry.get(f"molecule_{side}"),
+                        "description": text[0] if text else None,
+                        "species": entry.get(f"species_{side}"),
+                    }
+                )
+    return found
 
 
 @register_tool("IntActRESTTool")
@@ -409,14 +429,44 @@ class IntActRESTTool(BaseTool):
 
             # For interactor lookup, try to get more details if possible
             if tool_name == "intact_get_interactor" and entries:
-                # Return first matching entry as interactor details
+                # Every search hit is an interaction, and may only mention the text:
+                # keep those the interactor itself takes part in.
+                try:
+                    interactor, _ = the_one_named(
+                        arguments["identifier"],
+                        _participants(entries),
+                        (
+                            lambda p: (
+                                [arguments["identifier"]]
+                                if arguments["identifier"]
+                                in (p["name"], p["accession"])
+                                else []
+                            ),
+                            lambda p: [p["name"], p["accession"]],
+                            lambda p: [p["description"]],
+                        ),
+                        id_of=lambda p: p["accession"],
+                        describe=lambda p: (
+                            f"{p['name']} ({p['accession']}, {p['species']})"
+                        ),
+                        what="IntAct interactors",
+                        pass_instead="Pass the accession of the one you mean.",
+                    )
+                except NotOneRecord as error:
+                    return {"status": "error", "error": str(error)}
                 return {
                     "status": "success",
-                    "data": entries[0] if entries else {},
+                    "data": next(
+                        e
+                        for e in entries
+                        if interactor["accession"]
+                        in (e.get("accession_a"), e.get("accession_b"))
+                    ),
                     "metadata": {
                         "url": response.url,
                         "count": len(entries),
                         "hitCount": hit_count,
+                        "interactor": interactor,
                         "interaction_ids": interaction_ids,
                         "start": start,
                         "has_more": start + len(entries) < hit_count,

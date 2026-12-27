@@ -50,8 +50,11 @@ class _Resp:
         return self._payload
 
 
-def _label(generic):
-    return {"openfda": {"generic_name": [generic]}, "id": f"spl-{generic}"}
+def _label(generic, brand=None):
+    openfda = {"generic_name": [generic]}
+    if brand:
+        openfda["brand_name"] = [brand]
+    return {"openfda": openfda, "id": f"spl-{generic}"}
 
 
 def _run(query_type, arguments, corpus):
@@ -220,7 +223,7 @@ def test_hyphenated_single_word_name_is_tokenised_not_left_unquoted():
 
 
 def test_brand_name_is_tried_after_generic_name():
-    corpus = {'openfda.brand_name:"Eliquis"': [_label("APIXABAN")]}
+    corpus = {'openfda.brand_name:"Eliquis"': [_label("APIXABAN", "Eliquis")]}
     out, issued = _run("get", {"drug_name": "Eliquis"}, corpus)
 
     assert out["status"] == "success"

@@ -2,7 +2,7 @@
   {
     "type": "IntActRESTTool",
     "name": "intact_get_interactor",
-    "description": "Get the first matching interactor plus metadata for all interaction entries fetched in this page. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
+    "description": "Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and metadata for all interaction entries fetched in this page. A name that belongs to several interactors, or to none, is an error naming those found. interaction_ids is no longer cut to 10 and contains one ID per fetched entry. Compare count with hitCount to assess completeness.",
     "parameter": {
       "type": "object",
       "properties": {

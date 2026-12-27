@@ -72,13 +72,10 @@ def test_a_search_hit_that_only_mentions_the_text_is_not_used():
         "object": {"synonyms": [{"label": "hsa-mir-7157"}]},
     }
     with patch("tooluniverse.graphql_tool.requests.post") as post:
-        post.side_effect = [
-            _reply({"search": {"hits": [mir]}}),
-            _reply({"target": None}),
-        ]
+        post.side_effect = [_reply({"search": {"hits": [mir]}})]
         result = tool.run({"ensemblId": "7157"})
     assert result["status"] == "error"
-    assert post.call_args.kwargs["json"]["variables"]["ensemblId"] == "7157"
+    assert "MIR7157 (ENSG00000283506)" in result["error"]
 
 
 def test_an_unknown_drug_is_not_explained_as_a_disease_id():

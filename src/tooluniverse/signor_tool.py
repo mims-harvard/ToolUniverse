@@ -16,6 +16,7 @@ import threading
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
@@ -29,6 +30,15 @@ _RESOLVED_LOCK = threading.Lock()
 _RESOLVED_MAX = 256
 
 
+def _gene_names(entry: Dict[str, Any]) -> List[str]:
+    """A UniProt entry's gene symbols, the current one first."""
+    names = []
+    for gene in entry.get("genes") or []:
+        names += [gene["geneName"]] if gene.get("geneName") else []
+        names += gene.get("synonyms") or []
+    return [n["value"] for n in names if n.get("value")]
+
+
 def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
     """Resolve a gene symbol to a reviewed UniProt accession (cached per process).
 
@@ -36,6 +46,9 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
     This was an lru_cache, which also kept the "" returned for a timeout or a
     5xx, so one transient UniProt failure left that gene unresolvable for the
     rest of the process.
+
+    Raises ``NotOneRecord`` when the symbol is a synonym of several genes: SIP1 is
+    one of SCAF11, which UniProt lists first, of ZEB2 and of GEMIN2.
     """
     key = (gene_symbol, taxon_id)
     with _RESOLVED_LOCK:
@@ -46,9 +59,9 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
             UNIPROT_SEARCH_URL,
             params={
                 "query": f"gene_exact:{gene_symbol} AND organism_id:{taxon_id} AND reviewed:true",
-                "fields": "accession",
+                "fields": "accession,gene_names",
                 "format": "json",
-                "size": 1,
+                "size": 25,
             },
             timeout=10,
         )
@@ -57,7 +70,25 @@ def _resolve_gene_to_uniprot(gene_symbol: str, taxon_id: int = 9606) -> str:
         hits = resp.json().get("results", [])
     except Exception:
         return ""
-    accession = hits[0].get("primaryAccession", "") if hits else ""
+    accession = ""
+    if len(hits) == 1:
+        accession = hits[0].get("primaryAccession", "")
+    elif hits:
+        hit, _ = the_one_named(
+            gene_symbol,
+            hits,
+            (
+                lambda h: _gene_names(h)[:1],
+                _gene_names,
+            ),
+            id_of=lambda h: h.get("primaryAccession"),
+            describe=lambda h: (
+                f"{(_gene_names(h) or ['unnamed'])[0]} ({h.get('primaryAccession')})"
+            ),
+            what="UniProt proteins",
+            pass_instead="Pass the UniProt accession of the one you mean.",
+        )
+        accession = hit.get("primaryAccession", "")
     with _RESOLVED_LOCK:
         if len(_RESOLVED) >= _RESOLVED_MAX:
             _RESOLVED.pop(next(iter(_RESOLVED)))
@@ -220,7 +251,10 @@ class SIGNORTool(BaseTool):
             "",
             "No result found.",
         ) or resp.text.strip().startswith("<!"):
-            resolved = _resolve_gene_to_uniprot(entity_id, organism)
+            try:
+                resolved = _resolve_gene_to_uniprot(entity_id, organism)
+            except NotOneRecord as error:
+                return {"status": "error", "error": str(error)}
             if resolved and resolved != entity_id:
                 resp2 = self.session.get(
                     SIGNOR_DATA_URL,

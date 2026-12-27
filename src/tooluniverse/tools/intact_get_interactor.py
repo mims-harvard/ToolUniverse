@@ -1,7 +1,7 @@
 """
 intact_get_interactor
 
-Get the first matching interactor plus metadata for all interaction entries fetched in this page....
+Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and ...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def intact_get_interactor(
     validate: bool = True,
 ) -> Any:
     """
-    Get the first matching interactor plus metadata for all interaction entries fetched in this page....
+    Get one interaction of the interactor asked for, the interactor itself (metadata.interactor) and ...
 
     Parameters
     ----------
