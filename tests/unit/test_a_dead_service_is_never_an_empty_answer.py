@@ -215,6 +215,9 @@ def test_no_tool_reports_an_empty_success(mode, known, tmp_path):
     assert report.exists(), run.stdout[-3000:]
     result = json.loads(report.read_text(encoding="utf-8"))
     assert result["checked"] > 1500, "most tools were not exercised"
+    assert not result["unmarked"], 'a failure must carry status "error": ' + json.dumps(
+        result["unmarked"], indent=1
+    )
     new = {k: v for k, v in result["silent"].items() if k not in known}
     assert not new, (
         "these tools report success although no service answered; return an "

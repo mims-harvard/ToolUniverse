@@ -502,6 +502,40 @@ def error_payload(message: str, /, **context: Any) -> Dict[str, Any]:
     }
 
 
+def with_failure_status(answer: Any) -> Any:
+    """A failure a tool returned without ``status``, brought to the contract.
+
+    About 120 return statements build a failure by hand as ``{"error": ...}``
+    or ``{"success": False, "error": ...}``, and a few search tools, whose
+    answers are lists, as ``[{"error": ...}]``. A caller that checks
+    ``answer.get("status") == "error"``, as ``docs/guide/coding_api.rst`` says,
+    takes these for results; the list even reads as one hit.
+
+    Every tool call passes through here, so a new tool cannot leave it out.
+
+    Args:
+        answer: What the tool's ``run`` returned.
+
+    Returns:
+        Any: The answer itself unless it is such a failure. A dict keeps all
+        its fields; a list is kept under ``data``.
+    """
+    if isinstance(answer, dict):
+        failed = (
+            answer.get("status") is None
+            and isinstance(answer.get("error"), (str, dict, list))
+            and bool(answer["error"])
+            and answer.get("success") is not True
+        )
+        return {**answer, "status": "error"} if failed else answer
+    if isinstance(answer, list) and len(answer) == 1 and isinstance(answer[0], dict):
+        # openFDA count rows have "term"; one of them is no failure.
+        error = answer[0].get("error")
+        if isinstance(error, str) and error and "term" not in answer[0]:
+            return {"status": "error", "error": error, "data": answer}
+    return answer
+
+
 def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
     """The same contract for a failure whose payload was already built.
 

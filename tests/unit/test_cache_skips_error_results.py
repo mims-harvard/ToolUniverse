@@ -12,6 +12,7 @@ import pytest
 
 from tooluniverse import ToolUniverse
 from tooluniverse.base_tool import BaseTool
+from tooluniverse.utils import with_failure_status
 
 pytestmark = pytest.mark.unit
 
@@ -76,7 +77,7 @@ def test_error_result_is_not_cached(cache_env, failure):
     FlakyTool.failure = failure
     tu = _make_tu()
 
-    assert _call(tu) == failure
+    assert _call(tu) == with_failure_status(failure)
     assert _call(tu) == {"status": "success", "data": {"value": 7}}
     assert FlakyTool.calls == 2
     tu.close()

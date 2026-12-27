@@ -44,6 +44,7 @@ from concurrent.futures import as_completed
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from .utils import (
+    with_failure_status,
     evaluate_function_call,
     extract_function_call_json,
     function_call_problem,
@@ -4021,8 +4022,10 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
-            result = with_identifier_advice(
-                self.all_tool_dict.get(function_name), tool_arguments, result
+            result = with_failure_status(
+                with_identifier_advice(
+                    self.all_tool_dict.get(function_name), tool_arguments, result
+                )
             )
 
             # Apply output hooks if enabled
@@ -4268,6 +4271,7 @@ class ToolUniverse:
             tool_arguments,
             result,
         )
+        result = with_failure_status(result)
 
         # Apply output hooks if enabled
         if self.hook_manager:
