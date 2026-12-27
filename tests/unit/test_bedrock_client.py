@@ -398,3 +398,51 @@ def test_a_bedrock_tool_call_returns_an_error_instead_of_raising(monkeypatch):
 
     assert result["success"] is False
     assert "model access not enabled" in result["error"]
+
+
+def test_bedrock_stream_that_breaks_mid_answer_does_not_replay_it(monkeypatch):
+    """A retry after text has gone out would send that text twice.
+
+    AgenticTool forwards every chunk to the caller as it arrives, so a stream
+    that fails partway through cannot be restarted: the caller has the first
+    half already. The three other streaming clients raise instead; so does
+    this one.
+    """
+    attempts = []
+
+    class BreakingRuntime:
+        def converse_stream(self, **kwargs):
+            attempts.append(kwargs)
+
+            def events():
+                yield {"contentBlockDelta": {"delta": {"text": "half an "}}}
+                raise RuntimeError("ThrottlingException: slow down")
+
+            return {"stream": events()}
+
+    class FakeSession:
+        region_name = "us-east-1"
+
+        def client(self, service_name, region_name=None):
+            return BreakingRuntime()
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient("amazon.nova-pro-v1:0", logger=logger)
+
+    chunks = []
+    with pytest.raises(RuntimeError):
+        for chunk in client.infer_stream(
+            messages=[{"role": "user", "content": "hi"}],
+            temperature=None,
+            max_tokens=8,
+            return_json=False,
+            max_retries=5,
+            retry_delay=0,
+        ):
+            chunks.append(chunk)
+
+    assert chunks == ["half an "]
+    assert len(attempts) == 1, "the stream was restarted after text had been sent"

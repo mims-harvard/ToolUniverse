@@ -1500,6 +1500,7 @@ class BedrockClient(BaseLLMClient):
             inference_config["maxTokens"] = eff_max
 
         retries = 0
+        sent = False
         while retries < max_retries:
             try:
                 kwargs: Dict[str, Any] = {"modelId": self.model_name, **payload}
@@ -1510,10 +1511,13 @@ class BedrockClient(BaseLLMClient):
                     delta = event.get("contentBlockDelta", {}).get("delta", {})
                     text = delta.get("text")
                     if text:
+                        sent = True
                         yield text
                 return
             except Exception as e:
                 _note_failure(e)
+                if sent:  # asking again would send the text twice
+                    raise
                 self.logger.error(f"Bedrock streaming error: {e}")
                 retries += 1
                 if retries < max_retries:
