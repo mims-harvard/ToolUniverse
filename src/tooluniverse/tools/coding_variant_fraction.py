@@ -28,7 +28,7 @@ def coding_variant_fraction(
     file : str
         Path to variant Excel (.xlsx) or CSV file.
     vaf_threshold : float
-        Keep variants with VAF strictly less than this value. Default 0.3.
+        Keep variants with VAF strictly less than this value, in the unit of the VAF ...
     annotation : str
         Sequence Ontology term to count in numerator. Default 'synonymous_variant'.
     header_rows : int

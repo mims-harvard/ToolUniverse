@@ -20,6 +20,7 @@ def intact_get_interaction_network(
     format: Optional[str] = "json",
     protein_name: Optional[str] = None,
     protein: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -52,6 +53,8 @@ def intact_get_interaction_network(
         Alias for gene_symbol/identifier. Common protein name (e.g., MDM2, TP53).
     protein : str
         Alias for identifier. Gene symbol or protein name (e.g., 'TP53', 'BRCA1').
+    species : str | int
+        Only interactions with a participant of this species. Common name ('human'), ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -80,6 +83,7 @@ def intact_get_interaction_network(
             "format": format,
             "protein_name": protein_name,
             "protein": protein,
+            "species": species,
         }.items()
         if v is not None
     }

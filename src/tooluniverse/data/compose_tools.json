@@ -358,7 +358,7 @@
       "properties": {
         "disease_efo_id": {
           "type": "string",
-          "description": "The EFO ID of the disease for drug discovery (e.g., 'EFO_0001074' for Alzheimer's disease)"
+          "description": "The Open Targets disease ID for drug discovery, as EFO, MONDO or HP (e.g. 'MONDO_0004975' for Alzheimer disease). Most legacy EFO disease IDs now resolve to null at Open Targets."
         }
       },
       "required": [
@@ -381,7 +381,7 @@
     "composition_function": "compose",
     "test_examples": [
       {
-        "disease_efo_id": "EFO_0001074"
+        "disease_efo_id": "MONDO_0004975"
       }
     ],
     "return_schema": {
@@ -444,6 +444,33 @@
             }
           }
         },
+        "targets_considered": {
+          "type": "array",
+          "description": "The highest-ranked targets the later steps use.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
         "lead_discovery": {
           "type": "object",
           "properties": {
@@ -453,11 +480,24 @@
                 "number"
               ]
             },
-            "approved_drugs": {
+            "total_drugs_upstream": {
               "type": [
                 "integer",
-                "number"
-              ]
+                "null"
+              ],
+              "description": "Number of drugs Open Targets counts for the disease."
+            },
+            "approved_for_this_disease": {
+              "type": "integer",
+              "description": "Drugs approved for this disease."
+            },
+            "approved_for_any_indication": {
+              "type": "integer",
+              "description": "Drugs approved for any disease, this one or another."
+            },
+            "error": {
+              "type": "string",
+              "description": "Why there is no drug list."
             },
             "drug_data": {
               "type": "array"
@@ -1065,8 +1105,7 @@
         },
         "output_path": {
           "type": "string",
-          "description": "Path for output graph JSON",
-          "default": "./tool_relationship_graph.json"
+          "description": "Optional path to write the graph JSON to. Leave it out and nothing is written to disk; the whole graph comes back in the answer."
         },
         "save_intermediate_every": {
           "type": "integer",
@@ -1095,7 +1134,6 @@
           }
         ],
         "max_tools": 10,
-        "output_path": "./tool_relationship_graph.json",
         "save_intermediate_every": 5000
       }
     ],
@@ -1106,7 +1144,11 @@
           "type": "string"
         },
         "output_file": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null when no output_path was given."
         },
         "graph": {
           "type": "object",

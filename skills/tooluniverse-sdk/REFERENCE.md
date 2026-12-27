@@ -188,8 +188,8 @@ hook_config = {
             "output_length": {"operator": ">", "threshold": 5000}
         },
         "hook_config": {
-            "max_tokens": 2000,
-            "summary_style": "concise"
+            "max_summary_length": 2000,
+            "focus_areas": "key_findings_and_results"
         }
     }]
 }
@@ -287,13 +287,16 @@ def analyze_disease_targets(disease_efo_id):
             return {"error": "No targets found"}
         
         # Step 2: Get target info (batch)
-        target_ids = [t['target']['id'] for t in targets['data'][:5]]
+        target_ids = [
+            row['target']['id']
+            for row in targets['data']['disease']['associatedTargets']['rows'][:5]
+        ]
         target_calls = [
             {"name": "UniProt_get_entry_by_accession", 
              "arguments": {"accession": tid}}
             for tid in target_ids
         ]
-        target_info = tu.run_batch(target_calls)
+        target_info = tu.run(target_calls)
         
         # Step 3: Find compounds (batch)
         # ChEMBL takes ChEMBL target IDs (map Ensembl/UniProt IDs via ChEMBL_search_targets)
@@ -303,7 +306,7 @@ def analyze_disease_targets(disease_efo_id):
              "arguments": {"target_chembl_id": tid, "limit": 10}}
             for tid in chembl_target_ids
         ]
-        compounds = tu.run_batch(compound_calls)
+        compounds = tu.run(compound_calls)
         
         # Step 4: ADMET predictions
         all_smiles = []
@@ -317,7 +320,7 @@ def analyze_disease_targets(disease_efo_id):
             {"name": "ADMETAI_predict_toxicity", "arguments": {"smiles": s}}
             for s in all_smiles
         ]
-        admet_results = tu.run_batch(admet_calls)
+        admet_results = tu.run(admet_calls)
         
         # Step 5: Literature search
         gene_names = [t.get('gene_name', '') for t in target_info if t]
@@ -326,7 +329,7 @@ def analyze_disease_targets(disease_efo_id):
              "arguments": {"query": f"{gene} drug therapy", "max_results": 10}}
             for gene in gene_names[:3] if gene
         ]
-        literature = tu.run_batch(lit_calls)
+        literature = tu.run(lit_calls)
         
         return {
             "targets": targets,
@@ -438,7 +441,7 @@ tu.load_tools(categories=["proteins", "drugs"])
 tu = ToolUniverse()
 
 # Solution 3: Use batch execution
-results = tu.run_batch(calls)
+results = tu.run(calls)
 
 # Solution 4: Disable validation (after testing)
 result = tu.tools.tool_name(param="value", validate=False)

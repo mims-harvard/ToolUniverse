@@ -62,7 +62,7 @@ Parse the gene symbol and variant separately. For fusions, use the kinase partne
 | `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (required) |
 | `civic_get_variants_by_gene` | `gene_symbol` | `gene_id` (CIViC numeric ID) |
 | `drugbank_*` | any 3 params | ALL 4 required: `query`, `case_sensitive`, `exact_match`, `limit` |
-| `ChEMBL_get_drug_mechanisms` | `chembl_id` | `drug_chembl_id__exact` |
+| `ChEMBL_get_drug_mechanisms` | `drug_chembl_id__exact` | `drug_chembl_id` |
 | `ensembl_lookup_gene` | no species | `species='homo_sapiens'` is REQUIRED |
 
 ---
@@ -179,7 +179,7 @@ Form your clinical hypothesis FIRST based on gene function and mutation type, TH
 
 | Tool | Key Parameters | Response Key Fields |
 |------|---------------|-------------------|
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | `data.target.drugAndClinicalCandidates.rows[]` |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | `data.target.drugAndClinicalCandidates.rows[]`; `drug.maximumClinicalStage` `APPROVAL` = approved for some disease, not necessarily this cancer |
 | `FDA_get_indications_by_drug_name` | `drug_name`, `limit` | `results[].indications_and_usage` |
 | `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL required) | `results[]` |
 
@@ -196,7 +196,7 @@ Form your clinical hypothesis FIRST based on gene function and mutation type, TH
 |------|---------------|-------------------|
 | `search_clinical_trials` | `query_term` (required), `condition` | `studies[]` |
 | `PubMed_search_articles` | `query`, `limit`, `include_abstract` | Returns **list** of dicts (NOT wrapped) |
-| `Reactome_map_uniprot_to_pathways` | `id` (UniProt accession) | Pathway mappings |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt accession) | Pathway mappings |
 | `GTEx_get_median_gene_expression` | `gencode_id`, `operation="median"` | Expression by tissue |
 
 ### Variant Annotation & Cancer Hotspots (Genome Nexus)

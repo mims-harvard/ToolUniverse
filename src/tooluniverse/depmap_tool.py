@@ -21,6 +21,7 @@ import re
 import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .tool_registry import register_tool
 
 # Base URL for Sanger Cell Model Passports API
@@ -270,16 +271,46 @@ class DepMapTool(BaseTool):
             else:
                 # Search by name first
                 search_result = self._search_cell_lines({"query": model_name})
-                if (
-                    search_result["status"] != "success"
-                    or not search_result["data"]["cell_lines"]
-                ):
+                # A name lookup that could not run is not a name that does not
+                # exist. The search returns status "error" when the API is
+                # unreachable or answers 500 -- which it does for about one
+                # request in seven (see _get) -- and folding that into "not
+                # found" told the caller that a real cell line is absent from
+                # DepMap.
+                if search_result["status"] != "success":
+                    return {
+                        "status": "error",
+                        "error": (
+                            f"Could not look up cell line '{model_name}': "
+                            f"{search_result.get('error', 'the search failed')}. "
+                            "This is not a 'not found'; retry, or pass model_id."
+                        ),
+                    }
+                if not search_result["data"]["cell_lines"]:
                     return {
                         "status": "success",
                         "data": None,
-                        "message": f"Cell line '{model_name}' not found",
+                        "message": (
+                            f"Cell line '{model_name}' not found. Punctuation "
+                            "counts in this search: K562 is listed as K-562."
+                        ),
                     }
-                model_id = search_result["data"]["cell_lines"][0]["model_id"]
+                try:
+                    model, _ = the_one_named(
+                        model_name,
+                        search_result["data"]["cell_lines"],
+                        (
+                            lambda m: [m["model_name"]],
+                            lambda m: m.get("model_names") or [],
+                        ),
+                        id_of=lambda m: m["model_id"],
+                        describe=lambda m: f"{m['model_name']} ({m['model_id']})",
+                        what="cell lines",
+                        pass_instead="Pass the full name or the model_id of one of them.",
+                    )
+                except NotOneRecord as error:
+                    return {"status": "error", "error": str(error)}
+                model_id = model["model_id"]
                 url = f"{DEPMAP_BASE_URL}/models/{model_id}"
 
             # tissue/cancer_type/sample_site/tissue_status/age_at_sampling/
@@ -378,9 +409,8 @@ class DepMapTool(BaseTool):
             # name-search endpoint is /search/models?q=... . Confirmed live
             # this endpoint's own result order is NOT exact-match-first
             # (e.g. q=HCC38 returns "HCC38-BL" before the exact "HCC38"
-            # match) -- DepMap_get_cell_line's by-name lookup relies on
-            # cell_lines[0], so re-sort client-side with exact matches
-            # first rather than trusting upstream order.
+            # match), so re-sort client-side with exact matches first rather
+            # than trusting upstream order.
             url = f"{DEPMAP_BASE_URL}/search/models"
             params = {"q": query, "page[size]": 20}
 

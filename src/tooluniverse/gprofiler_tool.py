@@ -14,6 +14,7 @@ No authentication required.
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import SHORT, species_params
 from .tool_registry import register_tool
 
 GPROFILER_BASE_URL = "https://biit.cs.ut.ee/gprofiler/api"
@@ -38,6 +39,7 @@ class GProfilerTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "enrichment")
 
+    @species_params(organism=SHORT, source_organism=SHORT, target_organism=SHORT)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the g:Profiler API call."""
         try:
@@ -287,10 +289,44 @@ class GProfilerTool(BaseTool):
                 }
             )
 
+        # g:Orth answers "N/A" for a target it does not have, just as for a gene
+        # without an ortholog; an unknown source it refuses.
+        missing = [
+            r.get("incoming")
+            for r in results
+            if r.get("ortholog_ensg") in (None, "N/A")
+        ]
+        if results and len(missing) == len(results):
+            # The second request only ever adds a refusal, so it must be sure it
+            # read the list: a maintenance page served with HTTP 200 would leave
+            # no id at all and say the organism is not among zero organisms.
+            organisms = set()
+            try:
+                listed = requests.get(
+                    f"{GPROFILER_BASE_URL}/util/organisms_list/",
+                    timeout=self.timeout,
+                )
+                listed.raise_for_status()
+                organisms = {
+                    one.get("id") for one in listed.json() if isinstance(one, dict)
+                }
+            except (requests.exceptions.RequestException, ValueError):
+                organisms = set()
+            if organisms and target_organism not in organisms:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"g:Profiler has no organism {target_organism!r} among its "
+                        f"{len(organisms)}. Its ids are made from the scientific name: "
+                        "'mmusculus' for Mus musculus, 'clfamiliaris' for the dog."
+                    ),
+                }
+
         return {
             "status": "success",
             "data": orthologs,
             "metadata": {
+                **({"genes_without_ortholog": missing} if missing else {}),
                 "source": "g:Profiler g:Orth (biit.cs.ut.ee/gprofiler)",
                 "source_organism": source_organism,
                 "target_organism": target_organism,
@@ -353,5 +389,15 @@ class GProfilerTool(BaseTool):
                 "organism": organism,
                 "total_snps_queried": len(snps),
                 "total_results": len(annotations),
+                **(
+                    {}
+                    if organism == "hsapiens"
+                    else {
+                        "species_note": (
+                            "g:SNPense holds human variants only and ignores the "
+                            f"organism: these are human genes, not {organism}."
+                        )
+                    }
+                ),
             },
         }

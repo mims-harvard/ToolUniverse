@@ -28,7 +28,8 @@
     "fields": {
       "endpoint": "https://api.cpicpgx.org/v1/gene?symbol=eq.{symbol}",
       "path_aliases": {"gene": "symbol", "gene_symbol": "symbol"},
-      "uppercase_params": ["symbol", "gene", "gene_symbol"]
+      "uppercase_params": ["symbol", "gene", "gene_symbol"],
+      "empty_result_note": "CPIC has no entry for this symbol. Check the HGNC symbol; CPIC_list_pgx_genes lists the genes CPIC covers."
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -497,6 +498,12 @@
   },
   {
     "name": "CPIC_list_guidelines",
+    "fields": {
+      "drug_name_params": [
+        "drug",
+        "drug_name"
+      ]
+    },
     "description": "List all CPIC pharmacogenomic guidelines. Returns ~29 evidence-based guidelines (count may vary as guidelines are added/updated) for using pharmacogenomic test results to optimize drug therapy. Each guideline covers one or more gene-drug pairs with specific dosing recommendations based on genotype/phenotype. Includes guideline ID, name, URL, associated genes, and PharmGKB IDs. Use the returned guideline ID with CPIC_get_recommendations to retrieve specific dosing recommendations.",
     "parameter": {
       "type": "object",
@@ -594,13 +601,19 @@
   },
   {
     "name": "CPIC_get_recommendations",
+    "fields": {
+      "drug_name_params": [
+        "drug",
+        "drug_name"
+      ]
+    },
     "description": "Get drug dosing recommendations from a CPIC pharmacogenomic guideline. Returns clinically actionable recommendations linking genotype/phenotype to prescribing actions (classification strength, recommendation text, allele status). Accepts drug name (e.g. 'codeine', 'abacavir') for auto-resolution to guideline_id, or provide guideline_id directly. Without gene/phenotype, returns ALL recommendation rows for every genotype/phenotype combination the guideline covers -- pass gene (e.g. 'CYP2C19') and/or phenotype (e.g. 'Poor Metabolizer', exact CPIC term) to filter to one specific recommendation. Key guideline IDs: 100421 (HLA-B/abacavir), 100416 (CYP2D6,OPRM1,COMT/opioids-codeine), 100414 (CYP2D6,CYP2C19/tricyclic-antidepressants), 100415 (CYP2D6/tamoxifen), 100412 (CYP2C9,HLA-B/phenytoin). Note: warfarin (guideline 100425) uses a dosing calculator and returns 0 rows from this endpoint.",
     "parameter": {
       "type": "object",
       "properties": {
         "guideline_id": {
           "type": "integer",
-          "description": "CPIC guideline numeric ID. Alternative to drug/drug_name. Use CPIC_list_guidelines to browse IDs."
+          "description": "CPIC guideline numeric ID. Alternative to drug/drug_name; given together with a drug, the guideline's rows are narrowed to that drug. Use CPIC_list_guidelines to browse IDs."
         },
         "drug": {
           "type": "string",
@@ -615,14 +628,14 @@
             "string",
             "null"
           ],
-          "description": "Filter to recommendation rows for this pharmacogene (e.g. 'CYP2C19', 'CYP2D6'), matched case-insensitively against each row's own phenotypes dict. Combine with phenotype for an exact single-row lookup."
+          "description": "Filter to recommendation rows for this pharmacogene (e.g. 'CYP2C19', 'CYP2D6'), matched case-insensitively against the genes of each row (HLA genes included, e.g. 'HLA-B'). Combine with phenotype for an exact single-row lookup."
         },
         "phenotype": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Filter to recommendation rows whose phenotype exactly matches this CPIC term (case-insensitive), e.g. 'Poor Metabolizer', 'Likely Poor Metabolizer', 'Normal Metabolizer', 'Ultrarapid Metabolizer'. Note 'Poor Metabolizer' and 'Likely Poor Metabolizer' are distinct CPIC categories, not synonyms -- use the exact term. If gene is also given, matches only that gene's phenotype value; otherwise matches any gene's phenotype value in the row."
+          "description": "Filter to recommendation rows whose phenotype exactly matches this CPIC term (case-insensitive), e.g. 'Poor Metabolizer', 'Likely Poor Metabolizer', 'Normal Metabolizer', 'Ultrarapid Metabolizer'; for HLA genes the allele result, e.g. 'HLA-B*57:01 positive'. Note 'Poor Metabolizer' and 'Likely Poor Metabolizer' are distinct CPIC categories, not synonyms -- use the exact term. If gene is also given, matches only that gene's phenotype value; otherwise matches any gene's phenotype value in the row."
         },
         "limit": {
           "type": [

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def CellMarker_search_by_gene(
     gene_symbol: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     tissue_type: Optional[str] = None,
     limit: Optional[int] = 200,
     offset: Optional[int] = 0,
@@ -26,8 +26,8 @@ def CellMarker_search_by_gene(
     ----------
     gene_symbol : str
         Gene symbol to search for (e.g., 'CD3D', 'CD68', 'EPCAM', 'MS4A1')
-    species : str
-        Species filter: 'Human' or 'Mouse'. If omitted, searches both species.
+    species : str | int
+        Species filter: 'Human' or 'Mouse'. If omitted, searches both species. Common...
     tissue_type : str
         Filter results by tissue type (e.g., 'Blood', 'Lung', 'Brain'). Case-insensit...
     limit : int

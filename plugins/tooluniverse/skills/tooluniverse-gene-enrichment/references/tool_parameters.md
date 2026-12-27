@@ -274,7 +274,7 @@ result = tu.tools.MyGene_batch_query(
     gene_ids=['ENSG00000141510', 'ENSG00000012048'],
     fields='symbol,entrezgene,ensembl.gene'
 )
-for hit in result.get('results', []):
+for hit in result.get('data', {}).get('results', []):
     print(f"{hit['query']} -> {hit.get('symbol')}")
 ```
 

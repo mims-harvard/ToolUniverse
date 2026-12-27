@@ -561,7 +561,7 @@ class CompoundVariantAnnotationTool(BaseTool):
             # position 3 (still tagged with the legacy "GBA" symbol in that
             # UniProt entry's own gene_names). Prefer whichever fetched
             # entry's gene_names contains an exact case-insensitive match to
-            # the queried gene; fall back to the top hit only when none does.
+            # the queried gene, and take none when no entry has it.
             if gene:
                 gene_upper = gene.upper()
                 exact = next(
@@ -573,8 +573,9 @@ class CompoundVariantAnnotationTool(BaseTool):
                     ),
                     None,
                 )
-                if exact:
-                    entry = exact
+                if not exact:
+                    return {"note": f"No UniProt entry found is of the gene {gene}."}
+                entry = exact
             gene_names = entry.get("gene_names") or []
             return {
                 "accession": entry.get("accession", ""),

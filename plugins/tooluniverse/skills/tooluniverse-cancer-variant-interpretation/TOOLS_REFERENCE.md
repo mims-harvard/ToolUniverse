@@ -147,9 +147,12 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 **Purpose**: Get ALL drugs targeting a gene (approved + clinical trials)
 **Parameters**:
 - `ensemblId` (string, REQUIRED): NOTE camelCase
-- `size` (integer): Number of drug entries
 
-**Response**: `{data: {target: {id, approvedSymbol, knownDrugs: {count, rows: [{drug: {id, name, tradeNames, maximumClinicalTrialPhase, isApproved, hasBeenWithdrawn}, phase, mechanismOfAction, disease: {id, name}}]}}}}`
+Every row comes back in one call; there is no size or page parameter.
+
+**Response**: `{data: {target: {id, approvedSymbol, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, diseases: [{disease: {id, name}}], drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, actionType, targets: [{id, approvedSymbol}]}]}}}]}}}}`
+
+`drug.maximumClinicalStage == "APPROVAL"`: approved for at least one disease, not said which (`OpenTargets_get_approved_indications_by_drug_chemblId` lists them). Do not count approved drugs by the row's own `maxClinicalStage`: it covers only the records that link the drug to this target, so osimertinib on EGFR reads PHASE_4.
 
 ### OpenTargets_get_drug_chembId_by_generic_name
 **Purpose**: Resolve drug name to ChEMBL ID
@@ -171,7 +174,7 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 
 ### OpenTargets_get_associated_drugs_by_disease_efoId
 **Purpose**: Get drugs for a specific disease
-**Parameters**: `efoId` (string, REQUIRED), `size` (integer, REQUIRED)
+**Parameters**: `efoId` (string, REQUIRED)
 
 ### FDA_get_indications_by_drug_name
 **Purpose**: FDA-approved indications
@@ -211,11 +214,11 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 
 ### ChEMBL_get_drug_mechanisms
 **Purpose**: Drug mechanisms from ChEMBL
-**Parameters**: `drug_chembl_id__exact` (string, REQUIRED), `limit`, `offset`
+**Parameters**: `drug_chembl_id` (string, REQUIRED), `limit`, `offset`
 
 ### ChEMBL_search_drugs
 **Purpose**: Search drugs
-**Parameters**: `pref_name__contains` (string), `max_phase` (integer), `limit`
+**Parameters**: `query` (string), `max_phase` (integer), `limit`
 
 ---
 
@@ -229,7 +232,7 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 - `intervention` (string): Drug/intervention
 - `pageSize` (integer): Max results (default 10, max 1000)
 
-**Response**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ---
 
@@ -249,7 +252,7 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 
 ### Reactome_map_uniprot_to_pathways
 **Purpose**: Map protein to biological pathways
-**Parameters**: `id` (string, REQUIRED): UniProt accession (e.g., 'P00533')
+**Parameters**: `uniprot_id` (string, REQUIRED): UniProt accession (e.g., 'P00533')
 
 ### GTEx_get_median_gene_expression
 **Purpose**: Tissue expression data
@@ -263,7 +266,7 @@ result = tu.tools.MyGene_query_genes(query='EGFR', species='human')
 
 ### OpenTargets_get_publications_by_target_ensemblID
 **Purpose**: Publications about target
-**Parameters**: `ensemblId` (string, REQUIRED)
+**Parameters**: `entityId` (string, REQUIRED): Ensembl gene ID
 
 ---
 

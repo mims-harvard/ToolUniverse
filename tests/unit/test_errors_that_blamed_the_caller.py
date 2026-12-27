@@ -8,6 +8,8 @@ had not; one built a request its upstream could not read.
   swissadme   "Verify the SMILES is valid" for aspirin: the server answers 403
   regulomedb  404 for every variant: the API moved to api.regulomedb.org
   zinc        "No Valid SMILES" for aspirin: the form was sent with GET
+              (its structure search now runs on SmallWorld, see
+              test_zinc_structure_search_answers_on_smallworld.py)
   fpbase      the API renamed agg_exc_max__* to ex_max__* and said so
 """
 
@@ -43,8 +45,9 @@ def test_gsa_reports_the_browser_check_not_a_missing_accession(monkeypatch):
     import tooluniverse.gsa_tool as gsa
 
     monkeypatch.setattr(gsa.requests, "get", lambda *a, **k: _Resp(200, GSA_CHECK))
-    tool = gsa.GSATool({"name": "GSA_get_accession", "description": "t",
-                        "parameter": {}})
+    tool = gsa.GSATool(
+        {"name": "GSA_get_accession", "description": "t", "parameter": {}}
+    )
 
     result = tool.run({"accession": "CRA002926"})
 
@@ -71,8 +74,9 @@ def test_gsa_still_says_not_found_for_a_real_miss(monkeypatch):
     monkeypatch.setattr(
         gsa.requests, "get", lambda *a, **k: _Resp(200, "<html><body></body></html>")
     )
-    tool = gsa.GSATool({"name": "GSA_get_accession", "description": "t",
-                        "parameter": {}})
+    tool = gsa.GSATool(
+        {"name": "GSA_get_accession", "description": "t", "parameter": {}}
+    )
 
     assert "No GSA accession found" in tool.run({"accession": "CRA999999"})["error"]
 
@@ -83,8 +87,9 @@ def test_swissadme_names_a_refusal_instead_of_blaming_the_smiles():
     tool = SwissADMETool({"name": "x", "description": "t", "parameter": {}})
     tool.session.post = lambda *a, **k: _Resp(403)
 
-    result = tool.run({"operation": "calculate_adme",
-                       "smiles": "CC(=O)Oc1ccccc1C(=O)O"})
+    result = tool.run(
+        {"operation": "calculate_adme", "smiles": "CC(=O)Oc1ccccc1C(=O)O"}
+    )
 
     assert "HTTP 403" in result["error"]
     assert "not a judgement on the molecule" in result["error"]
@@ -118,18 +123,26 @@ def test_regulomedb_reads_the_api_subdomain():
     assert "https://api.regulomedb.org/search?" in raw
 
 
-def test_zinc_submits_its_structure_search_as_a_post():
+def test_zinc_never_sends_a_form_body_on_a_get():
+    """The structure search left CartBlanche, so the form left with it.
+
+    CartBlanche answered the identical form with 400 "No Valid SMILES" on a GET
+    and with a task id on a POST; its search then answered every task with an
+    empty hit list, so the search now runs on SmallWorld, whose submit is a
+    plain GET with a query string and no body at all.
+    """
     source = (SRC / "zinc_tool.py").read_text("utf-8")
 
-    assert "self.session.post(submit_url, files=form" in source
-    assert "self.session.get(submit_url, files=form" not in source, (
-        "CartBlanche ignores a body on a GET and answers 'No Valid SMILES'"
+    assert "files=" not in source, (
+        "a form body on a GET is what CartBlanche answered 'No Valid SMILES'"
     )
+    assert "SMALLWORLD_BASE_URL" in source
 
 
 def test_fpbase_maps_the_renamed_parameters_and_keeps_the_public_names():
     tool = next(
-        t for t in json.loads((DATA / "fpbase_tools.json").read_text("utf-8"))
+        t
+        for t in json.loads((DATA / "fpbase_tools.json").read_text("utf-8"))
         if t["name"] == "FPbase_search_by_spectrum"
     )
     mapping = tool["fields"]["param_mapping"]

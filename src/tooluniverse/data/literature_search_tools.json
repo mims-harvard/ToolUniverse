@@ -287,8 +287,11 @@
           "description": "The description of the search plan"
         },
         "paper_count": {
-          "type": "string",
-          "description": "Number of papers found"
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Number of papers found, e.g. 12."
         },
         "papers_text": {
           "type": "string",

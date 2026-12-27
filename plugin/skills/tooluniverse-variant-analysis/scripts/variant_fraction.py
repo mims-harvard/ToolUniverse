@@ -52,7 +52,9 @@ def compute_variant_fraction(
         else:
             df = pd.read_excel(file_path)
     else:
-        df = pd.read_csv(file_path)
+        with open(file_path, encoding="utf-8", errors="replace") as handle:
+            header = handle.readline()
+        df = pd.read_csv(file_path, sep="\t" if "\t" in header else ",")
 
     total = len(df)
     print(f"Loaded: {df.shape}")
@@ -83,37 +85,62 @@ def compute_variant_fraction(
     print(f"SO column: {so_col}")
 
     # Filter by VAF threshold
-    df_filtered = df[pd.to_numeric(df[vaf_col], errors="coerce") < vaf_threshold]
+    vaf_text = df[vaf_col].astype("string").str.strip()
+    is_percent = vaf_text.str.endswith("%").fillna(False).astype(bool)
+    vaf = pd.to_numeric(vaf_text.str.rstrip("%"), errors="coerce").astype("float64")
+    vaf = vaf.where(~is_percent, vaf / 100.0)
+    notes = []
+    n_unreadable = int(vaf.isna().sum())
+    if n_unreadable:
+        notes.append(f"{n_unreadable} variant(s) have no readable VAF and were left out.")
+    if vaf_threshold <= 1 and vaf.max() > 1.5:
+        notes.append(
+            f"The VAF column goes up to {vaf.max():g}, so it looks like percent, but "
+            f"the threshold is {vaf_threshold:g}. Give vaf_threshold in the same unit."
+        )
+    df_filtered = df[vaf < vaf_threshold]
     print(f"Variants with VAF < {vaf_threshold}: {len(df_filtered)}")
 
     # Filter to coding variants only
-    coding_mask = df_filtered[so_col].astype(str).apply(
-        lambda x: any(term in x for term in CODING_SO_TERMS)
+    coding_mask = pd.Series(
+        [any(t in str(x) for t in CODING_SO_TERMS) for x in df_filtered[so_col]],
+        index=df_filtered.index,
+        dtype=bool,
     )
     df_coding = df_filtered[coding_mask]
     print(f"Coding variants: {len(df_coding)}")
 
     # Count target annotation
-    target_mask = df_coding[so_col].astype(str).str.contains(annotation, na=False)
+    target_mask = (
+        df_coding[so_col].astype(str).str.contains(annotation, na=False, regex=False)
+    )
     n_target = int(target_mask.sum())
-    fraction = n_target / len(df_coding) if len(df_coding) > 0 else 0.0
-    naive = n_target / len(df_filtered) if len(df_filtered) > 0 else 0.0
+    fraction = n_target / len(df_coding) if len(df_coding) > 0 else None
+    naive = n_target / len(df_filtered) if len(df_filtered) > 0 else None
+    if fraction is None:
+        notes.append(
+            f"No coding variant has a VAF below {vaf_threshold:g}, so there is no fraction."
+        )
 
     print(f"{annotation}: {n_target}")
-    print(f"Fraction (coding denominator): {fraction:.4f}")
-    print(f"For comparison, naive fraction (all variants): {naive:.4f}")
+    if fraction is not None:
+        print(f"Fraction (coding denominator): {fraction:.4f}")
+        print(f"For comparison, naive fraction (all variants): {naive:.4f}")
+    for note in notes:
+        print(f"Note: {note}")
 
     return {
         "total_variants": int(total),
         "vaf_filtered": int(len(df_filtered)),
         "coding_variants_below_vaf": int(len(df_coding)),
         "matching_annotation": n_target,
-        "fraction": float(fraction),
-        "naive_fraction": float(naive),
+        "fraction": fraction,
+        "naive_fraction": naive,
         "vaf_column": str(vaf_col),
         "so_column": str(so_col),
         "vaf_threshold": float(vaf_threshold),
         "annotation": str(annotation),
+        "notes": notes,
     }
 
 

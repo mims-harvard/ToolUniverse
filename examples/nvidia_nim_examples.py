@@ -220,15 +220,14 @@ END"""
     
     print("Input: PDB structure (minimal test structure)")
     print("\nCalling NvidiaNIM_proteinmpnn...")
-    print("Parameters: num_seq_per_target=3, sampling_temp=0.1")
+    print("Parameters: num_seq_per_target=3, sampling_temp=[0.1]")
     
     result = tu.run_one_function({
         "name": "NvidiaNIM_proteinmpnn",
         "arguments": {
-            "structure": pdb_structure,
+            "input_pdb": pdb_structure,
             "num_seq_per_target": 3,
-            "sampling_temp": 0.1,
-            "seed": 42
+            "sampling_temp": [0.1],
         }
     })
     
@@ -260,16 +259,16 @@ def example_genmol_molecule_generation():
     
     print("Generating molecules optimized for drug-likeness (QED)...")
     print("\nCalling NvidiaNIM_genmol...")
-    print("Parameters: algorithm=CMA-ES, num_molecules=5, scoring=QED")
+    print("Parameters: num_molecules=5, scoring=QED, temperature=1.0")
     
     result = tu.run_one_function({
         "name": "NvidiaNIM_genmol",
         "arguments": {
-            "algorithm": "CMA-ES",
+            # [*{min-max}] marks the part GenMol fills in
+            "smiles": "CC(=O)O[*{5-10}]",
             "num_molecules": 5,
-            "scoring_function": "QED",
-            "iterations": 100,
-            "seed": 42
+            "scoring": "QED",
+            "temperature": 1.0,
         }
     })
     
@@ -302,8 +301,18 @@ def example_diffdock_docking():
     tu = ToolUniverse()
     tu.load_tools()
     
-    # Example: Aspirin SMILES
-    ligand_smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"
+    # DiffDock reads a molblock, not a SMILES string: ethanol as SDF
+    ligand_sdf = """ethanol
+     RDKit          3D
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+    1.2304   -0.2164    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0106    0.5207    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2198   -0.3042    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  0
+M  END
+"""
     
     # Minimal protein structure
     protein_pdb = """HEADER    TEST PROTEIN FOR DOCKING
@@ -311,15 +320,15 @@ ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 20.00           N
 ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 20.00           C
 END"""
     
-    print(f"Ligand SMILES: {ligand_smiles}")
+    print("Ligand: ethanol (SDF molblock)")
     print("Protein: Minimal test structure")
     print("\nCalling NvidiaNIM_diffdock (this may take a few minutes)...")
     
     result = tu.run_one_function({
         "name": "NvidiaNIM_diffdock",
         "arguments": {
-            "ligand": ligand_smiles,
-            "ligand_file_type": "smi",
+            "ligand": ligand_sdf,
+            "ligand_file_type": "sdf",
             "protein": protein_pdb,
             "num_poses": 5,
             "time_divisions": 20,

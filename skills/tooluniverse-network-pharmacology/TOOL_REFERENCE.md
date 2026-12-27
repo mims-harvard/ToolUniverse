@@ -20,7 +20,7 @@ Verified tool signatures, response structures, and troubleshooting.
 | `OpenTargets_get_target_id_description_by_name` | `targetName: str` | `{data: {search: {hits: [{id, name, description}]}}}` |
 | `ensembl_lookup_gene` | `gene_id: str`, `species: str` (REQUIRED, e.g., "homo_sapiens") | `{status, data: {display_name, biotype, ...}}` |
 | `MyGene_query_genes` | `query: str` | Gene info with cross-references |
-| `Pharos_get_target` | `target_name: str` | Target with development level |
+| `Pharos_get_target` | `gene: str` | Target with development level |
 
 ## Disease Identification Tools
 | Tool | Key Parameters | Response Structure |
@@ -32,11 +32,11 @@ Verified tool signatures, response structures, and troubleshooting.
 ## Network Edge Tools
 | Tool | Key Parameters | Response Structure |
 |------|---------------|-------------------|
-| `STRING_get_interaction_partners` | `protein_ids: list[str]`, `species: int` (9606), `limit: int` | `{status, data: [{stringId_A, stringId_B, preferredName_A, preferredName_B, score}]}` |
-| `STRING_get_network` | `protein_ids: list[str]`, `species: int` | Network data |
+| `STRING_get_interaction_partners` | `identifiers: str` (one protein), `species: int` (9606), `limit: int` | `{status, data: [{stringId_A, stringId_B, preferredName_A, preferredName_B, score}]}` |
+| `STRING_get_network` | `identifiers: str` (join several with `\r`), `species: int` | Network data |
 | `STRING_functional_enrichment` | `protein_ids: list[str]`, `species: int` | Enrichment results |
 | `STRING_ppi_enrichment` | `protein_ids: list[str]`, `species: int` | PPI enrichment statistics |
-| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblId: str`, `size: int` | `{data: {target: {interactions: {count, rows: [{intA, targetA, intB, targetB, score}]}}}}` |
+| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblId: str`, `page: object` (`{"index": 0, "size": 25}`) | `{data: {target: {interactions: {count, rows: [{intA, targetA, intB, targetB, score}]}}}}` |
 | `intact_search_interactions` | `query: str`, `max: int` | Interaction data |
 | `humanbase_ppi_analysis` | `gene_list: list`, `tissue: str`, `max_node: int`, `interaction: str`, `string_mode: str` (ALL required) | Tissue-specific PPI |
 
@@ -61,8 +61,8 @@ Verified tool signatures, response structures, and troubleshooting.
 ## Drug-Disease Edge Tools
 | Tool | Key Parameters | Response Structure |
 |------|---------------|-------------------|
-| `OpenTargets_get_drug_indications_by_chemblId` | `chemblId: str`, `size: int` | `{data: {drug: {indications: {rows: [{disease, maxPhaseForIndication}]}}}}` |
-| `OpenTargets_get_associated_diseases_by_drug_chemblId` | `chemblId: str`, `size: int` | `{data: {drug: {linkedDiseases: {count, rows}}}}` |
+| `OpenTargets_get_drug_indications_by_chemblId` | `chemblId: str` | `{data: {drug: {indications: {count, rows: [{maxClinicalStage, disease: {id, name}}]}}}}`; only rows with `maxClinicalStage` `APPROVAL` are approved uses |
+| `OpenTargets_get_associated_diseases_by_drug_chemblId` | `chemblId: str` | `{data: {drug: {indications: {count, rows: [{maxClinicalStage, disease: {id, name}}]}}}}` (same rows as above; no `linkedDiseases` key) |
 | `CTD_get_chemical_diseases` | `input_terms: str` | `{data: [{ChemicalName, DiseaseName, DirectEvidence}]}` |
 | `search_clinical_trials` | `query_term: str` (REQUIRED), `condition: str`, `pageSize: int` | `{studies: [{NCT ID, brief_title, ...}]}` |
 
@@ -90,7 +90,7 @@ Verified tool signatures, response structures, and troubleshooting.
 |------|---------------|-------------------|
 | `PubMed_search_articles` | `query: str`, `max_results: int` | list of `{pmid, title, authors, journal, pub_date}` |
 | `EuropePMC_search_articles` | `query: str`, `limit: int` | Article list |
-| `OpenTargets_get_publications_by_drug_chemblId` | `chemblId: str`, `size: int` | Publication data |
+| `OpenTargets_get_publications_by_drug_chemblId` | `entityId: str` (ChEMBL ID) | Publication data |
 
 ---
 

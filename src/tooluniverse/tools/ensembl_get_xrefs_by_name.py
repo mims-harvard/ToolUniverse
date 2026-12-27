@@ -27,7 +27,7 @@ def ensembl_get_xrefs_by_name(
     species : str
         Species name (default 'homo_sapiens')
     external_db : str
-        Filter by external database name (optional)
+        Keep one database (optional), e.g. 'HGNC', 'EntrezGene', 'UniProt'
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

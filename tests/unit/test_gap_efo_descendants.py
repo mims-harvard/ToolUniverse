@@ -36,8 +36,8 @@ def test_double_url_encoding_in_descendants_url():
     captured = {}
 
     def fake_request(_req, _method, url, params=None, timeout=None):
-        captured["url"] = url
-        captured["params"] = params
+        captured.setdefault("url", url)
+        captured.setdefault("params", params)
         return _ok_response(url, {"_embedded": {"terms": []}, "page": {"totalElements": 0}})
 
     with patch("tooluniverse.efo_tool.request_with_retry", side_effect=fake_request):

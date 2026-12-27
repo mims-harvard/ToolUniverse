@@ -15,12 +15,42 @@ import traceback
 from typing import List
 from python_implementation import discover_gwas_genes, GWASGeneResult
 from tooluniverse.tools import (
+    get_shared_client,
     gwas_get_associations_for_trait,
     gwas_get_snp_by_id,
     gwas_search_snps,
     OpenTargets_get_variant_info,
     OpenTargets_get_variant_credible_sets,
 )
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
 
 
 class TestResult:
@@ -382,9 +412,7 @@ def test_10_fine_mapping_integration(results: TestResult):
             results.record_pass("Test 10 (fine-mapping attempted, no scores available)")
 
     except Exception as e:
-        # Fine-mapping enrichment is optional - don't fail if it errors
-        print(f"    Note: Fine-mapping failed (expected for some traits): {e}")
-        results.record_pass("Test 10 (fine-mapping gracefully handled errors)")
+        results.record_fail("Test 10", f"Fine-mapping failed: {e}")
 
 
 def main():

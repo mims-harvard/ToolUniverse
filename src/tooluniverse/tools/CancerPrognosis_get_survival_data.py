@@ -1,7 +1,7 @@
 """
 CancerPrognosis_get_survival_data
 
-Retrieve patient-level OS and DFS data from a TCGA or cBioPortal study. The tool fetches every ra...
+Retrieve patient-level OS and DFS data (and PFS or DSS with endpoint) from a TCGA or cBioPortal s...
 """
 
 from typing import Any, Optional, Callable
@@ -15,13 +15,14 @@ def CancerPrognosis_get_survival_data(
     study_id: Optional[str] = None,
     max_patients: Optional[int] = None,
     patient_offset: Optional[int] = 0,
+    endpoint: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve patient-level OS and DFS data from a TCGA or cBioPortal study. The tool fetches every ra...
+    Retrieve patient-level OS and DFS data (and PFS or DSS with endpoint) from a TCGA or cBioPortal s...
 
     Parameters
     ----------
@@ -37,6 +38,8 @@ def CancerPrognosis_get_survival_data(
         Maximum number of patient records to return (default 500, max 2000)
     patient_offset : int
         Zero-based offset applied independently to the sorted OS and DFS patient lists.
+    endpoint : str
+        Also return the patients of this endpoint, e.g. 'PFS' (progression-free) or '...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def CancerPrognosis_get_survival_data(
             "study_id": study_id,
             "max_patients": max_patients,
             "patient_offset": patient_offset,
+            "endpoint": endpoint,
         }.items()
         if v is not None
     }

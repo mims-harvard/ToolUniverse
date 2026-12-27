@@ -5,11 +5,27 @@ into /entity/{id}, so the underscore CURIE OpenTargets emits ('HP_0000639')
 404'd and Monarch returned "Entity not found" wrapped in status:success -- a
 silent false-empty breaking the OpenTargets -> Monarch phenotype chain.
 """
+
 from unittest.mock import patch
 
 import pytest
 
 from tooluniverse.restful_tool import MonarchTool, _normalize_curie
+
+
+def _detailed(value):
+    """Adapt a single-value fake to the (result, failure_reason) seam.
+
+    MonarchTool calls ``execute_RESTful_query_detailed`` so that an upstream
+    failure reaches the caller instead of only stdout; these fakes were written
+    against the boolean-returning wrapper.
+    """
+    if isinstance(value, (list, tuple)):
+        pages = iter(value)
+        return lambda *a, **k: (next(pages), None)
+    if callable(value):
+        return lambda *a, **k: (value(*a, **k), None)
+    return lambda *a, **k: (value, None)
 
 
 @pytest.mark.unit
@@ -43,7 +59,8 @@ def test_url_key_is_normalized_to_colon():
         return {"id": "HP:0000639", "name": "Nystagmus"}
 
     with patch(
-        "tooluniverse.restful_tool.execute_RESTful_query", side_effect=fake_query
+        "tooluniverse.restful_tool.execute_RESTful_query_detailed",
+        side_effect=_detailed(fake_query),
     ):
         tool.run({"id": "HP_0000639"})
     assert captured["url"].endswith("/entity/HP:0000639")

@@ -48,7 +48,8 @@
         "network_id": {
           "type": "string",
           "description": "KEGG network ID in N##### format (e.g., 'N00001' for EGF-EGFR-RAS-ERK, 'N00010' for WNT signaling)."
-        }
+        },
+        "compact": {"type": "boolean", "default": false, "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."}
       },
       "required": ["network_id"]
     },
@@ -66,6 +67,7 @@
         "references": {"type": "array", "description": "Literature REFERENCE lines for the network.", "items": {"type": "string"}},
         "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "raw_data": {"type": "string", "description": "The unparsed KEGG flat-file record."},
+        "raw_fields_cut": {"type": "object", "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"},
         "classes": {"type": "array", "items": {"type": "string"}},
         "diseases": {"type": "array", "items": {"type": "string"}},
         "drugs": {"type": "array", "items": {"type": "string"}},
@@ -149,7 +151,8 @@
         "variant_id": {
           "type": "string",
           "description": "KEGG variant ID. Can be with prefix 'hsa_var:673v1' or without '673v1'. Get IDs from KEGG_search_variant. Format: {entrez_gene_id}v{variant_number}."
-        }
+        },
+        "compact": {"type": "boolean", "default": false, "description": "true sends the record once and short: without raw_data (KEGG's original text), and in a record over 60,000 characters with only the first 100 lines of longer raw_fields sections, counted in raw_fields_cut. Use it for large records, such as enzymes and modules that list genes of thousands of organisms."}
       },
       "required": ["variant_id"]
     },
@@ -183,7 +186,8 @@
         "drugs": {"type": "array", "items": {"type": "string"}},
         "references": {"type": "array", "description": "Literature REFERENCE lines for the variant.", "items": {"type": "string"}},
         "raw_fields": {"type": "object", "description": "Every top-level KEGG flat-file section mapped to its content lines, so no section can be silently dropped.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
-        "raw_data": {"type": "string", "description": "The unparsed KEGG flat-file record."}
+        "raw_data": {"type": "string", "description": "The unparsed KEGG flat-file record."},
+        "raw_fields_cut": {"type": "object", "description": "Only with compact=true: the sections of raw_fields that were cut, with the number of lines in the record and shown"}
       }
     },
     "test_examples": [

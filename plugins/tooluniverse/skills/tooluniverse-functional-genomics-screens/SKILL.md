@@ -61,7 +61,7 @@ Chronos < -0.5 ≈ dependency, < -1.0 strongly essential. Fallback if you can't 
 
 - `ReactomeAnalysis_pathway_enrichment(identifiers="TP53 BRCA1 EGFR")` -- space-separated string
 - `STRING_get_network(identifiers="GENE1\rGENE2\rGENE3", species=9606)` -- carriage-return separated
-- `STRING_functional_enrichment(identifiers=..., species=9606)` -- GO/KEGG enrichment
+- `STRING_functional_enrichment(protein_ids=[...], species=9606)` -- GO/KEGG enrichment
 
 ### Phase 3: Druggability
 
@@ -72,7 +72,7 @@ Chronos < -0.5 ≈ dependency, < -1.0 strongly essential. Fallback if you can't 
 ### Phase 4: Clinical Evidence
 
 - `civic_search_evidence_items(molecular_profile=gene)` -- NOT `query`
-- `COSMIC_get_mutations_by_gene(gene_name=...)` -- somatic mutation frequency
+- `COSMIC_get_mutations_by_gene(gene=...)` -- somatic mutation frequency
 
 ### Phase 6: Prioritized Report
 

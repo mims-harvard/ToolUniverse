@@ -1,7 +1,7 @@
 [
   {
     "name": "RxNorm_find_rxcui",
-    "description": "Resolve a drug name to its RxNorm RXCUI (RxNorm Concept Unique Identifier) using the NLM RxNorm API. Returns one or more RXCUIs that match the drug name. RXCUI is the standard identifier needed for subsequent RxNorm lookups. No API key required. Examples: 'metformin' -> RXCUI 6809; 'warfarin' -> RXCUI 11289; 'Tylenol' -> RXCUI 161 (acetaminophen).",
+    "description": "Resolve a drug name to its RxNorm RXCUI (RxNorm Concept Unique Identifier) using the NLM RxNorm API. Returns one or more RXCUIs that match the drug name. RXCUI is the standard identifier needed for subsequent RxNorm lookups. No API key required. Examples: 'metformin' -> RXCUI 6809; 'warfarin' -> RXCUI 11289; 'Tylenol' -> RXCUI 202433 (the brand; its ingredient acetaminophen is 161).",
     "type": "RxNormExtendedTool",
     "parameter": {
       "type": "object",
@@ -41,7 +41,32 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "description": "The only match; or, of several, the one whose RxNorm name is drug_name or the ingredient the others are salts of. Null when neither settles it."
+            },
+            "matches": {
+              "type": "array",
+              "description": "Only when there are several: the RxNorm name and term type (IN ingredient, PIN salt or precise form, BN brand) of each",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rxcui": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "tty": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
             },
             "found": {
               "type": "boolean"

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def RNAcentral_get_genome_locations(
     urs_id: str,
-    taxid: int,
+    taxid: int | str,
     operation: Optional[str] = "genome_locations",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -26,7 +26,7 @@ def RNAcentral_get_genome_locations(
         Fixed to 'genome_locations' for this tool.
     urs_id : str
         RNAcentral URS identifier, e.g. 'URS00003B7674'. A trailing '_taxid' suffix i...
-    taxid : int
+    taxid : int | str
         NCBI taxonomy id of the organism whose genome mapping is requested, e.g. 9606...
     stream_callback : Callable, optional
         Callback for streaming output

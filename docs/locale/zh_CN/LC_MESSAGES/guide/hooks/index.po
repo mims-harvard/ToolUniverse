@@ -249,3 +249,18 @@ msgstr "**性能测试**\\ ：不同钩子配置之间的比较"
 #: ../../guide/hooks/index.rst:123 eadfbc3358454d0c9035ba336c0a5041
 msgid "**Error Handling**: Graceful degradation and error recovery"
 msgstr "**错误处理**\\ ：优雅降级与错误恢复"
+
+#: ../../guide/hooks/index.rst:37
+msgid ""
+"See :doc:`summarization_hook` for the model it uses, the number of calls, "
+"and how to switch it off."
+msgstr "有关所用模型、调用次数以及如何关闭，请参阅 :doc:`summarization_hook` 。"
+
+#: ../../guide/hooks/index.rst:70
+msgid ""
+"**Note:** The tool finders (such as Tool_RAG and Tool_Finder) are always "
+"excluded from hook processing, so that no found tool is lost from their "
+"answers. `exclude_tools` in the configuration excludes more tools."
+msgstr ""
+"**注意：** 工具查找器（例如 Tool_RAG 和 Tool_Finder）始终不经过钩子处理，以免其结果丢失已找到的工具。配置中的 "
+"`exclude_tools` 可排除更多工具。"

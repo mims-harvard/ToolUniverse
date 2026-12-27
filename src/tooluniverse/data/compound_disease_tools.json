@@ -2,7 +2,7 @@
   {
     "type": "CompoundDiseaseProfileTool",
     "name": "gather_disease_profile",
-    "description": "Gather a comprehensive disease profile from Orphanet, OMIM, DisGeNET, OpenTargets, and OLS in a single call. Returns disease identifiers, associated genes, inheritance, prevalence, and the complete OpenTargets cross-reference list with dbXRef_count; cross-references are not silently capped at 10.",
+    "description": "Gather a comprehensive disease profile from Orphanet, OMIM, DisGeNET, OpenTargets, and OLS in a single call. Returns disease identifiers, associated genes, inheritance, prevalence, and the complete OpenTargets cross-reference list with dbXRef_count; cross-references are not silently capped at 10. Each source section is cut (OMIM 5 entries, DisGeNET 20 genes, OLS 5 terms) and now reports its own total in `entries_total`, `associated_genes_total` and `terms_total`; `profile.top_genes` is the head of `top_genes_of` ranked genes.",
     "parameter": {
       "type": "object",
       "properties": {

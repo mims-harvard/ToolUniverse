@@ -7,8 +7,8 @@ try:
 except ImportError:  # pragma: no cover - optional dependency
     HAS_NETWORKX = False
 import requests
-import urllib.parse
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .extras import install_hint
 from .tool_registry import register_tool
 
@@ -85,6 +85,7 @@ class HumanBaseTool(BaseTool):
         super().__init__(tool_config)
         self._resolutions = {}
         self._unresolved = []
+        self._refusals = []
         self._last_retrieval_metadata = {}
 
     def _note_resolution(self, requested, symbol):
@@ -112,6 +113,7 @@ class HumanBaseTool(BaseTool):
             }
         self._resolutions = {}
         self._unresolved = []
+        self._refusals = []
         # Feature-111A-007: 'genes' as alias for 'gene_list'
         gene_list = _coerce_gene_list(arguments.get("gene_list")) or _coerce_gene_list(
             arguments.get("genes")
@@ -187,10 +189,13 @@ class HumanBaseTool(BaseTool):
                 # Blaming the API or the tissue for what is almost always a
                 # mistyped symbol sends the caller after the wrong problem.
                 unresolved = ", ".join(repr(name) for name in self._unresolved)
-                error = (
-                    f"Could not resolve {unresolved} to a human gene. Check the "
-                    "symbol (official symbols and common synonyms both work, "
-                    "e.g. 'TP53' or 'p53')."
+                error = " ".join(
+                    [
+                        f"Could not resolve {unresolved} to one human gene. Check the "
+                        "symbol (official symbols and common synonyms both work, "
+                        "e.g. 'TP53' or 'p53').",
+                        *self._refusals,
+                    ]
                 )
             else:
                 error = (
@@ -208,12 +213,21 @@ class HumanBaseTool(BaseTool):
                 "metadata": self._last_retrieval_metadata,
             }
 
+        # A gene left out of the network is part of the answer.
+        left_out = {}
+        if self._unresolved:
+            left_out["unresolved_genes"] = self._unresolved
+            self._last_retrieval_metadata["gene_resolution_error"] = " ".join(
+                self._refusals
+            )
+
         if string_mode:
             result = self._convert_to_string(graph, bp_collection, gene_list, tissue)
             return {
                 "status": "success",
                 "data": result,
                 "resolved_genes": dict(self._resolutions),
+                **left_out,
                 "metadata": self._last_retrieval_metadata,
             }
         else:
@@ -222,87 +236,61 @@ class HumanBaseTool(BaseTool):
                 "status": "success",
                 "data": {"graph": graph, "biological_processes": bp_collection},
                 "resolved_genes": dict(self._resolutions),
+                **left_out,
                 "metadata": self._last_retrieval_metadata,
             }
 
-    def get_official_gene_name(self, gene_name):
+    def _gene_named(self, gene_name):
+        """(symbol, Entrez id) of the one human gene called ``gene_name``.
+
+        Its official symbol first, then an alias, then its full name. Raises
+        ``NotOneRecord`` when several genes share the name, or none has it.
         """
-        Retrieve the official gene symbol for a given gene name or synonym using the MyGene.info API.
+        name = gene_name.replace("\\", " ").replace('"', " ")
+        response = requests.get(
+            "https://mygene.info/v3/query",
+            params={
+                "q": f'symbol:"{name}" OR alias:"{name}" OR name:"{name}"',
+                "fields": "symbol,alias,name,entrezgene",
+                "species": "human",
+                "size": 100,
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
 
-        Parameters
-            gene_name (str): The gene name or synonym to query.
+        def aliases(hit):
+            alias = hit.get("alias") or []
+            return [alias] if isinstance(alias, str) else alias
 
-        Returns
-            str: The official gene symbol if found; otherwise, an error message string.
-        """
-        encoded_gene_name = urllib.parse.quote(gene_name)
-        url = f"https://mygene.info/v3/query?q={encoded_gene_name}&fields=symbol,alias&species=human"
-
-        response = requests.get(url, timeout=15)
-        if response.status_code != 200:
-            return f"Error querying MyGene.info API: {response.status_code}"
-
-        data = response.json()
-        hits = data.get("hits", [])
-        if not hits:
-            return f"No data found for: {gene_name}. Please check the gene name and try again."
-
-        for hit in hits:
-            symbol = hit.get("symbol", "")
-            if symbol.upper() == gene_name.upper():
-                self._note_resolution(gene_name, symbol)
-                return symbol
-            aliases = hit.get("alias", [])
-            if isinstance(aliases, str):
-                aliases = [aliases]
-            if any(gene_name.upper() == alias.upper() for alias in aliases):
-                self._note_resolution(gene_name, symbol)
-                return symbol
-
-        top_hit = hits[0]
-        symbol = top_hit.get("symbol", None)
-        if symbol:
-            self._note_resolution(gene_name, symbol)
-            return symbol
-        else:
-            return f"No official gene symbol found for: {gene_name}. Please ensure it is correct."
+        gene, _ = the_one_named(
+            gene_name,
+            [h for h in response.json().get("hits", []) if h.get("entrezgene")],
+            (
+                lambda h: [h.get("symbol"), h["entrezgene"]],
+                aliases,
+                lambda h: [h.get("name")],
+            ),
+            id_of=lambda h: str(h["entrezgene"]),
+            describe=lambda h: f"{h.get('symbol')} (Entrez {h['entrezgene']})",
+            what="human genes",
+            pass_instead="Pass the official symbol of the one you mean.",
+        )
+        self._note_resolution(gene_name, gene["symbol"])
+        return gene["symbol"], str(gene["entrezgene"])
 
     def get_entrez_ids(self, gene_names):
-        """
-        Convert gene names to Entrez IDs using NCBI Entrez API.
+        """Entrez id of each gene, None for a name that is not one gene's.
 
-        Parameters
-            gene_names (list): List of gene names to convert.
-
-        Returns
-            list: List of Entrez IDs corresponding to the gene names.
+        Why a name was refused is kept in ``self._refusals``.
         """
-        url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
         entrez_ids = []
-        gene_names = [self.get_official_gene_name(gene) for gene in gene_names]
-
-        for gene in gene_names:
-            params = {
-                "db": "gene",
-                "term": f"{gene}[gene] AND Homo sapiens[orgn]",
-                "retmode": "xml",
-                "retmax": "1",
-            }
-
-            response = requests.get(url, params=params, timeout=15)
-
-            if response.status_code == 200:
-                xml_data = response.text
-                start_idx = xml_data.find("<Id>")
-                end_idx = xml_data.find("</Id>")
-
-                if start_idx != -1 and end_idx != -1:
-                    entrez_ids.append(xml_data[start_idx + 4 : end_idx])
-                else:
-                    entrez_ids.append(None)
-            else:
-                return f"Error fetching data for gene: {gene}. Please check whether the gene uses official gene name."
-
+        for gene_name in gene_names:
+            try:
+                entrez_ids.append(self._gene_named(gene_name)[1])
+            except NotOneRecord as error:
+                self._refusals.append(str(error))
+                entrez_ids.append(None)
         return entrez_ids
 
     def humanbase_ppi_retrieve(self, genes, tissue, max_node=10, interaction=None):
@@ -334,12 +322,6 @@ class HumanBaseTool(BaseTool):
             entrez_result = self.get_entrez_ids(genes)
         except (requests.exceptions.RequestException, ValueError, TypeError) as exc:
             self._last_retrieval_metadata["gene_resolution_error"] = str(exc)
-            return nx.Graph(), None
-
-        # get_entrez_ids may return a string error message instead of a list
-        if isinstance(entrez_result, str):
-            self._unresolved = requested
-            self._last_retrieval_metadata["gene_resolution_error"] = entrez_result
             return nx.Graph(), None
 
         if not isinstance(entrez_result, list):

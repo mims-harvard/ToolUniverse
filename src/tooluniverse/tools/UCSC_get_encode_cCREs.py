@@ -24,7 +24,7 @@ def UCSC_get_encode_cCREs(
     Parameters
     ----------
     genome : str
-        Genome assembly (e.g., 'hg38', 'mm10').
+        Genome assembly: 'hg38' or 'mm10' (UCSC has this track on no other build).
     chrom : str
         Chromosome name (e.g., 'chr17').
     start : int

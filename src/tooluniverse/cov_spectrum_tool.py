@@ -14,6 +14,7 @@ Dataset: the open "sars_cov-2_nextstrain_open" collection (GenBank/INSDC-derived
 excludes GISAID-only genomes, so absolute counts are a subset of the global total).
 """
 
+import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
@@ -29,6 +30,19 @@ _UA = (
 # Fields that may be used to group aggregated counts (a prevalence breakdown).
 _GROUP_FIELDS = ["date", "country", "region", "division", "pangoLineage"]
 _GROUP_LOWER = {f.lower(): f for f in _GROUP_FIELDS}
+
+
+# LAPIS matches these filter values exactly, case included: country="switzerland"
+# answers count 0 while "Switzerland" answers 517. The service can enumerate the
+# values it holds for each field, so a differently-cased name is corrected and an
+# unknown one is refused instead of being reported as an absence of sequences.
+_LOCATION_FIELDS = ("country", "region", "division")
+
+
+def _match_key(value: str) -> str:
+    """Case- and accent-insensitive key: 'zurich' must reach 'Zürich'."""
+    stripped = unicodedata.normalize("NFKD", value)
+    return "".join(c for c in stripped if not unicodedata.combining(c)).strip().lower()
 
 
 def _comma_list(value: Any) -> List[str]:
@@ -84,6 +98,10 @@ class CoVSpectrumTool(BaseTool):
         filtered sample set, above a proportion threshold.
     """
 
+    # lower-cased value -> the spelling LAPIS holds, per field, for the life
+    # of the process. One extra request per field, only when that field is used.
+    _FIELD_VALUES: Dict[str, Dict[str, str]] = {}
+
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
         fields = tool_config.get("fields", {}) or {}
@@ -91,10 +109,68 @@ class CoVSpectrumTool(BaseTool):
         self.timeout = fields.get("timeout", 30)
 
     # ---- shared helpers -------------------------------------------------
+    def _known_values(self, field: str) -> Dict[str, str]:
+        """The values LAPIS holds for one field, keyed by _match_key."""
+        cached = CoVSpectrumTool._FIELD_VALUES.get(field)
+        if cached is not None:
+            return cached
+        try:
+            payload = self._get("aggregated", {"fields": [field]})
+            rows = payload.get("data", []) if isinstance(payload, dict) else []
+            # Two spellings can fold to the same key -- division holds both
+            # "USA" (65,981 sequences) and "Usa" (1) -- so the folded key keeps
+            # the spelling with more sequences, and every exact spelling is
+            # kept under itself so an exactly typed value always wins.
+            values: Dict[str, str] = {}
+            weights: Dict[str, int] = {}
+            for row in rows:
+                if not isinstance(row, dict) or not row.get(field):
+                    continue
+                value = str(row[field])
+                count = row.get("count") or 0
+                key = _match_key(value)
+                if key not in values or count > weights.get(key, -1):
+                    values[key] = value
+                    weights[key] = count
+            for row in rows:
+                if isinstance(row, dict) and row.get(field):
+                    values.setdefault(str(row[field]), str(row[field]))
+        except Exception:
+            values = {}
+        if values:
+            CoVSpectrumTool._FIELD_VALUES[field] = values
+        return values
+
+    def _canonical_location(self, field: str, value: str):
+        """Return (canonical value, error). Case is corrected where possible."""
+        known = self._known_values(field)
+        if not known:
+            # The enumeration could not be fetched; send the value unchanged
+            # rather than refusing a request that may well be correct.
+            return value, None
+        match = known.get(value) or known.get(_match_key(value))
+        if match:
+            return match, None
+        import difflib
+
+        distinct = sorted(set(known.values()))
+        close = difflib.get_close_matches(value, distinct, n=5, cutoff=0.6)
+        suggestion = f" Did you mean: {', '.join(close)}?" if close else ""
+        return None, {
+            "status": "error",
+            "error": (
+                f"CoV-Spectrum holds no sequences under {field} '{value}', so "
+                "the filter would have returned an empty count that reads as a "
+                f"real absence.{suggestion} The open dataset has "
+                f"{len(distinct)} distinct {field} values."
+            ),
+            "parameter": field,
+        }
+
     def _filters(
         self, arguments: Dict[str, Any]
-    ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        """Build LAPIS query params and a human-readable echo of the filters."""
+    ) -> Tuple[Dict[str, Any], Dict[str, Any], Optional[Dict[str, Any]]]:
+        """Build LAPIS query params, an echo of the filters, and any error."""
         params: Dict[str, Any] = {}
         echo: Dict[str, Any] = {}
 
@@ -113,15 +189,17 @@ class CoVSpectrumTool(BaseTool):
             params["nucleotideMutations"] = nuc
             echo["nucleotide_mutations"] = nuc
 
-        for arg_name, lapis_name in (
-            ("country", "country"),
-            ("region", "region"),
-            ("division", "division"),
-        ):
+        for arg_name in _LOCATION_FIELDS:
             val = (arguments.get(arg_name) or "").strip()
-            if val:
-                params[lapis_name] = val
-                echo[arg_name] = val
+            if not val:
+                continue
+            canonical, location_error = self._canonical_location(arg_name, val)
+            if location_error is not None:
+                return params, echo, location_error
+            params[arg_name] = canonical
+            echo[arg_name] = canonical
+            if canonical != val:
+                echo[f"{arg_name}_as_given"] = val
 
         for arg_name, lapis_name in (("date_from", "dateFrom"), ("date_to", "dateTo")):
             val = (arguments.get(arg_name) or "").strip()
@@ -129,7 +207,7 @@ class CoVSpectrumTool(BaseTool):
                 params[lapis_name] = val
                 echo[arg_name] = val
 
-        return params, echo
+        return params, echo, None
 
     def _get(self, endpoint: str, params: Dict[str, Any]) -> Any:
         resp = requests.get(
@@ -162,7 +240,9 @@ class CoVSpectrumTool(BaseTool):
 
     # ---- operations -----------------------------------------------------
     def _run_aggregated(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        params, echo = self._filters(arguments)
+        params, echo, filter_error = self._filters(arguments)
+        if filter_error is not None:
+            return filter_error
 
         group_by = _comma_list(arguments.get("group_by"))
         resolved_group: List[str] = []
@@ -222,7 +302,9 @@ class CoVSpectrumTool(BaseTool):
         }
 
     def _run_mutations(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        params, echo = self._filters(arguments)
+        params, echo, filter_error = self._filters(arguments)
+        if filter_error is not None:
+            return filter_error
 
         raw_type = arguments.get("mutation_type")
         mtype = "aminoAcid" if raw_type is None else raw_type

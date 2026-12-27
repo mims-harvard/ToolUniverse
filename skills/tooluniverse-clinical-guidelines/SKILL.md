@@ -150,18 +150,18 @@ NICE, TRIP, WHO, OpenAlex, EuropePMC and PubMed return `{status, data, metadata}
 
 ### Pharmacogenomics (CPIC)
 
-All CPIC tools return **dict-wrapped**: use `r.get('data', [])`.
+All CPIC tools return **dict-wrapped**: the rows are under `data`, for recommendations under `data.recommendations`.
 
 **Workflow:**
-1. `CPIC_get_gene_info(genesymbol='CYP2D6')` — Gene overview
+1. `CPIC_get_gene_info(gene='CYP2D6')` — Gene overview
 2. `CPIC_get_gene_drug_pairs(genesymbol='CYP2D6')` — All drugs with CPIC levels (A=strongest)
-3. `CPIC_list_guidelines(limit=50)` — Find `guidelineId` for target gene+drug pair
+3. `CPIC_list_guidelines(gene='CYP2D6', drug='codeine')` — Its `id` is the `guideline_id`
 4. `CPIC_get_recommendations(guideline_id=N)` — Dosing recommendations (deduplicate by phenotype)
 5. `CPIC_get_alleles(genesymbol='CYP2D6')` — Use `clinicalfunctionalstatus` (NOT `functionalstatus`)
 
 **Gotchas:**
 - `CPIC_get_recommendations` takes `guideline_id` (integer), NOT `genesymbol`
-- `CPIC_search_gene_drug_pairs` requires PostgREST syntax: `genesymbol='eq.CYP2D6'`
+- `CPIC_search_gene_drug_pairs` takes the plain symbol (`genesymbol='CYP2D6'`) and can filter by `cpiclevel`
 - Deduplicate recommendations by phenotype before presenting (many duplicate records per allele combo)
 
 ### Personalized Prevention Recommendations (ODPHP MyHealthfinder)
@@ -236,7 +236,6 @@ For "what preventive care/screenings does this patient need" (as opposed to "wha
 ## Known Limitations
 
 - **WHO_Guidelines_Search**: Unreliable topic filtering; supplement with EuropePMC or OpenAlex for international guidelines.
-- **NCI_search_cancer_resources**: Research tool catalog, NOT clinical guidelines.
 - **NICE_Guideline_Full_Text**: Overview page only; sub-pages may need direct URL.
 - **SIGN**: No full-text tool; PDFs only.
 - **ADA_get_standards_section**: Abstract only, not full PMC text.

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import threading
 import zipfile
 from typing import Any, Dict, List, Optional
@@ -32,6 +33,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import COMMON_OR_SCIENTIFIC, find_species, species_params
 from .tool_registry import register_tool
 
 _BASE = "https://genomics.senescence.info"
@@ -105,6 +107,23 @@ def _load_dataset(name: str) -> List[Dict[str, Any]]:
         return rows
 
 
+def _pubchem_synonyms(name: str) -> Optional[set]:
+    """Lower-case names PubChem lists for a compound; None if it did not answer."""
+    try:
+        resp = requests.post(
+            "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/synonyms/JSON",
+            data={"name": name},
+            timeout=20,
+        )
+        if resp.status_code == 404:
+            return set()
+        resp.raise_for_status()
+        entries = resp.json()["InformationList"]["Information"]
+    except (requests.exceptions.RequestException, ValueError, KeyError, TypeError):
+        return None
+    return {s.strip().lower() for e in entries for s in e.get("Synonym") or []}
+
+
 @register_tool("HAGRTool")
 class HAGRTool(BaseTool):
     """Multi-operation wrapper over the downloadable HAGR ageing datasets."""
@@ -113,6 +132,7 @@ class HAGRTool(BaseTool):
         super().__init__(tool_config)
         self.fields = tool_config.get("fields") or {}
 
+    @species_params(species=COMMON_OR_SCIENTIFIC(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.fields.get("operation")
         try:
@@ -141,6 +161,11 @@ class HAGRTool(BaseTool):
             }
         rows = _load_dataset("anage")
         target = " ".join(species.lower().split())
+        # 'mouse' names 104 animals here and usually means one of them.
+        usual = find_species(species)
+        usual_name = (usual.scientific if usual else "").lower()
+        usual_name = usual_name.replace("canis lupus familiaris", "canis familiaris")
+        meant = []
         exact = []
         common = []
         for r in rows:
@@ -149,9 +174,21 @@ class HAGRTool(BaseTool):
             binomial = f"{genus} {sp}".strip()
             if binomial == target:
                 exact.append(r)
+            elif binomial == usual_name:
+                meant.append(r)
             elif target in (r.get("Common name") or "").lower():
                 common.append(r)
-        matches = exact or common
+        # "mouse" is inside "Mousebird": put the names that contain the word
+        # itself first, the shortest (least specific) name leading.
+        word = re.compile(rf"\b{re.escape(target)}\b")
+        common.sort(
+            key=lambda r: (
+                (r.get("Common name") or "").lower() != target,
+                not word.search((r.get("Common name") or "").lower()),
+                len(r.get("Common name") or ""),
+            )
+        )
+        matches = exact or meant + common
         if not matches:
             return {
                 "status": "error",
@@ -163,6 +200,18 @@ class HAGRTool(BaseTool):
         return {
             "status": "success",
             "matched_by": "binomial" if exact else "common_name",
+            **(
+                {
+                    "note": (
+                        f"'{species}' usually means {usual.scientific}, listed "
+                        f"first; the common names of the other {len(common)} "
+                        "records contain the word. Give a binomial name for one "
+                        "species."
+                    )
+                }
+                if common and meant and not exact
+                else {}
+            ),
             "match_count": len(matches),
             "records": matches,
         }
@@ -210,14 +259,33 @@ class HAGRTool(BaseTool):
         rows = _load_dataset("drugage")
         needle = compound.lower()
         matches = [r for r in rows if needle in (r.get("compound_name") or "").lower()]
+        matched_name = None
+        synonyms_checked = True
+        if not matches:
+            # DrugAge files a compound under one name: rapamycin, not sirolimus.
+            synonyms = _pubchem_synonyms(compound)
+            synonyms_checked = synonyms is not None
+            matches = [
+                r
+                for r in rows
+                if (r.get("compound_name") or "").strip().lower() in (synonyms or ())
+            ]
+            if matches:
+                matched_name = matches[0].get("compound_name")
         total = len(matches)
         if total == 0:
             return {
                 "status": "error",
-                "error": f"No DrugAge entries matching compound '{compound}'.",
+                "error": f"No DrugAge entries matching compound '{compound}'"
+                + (
+                    " or its PubChem synonyms."
+                    if synonyms_checked
+                    else ". Its synonyms could not be looked up; try another name."
+                ),
             }
         return {
             "status": "success",
+            **({"matched_synonym": matched_name} if matched_name else {}),
             "total_matches": total,
             "returned": min(total, limit),
             "truncated": total > limit,

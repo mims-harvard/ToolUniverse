@@ -7,6 +7,41 @@ from typing import Dict, Any
 from .tool_registry import register_tool
 
 
+# A licence field longer than this is the licence text, not its name.
+MAX_LICENSE_LENGTH = 200
+
+
+def _name_from_email(value):
+    """The name part of a PyPI contact field such as "Jane Roe <her address>"."""
+    if not value:
+        return None
+    names = [part.split("<")[0].strip(' "\t') for part in value.split(",")]
+    return ", ".join(n for n in names if n) or None
+
+
+def _license(info):
+    """The licence of a PyPI release, as its name."""
+    expression = info.get("license_expression")
+    if expression:
+        return expression
+    text = (info.get("license") or "").strip()
+    if 0 < len(text) <= MAX_LICENSE_LENGTH:
+        return text
+    classifiers = [
+        c.split("::")[-1].strip()
+        for c in info.get("classifiers") or []
+        if c.startswith("License ::")
+    ]
+    if classifiers:
+        return ", ".join(classifiers)
+    if text:
+        return (
+            f"{text[:MAX_LICENSE_LENGTH]}... (the project declares no licence name, "
+            "only this licence text, cut here)"
+        )
+    return "Not specified"
+
+
 @register_tool("PackageTool")
 class PackageTool(BaseTool):
     """
@@ -42,8 +77,12 @@ class PackageTool(BaseTool):
                 try:
                     return self._get_pypi_info(include_examples)
                 except Exception as e:
-                    print(f"PyPI fetch failed: {e}, falling back to local info")
-                    return self._get_local_info(include_examples)
+                    local = self._get_local_info(include_examples)
+                    # The caller could not see why the live data is missing:
+                    # the reason went to stdout and the answer looked normal.
+                    if isinstance(local, dict):
+                        local["pypi_error"] = str(e)
+                    return local
 
         except Exception as e:
             return {
@@ -71,18 +110,27 @@ class PackageTool(BaseTool):
             # use "Repository", "Source", "Source Code", "Code", "Homepage",
             # or "GitHub" interchangeably (e.g. mne-python only sets "Source
             # Code"). Try the common variants in order before giving up.
+            # The keys are free text, so match them case- and space-insensitively
+            # ("source code", "Source Code", "SourceCode"), and prefer a code host
+            # over the project's home page, which is often only its documentation
+            # (numba.pydata.org, openmm.org). The curated repository in local_info
+            # is used below when PyPI names none.
+            by_name = {
+                "".join(k.lower().split()): v for k, v in project_urls.items() if v
+            }
             repository = ""
             for key in (
-                "Repository",
-                "Source",
-                "Source Code",
-                "Code",
-                "GitHub",
-                "Development",
-                "Homepage",
+                "repository",
+                "source",
+                "sourcecode",
+                "code",
+                "github",
+                "gitrepository",
+                "development",
+                "homepage",
             ):
-                if project_urls.get(key):
-                    repository = project_urls[key]
+                if by_name.get(key):
+                    repository = by_name[key]
                     break
 
             # Supported Python versions: `classifiers` is a flat list of ALL PyPI
@@ -119,8 +167,18 @@ class PackageTool(BaseTool):
                 "package_name": info.get("name", self.package_name),
                 "description": info.get("summary", "No description available"),
                 "version": info.get("version", "Unknown"),
-                "author": info.get("author", "Unknown"),
-                "license": info.get("license", "Not specified"),
+                # A project that gives only an author_email, in the modern
+                # "Name <address>" form, used to report author "Unknown".
+                "author": info.get("author")
+                or _name_from_email(info.get("author_email"))
+                or info.get("maintainer")
+                or _name_from_email(info.get("maintainer_email"))
+                or "Unknown",
+                # PEP 639 moved the licence to license_expression, and many
+                # projects paste their whole licence text into `license`
+                # (scipy 55 KB, MDAnalysis 95 KB, matplotlib 75 KB), which this
+                # tool returned in full as the "license" of the package.
+                "license": _license(info),
                 "home_page": info.get("home_page", ""),
                 "documentation": project_urls.get("Documentation", ""),
                 "repository": repository,
@@ -128,11 +186,7 @@ class PackageTool(BaseTool):
                 "keywords": (
                     info.get("keywords", "").split(",") if info.get("keywords") else []
                 ),
-                "installation": {
-                    "pip": f"pip install {self.package_name}",
-                    "conda": f"conda install {self.package_name}",
-                    "pip_upgrade": f"pip install --upgrade {self.package_name}",
-                },
+                "installation": self._get_installation_instructions(),
                 "source": "pypi",
                 "last_updated": last_updated,
             }
@@ -153,10 +207,8 @@ class PackageTool(BaseTool):
                 # Add local documentation if PyPI doesn't have it
                 if not result["documentation"] and local_info.get("documentation"):
                     result["documentation"] = local_info["documentation"]
-
-                # Add custom installation instructions
-                if local_info.get("installation"):
-                    result["installation"].update(local_info["installation"])
+                if not result["repository"] and local_info.get("repository"):
+                    result["repository"] = local_info["repository"]
 
             # Add examples if requested
             if include_examples:
@@ -208,11 +260,19 @@ class PackageTool(BaseTool):
         """Generate installation instructions"""
         custom_install = self.local_info.get("installation", {})
 
+        pip = custom_install.get("pip", f"pip install {self.package_name}")
         instructions = {
-            "pip": custom_install.get("pip", f"pip install {self.package_name}"),
-            "conda": custom_install.get("conda", f"conda install {self.package_name}"),
-            "pip_upgrade": f"pip install --upgrade {self.package_name}",
+            "pip": pip,
+            # A guessed "conda install <name>" command searches the defaults
+            # channel only, where most of these packages do not exist, so it
+            # fails for the user. The verified command, with its channel, is in
+            # the config; without one, say that there is none.
+            "conda": custom_install.get(
+                "conda", "# no verified conda command; use the pip command"
+            ),
         }
+        if pip.startswith("pip install") and "git+" not in pip:
+            instructions["pip_upgrade"] = f"pip install --upgrade {self.package_name}"
 
         # Add additional installation methods if specified
         if "additional" in custom_install:

@@ -19,32 +19,42 @@ Export source:
 https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv
 
 Note on filtering: the full export is a single CSV, so this tool downloads it
-and filters locally (case-insensitive substring matching). A short-lived
-in-process cache avoids re-downloading on every call. Each returned row keeps
-all BugSigDB columns and adds a parsed ``taxa`` list; the association direction
-is in the ``Abundance in Group 1`` column ('increased' or 'decreased').
+and filters locally (case-insensitive substring matching). The table is kept on
+disk as an SQLite file and checked for changes after an hour; parsed in memory
+it took about 450 MB. Each returned row keeps all BugSigDB columns and adds a
+parsed ``taxa`` list; the association direction is in the ``Abundance in Group
+1`` column ('increased' or 'decreased').
 """
 
 import csv
-import io
-import time
-import threading
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
 
 from .base_tool import BaseTool
+from .bulk_table import BulkTable
 from .tool_registry import register_tool
 
 BUGSIGDB_DUMP_URL = (
     "https://raw.githubusercontent.com/waldronlab/BugSigDBExports/devel/full_dump.csv"
 )
 USER_AGENT = "ToolUniverse/1.0 (https://github.com/mims-harvard/ToolUniverse)"
-_CACHE_TTL_SECONDS = 3600
 
-# Module-level cache: key -> (timestamp, rows)
-_CACHE: Dict[str, Any] = {}
-_CACHE_LOCK = threading.Lock()
+_TABLE = BulkTable(
+    "bugsigdb_full_dump",
+    BUGSIGDB_DUMP_URL,
+    required=("Condition", "Body site", "MetaPhlAn taxon names"),
+    keys={
+        "condition": lambda r: (r["Condition"] or "").strip(),
+        "condition_lower": lambda r: (r["Condition"] or "").lower(),
+        "site_lower": lambda r: (r["Body site"] or "").lower(),
+        "taxa_lower": lambda r: (r["MetaPhlAn taxon names"] or "").lower(),
+    },
+    max_age=3600,
+    timeout=30,
+    headers={"User-Agent": USER_AGENT},
+    indexed=("condition", "condition_lower", "site_lower"),
+)
 
 
 @register_tool("BugSigDBTool")
@@ -57,40 +67,6 @@ class BugSigDBTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-
-    # ------------------------------------------------------------------ #
-    # Data loading with simple TTL cache
-    # ------------------------------------------------------------------ #
-    def _load_rows(self) -> List[Dict[str, Any]]:
-        """Download and parse full_dump.csv, caching for _CACHE_TTL_SECONDS."""
-        now = time.time()
-        with _CACHE_LOCK:
-            cached = _CACHE.get("rows")
-            if cached is not None and (now - cached[0]) < _CACHE_TTL_SECONDS:
-                return cached[1]
-
-        response = requests.get(
-            BUGSIGDB_DUMP_URL,
-            headers={"User-Agent": USER_AGENT},
-            timeout=30,
-        )
-        response.raise_for_status()
-        text = response.text
-
-        # The export starts with a comment banner line ('# BugSigDB ...');
-        # the real header is the first line that is not a comment.
-        lines = text.splitlines(keepends=True)
-        start = 0
-        for idx, line in enumerate(lines):
-            if not line.lstrip().startswith("#") and line.count(",") > 5:
-                start = idx
-                break
-        reader = csv.DictReader(io.StringIO("".join(lines[start:])))
-        rows = list(reader)
-
-        with _CACHE_LOCK:
-            _CACHE["rows"] = (now, rows)
-        return rows
 
     @staticmethod
     def _parse_taxa(row: Dict[str, Any]) -> List[str]:
@@ -149,31 +125,25 @@ class BugSigDBTool(BaseTool):
         if limit < 1:
             return {"status": "error", "error": "limit must be >= 1"}
 
-        rows = self._load_rows()
+        conditions, values = ["1"], []
+        for column, wanted in (
+            ("condition_lower", condition),
+            ("site_lower", body_site),
+            ("taxa_lower", taxon),
+        ):
+            wanted = wanted.lower().strip() if wanted else None
+            if wanted:
+                conditions.append(f"instr({column}, ?)")
+                values.append(wanted)
+        where = " AND ".join(conditions)
+        with _TABLE.open() as table:
+            total, matches = table.find(where, values, limit)
+        for row in matches:
+            row["taxa"] = self._parse_taxa(row)
 
-        cond_q = condition.lower().strip() if condition else None
-        site_q = body_site.lower().strip() if body_site else None
-        taxon_q = taxon.lower().strip() if taxon else None
-
-        matches: List[Dict[str, Any]] = []
-        for row in rows:
-            if cond_q and cond_q not in (row.get("Condition") or "").lower():
-                continue
-            if site_q and site_q not in (row.get("Body site") or "").lower():
-                continue
-            if (
-                taxon_q
-                and taxon_q not in (row.get("MetaPhlAn taxon names") or "").lower()
-            ):
-                continue
-            enriched = dict(row)
-            enriched["taxa"] = self._parse_taxa(row)
-            matches.append(enriched)
-
-        total = len(matches)
         return {
             "status": "success",
-            "data": matches[:limit],
+            "data": matches,
             "metadata": {
                 "total_matches": total,
                 "returned": min(total, limit),
@@ -196,18 +166,19 @@ class BugSigDBTool(BaseTool):
         }
 
     def _list_conditions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        rows = self._load_rows()
         search = arguments.get("search")
         q = search.lower().strip() if search else None
 
         counts: Dict[str, int] = {}
-        for row in rows:
-            cond = (row.get("Condition") or "").strip()
-            if not cond or cond == "NA":
-                continue
-            if q and q not in cond.lower():
-                continue
-            counts[cond] = counts.get(cond, 0) + 1
+        with _TABLE.open() as table:
+            for cond, rows in table.select(
+                "condition, count(*)", then="GROUP BY condition"
+            ):
+                if not cond or cond == "NA":
+                    continue
+                if q and q not in cond.lower():
+                    continue
+                counts[cond] = rows
 
         data = [
             {"condition": cond, "signature_count": n}

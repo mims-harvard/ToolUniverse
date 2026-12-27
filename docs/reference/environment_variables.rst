@@ -54,6 +54,9 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - ``true``
      - Write to SQLite on background thread for non-blocking I/O. Set to ``false`` for immediate disk persistence.
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - ``1073741824``
+     - Size limit of the SQLite cache file in bytes (1 GB). Above it, the results unused for longest are deleted. ``0`` means no limit.
    * - ``TOOLUNIVERSE_CREDENTIAL_INSTANCE_CACHE_SIZE``
      - ``256``
      - Maximum BYOK credential-partitioned tool instances retained per ``ToolUniverse`` object. ``0`` disables reuse.
@@ -144,6 +147,9 @@ Optimize startup time and memory usage by controlling how tools are loaded.
    * - ``TOOLUNIVERSE_STRICT_VALIDATION``
      - ``false``
      - Raise errors on unknown or extra parameters instead of silently ignoring them.
+   * - ``TOOLUNIVERSE_DISABLE_CATALOG_FILE``
+     - ``false``
+     - The first start writes the parsed configs of the packaged tools (about 10 MB) to the ``discovery`` folder of the user cache directory (``~/.cache/tooluniverse`` on Linux), and later starts read that file instead of the JSON files. Set to ``1`` to neither read nor write it.
 
 **Examples**::
 
@@ -255,6 +261,12 @@ Tune system resources and performance characteristics.
    * - ``TOOLUNIVERSE_TMPDIR``
      - (system temp)
      - Override temporary directory location. Useful for systems with custom temp partitions.
+   * - ``OPENBLAS_NUM_THREADS``
+     - ``1`` in the MCP and HTTP API servers, otherwise one per core
+     - Threads for one matrix calculation in numpy and scipy. The servers use 1 because several tool calls run at once. Raise it if you run single large calculations. The servers leave it alone if this, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS`` is set.
+   * - ``SEARCHAPI_RESOLVE_LINKS``
+     - ``false``
+     - With ``web_search`` and ``backend='searchapi'``, exchange Google redirect links for publisher URLs. Set to ``true`` to turn it on; a search can then take up to about 55 seconds, and links that are not ready by then stay redirects.
 
 **Examples**::
 
@@ -562,6 +574,9 @@ Complete Variable List
      - Cache
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - true
+     - Cache
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - 1073741824
      - Cache
    * - ``TOOLUNIVERSE_LOG_LEVEL``
      - INFO

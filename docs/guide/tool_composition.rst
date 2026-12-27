@@ -78,7 +78,7 @@ Create a file `src/tooluniverse/compose_scripts/literature_tool.py`:
        literature = {}
        literature['pmc'] = call_tool('EuropePMC_search_articles', {'query': topic, 'limit': 5})
        literature['openalex'] = call_tool('openalex_literature_search', {'search_keywords': topic, 'max_results': 5})
-       literature['pubtator'] = call_tool('PubTator3_LiteratureSearch', {'text': topic, 'page_size': 5})
+       literature['pubtator'] = call_tool('PubTator3_LiteratureSearch', {'query': topic, 'page_size': 5})
 
        summary = call_tool('MedicalLiteratureReviewer', {
            'research_topic': topic, 'literature_content': str(literature),
@@ -217,13 +217,17 @@ Core Composition Patterns
 
        top_targets = targets_result["data"]["disease"]["associatedTargets"]["rows"][:5]
 
-       # Step 2: Find known drugs for this disease
+       # Step 2: Find the drugs approved for this disease
        drugs_result = call_tool('OpenTargets_get_associated_drugs_by_disease_efoId', {
-           'efoId': disease_id,
-           'size': 20
+           'efoId': disease_id
        })
 
-       drug_rows = drugs_result["data"]["disease"]["knownDrugs"]["rows"]
+       # maxClinicalStage is the furthest stage for this disease;
+       # row["drug"]["maximumClinicalStage"] is the furthest for any disease
+       drug_rows = [
+           row for row in drugs_result["data"]["disease"]["drugAndClinicalCandidates"]["rows"]
+           if row["maxClinicalStage"] == "APPROVAL"
+       ]
 
        # Step 3: Extract SMILES and assess safety
        safety_assessments = []
@@ -293,7 +297,7 @@ Core Composition Patterns
            'search_keywords': research_topic, 'max_results': 50
        })
        literature['pubtator'] = call_tool('PubTator3_LiteratureSearch', {
-           'text': research_topic, 'page_size': 50
+           'query': research_topic, 'page_size': 50
        })
 
        # Synthesize findings using AI agent
@@ -338,8 +342,8 @@ Core Composition Patterns
        for iteration in range(max_iterations):
            # Step 1: Predict binding affinity using molecular docking
            binding_result = call_tool('boltz2_docking', {
-               'protein_id': target_protein,
-               'ligand_smiles': current_compound
+               'sequence': target_protein,  # the amino acid sequence
+               'ligands': [{'id': 'L1', 'smiles': current_compound}]
            })
 
            # Step 2: Predict ADMET properties

@@ -50,8 +50,8 @@ When analysis requires computation (statistics, data processing, scoring, enrich
 
 | Tool | Key Parameters |
 |------|---------------|
-| `SAbDab_get_structure` | `pdb_id` (str) — structure details and chain info |
-| `SAbDab_get_summary` | `pdb_id` (str) — CDR and chain summary |
+| `SAbDab_get_structure` | `pdb_id` (str) — structure details, CDR and chain info |
+| `SAbDab_get_summary` | (none) — database summary, not one structure |
 | `SAbDab_search_structures` | `query` (str) — returns browse URL only, not JSON |
 | `TheraSAbDab_search_therapeutics` | `query` (str, e.g. "pembrolizumab") — INN, target, format, phase |
 | `TheraSAbDab_search_by_target` | `target` (str) — all therapeutics for an antigen |
@@ -80,7 +80,7 @@ Detail tools by `structure_id`: `iedb_get_epitope_antigens`, `iedb_get_epitope_m
 | Tool | Key Parameters |
 |------|---------------|
 | `intact_get_interaction_network` | `identifier` (UniProt accession — gene symbols return 0 results), `limit` |
-| `intact_search_interactions` | `query` (keyword), `limit` |
+| `intact_search_interactions` | `query` (keyword), `max` |
 | `BioGRID_get_interactions` | `gene_names` (list), `organism` ("9606" string), `limit` |
 | `BioGRID_get_chemical_interactions` | `gene_names` (list), `chemical_names` (list), `organism` (int) |
 
@@ -91,7 +91,7 @@ Weight interaction evidence: co-IP and two-hybrid = direct; co-expression or tex
 | Tool | Key Parameters |
 |------|---------------|
 | `OpenTargets_get_target_id_description_by_name` | `targetName` — resolves gene symbol to Ensembl ID (required before ensemblId tools) |
-| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblId`, `size` |
+| `OpenTargets_get_target_interactions_by_ensemblID` | `ensemblId`, `page` (`{"index": 0, "size": 25}`) |
 | `OpenTargets_get_target_gene_ontology_by_ensemblID` | `ensemblId` |
 | `OpenTargets_get_target_safety_profile_by_ensemblID` | `ensemblId` |
 | `OpenTargets_get_associated_diseases_by_drug_chemblId` | `chemblId` |
