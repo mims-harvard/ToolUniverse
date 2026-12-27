@@ -27,7 +27,7 @@ def intact_get_interactor(
     format : str
         Response format. Only 'json' is produced by this endpoint.
     size : int
-        Maximum number of interactions to return (default 25). IntAct entries commonl...
+        Maximum number of interactions to return (default 10). IntAct entries commonl...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
