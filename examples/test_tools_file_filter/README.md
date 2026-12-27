@@ -85,7 +85,7 @@ To find available tools that fit the 64-character limit, you can list all tools:
 python -m tooluniverse.smcp_server --list-tools
 
 # List tools in specific categories
-python -m tooluniverse.smcp_server --categories literature --list-tools
+python -m tooluniverse.smcp_server --categories EuropePMC pubmed --list-tools
 
 # Save to a file for editing
 python -m tooluniverse.smcp_server --list-tools > all_tools.txt

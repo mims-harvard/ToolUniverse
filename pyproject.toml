@@ -325,7 +325,6 @@ tooluniverse-smcp-server = "tooluniverse.smcp_server:run_http_server"
 tooluniverse-smcp-stdio = "tooluniverse.smcp_server:run_stdio_server"
 # HTTP API Server for ToolUniverse class methods
 tooluniverse-http-api = "tooluniverse.http_api_server_cli:run_http_api_server"
-generate-mcp-tools = "tooluniverse.generate_mcp_tools:run_generate"
 tooluniverse-docker-llm-admin = "tooluniverse.remote.docker_llm.cli:main"
 # Human Expert Feedback System
 tooluniverse-expert-feedback = "tooluniverse.remote.expert_feedback.human_expert_mcp_tools:main"

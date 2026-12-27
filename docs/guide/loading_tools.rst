@@ -211,7 +211,7 @@ Load only specific tool categories:
    tooluniverse-smcp --categories uniprot ChEMBL opentarget --port 8000
 
    # Load all except certain categories
-   tooluniverse-smcp --exclude-categories mcp_auto_loader special_tools --port 8000
+   tooluniverse-smcp --exclude-categories mcp_auto_loader_boltz special_tools --port 8000
 
 .. _tool-specific-loading:
 

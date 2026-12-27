@@ -23,8 +23,8 @@ CLI Options
 
    tooluniverse-smcp [OPTIONS]
 
-   --port INT                     Server port (HTTP/SSE). Default: 8000
-   --host TEXT                    Bind host. Default: 0.0.0.0
+   --port INT                     Server port (HTTP/SSE). Default: 7000
+   --host TEXT                    Bind host. Default: 127.0.0.1
    --transport [http|stdio|sse]   Transport protocol. Default: http
    --name TEXT                    Server display name
    --max-workers INT              Tool calls that run at once. Default: 20
