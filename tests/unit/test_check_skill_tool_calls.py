@@ -219,3 +219,61 @@ def test_no_skill_shows_a_tool_call_the_schemas_reject(capsys):
     status = checker.main([str(Path(checker.ROOT) / "skills")])
     output = capsys.readouterr().out
     assert status == 0, output
+
+
+def test_an_operation_value_the_tool_refuses_is_reported():
+    """`operation` is filled from the config, but a page that passes one must
+    pass a value the tool accepts: HMDB_get_metabolite declares const
+    "get_info" and refuses "get_metabolite"."""
+    schemas = {
+        "Foo_get_thing": (
+            checker.Declared(
+                {
+                    "operation": {"type": "string", "const": "get_info"},
+                    "thing_id": {"type": "string"},
+                }
+            ),
+            set(),
+        )
+    }
+    ((_, problem),) = checker.check_python(
+        'tu.tools.Foo_get_thing(operation="get_thing", thing_id="A1")', schemas, None
+    )
+    assert "operation" in problem and "get_info" in problem
+    assert (
+        checker.check_python(
+            'tu.tools.Foo_get_thing(operation="get_info", thing_id="A1")', schemas, None
+        )
+        == []
+    )
+
+
+def test_operation_is_still_not_an_unknown_argument():
+    """A tool whose config declares no operation takes one all the same: the
+    engine fills it in, so passing it is not an undeclared argument."""
+    assert _check('tu.tools.Foo_search(query="x", operation="search")') == []
+
+
+def test_a_call_built_from_a_variable_is_skipped_not_a_crash():
+    """tu.run(call) names no tool; the checker used to raise on it."""
+    assert _check("call = {'name': name, 'arguments': {}}\ntu.run(call)") == []
+
+
+def test_the_package_and_remote_tools_are_part_of_the_schemas():
+    """data/packages/ and data/remote_tools/ hold loadable tools too; leaving
+    them out reported get_numpy_info as a tool that does not exist."""
+    schemas = checker.load_schemas()
+    assert "get_numpy_info" in schemas
+    assert "get_biopython_info" in schemas
+    assert "boltz2_docking" in schemas
+
+
+def test_retired_configs_are_not_loaded():
+    """broken_apis/ holds withdrawn tools: a page still calling one of those by
+    a name no live config carries must be reported, so the directory is left
+    out of the schemas."""
+    retired_dir = Path(checker.DATA_DIR) / "broken_apis"
+    assert list(retired_dir.glob("*.json")), "no retired configs to check against"
+    loaded = checker._config_files(checker.DATA_DIR)
+    assert loaded, "no configs loaded at all"
+    assert not [path for path in loaded if retired_dir in path.parents]

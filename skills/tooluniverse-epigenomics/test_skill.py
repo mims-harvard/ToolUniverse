@@ -25,6 +25,33 @@ import numpy as np
 from scipy import stats
 import statsmodels.stats.multitest as mt
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # ============================================================
 # Test Infrastructure
 # ============================================================
@@ -1168,6 +1195,7 @@ def test_44_tooluniverse_loading():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     required = [
         'ensembl_lookup_gene',
@@ -1191,6 +1219,7 @@ def test_45_ensembl_gene_lookup():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ensembl_lookup_gene(gene_id="TP53", species="homo_sapiens")
     assert result is not None, "No result from Ensembl"
@@ -1208,6 +1237,7 @@ def test_46_screen_regulatory_elements():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.SCREEN_get_regulatory_elements(
         gene_name="TP53", element_type="enhancer", limit=5
@@ -1224,6 +1254,7 @@ def test_47_encode_experiment_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ENCODE_search_experiments(
         assay_title="ChIP-seq",
@@ -1240,6 +1271,7 @@ def test_48_chipatlas_experiments():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ChIPAtlas_get_experiments(
         operation="get_experiment_list",
@@ -1259,6 +1291,7 @@ def test_49_ensembl_regulatory_features():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ensembl_get_regulatory_features(
         region="17:7661779-7687550",

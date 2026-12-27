@@ -463,21 +463,20 @@ def test_phase4_pharmgkb_annotations(tu):
 
     pgx_queries = ['CYP2D6', 'CYP2C19', 'SLCO1B1', 'VKORC1', 'DPYD']
 
+    # PharmGKB_get_clinical_annotations takes an annotation id and nothing
+    # else: a gene symbol in annotation_id returns an error, which this script
+    # used to count as a pass. The gene-level question is CPIC's.
     for query in pgx_queries:
         try:
-            result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id=query)
-            has_data = result is not None and result != {}
-            if isinstance(result, dict):
-                data = result.get('data', result)
-                has_data = bool(data)
-                log_test(f"PharmGKB annotations: {query}", has_data)
-            elif isinstance(result, list):
-                log_test(f"PharmGKB annotations: {query}", len(result) > 0,
-                        f"Found {len(result)} annotations")
-            else:
-                log_test(f"PharmGKB annotations: {query}", bool(result), f"Type: {type(result)}")
+            result = tu.tools.CPIC_list_guidelines(gene=query)
+            guidelines = (result or {}).get('data') or []
+            log_test(
+                f"CPIC guidelines: {query}",
+                bool(guidelines),
+                f"Found {len(guidelines)} guideline(s)",
+            )
         except Exception as e:
-            log_test(f"PharmGKB annotations: {query}", False, str(e)[:100])
+            log_test(f"CPIC guidelines: {query}", False, str(e)[:100])
 
 
 def test_phase4_pharmgkb_dosing(tu):
@@ -487,15 +486,19 @@ def test_phase4_pharmgkb_dosing(tu):
     queries = ['clopidogrel', 'warfarin', 'tamoxifen']
     for query in queries:
         try:
-            result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=query)
-            if isinstance(result, dict):
-                data = result.get('data', result)
-                log_test(f"PharmGKB dosing: {query}", bool(data))
-            elif isinstance(result, list):
-                log_test(f"PharmGKB dosing: {query}", len(result) > 0,
-                        f"Found {len(result)} guidelines")
-            else:
-                log_test(f"PharmGKB dosing: {query}", bool(result), f"Type: {type(result)}")
+            # guideline_id is CPIC's clinpgxid, not a drug name: look it up.
+            listed = tu.tools.CPIC_list_guidelines(drug=query)
+            ids = [
+                g.get('clinpgxid')
+                for g in ((listed or {}).get('data') or [])
+                if g.get('clinpgxid')
+            ]
+            if not ids:
+                log_test(f"PharmGKB dosing: {query}", False, "CPIC listed no guideline")
+                continue
+            result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=ids[0])
+            data = (result or {}).get('data') if isinstance(result, dict) else result
+            log_test(f"PharmGKB dosing: {query}", bool(data), f"id={ids[0]}")
         except Exception as e:
             log_test(f"PharmGKB dosing: {query}", False, str(e)[:100])
 
@@ -995,11 +998,15 @@ def test_integration_t2d_pgx(tu):
 
     # Step 2: CYP2C19 PGx - CRITICAL for clopidogrel
     try:
-        result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id="CYP2C19")
-        has_annotations = result is not None and result != {}
-        log_test("Integration T2D: CYP2C19 PharmGKB annotations", has_annotations)
+        result = tu.tools.CPIC_list_guidelines(gene="CYP2C19")
+        guidelines = (result or {}).get('data') or []
+        log_test(
+            "Integration T2D: CYP2C19 CPIC guidelines",
+            bool(guidelines),
+            f"{len(guidelines)} guideline(s)",
+        )
     except Exception as e:
-        log_test("Integration T2D: CYP2C19 PharmGKB annotations", False, str(e)[:80])
+        log_test("Integration T2D: CYP2C19 CPIC guidelines", False, str(e)[:80])
 
     # Step 3: Clopidogrel FDA PGx warning
     try:
@@ -1010,11 +1017,19 @@ def test_integration_t2d_pgx(tu):
     except Exception as e:
         log_test("Integration T2D: Clopidogrel CYP2C19 FDA warning", False, str(e)[:80])
 
-    # Step 4: PharmGKB dosing guideline for clopidogrel
+    # Step 4: PharmGKB dosing guideline for clopidogrel, by its clinpgxid
     try:
-        result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id="clopidogrel")
-        has_dosing = result is not None and result != {}
-        log_test("Integration T2D: Clopidogrel dosing guideline", has_dosing)
+        listed = tu.tools.CPIC_list_guidelines(drug="clopidogrel")
+        ids = [
+            g.get('clinpgxid')
+            for g in ((listed or {}).get('data') or [])
+            if g.get('clinpgxid')
+        ]
+        result = (
+            tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=ids[0]) if ids else {}
+        )
+        data = (result or {}).get('data') if isinstance(result, dict) else result
+        log_test("Integration T2D: Clopidogrel dosing guideline", bool(data))
     except Exception as e:
         log_test("Integration T2D: Clopidogrel dosing guideline", False, str(e)[:80])
 
@@ -1068,7 +1083,7 @@ def test_integration_cvd_statin_pgx(tu):
 
     # Step 2: SLCO1B1 PGx
     try:
-        result = tu.tools.PharmGKB_get_clinical_annotations(annotation_id="SLCO1B1")
+        result = tu.tools.CPIC_list_guidelines(gene="SLCO1B1")
         has_data = result is not None and result != {}
         log_test("Integration CVD: SLCO1B1 PharmGKB annotations", has_data)
     except Exception as e:
@@ -1289,9 +1304,14 @@ def test_edge_neurological_apoe(tu):
 
     # PharmGKB for Alzheimer's drugs
     try:
-        result = tu.tools.PharmGKB_get_drug_details(drug_id="donepezil")
-        has_data = result is not None and result != {}
-        log_test("Edge Neuro: Donepezil PharmGKB", has_data)
+        # drug_id is a PharmGKB Chemical ID (PA...), not a drug name.
+        found = tu.tools.PharmGKB_search_drugs(query="donepezil")
+        ids = [d.get('id') for d in ((found or {}).get('data') or []) if d.get('id')]
+        result = (
+            tu.tools.PharmGKB_get_drug_details(drug_id=ids[0]) if ids else {}
+        )
+        data = (result or {}).get('data') if isinstance(result, dict) else result
+        log_test("Edge Neuro: Donepezil PharmGKB", bool(data))
     except Exception as e:
         log_test("Edge Neuro: Donepezil PharmGKB", False, str(e)[:80])
 

@@ -41,7 +41,7 @@ print(result)
 
 # Example 2: Get detailed metabolite information
 result = tu.tools.HMDB_get_metabolite(
-    operation="get_metabolite",  # SOAP tool - required parameter
+    operation="get_info",  # the only value this tool accepts
     hmdb_id="HMDB0000122"
 )
 print(result['data']['chemical_formula'])  # C6H12O6

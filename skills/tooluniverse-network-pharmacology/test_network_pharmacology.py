@@ -937,8 +937,13 @@ def test_literature_evidence_europepmc():
 
 def test_pharmacogenomics_evidence():
     """Test PharmGKB pharmacogenomics data."""
-    r = tu.tools.PharmGKB_get_drug_details(drug_id="metformin")
+    # drug_id is a PharmGKB Chemical ID (metformin is PA450395), not a name.
+    found = tu.tools.PharmGKB_search_drugs(query="metformin")
+    ids = [d.get("id") for d in (found.get("data") or []) if d.get("id")]
+    assert ids, "PharmGKB found no chemical id for metformin"
+    r = tu.tools.PharmGKB_get_drug_details(drug_id=ids[0])
     assert_not_none(r)
+    assert r.get("status") != "error", f"PharmGKB_get_drug_details: {r.get('error')}"
 
 
 def test_opentargets_publications():

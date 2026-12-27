@@ -270,9 +270,11 @@ def test_12_disproportionality_myalgia():
         adverse_event="Myalgia",
     )
     assert result.get("status") == "success", f"Status not success"
-    prr = result["metrics"]["PRR"]["value"]
+    # The metrics live under data, with the contingency table beside them.
+    data = result["data"]
+    prr = data["metrics"]["PRR"]["value"]
     assert prr > 1.0, f"PRR should be > 1 for myalgia, got {prr}"
-    sd = result["signal_detection"]
+    sd = data["signal_detection"]
     assert sd["signal_detected"] is True, "Signal should be detected for myalgia"
     print(f"  PRR: {prr:.3f}")
     print(f"  Signal: {sd['signal_strength']}")

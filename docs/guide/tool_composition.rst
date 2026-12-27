@@ -342,8 +342,8 @@ Core Composition Patterns
        for iteration in range(max_iterations):
            # Step 1: Predict binding affinity using molecular docking
            binding_result = call_tool('boltz2_docking', {
-               'protein_id': target_protein,
-               'ligand_smiles': current_compound
+               'sequence': target_protein,  # the amino acid sequence
+               'ligands': [{'id': 'L1', 'smiles': current_compound}]
            })
 
            # Step 2: Predict ADMET properties

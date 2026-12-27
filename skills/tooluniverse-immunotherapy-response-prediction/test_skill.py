@@ -334,7 +334,9 @@ def test_phase5_pdl1_prognostics(tu):
     print("\n=== Phase 5: PD-L1 (CD274) Prognostics ===")
 
     try:
-        result = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="CD274")
+        result = tu.tools.HPA_get_cancer_prognostics_by_gene(
+            ensembl_id="ENSG00000120217"  # CD274 (PD-L1)
+        )
         has_data = result is not None
         if isinstance(result, dict):
             data = result.get('data', result)

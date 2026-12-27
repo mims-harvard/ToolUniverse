@@ -189,7 +189,14 @@ precautions = tu.tools.FDA_get_precautions_by_drug_name(
 interactions = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
     query="warfarin"
 )
-# Returns: Drug-drug interactions
+# data.results[0].interacting_drugs is a 25-entry WINDOW in raw database order;
+# interacting_drugs_total_count is how many the record holds (warfarin: ~1,700).
+
+# To ask about one pair, name the partner -- never read the window and
+# conclude that the pair is absent:
+pair = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
+    query="warfarin", exact_match=True, limit=1, nested_contains="fluconazole"
+)
 ```
 **Use**: Assess interaction risk for new indication (different patient population)
 

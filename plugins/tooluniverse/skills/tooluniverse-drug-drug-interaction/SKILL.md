@@ -12,7 +12,7 @@ Systematic analysis of drug-drug interactions with evidence-based risk scoring, 
 1. **Report-first approach** - Create DDI_risk_report.md FIRST, then populate progressively
 2. **Bidirectional analysis** - Always analyze A→B and B→A interactions (effects may differ)
 3. **Evidence grading** - Grade all DDI claims by evidence quality (★★★ FDA label, ★★☆ clinical study, ★☆☆ theoretical)
-4. **Risk scoring** - Multi-dimensional scoring (0-100) combining mechanism + severity + clinical evidence
+4. **The verdict, from the sources** - what a label or DrugBank states about the pair, quoted, with counts reported as counts
 5. **Patient safety focus** - Provide actionable clinical guidance, not just theoretical interactions
 6. **Mandatory completeness** - All analysis sections must exist with explicit "No interaction found" when appropriate
 
@@ -217,11 +217,24 @@ Assess severity by reasoning about the victim drug's properties, not by memorizi
 **Prodrug logic inverts the prediction:**
 - Inhibiting activation of a prodrug = loss of efficacy, not toxicity. This is dangerous when the prodrug treats a life-threatening condition (e.g., antiplatelet therapy, cancer treatment).
 
-**Severity classification process:**
-- **Contraindicated**: Documented life-threatening toxicity. The combination should not be used.
-- **Major**: High risk of serious harm or permanent damage. Avoid when alternatives exist; if unavoidable, requires intensive monitoring and dose adjustment with documented rationale.
-- **Moderate**: May worsen the patient's condition or require additional treatment. Manageable with dose adjustment and increased monitoring frequency.
-- **Minor**: Nuisance-level effects with limited clinical significance. Usually no dose change required.
+**The severity is a quotation, not a judgement.** The reasoning above explains
+the mechanism; it never sets the grade. Take the grade from what a source says,
+and name the source in the same sentence:
+
+- **Contraindicated** - a label's Contraindications section names the other drug
+  or its class. Quote the sentence.
+- **Boxed warning** - the other drug or its class is named in a boxed warning.
+  Quote it.
+- **Documented interaction** - a label's Drug Interactions section or DrugBank
+  names the pair. Report the severity in that source's own words.
+- **Severity not stated by the sources** - nothing above was found. Say exactly
+  that, and that the absence of an entry is not a finding of safety. Do not
+  write "may be used", "manageable with monitoring", or any other reassurance
+  that no source gave: without a source there is no grade to report.
+
+A label writes the class more often than the drug ("nitric oxide donors, such
+as organic nitrates"), so search its text for the partner's class as well as
+its name. `ddi_severity.py` holds the class wording and the matching.
 
 **Management follows directly from the mechanism:**
 - If the perpetrator is an inhibitor → reduce the victim's dose proportionally to inhibition strength, or substitute the perpetrator with a non-inhibiting alternative
@@ -287,13 +300,23 @@ Query tools in this order:
 2. Clinical study data via `PubMed_search_articles` - second tier
 3. Theoretical/mechanistic - flag clearly as ★☆☆
 
-### Phase 5: Risk Scoring
+### Phase 5: Read the sources for the verdict
 
-Risk Score (0-100):
-- Base score from severity: Major=60, Moderate=35, Minor=10
-- Evidence modifier: FDA label +20, clinical study +10, theoretical +0
-- Frequency modifier: Common (>10%) +10, Uncommon (1-10%) +5, Rare (<1%) +0
-- Patient factor modifier: +5 per applicable high-risk factor
+The verdict comes from the label sections and DrugBank, read in both
+directions:
+
+- `FDA_get_contraindications_by_drug_name`, `FDA_get_boxed_warning_info_by_drug_name`
+  and `FDA_get_drug_interactions_by_drug_name` for **both** drugs, searched for
+  the other drug and its class.
+- `drugbank_get_drug_interactions_by_drug_name_or_id` with `nested_contains` set
+  to the partner. `interacting_drugs` is a 25-entry window in raw database order
+  and sildenafil's record holds 1,193 entries, so reading the window and
+  concluding "not listed" is wrong.
+
+Counts are reported as counts. The number of articles and the number of FAERS
+reports never raise or lower the verdict; they go in the report beside it.
+`ddi_pipeline.py` implements this, and `tests/unit/test_ddi_severity.py` holds
+it in place.
 
 ### Phase 6: Alternatives and Monitoring
 
@@ -311,7 +334,7 @@ For each Major/Contraindicated interaction:
 3. PK Interactions (CYP, transporters, mechanisms)
 4. PD Interactions (additive, synergistic, antagonistic)
 5. Clinical Evidence (FDA label, studies, case reports)
-6. Risk Score (0-100 with breakdown)
+6. What the sources state (the verdict, each statement with its source, and the counts separately)
 7. Management Recommendations (avoid / dose adjust / monitor)
 8. Monitoring Plan (labs, timeline, thresholds)
 9. Alternative Drugs (mechanism-free alternatives)
@@ -330,8 +353,10 @@ Before finalizing DDI report:
 - FDA label warnings extracted
 - Clinical literature searched
 - Evidence grades assigned (★★★, ★★☆, ★☆☆)
-- Risk score calculated (0-100)
-- Severity classified (Contraindicated/Major/Moderate/Minor)
+- DrugBank asked with `nested_contains` for the partner, in both directions
+- Both labels' contraindications, boxed warning and interaction sections read
+- Verdict taken from a source and quoted with that source named, or reported as
+  "severity not stated by the sources"
 - Primary management recommendation provided
 - Alternative drugs suggested
 - Monitoring parameters defined

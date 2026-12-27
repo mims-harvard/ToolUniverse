@@ -24,7 +24,7 @@ def main():
     result = tu.run(
         {
             "name": "HMDB_get_metabolite",
-            "arguments": {"operation": "get_metabolite", "hmdb_id": "HMDB0000001"},
+            "arguments": {"operation": "get_info", "hmdb_id": "HMDB0000001"},
         }
     )
     if result.get("status") == "success":
@@ -87,7 +87,7 @@ def main():
     result = tu.run(
         {
             "name": "HMDB_get_metabolite",
-            "arguments": {"operation": "get_metabolite", "hmdb_id": "HMDB0000190"},
+            "arguments": {"operation": "get_info", "hmdb_id": "HMDB0000190"},
         }
     )
     if result.get("status") == "success":

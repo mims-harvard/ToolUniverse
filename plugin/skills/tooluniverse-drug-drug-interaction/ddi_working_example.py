@@ -106,6 +106,10 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"\n2.1 Querying DrugBank for {drug_a} interactions...")
     try:
         result = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
+            # interacting_drugs is a 25-entry window in raw database order --
+            # sildenafil's record holds 1,193 -- so ask for the partner by name
+            # instead of reading the window and concluding "not listed".
+            nested_contains=drug_b,
             query=drug_a,  # ✅ CORRECT parameter name
             case_sensitive=False,  # ✅ Optional
             # exact_match keeps results[0] the drug asked about
@@ -117,8 +121,12 @@ def analyze_ddi(tu, drug_a, drug_b):
             # data.results is the list of matching DRUGS; each carries its own
             # interacting_drugs list.
             matches = (result.get('data') or {}).get('results') or []
-            interactions = matches[0].get('interacting_drugs', []) if matches else []
-            print(f"✅ Found {len(interactions)} interactions for {drug_a}")
+            record = matches[0] if matches else {}
+            interactions = record.get('interacting_drugs', [])
+            print(
+                f"✅ {len(interactions)} of {record.get('interacting_drugs_total_count', 0)}"
+                f" interactions of {drug_a} name {drug_b}"
+            )
 
             # Check if drug_b is in the interaction list
             for interaction in interactions:
@@ -139,6 +147,10 @@ def analyze_ddi(tu, drug_a, drug_b):
     print(f"\n2.2 Querying DrugBank for {drug_b} interactions...")
     try:
         result = tu.tools.drugbank_get_drug_interactions_by_drug_name_or_id(
+            # interacting_drugs is a 25-entry window in raw database order --
+            # sildenafil's record holds 1,193 -- so ask for the partner by name
+            # instead of reading the window and concluding "not listed".
+            nested_contains=drug_a,
             query=drug_b,           # ✅ CORRECT
             case_sensitive=False,
             # exact_match keeps results[0] the drug asked about
@@ -148,8 +160,12 @@ def analyze_ddi(tu, drug_a, drug_b):
 
         if result.get('status') == 'success':
             matches = (result.get('data') or {}).get('results') or []
-            interactions = matches[0].get('interacting_drugs', []) if matches else []
-            print(f"✅ Found {len(interactions)} interactions for {drug_b}")
+            record = matches[0] if matches else {}
+            interactions = record.get('interacting_drugs', [])
+            print(
+                f"✅ {len(interactions)} of {record.get('interacting_drugs_total_count', 0)}"
+                f" interactions of {drug_b} name {drug_a}"
+            )
 
             for interaction in interactions:
                 interacting_drug = interaction.get('name', '').lower()
@@ -320,7 +336,8 @@ def main():
     print("   - RxNorm: Use RxNorm_get_drug_names(drug_name=...)")
     print("   - RxNorm answers with the record itself, with no data wrapper")
     print("   - DrugBank: Use query parameter, not drug_name_or_drugbank_id")
-    print("   - DrugBank: the interactions are in data.results[i].interacting_drugs")
+    print("   - DrugBank: the interactions are in data.results[i].interacting_drugs,")
+    print("     a 25-entry window; ask with nested_contains for a specific pair")
     print("   - FAERS: the counts are in results, one row per reaction")
     print("   - DailyMed: Requires SetID lookup first")
 

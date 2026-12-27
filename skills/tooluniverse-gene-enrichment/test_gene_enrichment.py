@@ -11,6 +11,33 @@ import time
 import traceback
 import re
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # ============================================================
 # Test Infrastructure
 # ============================================================
@@ -367,6 +394,7 @@ def test_13_panther_go_bp():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -397,6 +425,7 @@ def test_14_panther_go_mf():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -414,6 +443,7 @@ def test_15_panther_go_cc():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -431,6 +461,7 @@ def test_16_panther_pathway():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -454,6 +485,7 @@ def test_17_string_functional_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_functional_enrichment(
         protein_ids=CANCER_GENES,
@@ -485,6 +517,7 @@ def test_18_string_kegg_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_functional_enrichment(
         protein_ids=CANCER_GENES,
@@ -514,6 +547,7 @@ def test_19_string_ppi_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_ppi_enrichment(
         protein_ids=CANCER_GENES,
@@ -535,6 +569,7 @@ def test_20_reactome_pathway_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ReactomeAnalysis_pathway_enrichment(
         identifiers=' '.join(CANCER_GENES),
@@ -569,6 +604,7 @@ def test_21_reactome_cross_validation():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy Reactome
     gseapy_result = gseapy.enrichr(
@@ -611,6 +647,7 @@ def test_22_mygene_batch_conversion():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.MyGene_batch_query(
         gene_ids=ENSEMBL_IDS,
@@ -638,6 +675,7 @@ def test_23_string_map_identifiers():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_map_identifiers(
         protein_ids=CANCER_GENES[:5],
@@ -661,6 +699,7 @@ def test_24_enrichment_after_id_conversion():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Convert Ensembl to symbols
     result = tu.tools.MyGene_batch_query(gene_ids=ENSEMBL_IDS, fields="symbol")
@@ -773,6 +812,7 @@ def test_28_cross_validate_go_bp():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy
     gseapy_result = gseapy.enrichr(
@@ -833,6 +873,7 @@ def test_29_cross_validate_kegg():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy KEGG
     gseapy_kegg = gseapy.enrichr(
@@ -1020,6 +1061,7 @@ def test_36_go_term_details():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # GO:0051726 = regulation of cell cycle
     result = tu.tools.GO_get_term_by_id(id="GO:0051726")
@@ -1034,6 +1076,7 @@ def test_37_go_annotations_for_gene():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.GO_get_annotations_for_gene(gene_id='TP53')
     assert result is not None, "No GO annotations for TP53"
@@ -1056,6 +1099,7 @@ def test_38_reactome_pathway_detail():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # R-HSA-69620 = Cell Cycle Checkpoints
     result = tu.tools.Reactome_get_pathway(stId="R-HSA-69620")
@@ -1071,6 +1115,7 @@ def test_39_kegg_pathway_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.kegg_search_pathway(keyword="cell cycle")
     assert result is not None, "No KEGG search result"
@@ -1090,6 +1135,7 @@ def test_40_wikipathways_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.WikiPathways_search(query='cell cycle', organism='Homo sapiens')
     assert result is not None, "No WikiPathways result"
@@ -1127,6 +1173,7 @@ def test_42_panther_mouse():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list='Trp53,Brca1,Egfr,Myc,Akt1,Pten',
@@ -1300,6 +1347,7 @@ def test_49_full_enrichment_pipeline():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     gene_list = CANCER_GENES
 

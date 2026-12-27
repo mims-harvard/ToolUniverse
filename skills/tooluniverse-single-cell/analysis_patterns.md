@@ -156,10 +156,16 @@ tu = ToolUniverse()
 tu.load_tools()
 
 # Step 1: Get ligand-receptor pairs from OmniPath
-result = tu.tools.OmniPath_get_ligand_receptor_interactions(
-    databases="CellPhoneDB,CellChatDB"
-)
-lr_pairs = pd.DataFrame(result['data']['interactions'])
+# One of partners, sources or targets is required -- the tool refuses a query
+# that only names databases. Ask per ligand, or per receptor, and collect.
+frames = []
+for ligand in ["TGFB1", "IL6", "CXCL12"]:
+    result = tu.tools.OmniPath_get_ligand_receptor_interactions(
+        sources=ligand, limit=200
+    )
+    # data is the list of interactions itself.
+    frames.append(pd.DataFrame(result["data"]))
+lr_pairs = pd.concat(frames, ignore_index=True)
 
 # Step 2: Filter to expressed pairs
 expressed_lr = lr_pairs[

@@ -74,10 +74,26 @@ class Declared(dict):
     """The declared properties of a tool with their schemas; iterates as names."""
 
 
+def _config_files(data_dir):
+    """Every configuration file whose tools can be loaded.
+
+    The package tools (get_numpy_info and the rest) live in data/packages/ and
+    the remote tools in data/remote_tools/, so a plain glob of data/*.json
+    reports them as tools that do not exist. data/broken_apis/ is deliberately
+    left out: those tools are retired and a page that still calls one should be
+    reported.
+    """
+    directory = Path(data_dir)
+    files = list(directory.glob("*.json"))
+    for name in ("packages", "remote_tools"):
+        files += list((directory / name).glob("*.json"))
+    return sorted(files)
+
+
 def load_schemas(data_dir=DATA_DIR):
     """Return {tool name: (declared properties, required properties)}."""
     schemas = {}
-    for path in sorted(Path(data_dir).glob("*.json")):
+    for path in _config_files(data_dir):
         try:
             entries = json.loads(path.read_text(encoding="utf-8"))
         except (ValueError, OSError):
@@ -161,7 +177,10 @@ def _accepted(schema):
     types = schema.get("type")
     if types is not None:
         types = {types} if isinstance(types, str) else set(types)
-    return types, schema.get("enum")
+    choices = schema.get("enum")
+    if choices is None and "const" in schema:
+        choices = [schema["const"]]
+    return types, choices
 
 
 def _refused_value(node, schema):
@@ -329,7 +348,8 @@ def check_python(source, schemas, methods=()):
     families = _families(schemas)
     problems = set()
     for line, name, args, splat in iter_python_calls(tree, schemas):
-        if not suppressed(line):
+        # A call built from a variable has no name to check: tu.run(call).
+        if name and not suppressed(line):
             problem = _problem(name, args, splat, schemas, families)
             if problem:
                 problems.add((line, problem))

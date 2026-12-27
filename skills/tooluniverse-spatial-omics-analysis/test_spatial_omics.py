@@ -446,17 +446,20 @@ def test_10_pubmed_literature():
         query="breast cancer spatial transcriptomics tumor microenvironment",
         max_results=5,
     )
-    assert_test(isinstance(result, list), "PubMed should return list")
-    assert_test(len(result) > 0, "Should find articles")
+    assert_test(isinstance(result, dict), "PubMed answers with a dict")
+    assert_test(result.get("status") != "error", f"PubMed: {result.get('error')}")
+    # The articles are in data; the answer is not the list itself.
+    articles = result.get("data") or []
+    assert_test(len(articles) > 0, "Should find articles")
 
-    for article in result[:3]:
+    for article in articles[:3]:
         pmid = article.get("pmid", "")
         title = article.get("title", "")[:80]
         year = article.get("pub_year", "")
         print(f"  PMID:{pmid} ({year}): {title}...")
 
-    record("10_pubmed_literature", "PASS", f"{len(result)} articles found")
-    print(f"\n  PASS: Found {len(result)} articles")
+    record("10_pubmed_literature", "PASS", f"{len(articles)} articles found")
+    print(f"\n  PASS: Found {len(articles)} articles")
 
 
 # ============================================================

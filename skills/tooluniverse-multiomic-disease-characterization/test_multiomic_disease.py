@@ -363,7 +363,10 @@ def test_phase2_transcriptomics(tu):
 
     # Test 24: HPA expression in specific tissues
     try:
-        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(ensembl_id="APOE", tissue_names=["brain", "liver"])
+        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(
+            ensembl_id="ENSG00000130203",  # APOE
+            tissue_names=["brain", "liver"],
+        )
         assert r is not None
         record("Phase2: HPA expression specific tissues (APOE)", "PASS")
     except Exception as e:
@@ -379,7 +382,9 @@ def test_phase2_transcriptomics(tu):
 
     # Test 26: HPA cancer prognostics (for cancer use case)
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="BRCA1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(
+            ensembl_id="ENSG00000012048"  # BRCA1
+        )
         assert r is not None
         record("Phase2: HPA cancer prognostics (BRCA1)", "PASS")
     except Exception as e:
@@ -927,7 +932,9 @@ def test_disease_specific_breast_cancer(tu):
 
     # Test 67: BC cancer prognostics
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(ensembl_id="ESR1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(
+            ensembl_id="ENSG00000091831"  # ESR1
+        )
         assert r is not None
         record("DS-BC: Cancer prognostics (ESR1)", "PASS")
     except Exception as e:
