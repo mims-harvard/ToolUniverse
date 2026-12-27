@@ -344,7 +344,9 @@ def test_a_fault_names_its_place(model):
     config = {"category_hooks": {"uniprot": {"hooks": [hook]}}, "exclude_tools": 5}
     with pytest.raises(ValueError) as error:
         HookManager(config, None)
-    assert "'output_length' of hook 'mine' in category_hooks['uniprot']" in str(error.value)
+    assert "'output_length' of hook 'mine' in category_hooks['uniprot']" in str(
+        error.value
+    )
     assert "'exclude_tools' must be a list of names" in str(error.value)
     assert not validate_hook_config(config)
     assert validate_hook_config({"exclude_tools": "MyTool"})
