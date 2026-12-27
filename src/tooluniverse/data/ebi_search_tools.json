@@ -16,20 +16,21 @@
         },
         "size": {
           "type": "integer",
-          "description": "Number of results to return per page (default: 10, max: 100)",
+          "description": "Entries per page (default 10, max 1000).",
           "default": 10,
           "minimum": 1,
-          "maximum": 100
+          "maximum": 1000
         },
         "start": {
           "type": "integer",
-          "description": "Starting position for pagination (default: 0)",
+          "description": "Zero-based offset of the first entry (max 100000). hitCount is the number of matches.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 100000
         },
         "fields": {
           "type": "string",
-          "description": "Comma-separated list of fields to return (e.g., 'id,name,description'). If not specified, returns all fields."
+          "description": "Comma-separated field names to return, from ebi_get_domain_fields (a name the domain does not have is refused, because EBI Search would answer an empty list for it). For uniprot: acc, id, name, descRecName, organism_scientific_name, length, status, plus cross-reference fields such as PDB or CHEMBL."
         },
         "format": {
           "type": "string",
@@ -88,7 +89,8 @@
       {
         "domain": "uniprot",
         "query": "p53",
-        "size": 10
+        "size": 10,
+        "fields": "acc,descRecName,organism_scientific_name"
       },
       {
         "domain": "interpro",
@@ -114,7 +116,7 @@
         },
         "facets": {
           "type": "string",
-          "description": "Optional filter for results using facet values in format 'FACET_NAME:value' (e.g., 'TAXONOMY:9606' for human, 'keyword_id:KW-0418' for kinase). Multiple filters can be comma-separated. IMPORTANT: This is for FILTERING results, not selecting which facets to return. Facets are returned automatically when facetcount > 0."
+          "description": "Filter by facet values, 'FACET_NAME:value' (e.g. 'TAXONOMY:9606' for human, 'status:Reviewed'); comma-separated for more. A facet the domain does not have is refused, because EBI Search ignores it and answers the unfiltered result as a success. Facet names come from ebi_get_domain_fields (the fields marked facet)."
         },
         "facetcount": {
           "type": "integer",
@@ -123,7 +125,7 @@
         },
         "size": {
           "type": "integer",
-          "description": "Number of results to return (default: 10)",
+          "description": "Entries per page (default 10, max 1000).",
           "default": 10
         },
         "format": {
@@ -258,7 +260,7 @@
         },
         "fields": {
           "type": "string",
-          "description": "Comma-separated list of specific fields to return. If not specified, returns all fields."
+          "description": "Comma-separated field names to return, from ebi_get_domain_fields (a name the domain does not have is refused, because EBI Search would answer an empty list for it). For uniprot: acc, id, name, descRecName, organism_scientific_name, length, status, plus cross-reference fields such as PDB or CHEMBL."
         },
         "format": {
           "type": "string",
@@ -333,7 +335,7 @@
   {
     "type": "EBISearchRESTTool",
     "name": "ebi_list_domains",
-    "description": "List all available EBI Search domains. Returns metadata about all searchable domains including domain names, descriptions, and field information.",
+    "description": "List the searchable EBI Search domains (about 180, nested under their parent domain), each with its id, name, description, number of entries and when it was last updated. Field names are not included: get them for one domain with ebi_get_domain_fields.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -354,249 +356,71 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "domains": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "subdomains": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": "string"
-                        },
-                        "subdomains": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "description": {
-                                "type": "string"
-                              },
-                              "indexInfos": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "name": {
-                                      "type": "string"
-                                    },
-                                    "value": {
-                                      "type": "string"
-                                    }
-                                  }
-                                }
-                              },
-                              "fieldInfos": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string"
-                                    },
-                                    "name": {
-                                      "type": "string"
-                                    },
-                                    "description": {
-                                      "type": [
-                                        "null",
-                                        "string"
-                                      ]
-                                    },
-                                    "options": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "name": {
-                                            "type": "string"
-                                          },
-                                          "value": {
-                                            "type": [
-                                              "string",
-                                              "null"
-                                            ]
-                                          }
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "subdomains": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string"
-                                    },
-                                    "name": {
-                                      "type": "string"
-                                    },
-                                    "description": {
-                                      "type": "string"
-                                    },
-                                    "indexInfos": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "name": {
-                                            "type": "string"
-                                          },
-                                          "value": {
-                                            "type": "string"
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "fieldInfos": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "id": {
-                                            "type": "string"
-                                          },
-                                          "name": {
-                                            "type": "string"
-                                          },
-                                          "description": {
-                                            "type": [
-                                              "null",
-                                              "string"
-                                            ]
-                                          },
-                                          "options": {
-                                            "type": "array",
-                                            "items": {
-                                              "type": "object",
-                                              "properties": {
-                                                "name": {},
-                                                "value": {}
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "subdomains": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "id": {
-                                            "type": "string"
-                                          },
-                                          "name": {
-                                            "type": "string"
-                                          },
-                                          "description": {
-                                            "type": "string"
-                                          },
-                                          "indexInfos": {
-                                            "type": "array",
-                                            "items": {
-                                              "type": "object",
-                                              "properties": {
-                                                "name": {},
-                                                "value": {}
-                                              }
-                                            }
-                                          },
-                                          "fieldInfos": {
-                                            "type": "array",
-                                            "items": {
-                                              "type": "object",
-                                              "properties": {
-                                                "id": {},
-                                                "name": {},
-                                                "description": {},
-                                                "options": {}
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "fieldInfos": {
-                          "type": [
-                            "array",
-                            "null"
-                          ],
-                          "items": {
-                            "type": "object"
-                          },
-                          "description": "The fields that can be searched or retrieved in the subdomain, each with id, name, description and flags. Measured on 2 of 26 subdomains. Without it a caller cannot know which fields a query may name."
-                        },
-                        "indexInfos": {
-                          "type": [
-                            "array",
-                            "null"
-                          ],
-                          "items": {
-                            "type": "object"
-                          },
-                          "description": "Index statistics for the subdomain, each {name, value}, e.g. {'name': 'Number of entries', 'value': '207042'}. How much is actually in there."
-                        }
-                      }
-                    }
-                  }
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "description": "Top-level domains, each with its subdomains.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The value to pass as `domain`, e.g. 'uniprot'."
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entries": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Number of entries in the index."
+              },
+              "last_modification_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "field_count": {
+                "type": "integer",
+                "description": "How many fields it has; the names come from ebi_get_domain_fields."
+              },
+              "subdomains": {
+                "type": "array",
+                "items": {
+                  "type": "object"
                 }
               }
             }
-          },
-          "required": [
-            "domains"
-          ]
+          }
         },
-        {
-          "type": "object",
-          "properties": {
-            "error": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "error"
-          ]
+        "count": {
+          "type": "integer",
+          "description": "Top-level domains."
+        },
+        "total_domains": {
+          "type": "integer",
+          "description": "Domains including subdomains."
+        },
+        "note": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
         }
-      ]
+      }
     },
     "test_examples": [
       {}
@@ -922,7 +746,7 @@
         "size": {
           "type": "integer",
           "default": 10,
-          "description": "Number of results to return"
+          "description": "Entries per page (default 10, max 1000)."
         },
         "format": {
           "type": "string",

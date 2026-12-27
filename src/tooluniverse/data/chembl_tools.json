@@ -126,7 +126,7 @@
             "yaml"
           ],
           "default": "json",
-          "description": "Response format"
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them."
         },
         "molecule_chembl_id": {
           "type": "string",
@@ -297,7 +297,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -448,7 +448,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_get_molecule_targets",
-    "description": "Get all unique targets associated with a molecule by ChEMBL ID. Returns targets that have activity data for the specified molecule (deduplicated from activity records).",
+    "description": "Get the unique targets associated with a molecule by ChEMBL ID, deduplicated from its activity records. The activity table is paged through (up to 10,000 records) rather than sampled, because one page of activities is not one page of targets: aspirin has 4,087 activity rows against 356 distinct targets. The reply reports activities_scanned, total_activities and `complete`, and carries a `note` when either the activity scan or the target list was cut. A cut scan reports next_activity_offset; pass it back as activity_offset to continue where it stopped. A molecule with thousands of activity records (aspirin has 4,087, against 356 distinct targets) can therefore need several calls on a slow day, each bounded by 10 pages or 60 s: keep calling with the last next_activity_offset until the reply has none, and merge the target lists.",
     "fields": {
       "endpoint": "/activity.json"
     },
@@ -470,8 +470,13 @@
         "limit": {
           "type": "integer",
           "default": 500,
-          "maximum": 1000,
-          "description": "Maximum number of activity records to fetch for target deduplication (default 500)."
+          "maximum": 5000,
+          "description": "Maximum number of distinct TARGETS to return (default 500). The activity records behind them are paged through automatically; `targets_found` reports how many were seen before this limit applied."
+        },
+        "activity_offset": {
+          "type": "integer",
+          "default": 0,
+          "description": "Where to start reading the molecule's activity records. Use the reply's next_activity_offset to continue a scan that stopped at the cap, instead of rescanning the same rows."
         }
       },
       "required": []
@@ -646,6 +651,43 @@
             "null"
           ],
           "description": "ChEMBL id of the drug the row is about, e.g. 'CHEMBL1201581'."
+        },
+        "targets_found": {
+          "type": "integer",
+          "description": "How many distinct targets were found in the activity records that were scanned, before `limit` was applied."
+        },
+        "activities_scanned": {
+          "type": "integer",
+          "description": "How many activity records were read to build this target list."
+        },
+        "total_activities": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many activity records ChEMBL holds for this molecule. Equal to activities_scanned when the scan was complete."
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "True when every activity record was scanned and every distinct target found is returned; false means the reply is a fragment and `note` says why."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Present only when the activity scan hit its page cap or the target list was cut by `limit`; says how to get the rest."
+        },
+        "activity_offset": {
+          "type": "integer",
+          "description": "Where this scan of the activity records started."
+        },
+        "next_activity_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Present only when the scan was cut: pass it back as activity_offset to continue, then merge the target lists."
         }
       }
     },
@@ -672,7 +714,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -786,7 +828,7 @@
   {
     "type": "ChEMBLRESTTool",
     "name": "ChEMBL_search_targets",
-    "description": "Search targets by name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools.",
+    "description": "Search targets by gene symbol, name, organism, target type, or other criteria. Use this tool to find target ChEMBL IDs needed for other tools. Returns ID, name, organism, type and taxonomy ID; ask for target_components or cross_references (large) with `fields`.",
     "fields": {
       "endpoint": "/target.json"
     },
@@ -799,7 +841,7 @@
         },
         "pref_name__contains": {
           "type": "string",
-          "description": "Filter by target name (contains)"
+          "description": "Gene symbol or protein name, or part of the name (e.g., 'EGFR', 'epidermal growth factor'). Exact symbols come first."
         },
         "organism": {
           "type": "string",
@@ -819,10 +861,13 @@
               "pref_name",
               "organism",
               "target_type",
-              "target_components"
+              "target_components",
+              "cross_references",
+              "tax_id",
+              "species_group_flag"
             ]
           },
-          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components."
+          "description": "Optional list of ChEMBL target fields to include in each returned target object (projection). ToolUniverse maps this to ChEMBL's `only` query parameter (comma-separated). Supported fields: target_chembl_id, pref_name, organism, target_type, target_components, cross_references, tax_id, species_group_flag."
         },
         "limit": {
           "type": "integer",
@@ -914,14 +959,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Path of the next page, or null on the last one."
+                  "description": "Path of the next page, or null on the last one. A search by name gives the offset to repeat the call with, e.g. 'offset=20'."
                 },
                 "previous": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "description": "Path of the previous page, or null on the first one."
+                  "description": "Path of the previous page, or null on the first one. A search by name gives the offset."
                 }
               }
             }
@@ -971,14 +1016,14 @@
                 "string",
                 "null"
               ],
-              "description": "Path of the next page, or null on the last one."
+              "description": "Path of the next page, or null on the last one. A search by name gives the offset to repeat the call with, e.g. 'offset=20'."
             },
             "previous": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Path of the previous page, or null on the first one."
+              "description": "Path of the previous page, or null on the first one. A search by name gives the offset."
             }
           }
         },
@@ -1824,7 +1869,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -3351,7 +3396,7 @@
         },
         "format": {
           "type": "string",
-          "description": "Response format (json, xml or yaml; default json)",
+          "description": "Response format. 'json' is parsed into `data`; 'xml' and 'yaml' are returned as text in `data` exactly as ChEMBL sent them.",
           "enum": [
             "json",
             "xml",
@@ -4500,11 +4545,10 @@
         "format": {
           "type": "string",
           "enum": [
-            "svg",
-            "png"
+            "svg"
           ],
           "default": "svg",
-          "description": "Image format"
+          "description": "Image format. SVG only: ChEMBL answers HTTP 400 'PNG format has been deprecated, please use SVG.' for png (verified live 2026-12-25)."
         }
       },
       "required": [

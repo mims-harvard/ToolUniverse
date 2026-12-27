@@ -85,7 +85,27 @@ class EBRAINSAtlasTool(BaseTool):
         page = arguments.get("page")
         if page is not None:
             params["page"] = page
-        return self._get("/parcellations", params)
+        result = self._get("/parcellations", params)
+        data = result.get("data")
+        if not isinstance(data, dict):
+            return result
+        # Each version carries the id of every region: 1.6 MB for 30 maps.
+        # EBRAINS_atlas_search_regions lists the regions of one map with names.
+        omitted = False
+        for item in data.get("items") or []:
+            for version in item.get("brainAtlasVersions") or []:
+                terms = version.get("hasTerminologyVersion")
+                if isinstance(terms, dict) and "hasEntityVersion" in terms:
+                    terms["region_count"] = len(terms.pop("hasEntityVersion") or [])
+                    omitted = True
+        if omitted:
+            result["metadata"] = {
+                "omitted": "The region ids of each parcellation "
+                "(brainAtlasVersions[].hasTerminologyVersion.hasEntityVersion); "
+                "region_count says how many. List them with "
+                "EBRAINS_atlas_search_regions."
+            }
+        return result
 
     def _search_regions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         parcellation_id = arguments.get("parcellation_id")

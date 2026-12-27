@@ -10,12 +10,99 @@ API: https://www.ebi.ac.uk/QuickGO/services/
 No authentication required. Free for academic/research use.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 QUICKGO_BASE_URL = "https://www.ebi.ac.uk/QuickGO/services"
+
+
+# GO evidence abbreviation -> the ECO code QuickGO filters on.
+_ECO = {
+    "EXP": "0000269",
+    "IDA": "0000314",
+    "IPI": "0000353",
+    "IMP": "0000315",
+    "IGI": "0000316",
+    "IEP": "0000270",
+    "HTP": "0006056",
+    "HDA": "0007005",
+    "HMP": "0007001",
+    "HGI": "0007003",
+    "HEP": "0007007",
+    "IBA": "0000318",
+    "ISS": "0000250",
+    "ISO": "0000266",
+    "ISA": "0000247",
+    "ISM": "0000255",
+    "RCA": "0000245",
+    "TAS": "0000304",
+    "NAS": "0000303",
+    "IC": "0000305",
+    "ND": "0000307",
+    "IGC": "0000317",
+    "IKR": "0000320",
+    "IRD": "0000321",
+    "IEA": "0000501",
+}
+_ASPECTS = {
+    "p": "biological_process",
+    "bp": "biological_process",
+    "f": "molecular_function",
+    "mf": "molecular_function",
+    "c": "cellular_component",
+    "cc": "cellular_component",
+}
+
+
+def _reason(response):
+    """What QuickGO says is wrong with the request."""
+    try:
+        messages = response.json().get("messages") or []
+    except (ValueError, AttributeError):
+        return ""
+    return f" ({'; '.join(map(str, messages))[:300]})" if messages else ""
+
+
+def _go_id(value):
+    """'0006915' and 'go:6915' are GO:0006915."""
+    match = re.fullmatch(r"(?:GO[:_ ]?)?(\d{1,7})", str(value).strip(), re.IGNORECASE)
+    return f"GO:{match.group(1).zfill(7)}" if match else str(value).strip()
+
+
+# In ECO these terms are parents of other GO codes: "IDA" with descendants is
+# mostly IPI (P04637: 755 annotations, 141 of them IDA).
+_EXACT = {"EXP", "IDA", "HTP", "ISS"}
+# Annotations with these carry codes below the one of the abbreviation.
+_WITH_DESCENDANTS = {"IEA", "ISA", "ISM", "ISO", "RCA"}
+
+
+def _evidence(value):
+    """The evidence filter: QuickGO takes ECO codes only; everyone writes IDA or IEA."""
+    codes = [code.strip().upper() for code in str(value).split(",") if code.strip()]
+    params = {
+        "evidenceCode": ",".join(
+            f"ECO:{_ECO[code]}" if code in _ECO else code for code in codes
+        )
+    }
+    exact = [code for code in codes if code in _EXACT]
+    wide = [c for c in codes if c in _WITH_DESCENDANTS or c not in _ECO]
+    if exact and wide:
+        raise ValueError(
+            f"QuickGO cannot filter on {', '.join(exact)} together with "
+            f"{', '.join(wide)} in one request; ask for them in separate calls."
+        )
+    if exact:
+        params["evidenceCodeUsage"] = "exact"
+    return params
+
+
+def _aspect(value):
+    name = re.sub(r"[\s-]+", "_", str(value).strip().lower())
+    return _ASPECTS.get(name, name)
 
 
 @register_tool("QuickGOTool")
@@ -53,7 +140,8 @@ class QuickGOTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             return {
                 "status": "error",
-                "error": f"QuickGO API HTTP error: {e.response.status_code}",
+                "error": f"QuickGO API HTTP error: {e.response.status_code}"
+                + _reason(e.response),
             }
         except Exception as e:
             return {
@@ -124,7 +212,7 @@ class QuickGOTool(BaseTool):
         # Optional filters
         aspect = arguments.get("aspect")
         if aspect:
-            params["aspect"] = aspect
+            params["aspect"] = _aspect(aspect)
 
         taxon_id = arguments.get("taxon_id")
         if taxon_id:
@@ -132,7 +220,7 @@ class QuickGOTool(BaseTool):
 
         evidence_code = arguments.get("evidence_code")
         if evidence_code:
-            params["evidenceCode"] = evidence_code
+            params.update(_evidence(evidence_code))
 
         headers = {"Accept": "application/json"}
         response = requests.get(
@@ -231,6 +319,7 @@ class QuickGOTool(BaseTool):
         go_id = arguments.get("go_id", "")
         if not go_id:
             return {"status": "error", "error": "go_id parameter is required"}
+        go_id = _go_id(go_id)
 
         url = f"{QUICKGO_BASE_URL}/annotation/search"
         page = max(1, int(arguments.get("page") or 1))
@@ -248,7 +337,7 @@ class QuickGOTool(BaseTool):
 
         evidence_code = arguments.get("evidence_code")
         if evidence_code:
-            params["evidenceCode"] = evidence_code
+            params.update(_evidence(evidence_code))
 
         headers = {"Accept": "application/json"}
         response = requests.get(
@@ -297,6 +386,8 @@ class QuickGOTool(BaseTool):
             "metadata": {
                 "source": "QuickGO",
                 "query_go_id": go_id,
+                # QuickGO's default: more specific terms count as the term.
+                "includes_descendant_terms": True,
                 "total_annotations": data.get("numberOfHits", len(annotations)),
                 "page_size": len(annotations),
                 **self._pagination_metadata(data, page, len(annotations)),
@@ -308,6 +399,7 @@ class QuickGOTool(BaseTool):
         go_id = arguments.get("go_id", "")
         if not go_id:
             return {"status": "error", "error": "go_id parameter is required"}
+        go_id = _go_id(go_id)
 
         url = f"{QUICKGO_BASE_URL}/ontology/go/terms/{go_id}"
         headers = {"Accept": "application/json"}
@@ -401,6 +493,7 @@ class QuickGOTool(BaseTool):
         go_id = arguments.get("go_id", "")
         if not go_id:
             return {"status": "error", "error": "go_id parameter is required"}
+        go_id = _go_id(go_id)
 
         url = f"{QUICKGO_BASE_URL}/ontology/go/terms/{go_id}/children"
         headers = {"Accept": "application/json"}

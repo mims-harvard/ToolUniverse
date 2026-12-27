@@ -11,12 +11,53 @@ API: https://www.bv-brc.org/api/
 No authentication required. Free for academic/research use.
 """
 
+import re
+
 import requests
 from typing import Dict, Any, Optional, List
+from urllib.parse import quote
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 BVBRC_BASE_URL = "https://www.bv-brc.org/api"
+
+
+# A value of these characters only is read as written; anything else -- a
+# space, a slash, a comma, a colon (O157:H7 is refused bare) -- has to be quoted.
+_PLAIN_VALUE = re.compile(r"^[A-Za-z0-9._*-]+$")
+
+
+def _eq(field: str, value: Any) -> str:
+    """An RQL equality test whose value may contain a space, slash or comma.
+
+    BV-BRC's RQL parses the characters a drug or category name contains:
+    eq(antibiotic,trimethoprim/sulfamethoxazole) matched 0 of its 505,818
+    records, and inside and(...) a value with a space fails too: taxon_id 11320
+    with epitope_type "Linear peptide" matched 0 of 7,988. In quotes the same
+    values match. The quotes and the characters between them must reach the
+    service percent-encoded: a bare comma inside quotes is refused (HTTP 400),
+    "Intracellular growth locus%2C subunit C" matches its 5 epitopes.
+    """
+    text = str(value)
+    if len(text) > 1 and text.startswith('"') and text.endswith('"'):
+        text = text[1:-1]
+    if _PLAIN_VALUE.match(text):
+        # Quoting is not free: eq(taxon_id,"1773") matches nothing, so a value
+        # RQL reads as written is sent as written.
+        return f"eq({field},{text})"
+    return f"eq({field},%22{quote(text, safe='')}%22)"
+
+
+def _superclass_condition(superclass: Any) -> str:
+    """Match a subsystem superclass in both spellings BV-BRC stores.
+
+    Records carry either "METABOLISM" or "Metabolism" (30,320,992 and 6,883,808
+    for taxon 1773) and the match is case-sensitive, so one spelling alone
+    leaves out part of the records without any sign of it.
+    """
+    text = str(superclass)
+    spellings = dict.fromkeys([text, text.upper(), text.title()])
+    return "or(" + ",".join(_eq("superclass", s) for s in spellings) + ")"
 
 
 @register_tool("BVBRCTool")
@@ -249,7 +290,7 @@ class BVBRCTool(BaseTool):
         # status, accessions, and sequencing metadata).  Selecting a small
         # hand-written subset silently discarded most of the record.
         query = self._build_query_string(
-            [f"eq(genome_id,{genome_id})"],
+            [_eq("genome_id", genome_id)],
             limit=1,
         )
 
@@ -328,7 +369,7 @@ class BVBRCTool(BaseTool):
         ):
             value = arguments.get(argument)
             if value:
-                conditions.append(f"eq({field},{value})")
+                conditions.append(_eq(field, value))
 
         numeric_filters = (
             ("min_checkm_completeness", "ge", "checkm_completeness"),
@@ -397,11 +438,11 @@ class BVBRCTool(BaseTool):
         phenotype = arguments.get("resistant_phenotype")
 
         if antibiotic:
-            conditions.append(f"eq(antibiotic,{antibiotic})")
+            conditions.append(_eq("antibiotic", antibiotic))
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
         if phenotype:
-            conditions.append(f"eq(resistant_phenotype,{phenotype})")
+            conditions.append(_eq("resistant_phenotype", phenotype))
 
         if not conditions:
             return {
@@ -465,11 +506,11 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if product:
             conditions.append(f"keyword({product})")
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not gene and not product and not genome_id:
             return {
@@ -523,11 +564,11 @@ class BVBRCTool(BaseTool):
         organism = arguments.get("organism")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if protein_name:
-            conditions.append(f'eq(protein_name,"{protein_name}")')
+            conditions.append(_eq("protein_name", protein_name))
         if epitope_type:
-            conditions.append(f"eq(epitope_type,{epitope_type})")
+            conditions.append(_eq("epitope_type", epitope_type))
         if organism:
             conditions.append(f"keyword({organism})")
 
@@ -583,13 +624,13 @@ class BVBRCTool(BaseTool):
         collection_country = arguments.get("collection_country")
 
         if subtype:
-            conditions.append(f"eq(subtype,{subtype})")
+            conditions.append(_eq("subtype", subtype))
         if geographic_group:
-            conditions.append(f"eq(geographic_group,{geographic_group})")
+            conditions.append(_eq("geographic_group", geographic_group))
         if host_group:
-            conditions.append(f"eq(host_group,{host_group})")
+            conditions.append(_eq("host_group", host_group))
         if collection_country:
-            conditions.append(f"eq(collection_country,{collection_country})")
+            conditions.append(_eq("collection_country", collection_country))
 
         if not conditions:
             return {
@@ -651,17 +692,15 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if prop:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            prop_val = prop.replace(" ", "*") if " " in prop else prop
-            conditions.append(f"eq(property,{prop_val})")
+            conditions.append(_eq("property", prop))
         if source:
-            conditions.append(f"eq(source,{source})")
+            conditions.append(_eq("source", source))
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {
@@ -762,11 +801,11 @@ class BVBRCTool(BaseTool):
         method = arguments.get("method")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if gene:
-            conditions.append(f"eq(gene,{gene})")
+            conditions.append(_eq("gene", gene))
         if method:
-            conditions.append(f"eq(method,{method})")
+            conditions.append(_eq("method", method))
 
         if not conditions:
             return {
@@ -897,13 +936,13 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if pathway_name:
             conditions.append(f"keyword({pathway_name})")
         if ec_number:
-            conditions.append(f"eq(ec_number,{ec_number})")
+            conditions.append(_eq("ec_number", ec_number))
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {
@@ -967,17 +1006,15 @@ class BVBRCTool(BaseTool):
         genome_id = arguments.get("genome_id")
 
         if taxon_id:
-            conditions.append(f"eq(taxon_id,{taxon_id})")
+            conditions.append(_eq("taxon_id", taxon_id))
         if superclass:
-            # BV-BRC RQL requires wildcard for multi-word values in and() queries
-            sc_val = superclass.replace(" ", "*") if " " in superclass else superclass
-            conditions.append(f"eq(superclass,{sc_val})")
+            conditions.append(_superclass_condition(superclass))
         if subsystem_name:
             conditions.append(f"keyword({subsystem_name})")
         if role_name:
             conditions.append(f"keyword({role_name})")
         if genome_id:
-            conditions.append(f"eq(genome_id,{genome_id})")
+            conditions.append(_eq("genome_id", genome_id))
 
         if not conditions:
             return {

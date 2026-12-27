@@ -36,7 +36,8 @@ from .tool_registry import register_tool
 
 
 def _norm_p(z: float) -> float:
-    return 2.0 * (1.0 - 0.5 * (1.0 + math.erf(abs(z) / math.sqrt(2.0))))
+    """Two-sided normal p. ``erfc`` keeps the tail that ``1 - cdf`` loses at |z| > 8.3."""
+    return math.erfc(abs(z) / math.sqrt(2.0))
 
 
 @register_tool("SPrediXcanTool")
@@ -124,6 +125,8 @@ class SPrediXcanTool(BaseTool):
                 cov = np.asarray(cov_in, dtype=float)
             except (TypeError, ValueError):
                 return self._err("covariance must be a numeric 2-D matrix.")
+            if not np.all(np.isfinite(cov)):
+                return self._err("covariance contains a missing or infinite value.")
             if cov.shape != (n, n):
                 return self._err(
                     f"covariance must be a {n}x{n} matrix (one row/col per SNP)."
@@ -139,9 +142,12 @@ class SPrediXcanTool(BaseTool):
         if not isinstance(v, (list, tuple)) or not v:
             return self._err(f"{name} must be a non-empty list of numbers.")
         try:
-            return [float(x) for x in v]
+            values = [float(x) for x in v]
         except (TypeError, ValueError):
             return self._err(f"{name} must contain only numbers.")
+        if not all(math.isfinite(x) for x in values):
+            return self._err(f"{name} contains a missing or infinite value.")
+        return values
 
     @staticmethod
     def _err(message: str) -> Dict[str, Any]:

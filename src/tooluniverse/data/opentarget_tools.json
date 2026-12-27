@@ -283,11 +283,18 @@
         "disease_name": {
           "type": "string",
           "description": "Disease or phenotype name (e.g., 'Crohn disease', 'breast carcinoma'). Auto-resolved to efoId."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Maximum evidence rows to return (default 100, max 3000).",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 3000
         }
       },
       "required": []
     },
-    "query_schema": "\nquery targetDiseaseEvidence($efoId: String!, $ensemblId: String!) {\n  disease(efoId: $efoId) {\n    id\n    name\n    evidences(datasourceIds: [\"intogen\"], ensemblIds: [$ensemblId]) {\n      count\n      rows {\n        disease {\n          id\n          name\n        }\n        diseaseFromSource\n        target {\n          id\n          approvedSymbol\n        }\n        mutatedSamples {\n          functionalConsequence {\n            id\n            label\n          }\n          numberSamplesTested\n          numberMutatedSamples\n        }\n        resourceScore\n        significantDriverMethods\n        cohortId\n        cohortShortName\n        cohortDescription\n      }\n    }\n  }\n}\n",
+    "query_schema": "\nquery targetDiseaseEvidence($efoId: String!, $ensemblId: String!, $size: Int = 100) {\n  disease(efoId: $efoId) {\n    id\n    name\n    evidences(datasourceIds: [\"intogen\"], ensemblIds: [$ensemblId], size: $size) {\n      count\n      rows {\n        disease {\n          id\n          name\n        }\n        diseaseFromSource\n        target {\n          id\n          approvedSymbol\n        }\n        mutatedSamples {\n          functionalConsequence {\n            id\n            label\n          }\n          numberSamplesTested\n          numberMutatedSamples\n        }\n        resourceScore\n        significantDriverMethods\n        cohortId\n        cohortShortName\n        cohortDescription\n      }\n    }\n  }\n}\n",
     "type": "OpenTarget",
     "test_examples": [
       {
@@ -355,7 +362,7 @@
   },
   {
     "name": "OpenTargets_get_evidence_by_datasource",
-    "description": "Get target-disease evidence from Open Targets filtered by configurable data sources. Each row carries that datasource's own payload, not only the generic score: ClinVar/eva gives clinicalSignificances, alleleOrigins, allelicRequirements, variantRsId and review confidence; GWAS gives the credibleSet (studyId, finemappingMethod, beta, pValueMantissa/Exponent and the variant); gene burden gives statisticalMethod, cohort and sample counts; IMPC gives the biological model and its associated human and model phenotypes; IntOGen gives significantDriverMethods and mutatedSamples; expression atlas gives log2FoldChangeValue and contrast; ChEMBL gives the drug, clinical stage and trial stop reason; Reactome gives the reaction and pathways. Unlike OpenTargets_target_disease_evidence (intogen-only), this tool accepts any datasourceIds. Valid sources include: gwas_credible_sets, eva, eva_somatic, gene_burden, genomics_england, intogen, cancer_gene_census, cancer_biomarkers, clinical_precedence, crispr, europepmc, expression_atlas, gene2phenotype, impc, orphanet, uniprot_literature, uniprot_variants, clingen, phewas_catalog, reactome, progeny, slapenrich, sysbio. Note: two source IDs were renamed upstream and the retired names now match nothing rather than erroring — 'ot_genetics_portal' became 'gwas_credible_sets' (confirmed live: IL23R/Crohn disease returns 0 rows for the old name and 43 for the new one) and 'chembl' became 'clinical_precedence'. This tool remaps both retired names automatically and reports the substitution in metadata.datasource_rename_note. A field that does not apply to the datasource asked for comes back null, which is how a caller tells 'this source does not report it' from 'the wrapper did not ask'.",
+    "description": "Get target-disease evidence from Open Targets filtered by configurable data sources. Each row carries that datasource's own payload, not only the generic score: ClinVar/eva gives clinicalSignificances, alleleOrigins, allelicRequirements, variantRsId and review confidence; GWAS gives the credibleSet (studyId, finemappingMethod, beta, pValueMantissa/Exponent and the variant); gene burden gives statisticalMethod, cohort and sample counts; IMPC gives the biological model and its associated human and model phenotypes; IntOGen gives significantDriverMethods and mutatedSamples; expression atlas gives log2FoldChangeValue and contrast; ChEMBL gives the drug, clinical stage and trial stop reason; Reactome gives the reaction and pathways. Unlike OpenTargets_target_disease_evidence (intogen-only), this tool accepts any datasourceIds. Valid sources include: gwas_credible_sets, eva, eva_somatic, gene_burden, genomics_england, intogen, cancer_gene_census, cancer_biomarkers, clinical_precedence, crispr, crispr_screen, europepmc, expression_atlas, gene2phenotype, impc, orphanet, uniprot_literature, uniprot_variants, clingen, reactome. Any other ID matches nothing and gives count 0 without an error, so check the spelling before reading 0 as \"no evidence\". Note: two source IDs were renamed upstream and the retired names now match nothing rather than erroring — 'ot_genetics_portal' became 'gwas_credible_sets' (confirmed live: IL23R/Crohn disease returns 0 rows for the old name and 43 for the new one) and 'chembl' became 'clinical_precedence'. This tool remaps both retired names automatically and reports the substitution in metadata.datasource_rename_note. A field that does not apply to the datasource asked for comes back null, which is how a caller tells 'this source does not report it' from 'the wrapper did not ask'.",
     "label": [
       "Target",
       "Disease",
@@ -392,13 +399,19 @@
         },
         "size": {
           "type": "integer",
-          "description": "Maximum evidence rows to return (default: 50)",
-          "default": 50
+          "description": "Maximum evidence rows per page (default 50, max 3000).",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Continue after a previous page: pass the `cursor` value that page returned, with the other arguments unchanged."
         }
       },
       "required": []
     },
-    "query_schema": "\nquery getEvidenceByDatasource($efoId: String!, $ensemblId: String!, $datasourceIds: [String!], $size: Int) {\n  disease(efoId: $efoId) {\n    id\n    name\n    evidences(datasourceIds: $datasourceIds, ensemblIds: [$ensemblId], size: $size) {\n      count\n      rows {\n        id\n        datasourceId\n        datatypeId\n        disease { id name }\n        diseaseFromSource\n        diseaseFromSourceId\n        diseaseFromSourceMappedId\n        target { id approvedSymbol }\n        targetFromSourceId\n        score\n        resourceScore\n        confidence\n        literature\n        publicationYear\n        publicationFirstAuthor\n        urls { url niceName }\n        beta\n        betaConfidenceIntervalLower\n        betaConfidenceIntervalUpper\n        oddsRatio\n        oddsRatioConfidenceIntervalLower\n        oddsRatioConfidenceIntervalUpper\n        pValueMantissa\n        pValueExponent\n        studyId\n        studySampleSize\n        studyCases\n        studyCasesWithQualifyingVariants\n        ancestry\n        ancestryId\n        directionOnTrait\n        variantRsId\n        variantFunctionalConsequence { id label }\n        clinicalSignificances\n        alleleOrigins\n        allelicRequirements\n        biologicalModelId\n        biologicalModelAllelicComposition\n        biologicalModelGeneticBackground\n        diseaseModelAssociatedHumanPhenotypes { id label }\n        diseaseModelAssociatedModelPhenotypes { id label }\n        drug { id name }\n        drugFromSource\n        drugResponse { id name }\n        clinicalStage\n        studyStartDate\n        trialWhyStopped\n        trialStopReasonCategories\n        cellType\n        cellLineBackground\n        crisprScreenLibrary\n        statisticalTestTail\n        statisticalMethod\n        statisticalMethodOverview\n        cohortId\n        cohortShortName\n        cohortDescription\n        cohortPhenotypes\n        biomarkerName\n        significantDriverMethods\n        mutatedSamples { functionalConsequence { id label } numberSamplesTested numberMutatedSamples }\n        log2FoldChangeValue\n        log2FoldChangePercentileRank\n        contrast\n        studyOverview\n        reactionId\n        reactionName\n        pathways { id name }\n        targetModulation\n        targetRole\n        evidenceDate\n        releaseVersion\n        credibleSet {\n          studyLocusId\n          studyId\n          studyType\n          finemappingMethod\n          confidence\n          beta\n          pValueMantissa\n          pValueExponent\n          variant { id rsIds }\n        }\n        variant { id rsIds }\n      }\n    }\n  }\n}\n",
+    "query_schema": "\nquery getEvidenceByDatasource($efoId: String!, $ensemblId: String!, $datasourceIds: [String!], $size: Int, $cursor: String) {\n  disease(efoId: $efoId) {\n    id\n    name\n    evidences(datasourceIds: $datasourceIds, ensemblIds: [$ensemblId], size: $size, cursor: $cursor) {\n      count cursor\n      rows {\n        id\n        datasourceId\n        datatypeId\n        disease { id name }\n        diseaseFromSource\n        diseaseFromSourceId\n        diseaseFromSourceMappedId\n        target { id approvedSymbol }\n        targetFromSourceId\n        score\n        resourceScore\n        confidence\n        literature\n        publicationYear\n        publicationFirstAuthor\n        urls { url niceName }\n        beta\n        betaConfidenceIntervalLower\n        betaConfidenceIntervalUpper\n        oddsRatio\n        oddsRatioConfidenceIntervalLower\n        oddsRatioConfidenceIntervalUpper\n        pValueMantissa\n        pValueExponent\n        studyId\n        studySampleSize\n        studyCases\n        studyCasesWithQualifyingVariants\n        ancestry\n        ancestryId\n        directionOnTrait\n        variantRsId\n        variantFunctionalConsequence { id label }\n        clinicalSignificances\n        alleleOrigins\n        allelicRequirements\n        biologicalModelId\n        biologicalModelAllelicComposition\n        biologicalModelGeneticBackground\n        diseaseModelAssociatedHumanPhenotypes { id label }\n        diseaseModelAssociatedModelPhenotypes { id label }\n        drug { id name }\n        drugFromSource\n        drugResponse { id name }\n        clinicalStage\n        studyStartDate\n        trialWhyStopped\n        trialStopReasonCategories\n        cellType\n        cellLineBackground\n        crisprScreenLibrary\n        statisticalTestTail\n        statisticalMethod\n        statisticalMethodOverview\n        cohortId\n        cohortShortName\n        cohortDescription\n        cohortPhenotypes\n        biomarkerName\n        significantDriverMethods\n        mutatedSamples { functionalConsequence { id label } numberSamplesTested numberMutatedSamples }\n        log2FoldChangeValue\n        log2FoldChangePercentileRank\n        contrast\n        studyOverview\n        reactionId\n        reactionName\n        pathways { id name }\n        targetModulation\n        targetRole\n        evidenceDate\n        releaseVersion\n        credibleSet {\n          studyLocusId\n          studyId\n          studyType\n          finemappingMethod\n          confidence\n          beta\n          pValueMantissa\n          pValueExponent\n          variant { id rsIds }\n        }\n        variant { id rsIds }\n      }\n    }\n  }\n}\n",
     "type": "OpenTarget",
     "test_examples": [
       {
@@ -1193,6 +1206,13 @@
                           }
                         }
                       }
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Pass as `cursor` to get the next page."
                     }
                   }
                 }
@@ -1831,20 +1851,33 @@
   },
   {
     "name": "OpenTargets_get_associated_phenotypes_by_disease_efoId",
-    "description": "Find HPO phenotypes asosciated with the specified disease efoId.",
+    "description": "Find the HPO phenotypes (clinical signs and symptoms) annotated to a disease. `phenotypes.count` is the total and `rows` is one page of it (250 by default; `index` steps through the rest). Each row's `evidence` gives the frequency (e.g. '3/71'), the references and `qualifierNot`: when that is true the source states that the disease does NOT have the phenotype.",
     "parameter": {
       "type": "object",
       "properties": {
         "efoId": {
           "type": "string",
           "description": "The efoId of a disease or phenotype."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Phenotypes per page (default 250, max 3000).",
+          "default": 250,
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "index": {
+          "type": "integer",
+          "description": "Zero-based page index (default 0).",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
         "efoId"
       ]
     },
-    "query_schema": "query diseaseAnnotation($efoId: String!) {\n  disease(efoId: $efoId) {\n    id\n    name\n    phenotypes {\n      rows {\n        phenotypeHPO {\n          id\n          name\n          description\n          namespace\n        }\n        phenotypeEFO {\n          id\n          name\n        }\n      }\n    }\n  }\n}",
+    "query_schema": "query diseaseAnnotation($efoId: String!, $size: Int = 250, $index: Int = 0) { disease(efoId: $efoId) { id name phenotypes(page: { index: $index, size: $size }) { count rows { phenotypeHPO { id name description namespace } phenotypeEFO { id name } evidence { qualifierNot frequency frequencyHPO { id name } aspect sex resource evidenceType references } } } } }",
     "label": [
       "Disease",
       "OpenTarget",
@@ -1906,9 +1939,100 @@
                               "null"
                             ],
                             "description": "The phenotype's EFO term, with its id and name. Measured on 6 of 12 rows - the ontology id, without which the phenotype label cannot be joined to anything."
+                          },
+                          "evidence": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "description": "One entry per annotation source.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "qualifierNot": {
+                                  "type": [
+                                    "boolean",
+                                    "null"
+                                  ],
+                                  "description": "True: the source says the disease does NOT have this phenotype."
+                                },
+                                "frequency": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "Share of patients as the source wrote it, e.g. '3/71' or an HPO frequency id."
+                                },
+                                "frequencyHPO": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "name": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "aspect": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "sex": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "resource": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "evidenceType": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "references": {
+                                  "type": [
+                                    "array",
+                                    "null"
+                                  ],
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
                           }
                         }
                       }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Phenotypes annotated to the disease, all pages."
+                    },
+                    "returned": {
+                      "type": "integer",
+                      "description": "Phenotypes in `rows`."
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "True when `rows` is not the whole list."
                     }
                   }
                 }
@@ -2308,20 +2432,20 @@
   },
   {
     "name": "OpenTargets_get_drug_indications_by_chemblId",
-    "description": "Fetch indications (treatable phenotypes/diseases) for a given drug chemblId.",
+    "description": "List every disease a drug is approved for or has been tried in, by ChEMBL ID. Read `maxClinicalStage` on each row: most rows are trials, not treatments (metformin has 247 rows, 2 of them APPROVAL). For the approved ones only, use OpenTargets_get_approved_indications_by_drug_chemblId.",
     "parameter": {
       "type": "object",
       "properties": {
         "chemblId": {
           "type": "string",
-          "description": "The chemblId of the drug for which to retrieve treatable phenotypes information."
+          "description": "ChEMBL ID of the drug, e.g. 'CHEMBL1431' for metformin."
         }
       },
       "required": [
         "chemblId"
       ]
     },
-    "query_schema": "\n  query drugIndications($chemblId: String!) {\n    drug(chemblId: $chemblId) {\n      id\n      name\n      indications {\n        count\n        rows {\n          disease { id name }\n        }\n      }\n    }\n  }\n  ",
+    "query_schema": "\n  query drugIndications($chemblId: String!) {\n    drug(chemblId: $chemblId) {\n      id\n      name\n      indications {\n        count\n        rows {\n          maxClinicalStage\n          disease { id name }\n        }\n      }\n    }\n  }\n  ",
     "label": [
       "Drug",
       "Indications",
@@ -2374,30 +2498,23 @@
                               }
                             }
                           },
-                          "maxPhaseForIndication": {
-                            "type": "number"
-                          },
-                          "references": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "source": {
-                                  "type": "string"
-                                }
-                              }
-                            }
+                          "maxClinicalStage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Furthest clinical stage of the drug FOR THIS disease: APPROVAL, PHASE_3, PHASE_2, PHASE_1, UNKNOWN, ... Only APPROVAL is an approved indication."
                           }
                         }
                       }
                     },
                     "count": {
                       "type": "integer",
-                      "description": "Total number of significant adverse-event signals for this drug across all pages — NOT the number of rows in this response."
+                      "description": "Number of indications."
                     },
                     "returned": {
                       "type": "integer",
-                      "description": "Number of drugs and clinical candidates actually present in `rows` for this page."
+                      "description": "Indications in `rows`."
                     },
                     "truncated": {
                       "type": [
@@ -2705,7 +2822,7 @@
   },
   {
     "name": "OpenTargets_get_biological_mouse_models_by_ensemblID",
-    "description": "Retrieve biological mouse models, including allelic compositions and genetic backgrounds, for a specific target.",
+    "description": "Mouse knockout and mutant phenotypes of a target: each entry names the phenotype (modelPhenotypeLabel, MP id), the mouse gene, and the models that show it with their allelic composition, genetic background and PubMed ids.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2718,7 +2835,7 @@
         "ensemblId"
       ]
     },
-    "query_schema": "\n      query fetchBiologicalModels($ensemblId: String!) {\n        target(ensemblId: $ensemblId) {\n          id\n          approvedSymbol\n          mousePhenotypes {\n            biologicalModels {\n              allelicComposition\n              geneticBackground\n              id\n              literature\n            }\n          }\n        }\n      }\n    ",
+    "query_schema": "\n      query fetchBiologicalModels($ensemblId: String!) {\n        target(ensemblId: $ensemblId) {\n          id\n          approvedSymbol\n          mousePhenotypes {\n      modelPhenotypeId\n      modelPhenotypeLabel\n      targetInModel\n            biologicalModels {\n              allelicComposition\n              geneticBackground\n              id\n              literature\n            }\n          }\n        }\n      }\n    ",
     "label": [
       "OpenTarget",
       "Target Information",
@@ -2785,6 +2902,25 @@
                             }
                           }
                         }
+                      },
+                      "modelPhenotypeId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "modelPhenotypeLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The phenotype seen in the mouse, e.g. 'abnormal myocardial fiber morphology'."
+                      },
+                      "targetInModel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     }
                   }
@@ -4449,7 +4585,7 @@
   },
   {
     "name": "OpenTargets_get_drug_description_by_chemblId",
-    "description": "Get drug name, year of first approval, type, cross references, and max clinical trial phase based on specified chemblId.",
+    "description": "Get a drug's name, type (small molecule, antibody, ...), one-sentence description with its count of approved and investigational indications, highest clinical stage reached for any indication, and cross-references, by ChEMBL ID.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -4462,7 +4598,7 @@
         "chemblId"
       ]
     },
-    "query_schema": "\n      query retrieveMultipleDrugsInfo($chemblId: String!) {\n        drug(chemblId: $chemblId) {\n          id\n          name\n          drugType\n          crossReferences {\n            source\n            ids\n          }\n          maximumClinicalStage\n        }\n      }\n    ",
+    "query_schema": "\n      query retrieveMultipleDrugsInfo($chemblId: String!) {\n        drug(chemblId: $chemblId) {\n          id\n          name\n          drugType\n    description\n          crossReferences {\n            source\n            ids\n          }\n          maximumClinicalStage\n        }\n      }\n    ",
     "label": [
       "OpenTarget",
       "Drug",
@@ -4516,6 +4652,12 @@
                 },
                 "maximumClinicalStage": {
                   "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
@@ -4841,7 +4983,7 @@
         "ensemblId"
       ]
     },
-    "query_schema": "\n      query getTargetChemicalProbes($ensemblId: String!) {\n        target(ensemblId: $ensemblId) {\n          chemicalProbes {\n            id\n            control\n            drugId\n            mechanismOfAction\n            isHighQuality\n            origin\n            probesDrugsScore\n            scoreInCells\n            scoreInOrganisms\n            targetFromSourceId\n            urls {\n              niceName\n              url\n            }\n          }\n        }\n      }\n    ",
+    "query_schema": "\n      query getTargetChemicalProbes($ensemblId: String!) {\n        target(ensemblId: $ensemblId) {\n          id\n    approvedSymbol\n    chemicalProbes {\n            id\n            control\n            drugId\n            mechanismOfAction\n            isHighQuality\n            origin\n            probesDrugsScore\n            scoreInCells\n            scoreInOrganisms\n            targetFromSourceId\n            urls {\n              niceName\n              url\n            }\n          }\n        }\n      }\n    ",
     "label": [
       "OpenTarget",
       "Drug Information",
@@ -5123,7 +5265,7 @@
         "ensemblId"
       ]
     },
-    "query_schema": "\n  query targetKnownDrugs($ensemblId: String!) {\n    target(ensemblId: $ensemblId) {\n      id\n      approvedSymbol\n      drugAndClinicalCandidates {\n        count\n        rows {\n          drug {\n            id\n            name\n            maximumClinicalStage\n          }\n          maxClinicalStage\n          diseases {\n            disease {\n              id\n              name\n            }\n          }\n        }\n      }\n    }\n  }\n  ",
+    "query_schema": "\n  query targetKnownDrugs($ensemblId: String!) {\n    target(ensemblId: $ensemblId) {\n      id\n      approvedSymbol\n      drugAndClinicalCandidates {\n        count\n        rows {\n          drug {\n            id\n            name\n            maximumClinicalStage\n          drugType\n          mechanismsOfAction { rows { mechanismOfAction actionType targets { id approvedSymbol } } }\n          }\n          maxClinicalStage\n          diseases {\n            disease {\n              id\n              name\n            }\n          }\n        }\n      }\n    }\n  }\n  ",
     "label": [
       "Target",
       "Drug",
@@ -5185,40 +5327,78 @@
                               "name": {
                                 "type": "string"
                               },
-                              "maximumClinicalTrialPhase": {
-                                "type": "integer"
-                              },
-                              "isApproved": {
-                                "type": "boolean"
-                              },
-                              "hasBeenWithdrawn": {
-                                "type": "boolean"
-                              },
                               "maximumClinicalStage": {
                                 "type": [
                                   "string",
                                   "null"
                                 ],
                                 "description": "The furthest stage the drug has reached, e.g. 'PHASE_1'. Separates an approved drug from one that stopped in phase 1, which the name alone does not."
+                              },
+                              "drugType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mechanismsOfAction": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "description": "All mechanisms of the drug, each with its action type and targets; a multi-target drug lists targets other than the one asked for.",
+                                "properties": {
+                                  "rows": {
+                                    "type": [
+                                      "array",
+                                      "null"
+                                    ],
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "mechanismOfAction": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "actionType": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "targets": {
+                                          "type": [
+                                            "array",
+                                            "null"
+                                          ],
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              },
+                                              "approvedSymbol": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           },
                           "maxClinicalStage": {
                             "type": "string"
-                          },
-                          "mechanismOfAction": {
-                            "type": "string"
-                          },
-                          "disease": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            }
                           },
                           "diseases": {
                             "type": [
@@ -5253,7 +5433,7 @@
   },
   {
     "name": "OpenTargets_get_associated_diseases_by_drug_chemblId",
-    "description": "Retrieve the list of diseases associated with a specific drug chemblId based on clinical trial data or post-marketed drugs.",
+    "description": "List the diseases linked to a drug by approval or clinical trials, by ChEMBL ID. `maxClinicalStage` on each row says how far the drug got for that disease; only APPROVAL is an approved use.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -5266,7 +5446,7 @@
         "chemblId"
       ]
     },
-    "query_schema": "\n  query drugLinkedDiseases($chemblId: String!) {\n    drug(chemblId: $chemblId) {\n      id\n      name\n      indications {\n        count\n        rows {\n          disease { id name }\n        }\n      }\n    }\n  }\n  ",
+    "query_schema": "\n  query drugLinkedDiseases($chemblId: String!) {\n    drug(chemblId: $chemblId) {\n      id\n      name\n      indications {\n        count\n        rows {\n          maxClinicalStage disease { id name }\n        }\n      }\n    }\n  }\n  ",
     "label": [
       "Drug",
       "Disease",
@@ -5299,37 +5479,52 @@
                 "name": {
                   "type": "string"
                 },
-                "linkedDiseases": {
-                  "type": "object",
+                "indications": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The drug's indications, under 'rows', with 'count' for how many exist and 'returned'/'truncated' for how many came back. The truncated flag is what stops a partial list being read as the drug's full label.",
                   "properties": {
                     "count": {
                       "type": "integer"
+                    },
+                    "returned": {
+                      "type": "integer"
+                    },
+                    "truncated": {
+                      "type": "boolean"
                     },
                     "rows": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "id": {
-                            "type": "string"
+                          "maxClinicalStage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Furthest clinical stage of the drug FOR THIS disease: APPROVAL, PHASE_3, PHASE_2, PHASE_1, UNKNOWN, ... Only APPROVAL is an approved indication."
                           },
-                          "name": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string"
+                          "disease": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
                           }
                         }
                       }
                     }
                   }
-                },
-                "indications": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "description": "The drug's indications, under 'rows', with 'count' for how many exist and 'returned'/'truncated' for how many came back. The truncated flag is what stops a partial list being read as the drug's full label."
                 }
               }
             }
@@ -5860,7 +6055,7 @@
   },
   {
     "name": "OpenTargets_get_publications_by_disease_efoId",
-    "description": "Retrieve publications related to a disease efoId, including PubMed IDs and publication dates. Only the first 25 publications are returned and this tool exposes no pagination parameter: `literatureOcurrences.count` is the total (often tens of thousands), `literatureOcurrences.returned` is how many are in `rows`, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so. Narrow the query with startYear/endYear/additionalIds rather than treating `rows` as the literature for this disease.",
+    "description": "Retrieve publications related to a disease efoId, including PubMed IDs and publication dates. Publications come 25 at a time; to read on, pass the returned `literatureOcurrences.cursor` as `cursor`. `literatureOcurrences.count` is the total (often tens of thousands), `literatureOcurrences.returned` is how many are in `rows`, `filteredCount` is the total after the year/month and additionalIds filter, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -5890,13 +6085,17 @@
         "endMonth": {
           "type": "integer",
           "description": "Month at the higher end of the filter."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Continue after a previous page: pass the `cursor` value that page returned, with the other arguments unchanged."
         }
       },
       "required": [
         "entityId"
       ]
     },
-    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int) {\n        disease(efoId: $entityId) {\n          id\n          name\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth) {\n            count\n            filteredCount\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
+    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int, $cursor: String) {\n        disease(efoId: $entityId) {\n          id\n          name\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth, cursor: $cursor) {\n            count\n            filteredCount cursor\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
     "label": [
       "Publications",
       "Data Retrieval and Aggregation",
@@ -5952,7 +6151,7 @@
                     },
                     "truncated": {
                       "type": "boolean",
-                      "description": "True when `returned` is less than `count`, i.e. publications remain unfetched; `metadata.truncation_note` then says so. This tool exposes no pagination parameter, so narrow the query with startYear/endYear/additionalIds instead."
+                      "description": "True when `returned` is less than `count`."
                     },
                     "rows": {
                       "type": "array",
@@ -5976,6 +6175,13 @@
                           }
                         }
                       }
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Pass as `cursor` to get the next page."
                     }
                   }
                 }
@@ -6133,7 +6339,7 @@
   },
   {
     "name": "OpenTargets_get_publications_by_target_ensemblID",
-    "description": "Retrieve publications related to a target ensemblID, including PubMed IDs and publication dates. Only the first 25 publications are returned and this tool exposes no pagination parameter: `literatureOcurrences.count` is the total (often hundreds of thousands), `literatureOcurrences.returned` is how many are in `rows`, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so. Narrow the query with startYear/endYear/additionalIds rather than treating `rows` as the literature for this target.",
+    "description": "Retrieve publications related to a target ensemblID, including PubMed IDs and publication dates. Publications come 25 at a time; to read on, pass the returned `literatureOcurrences.cursor` as `cursor`. `literatureOcurrences.count` is the total (often hundreds of thousands), `literatureOcurrences.returned` is how many are in `rows`, `filteredCount` is the total after the year/month and additionalIds filter, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -6163,13 +6369,17 @@
         "endMonth": {
           "type": "integer",
           "description": "Month at the higher end of the filter."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Continue after a previous page: pass the `cursor` value that page returned, with the other arguments unchanged."
         }
       },
       "required": [
         "entityId"
       ]
     },
-    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int) {\n        target(ensemblId: $entityId) {\n          id\n          approvedSymbol\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth) {\n            count\n            filteredCount\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
+    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int, $cursor: String) {\n        target(ensemblId: $entityId) {\n          id\n          approvedSymbol\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth, cursor: $cursor) {\n            count\n            filteredCount cursor\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
     "label": [
       "Publications",
       "Data Retrieval and Aggregation",
@@ -6225,7 +6435,7 @@
                     },
                     "truncated": {
                       "type": "boolean",
-                      "description": "True when `returned` is less than `count`, i.e. publications remain unfetched; `metadata.truncation_note` then says so. This tool exposes no pagination parameter, so narrow the query with startYear/endYear/additionalIds instead."
+                      "description": "True when `returned` is less than `count`."
                     },
                     "rows": {
                       "type": "array",
@@ -6249,6 +6459,13 @@
                           }
                         }
                       }
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Pass as `cursor` to get the next page."
                     }
                   }
                 }
@@ -6406,7 +6623,7 @@
   },
   {
     "name": "OpenTargets_get_publications_by_drug_chemblId",
-    "description": "Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Only the first 25 publications are returned and this tool exposes no pagination parameter: `literatureOcurrences.count` is the total (often tens of thousands), `literatureOcurrences.returned` is how many are in `rows`, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so. Narrow the query with startYear/endYear/additionalIds rather than treating `rows` as the literature for this drug.",
+    "description": "Retrieve publications related to a drug chemblId, including PubMed IDs and publication dates. Publications come 25 at a time; to read on, pass the returned `literatureOcurrences.cursor` as `cursor`. `literatureOcurrences.count` is the total (often tens of thousands), `literatureOcurrences.returned` is how many are in `rows`, `filteredCount` is the total after the year/month and additionalIds filter, and `literatureOcurrences.truncated` is true when publications remain unfetched, in which case `metadata.truncation_note` says so.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -6436,13 +6653,17 @@
         "endMonth": {
           "type": "integer",
           "description": "Month at the higher end of the filter."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Continue after a previous page: pass the `cursor` value that page returned, with the other arguments unchanged."
         }
       },
       "required": [
         "entityId"
       ]
     },
-    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int) {\n        drug(chemblId: $entityId) {\n          id\n          name\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth) {\n            count\n            filteredCount\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
+    "query_schema": "\n      query entityPublications($entityId: String!, $additionalIds: [String!], $startYear: Int, $startMonth: Int, $endYear: Int, $endMonth: Int, $cursor: String) {\n        drug(chemblId: $entityId) {\n          id\n          name\n          literatureOcurrences(additionalIds: $additionalIds, startYear: $startYear, startMonth: $startMonth, endYear: $endYear, endMonth: $endMonth, cursor: $cursor) {\n            count\n            filteredCount cursor\n            earliestPubYear\n            rows {\n              pmid\n              pmcid\n              publicationDate\n            }\n          }\n        }\n      }\n    ",
     "label": [
       "Publications",
       "Data Retrieval and Aggregation",
@@ -6498,7 +6719,7 @@
                     },
                     "truncated": {
                       "type": "boolean",
-                      "description": "True when `returned` is less than `count`, i.e. publications remain unfetched; `metadata.truncation_note` then says so. This tool exposes no pagination parameter, so narrow the query with startYear/endYear/additionalIds instead."
+                      "description": "True when `returned` is less than `count`."
                     },
                     "rows": {
                       "type": "array",
@@ -6522,6 +6743,13 @@
                           }
                         }
                       }
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Pass as `cursor` to get the next page."
                     }
                   }
                 }

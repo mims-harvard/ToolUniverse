@@ -12,12 +12,19 @@ Note: KEGG REST returns tab-separated text, not JSON. This tool parses
 the text into structured JSON responses.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
 
 
 KEGG_BASE_URL = "https://rest.kegg.jp"
+
+_PATHWAY_ID = re.compile(r"(?:path:)?([a-z]{2,4})?(\d{5})", re.IGNORECASE)
+# Pathways drawn over all organisms: the map, and its enzymes and reactions. The
+# ortholog form (ko00010) is not here: KEGG lists its members, as KO numbers.
+_REFERENCE_PREFIXES = {"map", "ec", "rn"}
 
 # Cross-reference line prefixes recognized inside a KEGG variant's VARIATION
 # block, mapped to the result field they populate. COSF (COSMIC Fusion) and
@@ -325,65 +332,87 @@ class KEGGExtTool(BaseTool):
         }
 
     def _get_pathway_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Get all genes in a KEGG pathway."""
-        pathway_id = arguments.get("pathway_id", "")
-        if not pathway_id:
+        """Get all genes in a KEGG pathway, with their symbols."""
+        given = str(arguments.get("pathway_id") or "").strip()
+        parsed = _PATHWAY_ID.fullmatch(given)
+        if not parsed:
             return {
                 "status": "error",
-                "error": "pathway_id is required (e.g., 'hsa04115' for p53 signaling)",
+                "error": (
+                    f"'{given}' is not a KEGG pathway ID. Use an organism code and "
+                    "five digits (hsa04115 is p53 signaling in human); find the ID "
+                    "with kegg_search_pathway."
+                ),
             }
+        # map04910, what a KEGG search returns, is the drawing shared by all
+        # organisms. It has no genes of its own; hsa04910 has the human ones.
+        org = (parsed.group(1) or "map").lower()
+        reference = org in _REFERENCE_PREFIXES
+        if reference:
+            org = str(arguments.get("organism") or "hsa").strip().lower()
+        pathway_id = f"{org}{parsed.group(2)}"
 
-        # Determine organism prefix from pathway ID
-        # hsa04115 -> hsa
-        org = ""
-        for i, ch in enumerate(pathway_id):
-            if ch.isdigit():
-                org = pathway_id[:i]
-                break
-
-        if not org:
+        response = requests.get(
+            f"{KEGG_BASE_URL}/get/{pathway_id}", timeout=self.timeout
+        )
+        if response.status_code in (400, 404):
             return {
                 "status": "error",
-                "error": "Cannot determine organism from pathway_id. Use format like 'hsa04115'",
+                "error": (
+                    f"KEGG has no pathway {pathway_id}: organism '{org}' does not "
+                    "have this pathway, or the code or number is wrong. Codes: "
+                    "hsa=human, mmu=mouse, rno=rat, dre=zebrafish, eco=E. coli."
+                ),
             }
-
-        # Get gene links for pathway
-        url = f"{KEGG_BASE_URL}/link/{org}/{pathway_id}"
-        response = requests.get(url, timeout=self.timeout)
         response.raise_for_status()
 
-        genes = []
-        for line in response.text.strip().split("\n"):
-            if line.strip():
-                parts = line.strip().split("\t")
-                if len(parts) >= 2:
-                    genes.append(parts[1])
+        genes, symbols, name, section = [], [], "", ""
+        for line in response.text.split("\n"):
+            section = line[:12].strip() or section
+            text = line[12:].strip()
+            if section == "NAME" and text:
+                name = text
+            elif section == "GENE" and text:
+                gene, _, rest = text.partition("  ")
+                symbol, semicolon, _ = rest.partition(";")
+                genes.append(f"{org}:{gene}")
+                symbols.append(symbol.strip() if semicolon else None)
 
-        # Get pathway name
-        pw_name = ""
-        info_url = f"{KEGG_BASE_URL}/list/pathway/{org}"
-        info_response = requests.get(info_url, timeout=self.timeout)
-        if info_response.status_code == 200:
-            for line in info_response.text.strip().split("\n"):
-                if pathway_id in line:
-                    parts = line.strip().split("\t")
-                    if len(parts) >= 2:
-                        pw_name = parts[1]
-                    break
-
+        metadata = {
+            "source": "KEGG REST API",
+            "pathway_id": pathway_id,
+            "organism": org,
+        }
+        if not genes:
+            # Overview maps (hsa01100) and ortholog pathways (ko00010) have
+            # members, but their entry has no GENE section.
+            response = requests.get(
+                f"{KEGG_BASE_URL}/link/{org}/{pathway_id}", timeout=self.timeout
+            )
+            response.raise_for_status()
+            rows = [line.split("\t") for line in response.text.splitlines()]
+            genes = [row[1].strip() for row in rows if len(row) >= 2]
+            symbols = [None] * len(genes)
+            if genes:
+                metadata["symbols_note"] = (
+                    f"KEGG's entry for {pathway_id} does not list its members, so "
+                    "their IDs come from KEGG's link table, which has no symbols."
+                )
+        if reference:
+            metadata["note"] = (
+                f"{given} is KEGG's reference pathway, which lists no genes. These "
+                f"are the genes of {pathway_id}; set organism for another species."
+            )
         return {
             "status": "success",
             "data": {
                 "pathway_id": pathway_id,
-                "pathway_name": pw_name,
+                "pathway_name": name,
                 "gene_count": len(genes),
                 "genes": genes,
+                "gene_symbols": symbols,
             },
-            "metadata": {
-                "source": "KEGG REST API",
-                "pathway_id": pathway_id,
-                "organism": org,
-            },
+            "metadata": metadata,
         }
 
     def _get_compound(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

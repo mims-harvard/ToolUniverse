@@ -1,7 +1,7 @@
 """
 intact_search_interactions
 
-Search IntAct interactions through EBI Search. The first parameter is a zero-based offset and is ...
+Search IntAct interactions through EBI Search. The first parameter is a zero-based offset; the fi...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def intact_search_interactions(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search IntAct interactions through EBI Search. The first parameter is a zero-based offset and is ...
+    Search IntAct interactions through EBI Search. The first parameter is a zero-based offset; the fi...
 
     Parameters
     ----------

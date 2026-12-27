@@ -1,9 +1,10 @@
 # embedding_database.py
+from __future__ import annotations
+
 import os
 import hashlib
-import numpy as np
 from pathlib import Path
-from typing import Dict, List, Any, Tuple, Optional
+from typing import TYPE_CHECKING, Dict, List, Any, Tuple, Optional
 from ..base_tool import BaseTool
 from ..tool_registry import register_tool
 from ..logging_config import get_logger
@@ -17,12 +18,17 @@ from tooluniverse.database_setup.provider_resolver import (
 )
 from tooluniverse.utils import get_user_cache_dir
 
+if TYPE_CHECKING:
+    import numpy as np
+
 # ---------------------------
 # Misc helpers
 # ---------------------------
 
 
 def _l2_normalize(mat: np.ndarray) -> np.ndarray:
+    import numpy as np
+
     norms = np.linalg.norm(mat, axis=1, keepdims=True)
     return mat / (norms + 1e-12)
 
@@ -189,6 +195,8 @@ class EmbeddingDatabase(BaseTool):
     # ---------------- actions ----------------
 
     def _create_from_documents(self, args: Dict[str, Any]):
+        import numpy as np
+
         error, name, docs, metas = self._validate_doc_args(args)
         if error:
             return error
@@ -247,6 +255,8 @@ class EmbeddingDatabase(BaseTool):
         }
 
     def _add_documents(self, args: Dict[str, Any]):
+        import numpy as np
+
         error, name, docs, metas = self._validate_doc_args(args)
         if error:
             return error
@@ -319,6 +329,8 @@ class EmbeddingDatabase(BaseTool):
         }
 
     def _search(self, args: Dict[str, Any]):
+        import numpy as np
+
         name = args.get("database_name")
         query = args.get("query")
         top_k = int(args.get("top_k", 5))
