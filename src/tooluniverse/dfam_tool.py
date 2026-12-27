@@ -15,7 +15,7 @@ from urllib.parse import quote
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
-from .species_forms import Form, species_params
+from .species_forms import Form, find_species, species_params
 from .tool_registry import register_tool
 
 DFAM_BASE_URL = "https://www.dfam.org/api"
@@ -78,6 +78,30 @@ class DfamTool(BaseTool):
 
     def _unknown_clade(self, name: str) -> Optional[str]:
         """The error text when Dfam has no clade called ``name``, else None."""
+        if name.isdigit():
+            if find_species(name):
+                return None
+            response = requests.get(
+                f"{DFAM_BASE_URL}/taxa/{name}", timeout=self.timeout
+            )
+            if "Taxon Not Found" in response.text:
+                return f"Dfam knows no clade with the NCBI taxon id {name}."
+            response.raise_for_status()
+            # Only Dfam's own record of the taxon lets the search go ahead.
+            # Anything else -- a maintenance page served with HTTP 200 -- used
+            # to pass, and Dfam then drops the clade filter and answers with
+            # every family it holds as if they were this clade's.
+            try:
+                taxon = response.json()
+            except ValueError:
+                taxon = None
+            if not isinstance(taxon, dict) or str(taxon.get("id")) != name:
+                return (
+                    "Dfam did not say whether it has the clade with NCBI taxon id "
+                    f"{name}, so the search was not run: without that answer Dfam "
+                    "drops the clade filter and returns every family it holds."
+                )
+            return None
         response = requests.get(
             f"{DFAM_BASE_URL}/taxa",
             params=f"name={quote(name)}",  # Dfam refuses '+' for a space
@@ -106,11 +130,10 @@ class DfamTool(BaseTool):
         clade = arguments.get("clade")
         if clade:
             clade = str(clade).strip()
-            if not clade.isdigit():
-                # Dfam drops the filter without a word when it does not know the name.
-                error = self._unknown_clade(clade)
-                if error:
-                    return {"status": "error", "error": error}
+            # Dfam drops the filter without a word when it does not know the clade.
+            error = self._unknown_clade(clade)
+            if error:
+                return {"status": "error", "error": error}
             # Dfam refuses the '+' that requests writes for a space.
             url += f"?clade={quote(clade)}"
 
