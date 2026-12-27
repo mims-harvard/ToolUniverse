@@ -188,8 +188,8 @@ hook_config = {
             "output_length": {"operator": ">", "threshold": 5000}
         },
         "hook_config": {
-            "max_tokens": 2000,
-            "summary_style": "concise"
+            "max_summary_length": 2000,
+            "focus_areas": "key_findings_and_results"
         }
     }]
 }
