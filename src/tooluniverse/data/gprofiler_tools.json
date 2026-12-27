@@ -263,7 +263,7 @@
             "string",
             "integer"
           ],
-          "description": "Target organism to find orthologs in. Default: 'mmusculus'. Examples: 'mmusculus' (mouse), 'rnorvegicus' (rat), 'drerio' (zebrafish), 'dmelanogaster' (fly), 'celegans' (worm). Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+          "description": "Target organism to find orthologs in. Default: 'mmusculus'. Examples: 'mmusculus' (mouse), 'rnorvegicus' (rat), 'drerio' (zebrafish), 'dmelanogaster' (fly), 'celegans' (worm). An organism g:Profiler does not have is an error; genes without an ortholog are listed in metadata.genes_without_ortholog. Also a common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
