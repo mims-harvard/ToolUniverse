@@ -78,7 +78,7 @@ Configuration Options
 - Default: System temporary directory
 - Use absolute paths for custom locations
 - A new folder is made for you alone; each output gets a file of its own
-- A folder that belongs to another user, or that cannot be written to, is not used: a new private folder in the system temporary directory takes its place, and a warning names both
+- A folder that belongs to another user, in which everybody can replace files, or that cannot be written to, is not used: a new private folder in the system temporary directory takes its place, and a warning names both
 
 **File Prefix**
 - Prefix for generated filenames

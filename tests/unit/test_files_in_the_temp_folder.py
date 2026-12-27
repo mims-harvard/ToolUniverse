@@ -4,17 +4,26 @@ import json
 import os
 import pickle
 import re
+import shutil
 import sqlite3
 import stat
 import subprocess
 import tempfile
+import time
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tooluniverse import execute_function, file_download_tool, remote_runtime
+from tooluniverse import (
+    cellmarker_tool,
+    execute_function,
+    file_download_tool,
+    remote_runtime,
+    unified_model_datasets,
+)
 from tooluniverse.cache import sqlite_backend
 from tooluniverse.cache.result_cache_manager import ResultCacheManager
 from tooluniverse.output_hook import FileSaveHook
@@ -138,6 +147,40 @@ def test_a_download_to_a_given_path_goes_there(shared, tmp_path):
     out = _download(b"one", output_path=str(tmp_path / "x.csv"))
     assert out["file_path"] == str(tmp_path / "x.csv")
     assert list(shared.iterdir()) == []
+
+
+def test_old_download_folders_are_removed(shared, tmp_path, monkeypatch):
+    monkeypatch.setattr(file_download_tool, "_next_cleanup", 0.0)
+    old = time.time() - file_download_tool._KEPT_SECONDS - 60
+    folders = {}
+    for name in ("unused", "file changed", "somebody else's name"):
+        folder = shared / f"tooluniverse-download-{len(folders)}"
+        if name == "somebody else's name":
+            folder = shared / "download-of-mine"
+        folder.mkdir()
+        (folder / "data.csv").write_text("x")
+        if name != "file changed":
+            os.utime(folder / "data.csv", (old, old))
+        os.utime(folder, (old, old))
+        folders[name] = folder
+    target = tmp_path / "target"
+    target.mkdir()
+    (shared / "tooluniverse-download-link").symlink_to(target)
+    os.utime(target, (old, old))
+    out = _download(b"one")
+    assert [name for name, f in folders.items() if not f.exists()] == ["unused"]
+    assert target.is_dir()
+    kept = datetime.fromisoformat(out["file_kept_until"]).timestamp() - time.time()
+    assert abs(kept - file_download_tool._KEPT_SECONDS) < 120
+    assert "file_kept_until" not in _download(b"x", output_path=str(tmp_path / "x"))
+
+
+def test_an_answer_that_names_a_downloaded_file_is_not_cached():
+    """The file can be gone when the answer comes from the cache."""
+    configs = json.loads((SRC / "data" / "file_download_tools.json").read_text())
+    for config in configs:
+        tool = getattr(file_download_tool, config["type"])(config)
+        assert tool.supports_caching() is (config["name"] == "download_text_content")
 
 
 @pytest.mark.parametrize("tool", ["FileDownloadTool", "BinaryDownloadTool"])
@@ -302,9 +345,104 @@ def test_a_cache_file_that_appears_while_it_is_opened_is_refused(
 
 
 @needs_owners
+@pytest.mark.parametrize("where", ["folder", "above", "behind a link"])
+def test_a_log_swapped_in_during_the_opening_does_not_run(
+    cache_file, tmp_path, monkeypatch, where
+):
+    """In a 0777 folder without the sticky bit anybody can win this race."""
+    log = tmp_path / "prepared-wal"
+    with closing(sqlite3.connect(cache_file, isolation_level=None)) as connection:
+        entry = connection.execute("SELECT * FROM cache_entries").fetchone()
+        connection.execute("DELETE FROM cache_entries")
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        marks = ", ".join("?" * len(entry))
+        connection.execute(f"INSERT INTO cache_entries VALUES ({marks})", entry)
+        shutil.copy(f"{cache_file}-wal", log)
+        connection.execute("DELETE FROM cache_entries")  # only the log has it now
+    connect = sqlite3.connect
+    swapped = []
+
+    def race(path, *args, **kwargs):
+        if not swapped:
+            shutil.copy(log, f"{cache_file}-wal")
+        swapped.append(path)
+        return connect(path, *args, **kwargs)
+
+    monkeypatch.setattr(sqlite_backend.sqlite3, "connect", race)
+    path = cache_file
+    if where == "above":
+        cache_file.parent.parent.chmod(0o777)
+    else:
+        cache_file.parent.chmod(0o777)
+    if where == "behind a link":
+        (tmp_path / "mine").mkdir()
+        path = tmp_path / "mine" / "cache.sqlite"
+        path.symlink_to(cache_file)
+    try:
+        assert _read(path) is None
+    finally:
+        cache_file.parent.parent.chmod(0o700)
+    assert not (tmp_path / "ran").exists()
+    assert swapped == []
+
+
+@needs_owners
+def test_the_sticky_bit_is_enough(cache_file):
+    cache_file.parent.chmod(0o1777)
+    assert _read(cache_file) is not None
+
+
+def test_a_system_without_file_owners_uses_the_cache(cache_file, monkeypatch):
+    """Windows gives every file and folder a mode that looks open to everybody."""
+    monkeypatch.delattr(os, "geteuid", raising=False)
+    cache_file.chmod(0o666)
+    assert _read(cache_file) is not None
+
+
+@needs_owners
+def test_other_folders_that_everybody_can_change_are_refused_too(
+    shared, tmp_path, monkeypatch
+):
+    shared.chmod(0o777)
+    with pytest.raises(RuntimeError, match="everybody can replace files.*set TMPDIR"):
+        protocol.socket_path("demo")
+    shared.chmod(0o1777)
+    assert protocol.socket_path("demo")
+
+    folder = tmp_path / "open"
+    folder.mkdir()
+    folder.chmod(0o777)
+    assert _save(_hook(folder)).parent.parent == shared
+    assert list(folder.iterdir()) == []
+
+    monkeypatch.setenv("TOOLUNIVERSE_TMPDIR", str(folder))
+    assert Path(cellmarker_tool._data_folder()).parent == shared
+    folder.chmod(0o755)
+    assert Path(cellmarker_tool._data_folder()).parent == folder
+
+
+@pytest.mark.parametrize("name", ["TOOLUNIVERSE_CACHE_PATH", "TOOLUNIVERSE_CACHE_DIR"])
+def test_a_tilde_in_the_cache_settings_is_the_home_folder(tmp_path, monkeypatch, name):
+    """An MCP client passes the text of its JSON settings on as it is."""
+    for other in ("TOOLUNIVERSE_CACHE_PATH", "TOOLUNIVERSE_CACHE_DIR"):
+        monkeypatch.delenv(other, raising=False)
+    monkeypatch.setenv("TOOLUNIVERSE_CACHE_PERSIST", "true")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    monkeypatch.setenv(name, "~/mine/cache.sqlite" if "PATH" in name else "~/mine")
+    monkeypatch.chdir(tmp_path)
+    tu = execute_function.ToolUniverse()
+    tu.close()
+    assert (tmp_path / "home" / "mine" / "cache.sqlite").is_file()
+    if "DIR" in name:
+        assert unified_model_datasets.cache_dir().parent == tmp_path / "home" / "mine"
+    assert not (tmp_path / "~").exists()
+
+
+@needs_owners
 def test_a_cache_file_that_everybody_can_write_is_refused(cache_file):
     cache_file.chmod(0o666)
-    with pytest.raises(sqlite_backend.UntrustedCacheFile, match="by everybody"):
+    with pytest.raises(sqlite_backend.UntrustedCacheFile, match="everybody can write"):
         sqlite_backend.PersistentCache(str(cache_file))
 
 

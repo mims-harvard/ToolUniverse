@@ -133,6 +133,8 @@ class ResultCacheManager:
                 persistence_path = os.path.join(cache_dir, "tooluniverse_cache.sqlite")
         self.persistent = None
         if persistence_enabled and persistence_path:
+            # No shell expands "~" in the JSON settings of an MCP client
+            persistence_path = os.path.expanduser(persistence_path)
             try:
                 if persistent_bytes is None:
                     persistent_bytes = _max_bytes_from_env()

@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 from tooluniverse.logging_config import get_logger
-from tooluniverse.utils import owned_by_another_user
+from tooluniverse.utils import open_to_everybody, owned_by_another_user
 
 _logger = get_logger(__name__)
 
@@ -1262,8 +1262,8 @@ class FileSaveHook(OutputHook):
 
     Configuration options:
     - temp_dir: Directory to save temporary files (default: system temp). One that
-      belongs to another user or cannot be written to is replaced by a new private
-      directory, with a warning.
+      belongs to another user, in which everybody can replace files, or that cannot
+      be written to is replaced by a new private directory, with a warning.
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
     - auto_cleanup: Whether to automatically clean up old files (default: False)
@@ -1313,6 +1313,8 @@ class FileSaveHook(OutputHook):
             self.os.makedirs(folder, mode=0o700, exist_ok=True)
             if owned_by_another_user(folder):
                 problem = "it belongs to another user, who could change the files"
+            elif open_to_everybody(folder):
+                problem = f"everybody can replace files in {open_to_everybody(folder)}"
             elif not self.os.access(folder, self.os.W_OK | self.os.X_OK):
                 problem = "it cannot be written to"
             else:

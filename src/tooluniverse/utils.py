@@ -3,9 +3,10 @@ import json
 import re
 import hashlib
 import os
+import stat
 import time
 import sys
-from typing import Dict, Any, Union, List
+from typing import Dict, Any, Union, List, Optional
 # Heavy optional dependencies — imported lazily inside the functions that need
 # them so that `import tooluniverse` does not pay their cost at startup.
 
@@ -77,6 +78,27 @@ def owned_by_another_user(path: str) -> bool:
         return False
     trusted = (os.geteuid(), 0)
     return any(look(path).st_uid not in trusted for look in (os.lstat, os.stat))
+
+
+def open_to_everybody(folder: str) -> Optional[str]:
+    """``folder``, or one above it, in which everybody can replace files; else None.
+
+    Whoever can do that can put another file in place while a checked one is opened,
+    so looking at the owner of the file is not enough there. The sticky bit, as on
+    /tmp, prevents it. Always None on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return None
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        while True:
+            mode = os.stat(start).st_mode
+            if mode & stat.S_IWOTH and not mode & stat.S_ISVTX:
+                return start
+            above = os.path.dirname(start)
+            if above == start:
+                break
+            start = above
+    return None
 
 
 def get_user_cache_dir() -> str:

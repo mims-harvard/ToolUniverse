@@ -154,9 +154,10 @@ Example configuration:
     tu = ToolUniverse()
 
 Choose a folder of your own, not one in ``/tmp``. Entries are Python pickles, and
-reading a pickle can run code. So a file or folder that belongs to another user, or a
-file that everybody can write to, is not used: ``ToolUniverse`` says so in a warning
-and keeps answers in memory only. This also holds for ``root`` with a file of another
+reading a pickle can run code. So a file or folder that belongs to another user, a
+file that everybody can write to, or a folder in which everybody can replace files
+(mode ``0777`` without the sticky bit, also further up the path) is not used:
+``ToolUniverse`` says so in a warning and keeps answers in memory only. This also holds for ``root`` with a file of another
 user (``sudo``, or a mounted folder in a container), and for a group that shares one
 file: give each user a file.
 

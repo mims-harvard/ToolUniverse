@@ -5,7 +5,12 @@ Supports Windows, Mac, and Linux platforms.
 
 import requests
 import os
+import shutil
+import stat
 import tempfile
+import time
+from contextlib import suppress
+from datetime import datetime
 from urllib.parse import urlparse
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -21,6 +26,38 @@ _DEFAULT_HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36 ToolUniverse/FileDownload"
     )
 }
+
+
+_FOLDER_PREFIX = "tooluniverse-download-"
+_KEPT_SECONDS = 7 * 24 * 3600
+_next_cleanup = 0.0  # time.monotonic() of the next look at old folders
+
+
+def _remove_old_folders() -> None:
+    """Remove this user's download folders that nobody has changed for a week.
+
+    Only folders that ``download_file`` made itself, never an ``output_path``. The
+    temp folder is listed at most once an hour. Never raises.
+    """
+    global _next_cleanup
+    now = time.monotonic()
+    if now < _next_cleanup:
+        return
+    _next_cleanup = now + 3600
+    uid = os.geteuid() if hasattr(os, "geteuid") else None
+    with suppress(OSError), os.scandir(tempfile.gettempdir()) as entries:
+        for entry in entries:
+            if not entry.name.startswith(_FOLDER_PREFIX):
+                continue
+            with suppress(OSError):  # gone, or not ours to look into
+                info = entry.stat(follow_symlinks=False)
+                if not stat.S_ISDIR(info.st_mode) or uid not in (None, info.st_uid):
+                    continue
+                changed = [info.st_mtime]
+                with os.scandir(entry.path) as files:
+                    changed += [f.stat(follow_symlinks=False).st_mtime for f in files]
+                if max(changed) + _KEPT_SECONDS < time.time():
+                    shutil.rmtree(entry.path, ignore_errors=True)
 
 
 def _save(response, path: str, chunk_size: int) -> int:
@@ -135,22 +172,29 @@ class FileDownloadTool(BaseTool):
                     "url": url,
                 }
 
+            kept_until = {}
             if not output_path:
+                _remove_old_folders()
                 # A folder of its own: under a name that anybody can foresee,
                 # the file could be somebody else's, or an earlier download.
-                folder = tempfile.mkdtemp(prefix="tooluniverse-download-")
+                folder = tempfile.mkdtemp(prefix=_FOLDER_PREFIX)
                 output_path = os.path.join(folder, filename)
                 try:
                     file_size = _save(response, output_path, chunk_size)
                 except BaseException:
                     os.rmdir(folder)
                     raise
+                ends = datetime.fromtimestamp(time.time() + _KEPT_SECONDS)
+                kept_until["file_kept_until"] = ends.astimezone().isoformat(
+                    timespec="minutes"
+                )
             else:
                 file_size = _save(response, output_path, chunk_size)
 
             return {
                 "file_path": output_path,
                 "file_size": file_size,
+                **kept_until,
                 "url": url,
                 "content_type": response.headers.get("Content-Type", ""),
                 "status_code": response.status_code,

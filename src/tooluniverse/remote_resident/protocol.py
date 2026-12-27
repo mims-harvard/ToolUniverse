@@ -79,6 +79,18 @@ def _own_directory(path: str, variable: str) -> None:
         )
     if found.st_mode & 0o077:
         os.chmod(path, 0o700)
+    # Where everybody can rename it (no sticky bit), it can be replaced at any time.
+    above = os.path.dirname(os.path.realpath(path))
+    while True:
+        mode = os.stat(above).st_mode
+        if mode & stat.S_IWOTH and not mode & stat.S_ISVTX:
+            raise SocketFolderError(
+                f"everybody can replace files in {above}; set {variable} to a "
+                "directory of your own"
+            )
+        if above == os.path.dirname(above):
+            return
+        above = os.path.dirname(above)
 
 
 def send_line(sock: socket.socket, payload: Dict[str, Any]) -> None:

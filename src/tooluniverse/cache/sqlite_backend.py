@@ -16,11 +16,11 @@ import stat
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, Optional, Tuple
 
-from ..utils import owned_by_another_user
+from ..utils import open_to_everybody, owned_by_another_user
 
 logger = logging.getLogger(__name__)
 
@@ -52,30 +52,39 @@ class UntrustedCacheFile(PermissionError):
 def _refuse_untrusted(path: str) -> None:
     """Raise unless only this user, or root, can have written the cache at ``path``.
 
-    The files beside it count too: sqlite takes over what a log holds.
+    The files beside it count too: sqlite takes over what a log holds. So does the
+    folder: where everybody can replace files, a log can come and go between two
+    looks at it.
     """
+    if not hasattr(os, "geteuid"):  # Windows has no such owners and modes
+        return
     path = os.path.abspath(path)
     real = os.path.realpath(path)
-    names = [os.path.dirname(path), os.path.dirname(real), path]
-    names += [real + ending for ending in ("", "-wal", "-shm", "-journal")]
-    for name in names:
-        try:
+    files = [real + ending for ending in ("", "-wal", "-shm", "-journal")]
+    problem = None
+    for name in (os.path.dirname(path), os.path.dirname(real), path, *files):
+        with suppress(FileNotFoundError):
             if owned_by_another_user(name):
                 problem = (
-                    f"belongs to user {os.stat(name).st_uid}, and this process runs "
-                    f"as user {os.geteuid()}"
+                    f"{name} belongs to user {os.stat(name).st_uid}, and this process "
+                    f"runs as user {os.geteuid()}"
                 )
-            elif name.startswith(real) and os.stat(name).st_mode & stat.S_IWOTH:
-                problem = "can be written to by everybody"
-            else:
-                continue
-        except FileNotFoundError:
-            continue
-        raise UntrustedCacheFile(
-            f"{name} {problem}. A cache entry can run code when it is read, so a "
-            "cache cannot be shared between users. Set TOOLUNIVERSE_CACHE_PATH to a "
-            "file in a folder of your own"
+            elif name in files and os.stat(name).st_mode & stat.S_IWOTH:
+                problem = f"everybody can write to {name}"
+        if problem:
+            break
+    else:
+        folder = open_to_everybody(os.path.dirname(path)) or open_to_everybody(
+            os.path.dirname(real)
         )
+        if not folder:
+            return
+        problem = f"everybody can replace the files in {folder}"
+    raise UntrustedCacheFile(
+        f"{problem}. A cache entry can run code when it is read, so nobody else may "
+        "be able to write one. Set TOOLUNIVERSE_CACHE_PATH to a file in a folder of "
+        "your own"
+    )
 
 
 @dataclass

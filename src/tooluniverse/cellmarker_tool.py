@@ -46,7 +46,7 @@ from .base_tool import BaseTool
 from .bounded_retry import BoundedRetry
 from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
-from .utils import get_user_cache_dir
+from .utils import get_user_cache_dir, open_to_everybody
 
 
 # CellMarker 3.0 publishes the full marker set as a zipped tab-separated table
@@ -73,14 +73,17 @@ _LOAD_LOCK = threading.Lock()
 def _data_folder() -> str:
     """The folder of the marker file: the user's cache folder, if usable.
 
-    Where that cannot be written (a read-only home folder), a folder of this
-    user in the temporary folder. Anybody can create names there, so one that
+    Where that cannot be written (a read-only home folder), or everybody can replace
+    files in it, a folder of this user in the temporary folder. Anybody can create names there, so one that
     another user made or can write to is refused.
     """
     folder = os.path.join(get_user_cache_dir(), "cellmarker")
     with suppress(OSError):
         os.makedirs(folder, exist_ok=True)
-    if os.access(folder, os.W_OK) or os.path.exists(os.path.join(folder, _INDEX_NAME)):
+    usable = os.access(folder, os.W_OK) or os.path.exists(
+        os.path.join(folder, _INDEX_NAME)
+    )
+    if usable and not open_to_everybody(folder):
         return folder
     uid = os.getuid() if hasattr(os, "getuid") else None
     folder = os.path.join(tempfile.gettempdir(), f"tooluniverse-cellmarker-{uid}")
