@@ -8,6 +8,7 @@ Network (NCCN).  Also provides web scraping for NCCN patient guidelines.
 """
 
 import io
+import json
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -17,6 +18,7 @@ from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
+from .jats_text import article_passages, render, select
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
 
@@ -43,6 +45,31 @@ def _eutils_params(extra=None):
     return params
 
 
+def _ncbi_error(content):
+    """The error inside an NCBI answer that came with status 200, or None."""
+    text = content[:4000].decode("utf-8", "replace").strip()
+    if text.startswith("{"):
+        data = json.loads(content)
+        return data.get("error") or data.get("esearchresult", {}).get("ERROR")
+    found = re.search(r'<error[^>]*>([^<]+)|<Reply error="([^"]+)', text, re.I)
+    if found:
+        return (found[1] or found[2]).strip()
+    if not text.startswith("<") or re.search(r"<html\b", text, re.I):
+        return "an answer that is not XML"
+    return None
+
+
+def _ncbi_get(endpoint, params, timeout):
+    """GET from E-utilities; an error inside a 200 answer is raised as well."""
+    wait_for_ncbi(params.get("api_key"))
+    resp = requests.get(f"{EUTILS_BASE}/{endpoint}", params=params, timeout=timeout)
+    resp.raise_for_status()
+    error = _ncbi_error(resp.content)
+    if error:
+        raise requests.exceptions.RequestException(f"NCBI answered: {error}")
+    return resp
+
+
 def _pubmed_search(query, limit=10, sort="date"):
     """Search PubMed and return list of PMIDs."""
     params = _eutils_params(
@@ -54,9 +81,7 @@ def _pubmed_search(query, limit=10, sort="date"):
             "sort": sort,
         }
     )
-    wait_for_ncbi(params.get("api_key"))
-    resp = requests.get(f"{EUTILS_BASE}/esearch.fcgi", params=params, timeout=20)
-    resp.raise_for_status()
+    resp = _ncbi_get("esearch.fcgi", params, timeout=20)
     data = resp.json()
     return data.get("esearchresult", {}).get("idlist", [])
 
@@ -72,14 +97,13 @@ def _pubmed_summaries(pmids):
             "retmode": "json",
         }
     )
-    wait_for_ncbi(params.get("api_key"))
-    resp = requests.get(f"{EUTILS_BASE}/esummary.fcgi", params=params, timeout=20)
-    resp.raise_for_status()
+    resp = _ncbi_get("esummary.fcgi", params, timeout=20)
     data = resp.json()
     result = data.get("result", {})
     # Remove the 'uids' key if present
     result.pop("uids", None)
-    return result
+    # A PMID that does not exist comes back as a record holding only an error.
+    return {k: v for k, v in result.items() if not v.get("error")}
 
 
 def _pubmed_abstracts(pmids):
@@ -94,9 +118,7 @@ def _pubmed_abstracts(pmids):
             "rettype": "abstract",
         }
     )
-    wait_for_ncbi(params.get("api_key"))
-    resp = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=params, timeout=30)
-    resp.raise_for_status()
+    resp = _ncbi_get("efetch.fcgi", params, timeout=30)
 
     abstracts = {}
     try:
@@ -183,43 +205,61 @@ def _build_article_result(pmid, summary, abstract=""):
     return result
 
 
-def _pmc_full_text(pmc_id, max_chars):
+def _pmc_full_text(pmc_id, max_chars, query=None):
     """Fetch an open-access full text from PMC.
 
-    Returns (snippet, total_chars, error). The snippet is cut to max_chars;
-    the caller discloses the cut, so that a text which simply ends is not
-    confused with one that was shortened, and a failed fetch is not confused
-    with an article that has no full text.
+    Returns (snippet, total_chars, error). The snippet is cut to max_chars, or
+    with ``query`` holds the passages about it; the caller discloses the cut, so
+    that a text which simply ends is not confused with one that was shortened,
+    and a failed fetch is not confused with an article that has no full text.
     """
-    ft_url = (
-        f"https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/"
-        f"pmcoa.cgi/BioC_json/{pmc_id}/unicode"
+    params = _eutils_params(
+        {"db": "pmc", "id": str(pmc_id).removeprefix("PMC"), "retmode": "xml"}
     )
-    try:
-        ft_resp = requests.get(ft_url, timeout=30)
-        # The BioC service answers 429 under load; one wait is enough in
-        # practice and the failure used to be swallowed entirely.
-        if ft_resp.status_code in (429, 500, 502, 503):
+    for attempt in (1, 2):
+        try:
+            content = _ncbi_get("efetch.fcgi", params, timeout=60).content
+            articles = [
+                e
+                for e in ET.fromstring(content).iter("article")
+                if e.find("front") is not None
+            ]
+            break
+        except Exception as exc:  # network, time-out, or an error as the answer
+            # NCBI refuses requests under load; one wait is enough in practice.
+            if attempt == 2:
+                return None, 0, f"PMC full text could not be fetched: {exc}"
             time.sleep(2)
-            ft_resp = requests.get(ft_url, timeout=30)
-        if ft_resp.status_code != 200:
-            return None, 0, f"PMC full text request returned HTTP {ft_resp.status_code}"
-        ft_data = ft_resp.json()
-    except Exception as exc:  # network, timeout or non-JSON answer
-        return None, 0, f"PMC full text could not be fetched: {exc}"
-
-    passages = []
-    for doc in ft_data.get("documents", []):
-        for passage in doc.get("passages", []):
-            text = passage.get("text", "")
-            section = passage.get("infons", {}).get("section_type", "")
-            ptype = passage.get("infons", {}).get("type", "")
-            if text and ptype != "ref" and section not in ("REF", "COMP_INT"):
-                passages.append(text)
+    passages = article_passages(articles[0]) if articles else []
     if not passages:
+        if b"does not allow downloading" in content:
+            return (
+                None,
+                0,
+                (
+                    "The publisher does not let programs fetch this full text; "
+                    "it can be read at pmc_url"
+                ),
+            )
         return None, 0, "PMC returned no body text for this article"
-    combined = "\n\n".join(passages)
-    return combined[:max_chars], len(combined), None
+    text = render(passages)
+    if query:
+        found = select(passages, query, max_chars)
+        if not found:
+            return None, len(text), f"No passage of the full text holds '{query}'"
+        return found, len(text), None
+    return text[:max_chars], len(text), None
+
+
+def _add_full_text(result, pmc_id, max_chars, query=None):
+    """Add the PMC full text, or its passages about ``query``, to a result."""
+    snippet, total, error = _pmc_full_text(pmc_id, max_chars, query)
+    result["full_text_snippet"] = snippet
+    result["full_text_chars"] = len(snippet) if snippet else 0
+    result["full_text_total_chars"] = total
+    result["full_text_truncated"] = bool(snippet) and total > len(snippet)
+    if error:
+        result["full_text_error"] = error
 
 
 def _search_and_fetch(query, limit=5, sort="relevance"):
@@ -376,13 +416,7 @@ class ADAStandardsTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            snippet, total, error = _pmc_full_text(pmc_id, 5000)
-            result["full_text_snippet"] = snippet
-            result["full_text_chars"] = len(snippet) if snippet else 0
-            result["full_text_total_chars"] = total
-            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
-            if error:
-                result["full_text_error"] = error
+            _add_full_text(result, pmc_id, 5000, arguments.get("query"))
 
         return result
 
@@ -488,13 +522,7 @@ class AHAACCGuidelineTool(BaseTool):
         if pmc_ids:
             pmc_id = pmc_ids[0]
             result["pmc_url"] = f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmc_id}/"
-            snippet, total, error = _pmc_full_text(pmc_id, 6000)
-            result["full_text_snippet"] = snippet
-            result["full_text_chars"] = len(snippet) if snippet else 0
-            result["full_text_total_chars"] = total
-            result["full_text_truncated"] = bool(snippet) and total > len(snippet)
-            if error:
-                result["full_text_error"] = error
+            _add_full_text(result, pmc_id, 6000, arguments.get("query"))
 
         return result
 
