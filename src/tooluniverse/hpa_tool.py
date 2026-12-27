@@ -534,13 +534,33 @@ def _rna_values(row: Dict[str, Any], kind: str) -> Dict[str, Tuple[float, str]]:
     return values
 
 
-def find_gene_row(api: "HPASearchApiTool", gene: str, columns: str) -> Any:
+# Gene, synonyms, Ensembl id: what find_gene_row recognises a gene by.
+_GENE_ID_COLUMNS = ("g", "gs", "eg")
+
+
+def _genes_mentioning(api: "HPASearchApiTool", word: str) -> List[str]:
+    """Symbols of the genes whose HPA record mentions `word`, in HPA's order."""
+    rows = api._make_api_request(word, ",".join(_GENE_ID_COLUMNS))
+    if not isinstance(rows, list):
+        return []
+    return [str(row["Gene"]) for row in rows if row.get("Gene")]
+
+
+def find_gene_row(
+    api: "HPASearchApiTool", gene: str, columns: str, suggest: bool = True
+) -> Any:
     """The one HPA row for `gene` (symbol, synonym or Ensembl id), or an error.
 
     A plain search is free text: it returns every gene whose record mentions
     the word, and its first row can be another gene. `gene_name:` matches the
     symbol or a synonym only, but does not know Ensembl ids.
+
+    HPA returns only the columns asked for, so the ones the gene is recognised
+    by are added here; `columns` is what the caller wants to read. With
+    `suggest`, an unknown name is answered with the genes that mention it.
     """
+    wanted_columns = [c for c in columns.split(",") if c not in _GENE_ID_COLUMNS]
+    columns = ",".join([*_GENE_ID_COLUMNS, *wanted_columns])
     gene = str(gene).strip()
     wanted = gene.upper()
     is_ensembl = wanted.startswith("ENSG")
@@ -560,10 +580,21 @@ def find_gene_row(api: "HPASearchApiTool", gene: str, columns: str) -> Any:
             synonyms = re.split(r"[,;]\s*", synonyms)
         if wanted in {str(name).upper() for name in synonyms}:
             return row
-    return {
+    result = {
         "status": "error",
         "error": f"Human Protein Atlas has no gene with the name or id '{gene}'.",
     }
+    candidates = _genes_mentioning(api, gene) if suggest and not is_ensembl else []
+    if candidates:
+        shown = candidates[:10]
+        result["error"] += (
+            f" {len(candidates)} gene record(s) mention the word, which does not "
+            f"make them the gene meant: {', '.join(shown)}"
+            f"{', ...' if len(candidates) > len(shown) else ''}. "
+            "Ask again with the symbol of the one you mean."
+        )
+        result["candidate_genes"] = shown
+    return result
 
 
 def hpa_unit_from_column_label(label: Any, default: str = "") -> str:
@@ -1024,23 +1055,17 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
         if not columns:
             return None, None
 
+        # find_gene_row restricts the search to the symbol, its synonyms and
+        # Ensembl ids, and refuses to answer with another gene. Reading the
+        # first row of a free-text search instead gave 'insulin' the insulin
+        # RECEPTOR's 60.3 nTPM in pancreas (INS itself has 12,197.1) and 'TP5'
+        # ATP5F1A's 412.8 in liver, both reported under the name asked for.
         try:
-            response = self._make_api_request(gene_name, ",".join(["g"] + columns))
+            row = find_gene_row(self, gene_name, ",".join(columns), suggest=False)
         except Exception:
             return None, None
-        if not response or isinstance(response, dict):
+        if not isinstance(row, dict) or "error" in row:
             return None, None
-
-        # HPA's search matches synonyms too (search=GFAP also returns HGFAC),
-        # so pick the row whose Gene actually equals the query.
-        row = next(
-            (
-                r
-                for r in response
-                if str(r.get("Gene", "")).upper() == str(gene_name).upper()
-            ),
-            response[0],
-        )
 
         # HPA labels the columns e.g. "Brain RNA - thalamus [nTPM]" or
         # "Single Cell Type RNA - Hepatocytes [nCPM]"; match the part after
@@ -1204,26 +1229,16 @@ class HPAGetRnaExpressionBySourceTool(HPASearchApiTool):
 
             # Get the correct API column
             api_column = self.source_column_mappings[source_type]
-            columns = f"g,gs,{api_column}"
 
-            # Call the search API
-            response_data = self._make_api_request(gene_name, columns)
-
-            if "error" in response_data:
-                return hoist_error(response_data)
-
-            if not response_data or len(response_data) == 0:
-                result = {
-                    "gene_name": gene_name,
-                    "source_type": source_type,
-                    "source_name": source_name,
-                    "expression_value": "N/A",
-                    "status": "Gene not found",
-                }
-                return {"status": "success", "data": result}
-
-            # Get the first result
-            gene_data = response_data[0]
+            # A gene HPA does not hold used to be a SUCCESS carrying
+            # expression_value 'N/A' and an inner status 'Gene not found',
+            # which reads as "no expression" for a name that was never
+            # recognised. It is a failed lookup, so it is an error -- and it
+            # has to stay distinct from a known gene with no value for this
+            # source, which is reported below with its own note.
+            gene_data = find_gene_row(self, gene_name, api_column)
+            if "error" in gene_data:
+                return gene_data
 
             # Extract expression data from the API response
             expression_value = "N/A"
@@ -1321,16 +1336,14 @@ class HPAGetSubcellularLocationTool(HPASearchApiTool):
         if not gene_name:
             return {"status": "error", "error": "Parameter 'gene_name' is required"}
 
-        # Use specific columns for subcellular location data
-        result = self._make_api_request(gene_name, "g,gs,scml,scal")
+        # Use specific columns for subcellular location data. Through
+        # find_gene_row, so the answer is this gene's and not the first hit of
+        # a free-text search: 'insulin' used to return INSR's locations and
+        # 'TP5' ATP5F1A's, each under the name that was asked for.
+        gene_data = find_gene_row(self, gene_name, "scml,scal")
 
-        if "error" in result:
-            return result
-
-        if not result:
-            return {"status": "error", "error": "No subcellular location data found"}
-
-        gene_data = result[0]
+        if "error" in gene_data:
+            return gene_data
 
         # Parse main and additional locations
         main_location = gene_data.get("Subcellular main location", "")
@@ -1497,9 +1510,7 @@ class HPAGetComparativeExpressionTool(HPASearchApiTool):
             return {"status": "error", "error": "Parameter 'cell_line' is required"}
 
         tissues = ",".join(f"t_RNA_{t}" for t in HPA_TISSUE_RNA_COLUMNS)
-        row = find_gene_row(
-            self, gene_name, f"g,gs,eg,{tissues},{HPA_ALL_CELL_LINE_COLUMNS}"
-        )
+        row = find_gene_row(self, gene_name, f"{tissues},{HPA_ALL_CELL_LINE_COLUMNS}")
         if "error" in row:
             return row
 
@@ -1639,7 +1650,7 @@ class HPAGetDiseaseExpressionTool(HPASearchApiTool):
                 }
             tissue = known[0]
 
-        row = find_gene_row(self, gene_name, f"g,gs,eg,t_RNA_{tissue},cell_RNA_{group}")
+        row = find_gene_row(self, gene_name, f"t_RNA_{tissue},cell_RNA_{group}")
         if "error" in row:
             return row
 
@@ -1711,18 +1722,13 @@ class HPAGetBiologicalProcessTool(HPASearchApiTool):
         if not gene_name:
             return {"status": "error", "error": "Parameter 'gene_name' is required"}
 
-        # Request biological process data for the gene
-        columns = "g,gs,upbp"
-        result = self._make_api_request(gene_name, columns)
+        # Request biological process data for the gene. Through find_gene_row:
+        # a free-text search answers 'insulin' with INSR and 'TP5' with
+        # ATP5F1A, whose processes then stand in for the gene asked for.
+        gene_data = find_gene_row(self, gene_name, "upbp")
 
-        if "error" in result:
-            return result
-
-        if not result:
-            return {"status": "error", "error": "No gene data found"}
-
-        # Extract the first matching gene data
-        gene_data = result[0] if isinstance(result, list) and result else {}
+        if "error" in gene_data:
+            return gene_data
 
         # Parse biological processes
         biological_processes = gene_data.get("Biological process", "")
@@ -2286,7 +2292,7 @@ class HPAGetContextualBiologicalProcessTool(BaseTool):
             context_key = hpa_slug(validation.get("context", context_name))
             columns, wanted = self._context_columns(category, context_key)
             gene_data = find_gene_row(
-                HPASearchApiTool({}), gene_name, f"g,gs,eg,upbp,{columns}"
+                HPASearchApiTool({}), gene_name, f"upbp,{columns}"
             )
             if "error" in gene_data:
                 return gene_data

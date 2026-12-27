@@ -1,0 +1,355 @@
+[
+  {
+    "name": "ANMF_search_monographs",
+    "description": "Search the Australasian Neonatal Medicines Formulary (ANMF), a consensus clinical formulary of about 240 current newborn and preterm neonatal drug monographs published by NSW Health (Australia/New Zealand, CC BY-NC 4.0, anmfonline.org). Returns matching monograph names, versions, years, PDF URLs and state: 'current', or 'superseded', 'discontinued' or 'archived' for older editions, which are listed last and are not for dosing. The monographs hold newborn/preterm dosing, gestational-age (GA/PMA) and postnatal-age (PNA) intervals, and NICU monitoring.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Medication name, or part of one, to search in ANMF neonatal monographs (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'epinephrine'). A monograph matches when one of its names holds every word. Leave empty to list all editions."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of matching editions to return (default: 10, max: 400, enough for the whole list).",
+          "default": 10
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "search"
+    },
+    "type": "ANMFNeonatalFormularyTool",
+    "test_examples": [
+      {
+        "query": "gentamicin",
+        "limit": 5
+      },
+      {
+        "query": "vancomycin",
+        "limit": 5
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "'error' when the site could not be read"
+        },
+        "error": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "population": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "total_monographs_indexed": {
+          "type": "integer",
+          "description": "Number of current monographs"
+        },
+        "total_matches": {
+          "type": "integer"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "superseded",
+                  "discontinued",
+                  "archived",
+                  "not stated"
+                ],
+                "description": "What the ANMF page says of this edition; only 'current' is for use"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the file name; null when it has none"
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "similar_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other monographs with a word or spelling in common, when nothing matches"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "ANMF_get_monograph",
+    "description": "Retrieve gestational-age/postmenstrual-age (GA/PMA) and postnatal-age (PNA) stratified neonatal dosing tables, therapeutic drug monitoring (TDM) targets, administration alerts, and interaction notes from the current monograph of the Australasian Neonatal Medicines Formulary (ANMF; Australia/New Zealand newborn/preterm consensus formulary, CC BY-NC 4.0). A name that is only part of a monograph's name, or that several monographs carry (forms, routes, regimens), returns the list to choose from instead of a dose; a name without a current monograph is 'not_found'. An old edition is returned only for its url and is marked in state and note. Gives version, date and review date as stated in the monograph. Non-commercial use only; check a dose against the linked PDF.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug": {
+          "type": "string",
+          "description": "Generic neonatal medication name (e.g., 'gentamicin', 'piperacillin-tazobactam', 'vancomycin', 'ampicillin', 'metronidazole', 'amikacin', 'cefotaxime', 'fluconazole')."
+        },
+        "query": {
+          "type": "string",
+          "description": "Optional section to show in full after the dose (e.g., 'Monitoring', 'Administration', 'Compatibility', 'Drug Interactions', 'Evidence', 'Appendix'), or a topic whose sections come first when there is room."
+        },
+        "url": {
+          "type": "string",
+          "description": "Optional direct ANMF monograph PDF URL returned by ANMF_search_monographs."
+        }
+      },
+      "required": []
+    },
+    "fields": {
+      "operation": "get_monograph"
+    },
+    "type": "ANMFNeonatalFormularyTool",
+    "test_examples": [
+      {
+        "drug": "gentamicin",
+        "query": "Monitoring"
+      },
+      {
+        "drug": "piperacillin-tazobactam"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Absent when a monograph is returned; else 'choose_monograph', 'not_found' or 'error'"
+        },
+        "error": {
+          "type": "string"
+        },
+        "drug_requested": {
+          "type": "string"
+        },
+        "monographs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "superseded",
+                  "discontinued",
+                  "archived",
+                  "not stated"
+                ],
+                "description": "What the ANMF page says of this edition; only 'current' is for use"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the file name; null when it has none"
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The monographs to choose from"
+        },
+        "similar_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "archived_monographs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "superseded",
+                  "discontinued",
+                  "archived",
+                  "not stated"
+                ],
+                "description": "What the ANMF page says of this edition; only 'current' is for use"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the file name; null when it has none"
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "With 'not_found': editions of this name that are no longer current"
+        },
+        "source": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "population": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "drug": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "current",
+            "superseded",
+            "discontinued",
+            "archived",
+            "not stated"
+          ],
+          "description": "What the ANMF page says of this edition; only 'current' is for use"
+        },
+        "version": {
+          "type": "string",
+          "description": "As stated in the monograph, or 'not stated'"
+        },
+        "dated": {
+          "type": "string",
+          "description": "Date of this version as stated in the monograph, or 'not stated'"
+        },
+        "review_due": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        },
+        "available_sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections_not_shown_in_full": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_monographs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drug": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "superseded",
+                  "discontinued",
+                  "archived",
+                  "not stated"
+                ],
+                "description": "What the ANMF page says of this edition; only 'current' is for use"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "From the file name; null when it has none"
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Other current monographs whose name holds the name asked for"
+        },
+        "note": {
+          "type": "string"
+        },
+        "summary_text": {
+          "type": "string",
+          "description": "Dose, adjustment and monitoring sections first"
+        }
+      }
+    }
+  }
+]
