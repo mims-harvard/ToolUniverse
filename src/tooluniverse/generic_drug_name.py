@@ -53,7 +53,9 @@ def ingredient_names(name: str) -> List[str]:
         )
     # Asked for an ingredient itself, RxNorm lists every form made from it.
     if ids[0] not in [concept["rxcui"] for concept in concepts["IN"]]:
-        precise = [c["name"] for c in concepts["PIN"] if _ANOTHER_DRUG.search(c["name"])]
+        precise = [
+            c["name"] for c in concepts["PIN"] if _ANOTHER_DRUG.search(c["name"])
+        ]
         if precise:
             # 'fam-trastuzumab deruxtecan-nxki': databases leave out the affixes.
             names = [re.sub(r"^(ado|fam)-|-[a-z]{4}$", "", name) for name in precise]
