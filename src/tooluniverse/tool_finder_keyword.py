@@ -71,9 +71,14 @@ class _JoinedTexts:
 class _ToolIndex(dict):
     """Tool name -> its index entry, and what a search needs of all entries at once.
 
-    That is worked out on first use and kept here, so every finder that shares the
-    index shares it too.
+    That is kept here, so every finder that shares the index shares it too.
     """
+
+    def prepare(self) -> None:
+        """Work all of it out now, once every entry is in."""
+        for name, value in vars(type(self)).items():
+            if isinstance(value, cached_property):
+                getattr(self, name)
 
     @cached_property
     def names(self) -> List[str]:
@@ -463,6 +468,10 @@ class ToolFinderKeyword(BaseTool):
             self._total_documents += 1
 
         self._postings.freeze()
+
+        # Not left to the first query that needs them: in a server that forks after a
+        # first search, every process then made and kept its own.
+        self._tool_index.prepare()
 
         # Compute average raw token count across all indexed documents.
         # Used as the normalization baseline in BM25-style scoring.
