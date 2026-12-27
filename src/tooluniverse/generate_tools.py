@@ -431,8 +431,13 @@ __all__ = ["{tool_name}"]
 
 
 def generate_init(tool_names: list, output_dir: Path) -> Path:
-    """Generate __init__.py with all imports."""
-    imports = [f"from .{name} import {name}" for name in sorted(tool_names)]
+    """Generate __init__.py, which imports each wrapper when it is first used.
+
+    The import lines stay, under ``TYPE_CHECKING``, for editors and type
+    checkers. Running all of them cost every ``from tooluniverse.tools import X``
+    about 3,000 module imports.
+    """
+    imports = [f"    from .{name} import {name}" for name in sorted(tool_names)]
 
     # Generate the content without f-string escape sequences
     all_names = ",\n    ".join(f'"{name}"' for name in sorted(tool_names))
@@ -446,6 +451,11 @@ Usage:
     from tooluniverse.tools import ArXiv_search_papers
     result = ArXiv_search_papers(query="machine learning")
 """
+
+import sys as _sys
+from importlib import import_module as _import_module
+from types import ModuleType as _ModuleType
+from typing import TYPE_CHECKING
 
 # Import exceptions from main package
 from tooluniverse.exceptions import (
@@ -462,14 +472,52 @@ from tooluniverse.exceptions import (
 # Import shared client utilities
 from ._shared_client import get_shared_client, reset_shared_client
 
-# Import all tools
-{chr(10).join(imports)}
+# Editors and type checkers read these; at run time _ToolsPackage loads a tool
+# when its name is first asked for.
+# Newer versions of ruff would move the imports back out of this block (TC004).
+# ruff: noqa: TC004
+if TYPE_CHECKING:
+{chr(10).join(imports) or "    pass"}
 
 __all__ = [
     "get_shared_client",
     "reset_shared_client",
     {all_names}
 ]
+
+_TOOL_NAMES = frozenset(__all__) - {{"get_shared_client", "reset_shared_client"}}
+
+
+class _ToolsPackage(_ModuleType):
+    """This package's type: imports a tool's module when the tool is first used."""
+
+    def __getattr__(self, name):
+        if name not in _TOOL_NAMES:
+            raise AttributeError(f"module {{__name__!r}} has no attribute {{name!r}}")
+        module = _import_module(f"{{__name__}}.{{name}}")
+        try:
+            tool = getattr(module, name)
+        except AttributeError as exc:
+            # Not AttributeError: `from tooluniverse.tools import X` would then
+            # quietly hand back the module instead of the tool.
+            raise ImportError(
+                f"cannot import name {{name!r}} from {{module.__name__!r}}",
+                name=module.__name__,
+            ) from exc
+        return self.__dict__.setdefault(name, tool)
+
+    def __setattr__(self, name, value):
+        # Importing tooluniverse.tools.X makes Python set X on this package to
+        # the submodule; the name has to stay the tool itself.
+        if name in _TOOL_NAMES and type(value) is _ModuleType:
+            value = getattr(value, name)
+        super().__setattr__(name, value)
+
+    def __dir__(self):
+        return sorted(_TOOL_NAMES.union(self.__dict__))
+
+
+_sys.modules[__name__].__class__ = _ToolsPackage
 '''
 
     init_path = output_dir / "__init__.py"
@@ -866,7 +914,7 @@ def main(
         # It also made the committed index depend on which credentials the
         # generating machine held, so regenerating anywhere else produced a
         # diff. Restricted to names that have a file, because an import line
-        # for a missing module would break the package at import time.
+        # for a missing module would break `import *` and that name.
         exportable = sorted(
             name for name in all_config_tool_names if (output / f"{name}.py").exists()
         )

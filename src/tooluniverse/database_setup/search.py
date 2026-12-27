@@ -34,8 +34,6 @@ from tooluniverse.database_setup.provider_resolver import (
     resolve_model,
 )
 
-import numpy as np
-
 
 class SearchEngine:
     """
@@ -111,6 +109,8 @@ class SearchEngine:
         self, collection: str, query: str, top_k: int = 5
     ) -> List[Dict[str, Any]]:
         """Vector search using FAISS (IndexFlatIP with L2-normalized vectors)."""
+        import numpy as np
+
         col_model, col_dim = self._get_collection_meta(collection)
         prov = resolve_provider()
         # if the collection records a model (and it's not the placeholder), prefer it

@@ -16,7 +16,15 @@ from urllib.parse import quote
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
+import re
+
 HARMONIZOME_BASE_URL = "https://maayanlab.cloud/Harmonizome/api/1.0"
+
+# /suggest answers with everything Harmonizome indexes: dataset names,
+# attribute names and free-text tokens as well as gene symbols. Only a symbol
+# resolves at /gene/<symbol>, and each resolution costs about a second, so
+# symbol-shaped suggestions are tried first.
+_SYMBOL_RE = re.compile(r"^[A-Z][A-Z0-9][A-Z0-9.\-]*$")
 HARMONIZOME_SITE = "https://maayanlab.cloud/Harmonizome"
 
 
@@ -233,9 +241,7 @@ class HarmonizomeTool(BaseTool):
                 # catalogue can retrieve a gene set without it, so a dataset
                 # naming 5218 of them was a list of dead ends.
                 "href": gs.get("href"),
-                "url": (
-                    f"{HARMONIZOME_SITE}{gs['href']}" if gs.get("href") else None
-                ),
+                "url": (f"{HARMONIZOME_SITE}{gs['href']}" if gs.get("href") else None),
             }
             for gs in gene_sets_raw[gene_set_offset : gene_set_offset + gene_set_limit]
         ]
@@ -353,7 +359,7 @@ class HarmonizomeTool(BaseTool):
                                 "gene_families": _gene_families(g),
                             }
                         )
-                elif gene_resp.status_code != 404:
+                elif gene_resp.status_code not in (400, 404):
                     return {
                         "status": "error",
                         "error": f"Harmonizome exact gene lookup returned HTTP {gene_resp.status_code}",
@@ -397,16 +403,33 @@ class HarmonizomeTool(BaseTool):
             rejected_non_gene_suggestions = 0
             # /suggest is a mixed-entity endpoint. Resolve enough candidates
             # to fill the requested page plus one real-gene lookahead.
-            for suggestion in suggestions:
+            symbol_shaped = [item for item in suggestions if _SYMBOL_RE.match(item)]
+            ordered = symbol_shaped + [
+                item for item in suggestions if not _SYMBOL_RE.match(item)
+            ]
+            # A suggestion that is not symbol-shaped is almost never a gene,
+            # and each attempt costs about a second: a few are tried in case
+            # Harmonizome holds a symbol this pattern does not describe, then
+            # the rest are reported rather than walked.
+            non_symbol_budget = 5
+            for suggestion in ordered:
                 if len(results) >= offset + limit + 1:
                     break
+                if not _SYMBOL_RE.match(suggestion):
+                    if non_symbol_budget <= 0:
+                        break
+                    non_symbol_budget -= 1
                 suggestions_examined += 1
                 if any(r.get("symbol") == suggestion for r in results):
                     continue
                 g_url = f"{HARMONIZOME_BASE_URL}/gene/{quote(suggestion, safe='')}"
                 try:
                     g_resp = requests.get(g_url, timeout=self.timeout)
-                    if g_resp.status_code == 404:
+                    if g_resp.status_code in (400, 404):
+                        # 400 is Harmonizome's answer for a suggestion that
+                        # cannot be a path segment at all, e.g. "Cdk5/p35
+                        # complex (Cdk5-Cdk5r1 complex)": not a gene, and not a
+                        # reason to throw away the genes already found.
                         rejected_non_gene_suggestions += 1
                         continue
                     if g_resp.status_code != 200:
@@ -456,7 +479,7 @@ class HarmonizomeTool(BaseTool):
 
             page = results[offset : offset + limit]
             has_more = len(results) > offset + limit
-            suggestions_exhausted = suggestions_examined == len(suggestions)
+            suggestions_exhausted = suggestions_examined == len(ordered)
             return {
                 "status": "success",
                 "data": page,
@@ -474,6 +497,9 @@ class HarmonizomeTool(BaseTool):
                     "suggestions_total": len(suggestions),
                     "suggestions_examined": suggestions_examined,
                     "rejected_non_gene_suggestions": rejected_non_gene_suggestions,
+                    "symbol_shaped_suggestions": len(symbol_shaped),
+                    "suggestions_returned": len(suggestions),
+                    "suggestions_not_examined": len(ordered) - suggestions_examined,
                     "suggestions_exhausted": suggestions_exhausted,
                     "result_set_complete": bool(
                         offset == 0

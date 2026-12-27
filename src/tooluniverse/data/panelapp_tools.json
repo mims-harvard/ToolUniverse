@@ -152,13 +152,44 @@
   },
   {
     "name": "PanelApp_get_panel",
-    "description": "Get the full gene list and details for a specific Genomics England PanelApp gene panel by panel ID. Returns all genes in the panel with their confidence levels (3=green/diagnostic, 2=amber/borderline, 1=red/limited), mode of inheritance, mode of pathogenicity, penetrance, phenotypes, publications, and evidence sources. This is the definitive resource for which genes are included in clinical genetic testing panels used by the NHS. Use PanelApp_search_panels to find panel IDs.",
+    "description": "Get the genes and details of one Genomics England PanelApp panel by panel ID: confidence level (3=green/diagnostic, 2=amber/borderline, 1=red/limited), mode of inheritance, mode of pathogenicity, penetrance, phenotypes, publications and evidence sources, plus the panel's regions (CNVs) and short tandem repeats. Large panels are paged (intellectual disability has 2,871 genes, 2.9 MB); metadata.genes_by_confidence lists every gene symbol of the panel in each class, so the green gene list takes one call. This is the resource for which genes are in the NHS clinical testing panels. Use PanelApp_search_panels to find panel IDs.",
     "parameter": {
       "type": "object",
       "properties": {
         "panel_id": {
           "type": "integer",
           "description": "PanelApp panel ID (e.g., 504 for 'Inherited polyposis and early onset colorectal cancer'). Find IDs using PanelApp_search_panels."
+        },
+        "confidence_level": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "enum": [
+            1,
+            2,
+            3,
+            "1",
+            "2",
+            "3"
+          ],
+          "description": "Keep only entries of this confidence (optional): 3 green (diagnostic grade), 2 amber, 1 red."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Keep only this gene (optional), e.g. 'SCN1A'."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "description": "Maximum number of genes to return (default 200; about 1 KB each)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position in the gene list; pass metadata.next_offset for the next page."
         }
       },
       "required": [
@@ -171,7 +202,7 @@
         "format": "json"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "PanelAppGetPanelTool",
     "test_examples": [
       {
         "panel_id": 504
