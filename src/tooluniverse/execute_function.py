@@ -43,7 +43,12 @@ from contextlib import nullcontext
 from concurrent.futures import as_completed
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from .utils import read_json_list, evaluate_function_call, extract_function_call_json
+from .utils import (
+    evaluate_function_call,
+    extract_function_call_json,
+    function_call_problem,
+    read_json_list,
+)
 from .remote_connections import global_env_file
 
 # Shared with mcp_client_tool, which needs the same unwrapping at call time.
@@ -3296,14 +3301,18 @@ class ToolUniverse:
         jobs: List[_BatchJob] = []
 
         for idx, call in enumerate(function_calls):
-            function_name = call.get("name", "")
-            arguments = call.get("arguments", {})
-            if not isinstance(arguments, dict):
-                arguments = {}
-
-            signature = json.dumps(
-                {"name": function_name, "arguments": arguments}, sort_keys=True
-            )
+            if function_call_problem(call):
+                # run_one_function answers it with an error; nothing to look up or share.
+                function_name, arguments = "", {}
+                signature = f"malformed call {idx}"
+            else:
+                function_name = call.get("name", "")
+                arguments = call.get("arguments", {})
+                if not isinstance(arguments, dict):
+                    arguments = {}
+                signature = json.dumps(
+                    {"name": function_name, "arguments": arguments}, sort_keys=True
+                )
 
             job = signature_to_job.get(signature)
             if job is None:
@@ -3554,8 +3563,11 @@ class ToolUniverse:
             )
 
         # Single execution - check if tool is async
-        function_name = function_call_json.get("name", "")
-        function_name = self._resolve_tool_name(function_name)
+        function_name = (
+            ""
+            if function_call_problem(function_call_json)
+            else self._resolve_tool_name(function_call_json.get("name", ""))
+        )
         tool_instance = (
             self._get_tool_instance(function_name, cache=True)
             if function_name
@@ -3593,7 +3605,8 @@ class ToolUniverse:
         call_results = []
         for idx, call_result in enumerate(batch_results):
             call_id = self.call_id_gen()
-            function_call_json[idx]["call_id"] = call_id
+            if isinstance(function_call_json[idx], dict):
+                function_call_json[idx]["call_id"] = call_id
             call_results.append(
                 {
                     "role": "tool",
@@ -3796,6 +3809,10 @@ class ToolUniverse:
                     use_cache=use_cache,
                     validate=validate,
                 )
+
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
 
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
@@ -4069,6 +4086,10 @@ class ToolUniverse:
                     use_cache=use_cache,
                     validate=validate,
                 )
+
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
 
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
@@ -5243,6 +5264,8 @@ class ToolUniverse:
         if function_call_json is not None:
             if function_config is not None:
                 return evaluate_function_call(function_config, function_call_json)
+            if not isinstance(function_call_json, dict):
+                return False, function_call_problem(function_call_json)
             function_name = function_call_json.get("name")
             if not isinstance(function_name, str):
                 return False, "Missing or invalid function name."
