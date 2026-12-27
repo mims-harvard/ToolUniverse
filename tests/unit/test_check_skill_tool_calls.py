@@ -339,3 +339,14 @@ def test_a_column_of_wrong_calls_is_not_reported(tmp_path):
 
 def test_a_placeholder_is_no_value():
     assert _typed("tu.tools.Foo_search(query=..., limit=...)") == []
+
+
+def test_no_example_shows_a_tool_call_the_schemas_reject(capsys):
+    """Guard: examples/ must not call tools that no longer exist.
+
+    An example is the first thing a reader runs. Fails with the offending
+    file, tool and arguments; mark a deliberate wrong call with
+    `# noqa: skill-call` on or inside it.
+    """
+    status = checker.main([str(Path(checker.ROOT) / "examples")])
+    assert status == 0, capsys.readouterr().out

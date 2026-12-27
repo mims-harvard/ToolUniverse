@@ -14,6 +14,13 @@ from tooluniverse.tools import (
 )
 
 
+def answer_data(answer):
+    """The data of a tool answer. A tool reports an error as a value."""
+    if answer.get("status") != "success":
+        raise RuntimeError(answer.get("error"))
+    return answer["data"]
+
+
 def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast", interaction_type: str = "co-expression"):
     """
     Comprehensive protein-protein interaction analysis workflow.
@@ -46,9 +53,9 @@ def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast
         print(f"   Validating {gene}...")
         
         try:
-            gene_search = HPA_search_genes_by_query(search_query=gene)
-            if gene_search and 'genes' in gene_search and gene_search['genes']:
-                gene_info = gene_search['genes'][0]
+            genes = answer_data(HPA_search_genes_by_query(search_query=gene))['genes']
+            if genes:
+                gene_info = genes[0]
                 ensembl_id = gene_info['ensembl_id']
                 ensembl_ids.append(ensembl_id)
                 print(f"     Mapped to Ensembl ID: {ensembl_id}")
@@ -72,33 +79,30 @@ def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast
     print(f"   Using {len(ensembl_ids)} genes for PPI analysis")
     
     try:
-        ppi_analysis = humanbase_ppi_analysis(
-            gene_list=ensembl_ids,
+        # HumanBase takes gene symbols. string_mode=False returns a NetworkX graph.
+        symbols = [a["gene_name"] for a in results["gene_annotations"].values()]
+        ppi_analysis = answer_data(humanbase_ppi_analysis(
+            gene_list=symbols,
             tissue=tissue,
-            max_node=20,
+            max_node=10,
             interaction=interaction_type,
-            string_mode=True
-        )
+            string_mode=False
+        ))
         
         if ppi_analysis:
             print("   PPI network analysis completed")
             results["ppi_network"] = ppi_analysis
             
             # Extract network statistics
-            if isinstance(ppi_analysis, dict):
-                nodes = ppi_analysis.get('nodes', [])
-                edges = ppi_analysis.get('edges', [])
-                results["network_stats"] = {
-                    "total_nodes": len(nodes),
-                    "total_edges": len(edges),
-                    "input_genes_in_network": len([n for n in nodes if n in ensembl_ids])
-                }
-                print(f"     Network nodes: {len(nodes)}")
-                print(f"     Network edges: {len(edges)}")
-                print(f"     Input genes in network: {results['network_stats']['input_genes_in_network']}")
-            else:
-                print("     PPI analysis completed (string mode)")
-                results["network_stats"] = {"status": "completed_string_mode"}
+            graph = ppi_analysis["graph"]
+            results["network_stats"] = {
+                "total_nodes": graph.number_of_nodes(),
+                "total_edges": graph.number_of_edges(),
+                "input_genes_in_network": len([s for s in symbols if s in graph])
+            }
+            print(f"     Network nodes: {graph.number_of_nodes()}")
+            print(f"     Network edges: {graph.number_of_edges()}")
+            print(f"     Input genes in network: {results['network_stats']['input_genes_in_network']}")
         else:
             print("   No PPI network found")
     except Exception as e:
@@ -107,11 +111,10 @@ def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast
     # Step 3: Gene annotation analysis
     print("\n3. Analyzing gene annotations...")
     for gene, annotation in results["gene_annotations"].items():
-        ensembl_id = annotation["ensembl_id"]
         print(f"   Getting GO annotations for {gene}...")
         
         try:
-            go_annotations = GO_get_annotations_for_gene(gene_id=ensembl_id)
+            go_annotations = answer_data(GO_get_annotations_for_gene(gene_id=annotation["gene_name"]))
             if go_annotations:
                 print(f"     Found {len(go_annotations)} GO annotations")
                 annotation["go_annotations"] = go_annotations
@@ -135,10 +138,10 @@ def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast
         ]
         
         try:
-            pathway_analysis = enrichr_gene_enrichment_analysis(
+            pathway_analysis = answer_data(enrichr_gene_enrichment_analysis(
                 gene_list=gene_symbols,
                 libs=enrichment_libs
-            )
+            ))["enriched_terms"]
             
             if pathway_analysis:
                 print("   Pathway enrichment completed")
@@ -158,30 +161,13 @@ def protein_interaction_analysis_workflow(gene_list: list, tissue: str = "breast
 
     # Step 5: Network analysis summary
     print("\n5. Generating network analysis summary...")
-    if results["ppi_network"] and isinstance(results["ppi_network"], dict):
-        nodes = results["ppi_network"].get('nodes', [])
-        edges = results["ppi_network"].get('edges', [])
-        
-        # Calculate basic network metrics
-        if edges:
-            # Count interactions per gene
-            interaction_counts = {}
-            for edge in edges:
-                source = edge.get('source', '')
-                target = edge.get('target', '')
-                if source in interaction_counts:
-                    interaction_counts[source] += 1
-                else:
-                    interaction_counts[source] = 1
-                if target in interaction_counts:
-                    interaction_counts[target] += 1
-                else:
-                    interaction_counts[target] = 1
-            
-            # Find highly connected genes
-            sorted_genes = sorted(interaction_counts.items(), key=lambda x: x[1], reverse=True)
-            results["network_stats"]["highly_connected_genes"] = sorted_genes[:5]
-            print(f"     Top connected genes: {[g[0] for g in sorted_genes[:3]]}")
+    if results["ppi_network"]:
+        # The sum of the edge weights: in a small network every gene is connected
+        # to every other one, so the number of edges says little.
+        connected = results["ppi_network"]["graph"].degree(weight="weight")
+        sorted_genes = sorted(connected, key=lambda x: x[1], reverse=True)
+        results["network_stats"]["highly_connected_genes"] = sorted_genes[:5]
+        print(f"     Top connected genes: {[g[0] for g in sorted_genes[:3]]}")
 
     print("\n=== Protein Interaction Analysis Workflow Complete ===")
     return results

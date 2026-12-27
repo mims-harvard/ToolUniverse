@@ -57,6 +57,13 @@ def example_icd11_search():
     tu = ToolUniverse()
     tu.load_tools()
 
+    # The ICD-11 tools are held back until the WHO credentials are set, so ask
+    # before calling one: tu.tools.<name> raises AttributeError when a tool was
+    # not loaded.
+    if "ICD11_search_diseases" not in tu.all_tool_dict:
+        print("\nICD-11 needs ICD_CLIENT_ID and ICD_CLIENT_SECRET; skipping.")
+        return
+
     # Search for hypertension
     result = tu.tools.ICD11_search_diseases(
         query="essential hypertension",
@@ -88,6 +95,10 @@ def example_icd11_entity_details():
 
     tu = ToolUniverse()
     tu.load_tools()
+
+    if "ICD11_get_entity" not in tu.all_tool_dict:
+        print("\nICD-11 needs ICD_CLIENT_ID and ICD_CLIENT_SECRET; skipping.")
+        return
 
     # Get details for a specific entity (diabetes mellitus)
     result = tu.tools.ICD11_get_entity(
@@ -133,46 +144,68 @@ def example_disease_research_workflow():
         print(f"   ICD-10 Code: {code['code']}")
         print(f"   Description: {code['name']}")
 
-    # Step 2: Get ICD-11 information (if authenticated)
+    # Step 2: Get ICD-11 information (only with WHO credentials)
     print("\n2. Searching ICD-11...")
-    icd11 = tu.tools.ICD11_search_diseases(
-        query=disease,
-        flatResults=True,
-        language="en"
-    )
+    if "ICD11_search_diseases" in tu.all_tool_dict:
+        icd11 = tu.tools.ICD11_search_diseases(
+            query=disease,
+            flatResults=True,
+            language="en"
+        )
 
-    if 'error' not in icd11:
-        entities = icd11['data'].get('destinationEntities', [])
-        if entities:
-            print(f"   ICD-11 Code: {entities[0].get('theCode', 'N/A')}")
-            print(f"   Title: {entities[0].get('title', 'N/A')}")
+        if 'error' not in icd11:
+            entities = icd11['data'].get('destinationEntities', [])
+            if entities:
+                print(f"   ICD-11 Code: {entities[0].get('theCode', 'N/A')}")
+                print(f"   Title: {entities[0].get('title', 'N/A')}")
+    else:
+        print("   Skipped: needs ICD_CLIENT_ID and ICD_CLIENT_SECRET")
 
-    # Step 3: Find related targets (using existing tools)
+    # Step 3: Find related targets
+    # Open Targets works from a disease id, so look the name up first; the ids
+    # are MONDO ones now, not EFO.
     print("\n3. Finding disease targets...")
     try:
-        targets = tu.tools.OpenTargets_get_associated_targets_by_disease_name(
-            disease_name=disease,
-            limit=3
+        found = tu.tools.OpenTargets_get_disease_id_description_by_name(
+            diseaseName=disease
         )
-        if 'data' in targets:
-            print(f"   Found {len(targets['data'])} associated targets")
-            for target in targets['data'][:3]:
-                print(f"   - {target.get('approvedSymbol', 'N/A')}")
+        hits = ((found.get('data') or {}).get('search') or {}).get('hits') or []
+        if hits:
+            disease_id = hits[0]['id']
+            print(f"   Open Targets id: {disease_id} ({hits[0]['name']})")
+            targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+                efoId=disease_id,
+                size=3
+            )
+            associated = (
+                ((targets.get('data') or {}).get('disease') or {}).get(
+                    'associatedTargets'
+                )
+                or {}
+            )
+            rows = associated.get('rows') or []
+            print(f"   Showing {len(rows)} of {associated.get('count', 0)} targets")
+            for row in rows:
+                symbol = (row.get('target') or {}).get('approvedSymbol', 'N/A')
+                print(f"   - {symbol} (score {row.get('score', 0):.2f})")
+        else:
+            print("   No Open Targets disease matched that name")
     except Exception as e:
         print(f"   (Optional) Could not fetch targets: {e}")
 
     # Step 4: Search literature
     print("\n4. Searching literature...")
     try:
-        papers = tu.tools.PubMed_search_publications(
+        papers = tu.tools.PubMed_search_articles(
             query=f"{disease} [Title/Abstract]",
-            retmax=3
+            limit=3
         )
-        if 'data' in papers:
-            print(f"   Found {papers['data'].get('count', 0)} papers")
-            for article in papers['data'].get('articles', [])[:3]:
-                title = article.get('title', 'No title')[:60]
-                print(f"   - {title}...")
+        # The articles are the data list itself.
+        articles = papers.get('data') or []
+        print(f"   Found {len(articles)} papers")
+        for article in articles[:3]:
+            title = article.get('title', 'No title')[:60]
+            print(f"   - {title}...")
     except Exception as e:
         print(f"   (Optional) Could not fetch papers: {e}")
 

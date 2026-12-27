@@ -170,6 +170,7 @@ tools:
     - "cod_crystal"
 
     # ── Metabolomics ──────────────────────────────────────────────────────
+    - "metabolite"
     - "lipidmaps"
     - "metabolights"
     - "metabolomics_workbench"
@@ -193,6 +194,7 @@ tools:
     - "kegg_brite"
     - "wikipathways"
     - "wikipathways_ext"
+    - "pathwaycommons"
     - "go"
     - "go_api"
     - "quickgo"
