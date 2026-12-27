@@ -36,7 +36,13 @@ API_KEY_ENV_VARS = {
     "OPENROUTER": ["OPENROUTER_API_KEY"],
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
-    "BEDROCK": ["BEDROCK_REGION|AWS_REGION|AWS_DEFAULT_REGION|AWS_PROFILE"],
+    # Bedrock has no key of its own: boto3 resolves the credentials. BEDROCK_REGION
+    # is the only variable that says the caller means to use Bedrock, so it is what
+    # ungates the agentic tools. AWS_REGION is set on practically every AWS host and
+    # on any machine that talks to S3, and gating on it would offer tools to people
+    # who have no Bedrock access at all. Once ``api_type`` is BEDROCK, BedrockClient
+    # still takes its region from AWS_REGION, AWS_DEFAULT_REGION or the profile.
+    "BEDROCK": ["BEDROCK_REGION"],
 }
 
 

@@ -1283,7 +1283,7 @@ class BedrockClient(BaseLLMClient):
     def __init__(self, model_id: str, logger):
         try:
             import boto3  # type: ignore
-        except Exception as e:  # pragma: no cover
+        except Exception as e:
             raise RuntimeError(
                 "boto3 is required for Bedrock; install tooluniverse[bedrock]"
             ) from e
@@ -1402,6 +1402,23 @@ class BedrockClient(BaseLLMClient):
             block.get("text", "") for block in content_blocks if isinstance(block, dict)
         )
 
+    @staticmethod
+    def _note_bedrock_reply(response: Dict[str, Any]) -> None:
+        """Record why a reply that arrived may carry no text.
+
+        Converse answers with a plain dict, so ``_note_reply`` -- which reads
+        OpenAI and Gemini attributes -- finds nothing to report on it. Bedrock
+        states the same thing in ``stopReason``: ``guardrail_intervened`` and
+        ``content_filtered`` are the answers a caller would otherwise be told
+        were simply empty.
+        """
+        reason = response.get("stopReason") if isinstance(response, dict) else None
+        last_failure.set(
+            f"its reply had no text (stop reason: {reason})"
+            if reason
+            else "its reply had no text"
+        )
+
     def test_api(self) -> None:
         try:
             self.client.converse(
@@ -1445,8 +1462,10 @@ class BedrockClient(BaseLLMClient):
                 if inference_config:
                     kwargs["inferenceConfig"] = inference_config
                 response = self.client.converse(**kwargs)
+                self._note_bedrock_reply(response)
                 return self._extract_text(response)
             except Exception as e:
+                _note_failure(e)
                 self.logger.error(f"Bedrock error: {e}")
                 retries += 1
                 if retries < max_retries:
@@ -1494,6 +1513,7 @@ class BedrockClient(BaseLLMClient):
                         yield text
                 return
             except Exception as e:
+                _note_failure(e)
                 self.logger.error(f"Bedrock streaming error: {e}")
                 retries += 1
                 if retries < max_retries:

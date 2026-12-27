@@ -1202,12 +1202,14 @@ class ToolUniverse:
                     "OPENROUTER_API_KEY",
                     "GEMINI_API_KEY",
                     "VLLM_SERVER_URL",
+                    "BEDROCK_REGION",
                 ]
                 self._gated_tool_records[tool_name] = tool
                 return [
                     (
                         "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
-                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
+                        "OPENROUTER_API_KEY, GEMINI_API_KEY, VLLM_SERVER_URL, "
+                        "or BEDROCK_REGION)"
                     )
                 ]
 

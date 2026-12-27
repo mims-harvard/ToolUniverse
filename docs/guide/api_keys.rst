@@ -217,10 +217,10 @@ ToolUniverse omits them automatically for these models and moving
 
 **AWS Bedrock**
 
-:Region: ``BEDROCK_REGION`` or ``AWS_REGION`` / ``AWS_DEFAULT_REGION``
-:Credentials: Any boto3-supported AWS credentials, profile, or IAM role
+:Region: ``BEDROCK_REGION``; a client may also take it from ``AWS_REGION``, ``AWS_DEFAULT_REGION`` or the AWS profile
+:Credentials: Any boto3-supported AWS credentials, profile, or IAM role. Bedrock has no key of its own
 :Required For: Agentic tools using Bedrock-hosted models and inference profiles
-:How to Setup: Enable model access in Amazon Bedrock and grant the runtime identity Bedrock invoke permissions
+:How to Setup: Set ``BEDROCK_REGION``, enable model access in Amazon Bedrock, and grant the runtime identity Bedrock invoke permissions
 :Cost: Based on Amazon Bedrock model pricing
 :Tool Categories: ``agents`` (when configured)
 
@@ -478,7 +478,7 @@ Environment Variables
    TOOLUNIVERSE_LLM_DEFAULT_PROVIDER=OPENAI
 
    # Model configuration per task
-   TOOLUNIVERSE_LLM_MODEL_DEFAULT=openai/gpt-4o-mini
+   TOOLUNIVERSE_LLM_MODEL_DEFAULT=gpt-4-turbo-preview
    TOOLUNIVERSE_LLM_MODEL_SUMMARIZATION=gpt-3.5-turbo
    TOOLUNIVERSE_LLM_MODEL_REASONING=gpt-4
 

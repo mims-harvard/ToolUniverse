@@ -254,10 +254,10 @@ Bedrock-specific variables:
      - Description
    * - ``BEDROCK_REGION``
      - (none)
-     - Bedrock-specific AWS region. Overrides ``AWS_REGION`` and ``AWS_DEFAULT_REGION`` for Bedrock clients.
+     - Bedrock AWS region, and the variable that makes the agentic tools available for Bedrock. Overrides ``AWS_REGION`` and ``AWS_DEFAULT_REGION`` for Bedrock clients.
    * - ``AWS_REGION``
      - (none)
-     - AWS region used by Bedrock when ``BEDROCK_REGION`` is unset.
+     - AWS region used by a Bedrock client when ``BEDROCK_REGION`` is unset. On its own it does not make the agentic tools available.
    * - ``AWS_DEFAULT_REGION``
      - (none)
      - Fallback AWS region used by boto3.
@@ -416,8 +416,8 @@ You can set environment variables in a ``.env`` file at project root:
    SEMANTIC_SCHOLAR_API_KEY=your_key_here
    
    # LLM Configuration
-   TOOLUNIVERSE_LLM_DEFAULT_PROVIDER=OPENROUTER
-   OPENROUTER_API_KEY=your_openrouter_key_here
+   TOOLUNIVERSE_LLM_DEFAULT_PROVIDER=OPENAI
+   OPENAI_API_KEY=sk-...
 
 **To use**:
 

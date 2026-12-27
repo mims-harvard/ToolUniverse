@@ -1,9 +1,13 @@
+import ast
+import pathlib
+import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-from tooluniverse.llm_clients import BedrockClient
+from tooluniverse.agentic_tool import AgenticTool
+from tooluniverse.llm_clients import BedrockClient, last_failure
 
 
 class FakeBedrockRuntime:
@@ -47,6 +51,12 @@ def fake_runtime(monkeypatch):
             return runtime
 
     monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    for name in (
+        "BEDROCK_REGION",
+        "BEDROCK_MAX_TOKENS_BY_MODEL",
+        "BEDROCK_DEFAULT_MODEL_LIMITS",
+    ):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AWS_REGION", "us-east-1")
     return runtime
 
@@ -120,3 +130,271 @@ def test_bedrock_client_uses_profile_region(monkeypatch):
         "service_name": "bedrock-runtime",
         "region_name": "us-west-2",
     }
+
+
+def test_bedrock_region_variables_are_tried_in_order(monkeypatch):
+    """BEDROCK_REGION wins, then AWS_REGION, then AWS_DEFAULT_REGION."""
+    observed = []
+
+    class FakeSession:
+        region_name = "eu-west-1"
+
+        def client(self, service_name, region_name=None):
+            observed.append(region_name)
+            return FakeBedrockRuntime()
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    monkeypatch.delenv("BEDROCK_DEFAULT_MODEL_LIMITS", raising=False)
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+    BedrockClient("amazon.nova-lite-v1:0", logger=logger)
+    monkeypatch.setenv("AWS_REGION", "us-east-2")
+    BedrockClient("amazon.nova-lite-v1:0", logger=logger)
+    monkeypatch.setenv("BEDROCK_REGION", "us-west-1")
+    BedrockClient("amazon.nova-lite-v1:0", logger=logger)
+
+    assert observed == ["ap-south-1", "us-east-2", "us-west-1"]
+
+
+def test_bedrock_client_without_a_region_says_so(monkeypatch):
+    """No region anywhere is a message that names the variables, not a crash."""
+
+    class FakeSession:
+        region_name = None
+
+        def client(self, service_name, region_name=None):  # pragma: no cover
+            raise AssertionError("a client must not be built without a region")
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    for name in ("BEDROCK_REGION", "AWS_REGION", "AWS_DEFAULT_REGION"):
+        monkeypatch.delenv(name, raising=False)
+
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    with pytest.raises(ValueError) as excinfo:
+        BedrockClient("amazon.nova-lite-v1:0", logger=logger)
+
+    message = str(excinfo.value)
+    assert "BEDROCK_REGION" in message
+    assert "AWS_REGION" in message
+
+
+def test_bedrock_client_without_boto3_names_the_extra(monkeypatch):
+    """A missing optional dependency names the extra that installs it."""
+    monkeypatch.setitem(sys.modules, "boto3", None)
+    monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    with pytest.raises(RuntimeError) as excinfo:
+        BedrockClient("amazon.nova-lite-v1:0", logger=logger)
+
+    assert "tooluniverse[bedrock]" in str(excinfo.value)
+
+
+def test_importing_tooluniverse_does_not_import_boto3():
+    """boto3 is optional: nothing may import it until a Bedrock client is built.
+
+    The import sits inside ``BedrockClient.__init__`` rather than at module
+    scope, so installing ToolUniverse without the extra stays usable. Checked
+    on the tree rather than by indentation: a module-level ``try: import
+    boto3`` is indented too, and would still run on every import.
+    """
+    source = (
+        pathlib.Path(__file__).resolve().parents[2] / "src/tooluniverse/llm_clients.py"
+    )
+    if not source.exists():  # running against an installed package
+        pytest.skip("needs the source tree")
+
+    tree = ast.parse(source.read_text())
+    deferred = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        deferred.extend(
+            child for child in ast.walk(node) if isinstance(child, ast.Import)
+        )
+    at_module_scope = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        and node not in deferred
+        and any(alias.name.split(".")[0] == "boto3" for alias in node.names)
+    ]
+    assert not at_module_scope, (
+        "boto3 is imported where importing llm_clients runs it, at line(s) "
+        f"{[node.lineno for node in at_module_scope]}"
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys, tooluniverse.llm_clients as m; "
+            "m.BaseLLMClient(); "
+            "print('boto3' in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "False", result.stdout
+
+
+def test_bedrock_resolves_default_max_tokens_from_the_model_family(fake_runtime):
+    """max_tokens=None -- what AgenticTool always passes -- picks a family default."""
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient("anthropic.claude-3-5-sonnet-20240620-v1:0", logger=logger)
+
+    client.infer(
+        messages=[{"role": "user", "content": "hi"}],
+        temperature=None,
+        max_tokens=None,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert fake_runtime.calls[0]["inferenceConfig"] == {"maxTokens": 4096}
+
+
+def test_bedrock_max_tokens_env_override_wins_over_the_family_default(
+    fake_runtime, monkeypatch
+):
+    monkeypatch.setenv("BEDROCK_MAX_TOKENS_BY_MODEL", '{"anthropic.claude": 777}')
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient("anthropic.claude-3-5-sonnet-20240620-v1:0", logger=logger)
+
+    client.infer(
+        messages=[{"role": "user", "content": "hi"}],
+        temperature=None,
+        max_tokens=None,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert fake_runtime.calls[0]["inferenceConfig"] == {"maxTokens": 777}
+
+
+def test_bedrock_failure_is_reported_as_the_reason_for_no_answer(monkeypatch):
+    """The cause has to reach the caller.
+
+    ``infer`` answers None on failure and AgenticTool reads ``last_failure``
+    for the reason. Without a note, somebody whose account has no access to
+    the model is told the reply "had no text".
+    """
+
+    class RefusingRuntime:
+        def converse(self, **kwargs):
+            raise RuntimeError("AccessDeniedException: model access not enabled")
+
+    class FakeSession:
+        region_name = "us-east-1"
+
+        def client(self, service_name, region_name=None):
+            return RefusingRuntime()
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient("anthropic.claude-3-5-sonnet-20240620-v1:0", logger=logger)
+
+    last_failure.set(None)
+    assert (
+        client.infer(
+            messages=[{"role": "user", "content": "hi"}],
+            temperature=None,
+            max_tokens=8,
+            return_json=False,
+            max_retries=1,
+            retry_delay=0,
+        )
+        is None
+    )
+    assert "model access not enabled" in (last_failure.get() or "")
+
+
+def test_bedrock_stop_reason_is_reported_when_the_reply_has_no_text(monkeypatch):
+    """A guardrail that filtered the answer is not an empty reply."""
+
+    class FilteringRuntime:
+        def converse(self, **kwargs):
+            return {
+                "output": {"message": {"content": []}},
+                "stopReason": "guardrail_intervened",
+            }
+
+    class FakeSession:
+        region_name = "us-east-1"
+
+        def client(self, service_name, region_name=None):
+            return FilteringRuntime()
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient("anthropic.claude-3-5-sonnet-20240620-v1:0", logger=logger)
+
+    last_failure.set(None)
+    assert (
+        client.infer(
+            messages=[{"role": "user", "content": "hi"}],
+            temperature=None,
+            max_tokens=8,
+            return_json=False,
+            max_retries=1,
+            retry_delay=0,
+        )
+        == ""
+    )
+    assert "guardrail_intervened" in (last_failure.get() or "")
+
+
+def test_a_bedrock_tool_call_returns_an_error_instead_of_raising(monkeypatch):
+    """A tool whose provider refuses answers with an error value.
+
+    ToolUniverse tool calls return errors; they do not raise. The message has
+    to carry the Bedrock cause so the caller knows what to fix.
+    """
+
+    class RefusingRuntime:
+        def converse(self, **kwargs):
+            raise RuntimeError("AccessDeniedException: model access not enabled")
+
+        def converse_stream(self, **kwargs):
+            raise RuntimeError("AccessDeniedException: model access not enabled")
+
+    class FakeSession:
+        region_name = "us-east-1"
+
+        def client(self, service_name, region_name=None):
+            return RefusingRuntime()
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=FakeSession))
+    monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+
+    tool = AgenticTool(
+        {
+            "name": "bedrock_probe",
+            "prompt": "Answer: {question}",
+            "input_arguments": ["question"],
+            "parameter": {
+                "type": "object",
+                "properties": {"question": {"type": "string"}},
+                "required": ["question"],
+            },
+            "api_type": "BEDROCK",
+            "model_id": "anthropic.claude-3-5-sonnet-20240620-v1:0",
+            "validate_api_key": False,
+            "max_retries": 1,
+            "retry_delay": 0,
+            "return_metadata": True,
+        }
+    )
+
+    result = tool.run({"question": "hi"})
+
+    assert result["success"] is False
+    assert "model access not enabled" in result["error"]

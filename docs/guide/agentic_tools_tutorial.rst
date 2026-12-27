@@ -82,7 +82,7 @@ ToolUniverse supports these AI providers:
 **AWS Bedrock**
  - Run Bedrock model IDs and inference profiles
  - Models: Claude, Amazon Nova, Llama, Mistral, and other Bedrock-hosted models
- - Configuration: Set AWS credentials and ``AWS_REGION`` or ``BEDROCK_REGION``
+ - Configuration: Set AWS credentials and ``BEDROCK_REGION``
  - See :doc:`../guide/bedrock_support` for details
 
 

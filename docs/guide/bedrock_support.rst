@@ -14,12 +14,23 @@ Install the optional AWS SDK dependency:
    pip install "tooluniverse[bedrock]"
 
 Set AWS credentials using any boto3-supported method, such as environment
-variables, an AWS profile, or an instance/task role. Configure the region in
-the AWS profile or set it explicitly:
+variables, an AWS profile, or an instance/task role. Bedrock has no API key of
+its own: boto3 resolves the credentials.
+
+Then set the region:
 
 .. code-block:: bash
 
-   export AWS_REGION=us-east-1
+   export BEDROCK_REGION=us-east-1
+
+``BEDROCK_REGION`` is also what tells ToolUniverse that Bedrock is available.
+Agentic tools are held back when no LLM provider is configured, and
+``BEDROCK_REGION`` is the variable that releases them for Bedrock.
+``AWS_REGION`` does not: it is set on practically every AWS host and by anyone
+whose code talks to S3, so reading it that way would offer the agentic tools to
+people with no Bedrock access at all. Once a tool is configured with
+``api_type: "BEDROCK"``, the client will still take its region from
+``AWS_REGION``, ``AWS_DEFAULT_REGION`` or the AWS profile.
 
 Use ``api_type: "BEDROCK"`` and a Bedrock model ID or inference profile ID:
 
@@ -45,14 +56,15 @@ Supported Environment Variables
 -------------------------------
 
 ``BEDROCK_REGION``
-   Optional Bedrock-specific region. Takes precedence over AWS region variables.
+   The Bedrock region, and the variable that makes the agentic tools available
+   for Bedrock. Takes precedence over the AWS region variables.
 
 ``AWS_REGION`` or ``AWS_DEFAULT_REGION``
    Region used when ``BEDROCK_REGION`` is not set.
 
 ``AWS_PROFILE``
-   Optional named AWS profile. ToolUniverse also uses the profile's configured
-   region when no region environment variable is set.
+   Optional named AWS profile, read by boto3. Its configured region is used when
+   no region environment variable is set.
 
 ``BEDROCK_MAX_TOKENS_BY_MODEL``
    Optional JSON mapping of model ID or model prefix to default max output
@@ -69,4 +81,14 @@ Bedrock authentication is delegated to boto3, so static access keys are not
 required when the runtime already has an IAM role or AWS profile. The selected
 AWS identity must have permission for ``bedrock:InvokeModel`` and
 ``bedrock:InvokeModelWithResponseStream`` on the requested model or inference
-profile.
+profile, and model access must be enabled for the model in the Bedrock console.
+
+The Converse API has no structured-output mode. A tool with
+``"return_json": true`` asks the model for JSON in the system prompt, so the
+result is the model's best effort rather than a format the service enforces.
+
+``"response_format"`` (the per-call custom format other providers accept) is
+ignored for Bedrock, and a warning is logged when one is passed.
+
+When a Bedrock call fails -- no credentials, model access not enabled, a
+throttle -- the tool returns an error naming the cause rather than raising.

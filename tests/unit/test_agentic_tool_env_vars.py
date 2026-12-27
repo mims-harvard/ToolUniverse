@@ -382,7 +382,7 @@ class TestAgenticToolEnvironmentVariables:
 
     def test_bedrock_provider_is_supported(self):
         """Test that Bedrock provider config is accepted."""
-        os.environ["AWS_REGION"] = "us-east-1"
+        os.environ["BEDROCK_REGION"] = "us-east-1"
 
         tool_config = {
             "name": "test_tool",
@@ -403,10 +403,26 @@ class TestAgenticToolEnvironmentVariables:
             assert tool._api_type == "BEDROCK"
             assert AgenticTool.has_any_api_keys() is True
 
-    def test_bedrock_profile_marks_provider_available(self):
-        """Test that an explicit AWS profile enables Bedrock discovery."""
-        os.environ["AWS_PROFILE"] = "research"
+    def test_aws_region_alone_does_not_ungate_the_agentic_tools(self, monkeypatch):
+        """AWS_REGION says nothing about Bedrock.
 
+        It is set on every AWS host and by anyone whose code talks to S3, so
+        reading it as a Bedrock route would offer the agentic tools to people
+        with no Bedrock access. BEDROCK_REGION is the deliberate opt-in.
+        """
+        from tooluniverse.agentic_tool import API_KEY_ENV_VARS
+
+        for variables in API_KEY_ENV_VARS.values():
+            for variable in variables:
+                monkeypatch.delenv(variable, raising=False)
+
+        monkeypatch.setenv("AWS_REGION", "us-east-1")
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+        monkeypatch.setenv("AWS_PROFILE", "research")
+
+        assert AgenticTool.has_any_api_keys() is False
+
+        monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
         assert AgenticTool.has_any_api_keys() is True
 
     def test_openai_provider_is_supported(self):
