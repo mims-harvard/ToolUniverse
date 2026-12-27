@@ -21,7 +21,7 @@ def ComprehensiveDrugDiscoveryPipeline(
     Parameters
     ----------
     disease_efo_id : str
-        The EFO ID of the disease for drug discovery (e.g., 'EFO_0001074' for Alzheim...
+        The Open Targets disease ID for drug discovery, as EFO, MONDO or HP (e.g. 'MO...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

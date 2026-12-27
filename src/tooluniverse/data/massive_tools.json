@@ -19,8 +19,12 @@
                     "description": "One-based ProXI result page to return. Continue with metadata.next_page while metadata.possible_more is true."
                 },
                 "species": {
-                    "type": ["string", "null"],
-                    "description": "NCBI taxonomy ID to filter by species (e.g., '9606' for human, '10090' for mouse)"
+                    "type": [
+                      "string",
+                      "integer",
+                      "null"
+                    ],
+                    "description": "NCBI taxonomy ID to filter by species (e.g., '9606' for human, '10090' for mouse). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
                 }
             },
             "required": []

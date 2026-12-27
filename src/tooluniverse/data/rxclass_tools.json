@@ -35,6 +35,9 @@
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_drug_classes"
     },
     "return_schema": {
@@ -418,6 +421,9 @@
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_disease_relations"
     },
     "return_schema": {

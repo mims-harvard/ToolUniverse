@@ -32,6 +32,8 @@ _PART_MAX_AGE = 6 * 3600
 # The header is looked for in this many rows; banners come before it.
 _HEADER_ROWS = 20
 
+_MAY_PASS = {429, 500, 502, 503, 504}
+
 _own_folder: Optional[str] = None
 
 
@@ -206,9 +208,7 @@ class BulkTable:
         """Fetch the source and return its etag, or None when it is still ``etag``."""
         headers = {**self.headers, **({"If-None-Match": etag} if etag else {})}
         with open(path, "wb") as file:  # first, so that no download is wasted
-            with requests.get(
-                self.url, headers=headers, timeout=self.timeout, stream=True
-            ) as response:
+            with self._answer(headers) as response:
                 if etag and response.status_code == 304:
                     return None
                 response.raise_for_status()
@@ -223,6 +223,22 @@ class BulkTable:
                         f"{self.url} sent {received} of {announced} bytes; try again"
                     )
                 return response.headers.get("ETag") or ""
+
+    def _answer(self, headers: Dict[str, str]) -> requests.Response:
+        """The provider's answer; a refusal that may pass is asked again twice."""
+        for wait in (0.5, 1.0, None):
+            try:
+                response = requests.get(
+                    self.url, headers=headers, timeout=self.timeout, stream=True
+                )
+                if wait is None or response.status_code not in _MAY_PASS:
+                    return response
+                response.close()
+            except requests.exceptions.ConnectionError:
+                if wait is None:
+                    raise
+            time.sleep(wait)
+        raise AssertionError("unreachable")
 
     def _build(self, download: str, path: str, etag: str) -> None:
         with open(download, encoding="utf-8-sig", errors="replace", newline="") as file:

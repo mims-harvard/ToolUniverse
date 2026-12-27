@@ -431,6 +431,27 @@ class HGNCTool(BaseTool):
         query = query.strip()
         encoded_query = quote(query, safe="*")
 
+        # HGNC's search endpoint has no server-side paging, so a broad query
+        # answers with everything it matched: "tumor protein" by name is 13,735
+        # records and 842 kB. The page is taken here.
+        # A location lookup promises every gene there (18,248 for '1*'), so it
+        # is only cut when the caller asks.
+        limit = arguments.get("limit")
+        if limit is None and self.default_search_field != "location":
+            limit = 100
+        offset = arguments.get("offset") or 0
+        if limit is not None and (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 5000
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer from 1 to 5000",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {"status": "error", "error": "offset must be a non-negative integer"}
+
         if search_field:
             url = f"{HGNC_BASE_URL}/search/{search_field}/{encoded_query}"
         else:
@@ -449,17 +470,31 @@ class HGNCTool(BaseTool):
                 "num_found": num_found,
             }
 
+        matched = len(docs)
+        page = docs[offset:] if limit is None else docs[offset : offset + limit]
+        has_more = offset + len(page) < matched
+        docs = page
         metadata = {
             "source": "HGNC",
             "total_results": num_found,
-            "returned": len(docs),
-            "result_set_complete": True,
-            "pagination_supported": False,
+            "returned": len(page),
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "next_offset": offset + len(page) if has_more else None,
+            "result_set_complete": offset == 0 and not has_more,
+            "pagination_supported": True,
+            "pagination_scope": "client_side_over_the_whole_hgnc_answer",
             "query": query,
             "query_field": search_field,
             "query_location": arguments.get("location", query),
         }
-        if not docs:
+        if matched and offset >= matched:
+            metadata["past_end_note"] = (
+                f"offset={offset} is past the last of the {matched} matching "
+                "genes. Use a smaller offset."
+            )
+        elif not docs:
             if search_field == "location":
                 metadata["no_results_note"] = (
                     f"No HGNC genes are mapped to location '{query}'. "

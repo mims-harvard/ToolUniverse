@@ -50,7 +50,7 @@
 | `FDA_get_mechanism_of_action_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Drug mechanism |
 | `FDA_get_clinical_studies_info_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Clinical study data |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | `{data: {drug: {mechanismsOfAction: {rows}}}}` | Drug MOA |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` | `{data: {disease: {knownDrugs: {count, rows}}}}` | Drugs for cancer |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}` | Drugs for cancer. `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one |
 | `OpenTargets_get_approved_indications_by_drug_chemblId` | `chemblId` | Approved indications | Drug approvals |
 | `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug info | Drug details |
 | `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug targets | ICI targets |

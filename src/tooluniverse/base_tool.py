@@ -16,8 +16,10 @@ from typing import no_type_check, Optional, Dict, List, Any
 import hashlib
 import inspect
 import re
+from weakref import WeakKeyDictionary
 
 from .credentials import get_credential
+from .fork_connections import reset_sessions_after_fork
 
 
 def request_url(sent: Any, endpoint: str) -> str:
@@ -141,6 +143,26 @@ def null_result_error(tool_name: Any) -> Dict[str, Any]:
     }
 
 
+# class -> (STATIC_CACHE_VERSION, hasher); weak, for classes made at run time
+_class_version_hashers: "WeakKeyDictionary[type, Any]" = WeakKeyDictionary()
+
+
+def _class_version_hasher(tool_class: type, static_version: str):
+    """The part of get_cache_version() that all tools of a class share.
+
+    Finding the source of a class takes up to 10 ms, so it is done once.
+    """
+    known_version, hasher = _class_version_hashers.get(tool_class, (None, None))
+    if known_version != static_version:
+        hasher = hashlib.sha256(static_version.encode("utf-8"))
+        try:
+            hasher.update(inspect.getsource(tool_class).encode("utf-8"))
+        except (OSError, TypeError):
+            pass
+        _class_version_hashers[tool_class] = (static_version, hasher)
+    return hasher.copy()
+
+
 # Parameter schemas already found to be valid JSON Schema, by content.
 _CHECKED_SCHEMAS: set = set()
 _CHECKED_SCHEMAS_LIMIT = 4096
@@ -188,6 +210,7 @@ class BaseTool:
     def __init__(self, tool_config):
         self.tool_config = self._apply_defaults(tool_config)
         self._cached_version_hash: Optional[str] = None
+        reset_sessions_after_fork(self)
 
     def credential(self, name: str, fallback: Optional[str] = None) -> Optional[str]:
         """Resolve a request-scoped credential with an environment fallback.
@@ -943,15 +966,7 @@ class BaseTool:
         if self._cached_version_hash:
             return self._cached_version_hash
 
-        hasher = hashlib.sha256()
-        hasher.update(self.STATIC_CACHE_VERSION.encode("utf-8"))
-
-        try:
-            source = inspect.getsource(self.__class__)
-            hasher.update(source.encode("utf-8"))
-        except (OSError, TypeError):
-            pass
-
+        hasher = _class_version_hasher(type(self), self.STATIC_CACHE_VERSION)
         try:
             schema = json.dumps(self.tool_config.get("parameter", {}), sort_keys=True)
             hasher.update(schema.encode("utf-8"))

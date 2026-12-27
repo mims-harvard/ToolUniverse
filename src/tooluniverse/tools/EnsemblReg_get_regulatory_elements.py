@@ -12,7 +12,7 @@ def EnsemblReg_get_regulatory_elements(
     chrom: str,
     start: int,
     end: int,
-    species: Optional[str] = "homo_sapiens",
+    species: Optional[str | int] = "homo_sapiens",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,8 +23,8 @@ def EnsemblReg_get_regulatory_elements(
 
     Parameters
     ----------
-    species : str
-        Species name (e.g., 'homo_sapiens', 'mus_musculus').
+    species : str | int
+        Species name (e.g., 'homo_sapiens', 'mus_musculus'). Common name ('human'), s...
     chrom : str
         Chromosome number without 'chr' prefix (e.g., '17', '7', 'X').
     start : int

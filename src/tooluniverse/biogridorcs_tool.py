@@ -164,7 +164,8 @@ class BioGRIDORCSTool(BaseTool):
             return {"status": "error", "error": err}
         params = {"start": start, "max": max_}
         hits_only = arguments.get("hits_only", True)
-        params["hit"] = "yes" if hits_only else "no"
+        # "no" selects only the screens in which the gene was NOT a hit.
+        params["hit"] = "yes" if hits_only else "all"
         organism = arguments.get("organism")
         if organism not in (None, ""):
             organism = str(organism)

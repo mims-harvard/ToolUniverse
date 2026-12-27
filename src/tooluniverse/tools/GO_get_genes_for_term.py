@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def GO_get_genes_for_term(
     id: str,
-    taxon: Optional[str] = None,
+    taxon: Optional[str | int] = None,
     rows: Optional[int] = 100,
     start: Optional[int] = 0,
     *,
@@ -25,7 +25,7 @@ def GO_get_genes_for_term(
     ----------
     id : str
         The standard GO term ID, e.g., 'GO:0006915'.
-    taxon : str
+    taxon : str | int
         Optional species filter using an NCBI taxon ID, e.g. 'NCBITaxon:9606' (human)...
     rows : int
         Maximum number of annotation rows to scan. Distinct genes returned may be few...

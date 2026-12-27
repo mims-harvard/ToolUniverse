@@ -514,11 +514,13 @@ HUMAN_TO_FDA_MAP = {
         "Unknown": "6",
     },
     "serious": {"Yes": "1", "No": "2"},
-    "seriousnessdeath": {"Yes": "1"},
-    "seriousnesshospitalization": {"Yes": "1"},
-    "seriousnessdisabling": {"Yes": "1"},
-    "seriousnesslifethreatening": {"Yes": "1"},
-    "seriousnessother": {"Yes": "1"},
+    # 2 is "reported as not met"; a report that states neither carries no such
+    # field at all, which is why "No" is not the complement of "Yes".
+    "seriousnessdeath": {"Yes": "1", "No": "2"},
+    "seriousnesshospitalization": {"Yes": "1", "No": "2"},
+    "seriousnessdisabling": {"Yes": "1", "No": "2"},
+    "seriousnesslifethreatening": {"Yes": "1", "No": "2"},
+    "seriousnessother": {"Yes": "1", "No": "2"},
     "primarysource.qualification": {
         "Physician": "1",
         "Pharmacist": "2",
@@ -1306,14 +1308,21 @@ class FDADrugAdverseEventTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 
@@ -1766,14 +1775,21 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 

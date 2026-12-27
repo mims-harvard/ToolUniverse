@@ -42,6 +42,7 @@ import urllib.error
 import urllib.request
 
 from .base_tool import BaseTool
+from .tool_record import snapshot
 from .tool_registry import register_tool
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -169,7 +170,7 @@ class ToolFinderJev(BaseTool):
         if self._index is not None and key == self._index_key:
             return
         self._index_names = [t.get("name", "") for t in tools]
-        self._index = _BM25([_tokenize(json.dumps(t)) for t in tools])
+        self._index = _BM25([_tokenize(json.dumps(snapshot(t))) for t in tools])
         self._index_key = key
 
     def _retrieve(self, query, depth):

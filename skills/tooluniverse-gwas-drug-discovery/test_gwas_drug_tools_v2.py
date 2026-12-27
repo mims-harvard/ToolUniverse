@@ -157,7 +157,7 @@ def test_opentargets_platform_tools():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_targets_by_disease_efoId",
-            {"efoId": "EFO_0001360"}
+            {"efoId": "MONDO_0005148"}
         )
 
         if result and 'data' in result:
@@ -183,20 +183,20 @@ def test_opentargets_platform_tools():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_drugs_by_disease_efoId",
-            {"efoId": "EFO_0001360"}
+            {"efoId": "MONDO_0005148"}
         )
 
         if result and 'data' in result:
             disease = result['data'].get('disease', {})
-            drugs = disease.get('knownDrugs', {})
+            drugs = disease.get('drugAndClinicalCandidates', {})
             count = drugs.get('count', 0)
             rows = drugs.get('rows', [])[:5]
 
             print(f"✓ Found {count} drugs for T2D")
             for drug_data in rows:
                 drug = drug_data.get('drug', {})
-                phase = drug_data.get('phase', 'N/A')
-                print(f"  - {drug.get('name')}: phase={phase}")
+                # the furthest stage for this disease; drug.maximumClinicalStage is for any disease
+                print(f"  - {drug.get('name')}: stage={drug_data.get('maxClinicalStage')}")
         else:
             print("✗ No data returned")
             return False
@@ -305,7 +305,7 @@ def test_integration_workflow():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_targets_by_disease_efoId",
-            {"efoId": "EFO_0001360"}
+            {"efoId": "MONDO_0005148"}
         )
 
         if not result or 'data' not in result:
@@ -331,21 +331,23 @@ def test_integration_workflow():
     try:
         result = execute_tool(
             "OpenTargets_get_associated_drugs_by_disease_efoId",
-            {"efoId": "EFO_0001360"}
+            {"efoId": "MONDO_0005148"}
         )
 
         if not result or 'data' not in result:
             print("✗ Step 3 failed")
             return False
 
-        drugs = result['data'].get('disease', {}).get('knownDrugs', {}).get('rows', [])
-        approved_drugs = [d for d in drugs if d.get('phase') == 4]
+        drugs = result['data'].get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
+        # Approved for this disease; drug.maximumClinicalStage would say for any disease
+        approved_drugs = [d for d in drugs if d.get('maxClinicalStage') == 'APPROVAL']
 
         print(f"✓ Found {len(approved_drugs)} approved drugs")
         for drug_data in approved_drugs[:5]:
             drug = drug_data.get('drug', {})
-            target = drug_data.get('target', {})
-            print(f"  - {drug.get('name')} → {target.get('approvedSymbol')}")
+            mechanisms = (drug.get('mechanismsOfAction') or {}).get('rows') or []
+            symbols = sorted({t.get('approvedSymbol') for m in mechanisms for t in m.get('targets') or []})
+            print(f"  - {drug.get('name')} → {', '.join(symbols)}")
 
         print(f"\n✓ Workflow completed successfully!")
         print(f"Summary: {len(genes)} GWAS genes → {len(overlap)} validated targets → {len(approved_drugs)} approved drugs")

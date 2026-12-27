@@ -13,6 +13,8 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .reactome_content_tool import check_species
+from .species_forms import SCIENTIFIC, TAXID_INT, species_params
 from .tool_registry import register_tool
 
 REACTOME_BASE_URL = "https://reactome.org/ContentService"
@@ -217,6 +219,7 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    @species_params(species=TAXID_INT)
     def _get_entity_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get Reactome pathways associated with a specific entity."""
         entity_id = arguments.get("entity_id", "")
@@ -259,6 +262,7 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    @species_params(species=SCIENTIFIC(dog="Canis familiaris"))
     def _search_entity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Reactome for entities (proteins, complexes, reactions)."""
         query = arguments.get("query", "")
@@ -348,6 +352,15 @@ class ReactomeInteractorsTool(BaseTool):
                         "reference_url": entry.get("referenceURL"),
                     }
                 )
+
+        labels = {s for one in results for s in one["species"] or []}
+        spelling, species_note = check_species(
+            query, types, species, labels, self.timeout
+        )
+        if spelling is None and arguments.get("species"):
+            return {"status": "error", "error": species_note, "parameter": "species"}
+        if spelling not in (None, species):
+            return self._search_entity({**arguments, "species": spelling})
 
         total = data.get("numberOfMatches")
         if not isinstance(total, int):

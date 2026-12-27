@@ -180,7 +180,7 @@
   },
   {
     "name": "Pharos_search_targets",
-    "description": "Search drug targets in Pharos by keyword with optional Target Development Level filtering. Pharos currently ignores targets top/skip and returns the same first 10 ranked records; this wrapper locally honors top up to 10, reports the exact match count and accessible_results, and warns when the upstream ranked window is truncated.",
+    "description": "Search drug targets in Pharos by keyword, with an optional Target Development Level filter (Tclin, Tchem, Tbio, Tdark). Returns the exact match count and one page of targets, best match first; use skip and top to read the rest.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -202,8 +202,14 @@
           "type": "integer",
           "default": 10,
           "minimum": 1,
-          "maximum": 10,
-          "description": "Number of records to return from Pharos' fixed first-10 ranked window (1-10); its API currently returns at most 10 targets per request. data.count gives the total matches and data.note appears when fewer than requested come back."
+          "maximum": 100,
+          "description": "Targets per page (1-100). data.count gives the total."
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset into the matching targets. Continue with metadata.next_skip while metadata.has_more is true."
         }
       },
       "required": [
@@ -345,13 +351,13 @@
   },
   {
     "name": "Pharos_get_disease_targets",
-    "description": "Get Pharos targets associated with a disease, with a real optional TDL facet filter. Pharos currently ignores targets top/skip and returns the same first 10 ranked records; the wrapper reports the exact filtered count, accessible_results and truncation rather than offering false pagination.",
+    "description": "Get the Pharos targets associated with a disease, strongest association first, with an optional Target Development Level filter (Tclin = approved drug, Tchem, Tbio, Tdark). Returns the exact count and one page; use skip and top to read the rest (Alzheimer disease has 482 targets). The disease name is matched whole: when nothing matches, similar_disease_names lists the names Pharos uses.",
     "parameter": {
       "type": "object",
       "properties": {
         "disease": {
           "type": "string",
-          "description": "Disease name (e.g., 'breast cancer', 'Alzheimer disease', 'diabetes mellitus')"
+          "description": "Disease name as Pharos spells it (e.g., 'breast cancer', 'Alzheimer disease', 'asthma')."
         },
         "tdl": {
           "type": "string",
@@ -367,8 +373,14 @@
           "type": "integer",
           "default": 10,
           "minimum": 1,
-          "maximum": 10,
-          "description": "Number of records to return from Pharos' fixed first-10 ranked window (1-10); its API currently returns at most 10 targets per request. data.count gives the total matches and data.note appears when fewer than requested come back."
+          "maximum": 100,
+          "description": "Targets per page (1-100). data.count gives the total."
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset into the matching targets. Continue with metadata.next_skip while metadata.has_more is true."
         }
       },
       "required": [
@@ -387,6 +399,12 @@
       {
         "disease": "cystic fibrosis",
         "top": 5
+      },
+      {
+        "disease": "asthma",
+        "tdl": "Tclin",
+        "top": 5,
+        "skip": 10
       }
     ],
     "return_schema": {

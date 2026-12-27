@@ -42,6 +42,7 @@ Use ``get_tool_info`` only for a name that came from ``list_tools`` or
 import json
 import re
 from .base_tool import BaseTool, null_result_error, undeclared_arguments
+from .tool_record import is_filled, peek
 from .tool_registry import register_tool
 
 
@@ -571,7 +572,7 @@ class ListToolsTool(BaseTool):
                             "name": tool_name,
                             "description": description,
                             "type": tool.get("type", "Unknown"),
-                            "has_parameters": bool(tool.get("parameter")),
+                            "has_parameters": is_filled(tool, "parameter"),
                         }
                         tools_info.append(tool_info)
 
@@ -670,37 +671,36 @@ class ListToolsTool(BaseTool):
                         "error": ("fields parameter is required for mode='custom'"),
                     }
 
-                tools_info = []
-                # Feature-22A-09: track which fields are actually found in at least one tool
-                _field_found_count = {
-                    field: 0 for field in fields if field != "category"
-                }
-                for tool_name, tool in tools:
-                    if tool_name:
-                        tool_info = {}
-                        for field in fields:
-                            if field == "category":
-                                # Special handling for category field
-                                tool_info[field] = _get_tool_category(
-                                    tool, tool_name, self.tooluniverse
-                                )
-                            elif field in tool:
-                                tool_info[field] = tool[field]
-                                _field_found_count[field] += 1
-                        tools_info.append(tool_info)
-                # Feature-22A-09: fields with zero occurrences across all tools are unknown
+                tools = [(name, tool) for name, tool in tools if name]
+                # Feature-22A-09: fields that no tool has are unknown
                 _unknown_fields = [
-                    f for f, cnt in _field_found_count.items() if cnt == 0
+                    field
+                    for field in dict.fromkeys(fields)
+                    if field != "category"
+                    and not any(field in tool for _, tool in tools)
                 ]
 
                 # Apply pagination
-                total_count = len(tools_info)
+                total_count = len(tools)
                 if offset > 0 or limit is not None:
-                    tools_info = (
-                        tools_info[offset : offset + limit]
+                    tools = (
+                        tools[offset : offset + limit]
                         if limit is not None
-                        else tools_info[offset:]
+                        else tools[offset:]
                     )
+
+                tools_info = []
+                for tool_name, tool in tools:
+                    tool_info = {}
+                    for field in fields:
+                        if field == "category":
+                            # Special handling for category field
+                            tool_info[field] = _get_tool_category(
+                                tool, tool_name, self.tooluniverse
+                            )
+                        elif field in tool:
+                            tool_info[field] = peek(tool, field)
+                    tools_info.append(tool_info)
 
                 _has_more_custom = (
                     total_count > offset

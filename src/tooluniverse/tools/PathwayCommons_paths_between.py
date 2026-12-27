@@ -13,7 +13,7 @@ def PathwayCommons_paths_between(
     limit: Optional[int] = 1,
     datasource: Optional[str] = None,
     max_results: Optional[int] = 200,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     pattern: Optional[list[str]] = None,
     subpw: Optional[bool] = None,
     offset: Optional[int] = 0,
@@ -35,8 +35,8 @@ def PathwayCommons_paths_between(
         Filter by data source: reactome, kegg, biogrid, intact, hprd, pid, corum, ctd...
     max_results : int
         Maximum number of edges to return (default: 200)
-    organism : str
-        Optional organism filter, preferably an NCBI taxonomy ID such as 9606.
+    organism : str | int
+        Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common...
     pattern : list[str]
         Optional SIF interaction-type filters.
     subpw : bool

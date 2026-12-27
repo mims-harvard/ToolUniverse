@@ -12,6 +12,7 @@ import requests
 from typing import Any
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 
@@ -34,6 +35,7 @@ class ImmPortTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.operation = fields.get("operation", "search_studies")
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search_studies":
