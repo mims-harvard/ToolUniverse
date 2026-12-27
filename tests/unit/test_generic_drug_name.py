@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
@@ -133,6 +133,92 @@ def test_rxnorm_being_down_changes_nothing():
         assert source.run({"drug": "Plavix"}) == source.empty
 
 
+def test_past_the_last_page_no_other_name_is_searched():
+    """The name is listed; only this page of it is empty."""
+
+    class Source:
+        tool_config = _Source.tool_config
+
+        @generic.retry_with_generic_name
+        def run(self, arguments):
+            rows = [] if arguments["offset"] else [{"x": 1}]
+            return {"status": "success", "data": rows}
+
+    with _names("acetaminophen") as lookup:
+        assert Source().run({"drug": "Tylenol", "offset": 50})["data"] == []
+    lookup.assert_not_called()
+
+
+def test_a_later_page_of_the_generic_name_is_reached():
+    """The caller follows next_offset with the name it first asked for."""
+    source = _Source()
+    with _names("clopidogrel"):
+        result = source.run({"drug": "Plavix", "offset": 5})
+    assert source.asked == ["Plavix", "Plavix", "clopidogrel"]
+    assert result["data"] == [{"gene": "CYP2C19"}]
+
+
+def _rxnorm(rxcui, **related):
+    """RxNorm's two replies: the id of a name, and what is related to it."""
+    groups = [
+        {"tty": tty, "conceptProperties": [{"rxcui": i, "name": n} for i, n in rows]}
+        for tty, rows in related.items()
+    ]
+    replies = [
+        {"idGroup": {"rxnormId": [rxcui]} if rxcui else {}},
+        {"relatedGroup": {"conceptGroup": groups}},
+    ]
+    responses = [MagicMock(json=MagicMock(return_value=reply)) for reply in replies]
+    return patch.object(generic, "request_with_retry", side_effect=responses)
+
+
+TRASTUZUMAB = [("224905", "trastuzumab")]
+
+
+@pytest.mark.parametrize(
+    "rxcui, related, expected",
+    [
+        ("174742", {"IN": [("32968", "clopidogrel")]}, ["clopidogrel"]),
+        # A salt is the same drug.
+        (
+            "2556",
+            {"IN": [("1", "citalopram")], "PIN": [("2", "citalopram hydrobromide")]},
+            ["citalopram"],
+        ),
+        # Kadcyla and Enhertu are not Herceptin.
+        (
+            "1371046",
+            {"IN": TRASTUZUMAB, "PIN": [("1371041", "ado-trastuzumab emtansine")]},
+            ["trastuzumab emtansine"],
+        ),
+        (
+            "2267577",
+            {"IN": TRASTUZUMAB, "PIN": [("3", "fam-trastuzumab deruxtecan-nxki")]},
+            ["trastuzumab deruxtecan"],
+        ),
+        # Lutathera is not the peptide without its isotope.
+        (
+            "4",
+            {"IN": [("5", "dotatate")], "PIN": [("6", "lutetium Lu 177 dotatate")]},
+            ["lutetium Lu 177 dotatate"],
+        ),
+        # A biosimilar keeps the name of the drug it copies.
+        ("7", {"IN": TRASTUZUMAB, "PIN": [("8", "trastuzumab-anns")]}, ["trastuzumab"]),
+        # Asked for the antibody itself, its conjugates are listed as well.
+        (
+            "224905",
+            {"IN": TRASTUZUMAB, "PIN": [("1371041", "ado-trastuzumab emtansine")]},
+            ["trastuzumab"],
+        ),
+        (None, {}, []),
+    ],
+)
+def test_the_name_searched_is_the_same_drug(rxcui, related, expected):
+    """Replies as rxnav.nlm.nih.gov gives them (shortened)."""
+    with _rxnorm(rxcui, **related):
+        assert generic.ingredient_names("name") == expected
+
+
 @pytest.mark.parametrize("tool", TOOLS, ids=lambda tool: tool["name"])
 def test_every_tool_that_lists_drug_names_uses_the_retry(tool):
     """The config key does nothing unless run() is decorated."""
@@ -144,4 +230,4 @@ def test_every_tool_that_lists_drug_names_uses_the_retry(tool):
 
 def test_the_tools_are_listed():
     """Guards the parametrised test above against finding nothing."""
-    assert len(TOOLS) == 10
+    assert len(TOOLS) == 17

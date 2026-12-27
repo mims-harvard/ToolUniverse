@@ -2,7 +2,7 @@
   {
     "name": "CancerPrognosis_get_survival_data",
     "type": "CancerPrognosisTool",
-    "description": "Retrieve patient-level OS and DFS data from a TCGA or cBioPortal study. The tool fetches every raw clinical-data page before computing exact cohort counts. Patient arrays are recoverably paginated with patient_offset; follow the separate OS/DFS next_patient_offset fields until has_more is false.",
+    "description": "Retrieve patient-level OS and DFS data (and PFS or DSS with endpoint) from a TCGA or cBioPortal study. The tool fetches every raw clinical-data page before computing exact cohort counts. Patient arrays are recoverably paginated with patient_offset; follow the separate OS/DFS next_patient_offset fields until has_more is false.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -38,6 +38,13 @@
           "minimum": 0,
           "default": 0,
           "description": "Zero-based offset applied independently to the sorted OS and DFS patient lists."
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Also return the patients of this endpoint, e.g. 'PFS' (progression-free) or 'DSS' (disease-specific). patients_by_endpoint in every answer lists what the study has. Without it, a study that has neither OS nor DFS returns the endpoints it does have."
         }
       },
       "required": []
@@ -67,6 +74,18 @@
                 },
                 "patient_offset": {
                   "type": "integer"
+                },
+                "patients_by_endpoint": {
+                  "type": "object",
+                  "description": "Patients with time and status, for each survival endpoint of the study."
+                },
+                "cohort_note": {
+                  "type": "string",
+                  "description": "What the cohort leaves out, when the cancer name asked for is wider than the cohort."
+                },
+                "other_endpoints": {
+                  "type": "object",
+                  "description": "PFS, DSS and similar: n_events and patients (months, status, event), by endpoint."
                 },
                 "overall_survival": {
                   "type": "object",

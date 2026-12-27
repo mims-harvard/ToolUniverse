@@ -66,7 +66,7 @@ Example: `*Source: ChEMBL via ChEMBL_get_target_activities (CHEMBL203)*`
 ## Workflow Overview
 
 Phases in order:
-- **Phase 0**: Tool verification (check parameter names with `get_tool_info`)
+- **Phase 0**: Tool verification (parameter names come from `find_tools`; use `get_tool_info` for tools you did not find that way)
 - **Phase 1**: Target validation — resolve IDs, assess druggability, identify binding sites, predict structure if needed
 - **Phase 2**: Known ligand mining — ChEMBL, BindingDB, GtoPdb, PubChem BioAssay, chemical probes; SAR analysis
 - **Phase 3**: Structure analysis — PDB co-crystals, EMDB (membrane targets), binding pocket characterization
@@ -81,7 +81,7 @@ Phases in order:
 
 ## Phase 0: Tool Verification
 
-**CRITICAL**: Verify tool parameters before calling unfamiliar tools.
+**CRITICAL**: Do not guess parameter names. A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen, look them up once (`tool_names` also takes a list).
 
 ```python
 tool_info = tu.tools.get_tool_info(tool_names="ChEMBL_get_target_activities")

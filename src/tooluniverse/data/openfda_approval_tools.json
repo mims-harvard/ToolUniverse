@@ -195,6 +195,9 @@
       }
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "search_approvals"
     }
   },
@@ -618,6 +621,9 @@
       "FDA_API_KEY"
     ],
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_approved_products"
     }
   }
