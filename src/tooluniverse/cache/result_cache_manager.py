@@ -36,6 +36,8 @@ def _cleanup_all_cache_managers():
 # Register cleanup function to run on Python exit
 atexit.register(_cleanup_all_cache_managers)
 
+_CLOSE_FILE = object()  # stop sign for a writer that nobody waits for
+
 _fork_lock = threading.Lock()
 _managers_at_fork: List["ResultCacheManager"] = []
 _caches_at_fork: List[PersistentCache] = []
@@ -152,7 +154,8 @@ class ResultCacheManager:
         self._reset_writer()
 
     def _reset_writer(self) -> None:
-        # Holds stores (dict), flush() markers (Event) and the stop sign (None).
+        # Holds stores (dict), flush() markers (Event) and the stop signs (None and
+        # _CLOSE_FILE).
         # SimpleQueue, because close() may run from a destructor.
         self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
         self._writer_lock = threading.Lock()
@@ -399,6 +402,23 @@ class ResultCacheManager:
         # Remove from global registry
         _active_cache_managers.discard(self)
 
+    def close_without_waiting(self):
+        """close() for a destructor, which can run in any thread at any moment.
+
+        That thread may hold the lock of another cache, or be the one that forks and
+        holds them all; if it waited here, both sides could wait for ever. So the
+        writer is only told to finish the queue and to close the file itself. At the
+        end of the program _cleanup_all_cache_managers() still waits for it.
+        """
+        with self._writer_lock:
+            self.async_persist = False
+            worker = self._worker_thread
+            if worker is not None:
+                self._queue.put(_CLOSE_FILE)
+                return
+        if self.persistent:
+            self.persistent.close_if_free()
+
     # ------------------------------------------------------------------
     # Async persistence helpers
     # ------------------------------------------------------------------
@@ -438,6 +458,10 @@ class ResultCacheManager:
 
     def _async_worker(self):
         while (job := self._queue.get()) is not None:
+            if job is _CLOSE_FILE:
+                if self.persistent:
+                    self.persistent.close()
+                return
             if isinstance(job, threading.Event):
                 job.set()
             else:

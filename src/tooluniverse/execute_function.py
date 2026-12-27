@@ -5172,7 +5172,9 @@ class ToolUniverse:
 
     def __del__(self):
         try:
-            self.close()
+            self._credential_instance_cache.clear()
+            if self.cache_manager:
+                self.cache_manager.close_without_waiting()
         except Exception:
             pass
 
