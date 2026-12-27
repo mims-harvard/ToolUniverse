@@ -43,25 +43,30 @@ def _all_words(text: Any) -> str:
     return "({})".format(" AND ".join(f'"{word}"' for word in words))
 
 
-def _spellings(former: str) -> Tuple[str, ...]:
-    """A former name and its bracketed form, which NCBI uses for a moved genus.
+def _bracketed(name: str) -> Tuple[str, ...]:
+    """``'[Candida] auris'``, the spelling NCBI writes for a moved genus.
 
-    Two of the studies of Candidozyma auris are filed under '[Candida] auris',
-    the spelling NCBI gives a species whose genus placement has changed; EBI's
-    taxonomy service lists the plain 'Candida auris' only. The brackets are
-    written for a former name, never for the name asked for, so the query of a
-    species that was never renamed is left exactly as it was.
+    Two of the studies of Candidozyma auris are filed under it; EBI's taxonomy
+    service lists the plain 'Candida auris' only. It is written for a species
+    known to have been renamed, so the query of one that never was is unchanged.
     """
-    genus, _, rest = former.partition(" ")
-    return (former, f"[{genus}] {rest}") if rest else (former,)
+    genus, _, rest = name.partition(" ")
+    return (f"[{genus}] {rest}",) if rest else ()
+
+
+def _spellings(name: str) -> Tuple[str, ...]:
+    """A name of a renamed species and its bracketed form."""
+    return (name, *_bracketed(name))
 
 
 def _filed_under(species: Any, also: Sequence[str] = ()) -> str:
     """The query for experiments whose organism is ``species``."""
-    names = [_clean(species)]
-    for name in also:
-        names.extend(_spellings(_clean(name)))
-    return "({})".format(" OR ".join(f'organism:"{n}"' for n in names if n))
+    names, seen = [], set()
+    for name in [_clean(species), *(_clean(one) for one in also)]:
+        if name and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return "({})".format(" OR ".join(f'organism:"{n}"' for n in names))
 
 
 def _leading_name(text: str) -> Optional[str]:
@@ -147,7 +152,8 @@ class ArrayExpressRESTTool(BaseTool):
         """
         name = _clean(species)
         if find_species(name) is not None:
-            return _ALSO_FILED_AS.get(name, ()), None
+            known = _ALSO_FILED_AS.get(name, ())
+            return tuple(s for one in known for s in _spellings(one)), None
         outside = f"species={species!r} is outside ToolUniverse's own species table. "
         try:
             response = self.session.get(
@@ -189,11 +195,14 @@ class ArrayExpressRESTTool(BaseTool):
                 "spelling neither service lists is missing from this count."
             )
         listed = ", ".join(repr(one) for one in also)
-        return tuple(also), (
+        # The name asked for may itself be the former one, so it is bracketed too.
+        spelt = (*_bracketed(name), *(s for one in also for s in _spellings(one)))
+        return spelt, (
             outside + "It has been renamed, and BioStudies keeps the name each "
             f"study was submitted under, so the organism filter asked for {name!r} "
-            f"and for {listed} as well. A study filed under a spelling neither "
-            "service lists is still missing from this count."
+            f"and for {listed} as well, each also in the bracketed form NCBI writes "
+            "for a moved genus. A study filed under a spelling neither service "
+            "lists is still missing from this count."
         )
 
     @staticmethod

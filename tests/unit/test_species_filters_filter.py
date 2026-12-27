@@ -136,6 +136,14 @@ ENA_TAXA = {
 }
 
 
+# Every spelling the organism filter asks for: the name given, its bracketed
+# form (it may itself be the former name), then each former name and its own.
+CANDIDOZYMA = (
+    '(organism:"Candidozyma auris" OR organism:"[Candidozyma] auris" '
+    'OR organism:"Candida auris" OR organism:"[Candida] auris")'
+)
+
+
 def _renamed(species, hits, taxonomy=ENA_TAXA):
     def answer(url, params):
         if "/ena/taxonomy/" in url:
@@ -154,22 +162,14 @@ def _renamed(species, hits, taxonomy=ENA_TAXA):
 
 def test_arrayexpress_asks_under_the_former_name_of_a_renamed_species():
     """Only one of the 18 studies of Candidozyma auris carries the new name."""
-    query = (
-        '(organism:"Candidozyma auris" OR organism:"Candida auris" '
-        'OR organism:"[Candida] auris")'
-    )
-    result, sent = _renamed("Candidozyma auris", {query: ["E-MTAB-16901"] * 18})
-    assert [params["query"] for _, params in sent if "query" in params] == [query]
+    result, sent = _renamed("Candidozyma auris", {CANDIDOZYMA: ["E-MTAB-16901"] * 18})
+    assert [params["query"] for _, params in sent if "query" in params] == [CANDIDOZYMA]
     assert result["data"]["totalHits"] == 18
 
 
 def test_arrayexpress_says_the_filter_may_be_short_even_with_studies_in_hand():
     """A species outside our table is never answered silently."""
-    query = (
-        '(organism:"Candidozyma auris" OR organism:"Candida auris" '
-        'OR organism:"[Candida] auris")'
-    )
-    result, _ = _renamed("Candidozyma auris", {query: ["E-MTAB-16901"]})
+    result, _ = _renamed("Candidozyma auris", {CANDIDOZYMA: ["E-MTAB-16901"]})
     assert result["count"] == 1
     note = result["species_note"]
     assert "'Candida auris'" in note and "renamed" in note
@@ -180,7 +180,9 @@ def test_arrayexpress_leaves_out_a_former_name_of_another_species():
     _, sent = _renamed("Mycobacteroides abscessus", {})
     query = next(params["query"] for _, params in sent if "query" in params)
     assert query == (
-        '(organism:"Mycobacteroides abscessus" OR organism:"Mycobacterium abscessus" '
+        '(organism:"Mycobacteroides abscessus" '
+        'OR organism:"[Mycobacteroides] abscessus" '
+        'OR organism:"Mycobacterium abscessus" '
         'OR organism:"[Mycobacterium] abscessus")'
     )
 
