@@ -3,6 +3,7 @@ complete when it is written as JSON.
 """
 
 import contextlib
+import inspect
 import sys
 from contextvars import ContextVar
 from typing import Any, Iterator, Optional
@@ -63,11 +64,15 @@ def _figures() -> Optional[_FiguresOfTheCall]:
 
 def prepare(function: Any) -> None:
     """Load pyplot's list now if the function imports pyplot itself, so its first call has its own."""
-    code = getattr(function, "__code__", None)
+    code = getattr(inspect.unwrap(function), "__code__", None)
     names = getattr(code, "co_names", ())
     if any(name.partition(".")[0] in ("matplotlib", "seaborn") for name in names):
-        with contextlib.suppress(Exception):  # the function will say what is missing
+        # matplotlib is an extra. Without it nothing is prepared, sharing the function still works,
+        # and its own import says what is missing when it is called.
+        try:
             import matplotlib._pylab_helpers  # noqa: F401
+        except Exception:  # not installed, or broken in the owner's environment
+            pass
 
 
 @contextlib.contextmanager
@@ -81,10 +86,8 @@ def own_plots() -> Iterator[None]:
         try:
             yield
         finally:
-            figures = (
-                _figures()
-            )  # pyplot was loaded during the call: all figures are from it
-            if figures is not None:
+            figures = _figures()
+            if figures is not None:  # loaded during the call: all figures are from it
                 _close(list(figures.everyone.values()))
         return
     # Figures made while the file was loaded stay visible to every call, as before.
@@ -124,21 +127,32 @@ def _key(key: Any) -> Any:
 
 def _has_row_names(index: Any) -> bool:
     """False when the rows are just counted: 0, 1, 2 …"""
-    named = any(name is not None for name in index.names)
-    return named or index.tolist() != list(range(len(index)))
+    if any(name is not None for name in index.names):
+        return True
+    names = index.tolist()
+    # Python says [False, True] == [0.0, 1.0] == [0, 1], and those are names.
+    return any(type(name) is not int for name in names) or names != list(
+        range(len(names))
+    )
+
+
+def _all_different(names: list) -> list:
+    """Column names with a number behind repeated ones: a row keeps only one value for each name."""
+    taken = {str(name) for name in names}  # 1 and "1" are the same name in JSON
+    seen = set()
+    for place, name in enumerate(names):
+        number = 1
+        while str(name) in seen or (number > 1 and str(name) in taken):
+            number += 1
+            name = f"{names[place]} ({number})"
+        seen.add(str(name))
+        names[place] = name
+    return names
 
 
 def _table(frame: Any) -> list:
     """The rows of a pandas table. Row names, often the genes, come first in each row."""
-    columns = [_key(name) for name in frame.columns]
-    if len(set(columns)) < len(
-        columns
-    ):  # a dict keeps only the last of two equal names
-        seen: dict = {}
-        for place, name in enumerate(columns):
-            seen[name] = seen.get(name, 0) + 1
-            if seen[name] > 1:
-                columns[place] = f"{name} ({seen[name]})"
+    columns = _all_different([_key(name) for name in frame.columns])
     rows = frame.set_axis(columns, axis=1).to_dict(orient="records")
     if not _has_row_names(frame.index):
         return rows
@@ -150,6 +164,7 @@ def _table(frame: Any) -> list:
         )
         label = _key(label)
         labels.append(f"{label} (row name)" if label in columns else label)
+    labels = _all_different(labels)
     names = [name if levels > 1 else (name,) for name in frame.index]
     return [{**dict(zip(labels, name)), **row} for name, row in zip(names, rows)]
 
@@ -171,8 +186,9 @@ def plain(value: Any) -> Any:
     if _is_a(value, "pandas", "Series"):
         if not _has_row_names(value.index):
             return plain(value.tolist())
-        if value.index.is_unique:
-            return plain(dict(zip(value.index, value.tolist())))
+        names = [_key(name) for name in value.index]
+        if len({str(name) for name in names}) == len(names):
+            return plain(dict(zip(names, value.tolist())))
         return plain(
             _table(value.to_frame("value" if value.name is None else value.name))
         )

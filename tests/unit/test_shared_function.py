@@ -205,6 +205,56 @@ def test_counts_with_numpy_keys_are_an_answer():
     assert json.loads(json.dumps(shared(counts)(), default=int)) == {"3": 2, "7": 1}
 
 
+@pytest.mark.parametrize("names", [[False, True], [0.0, 1.0]])
+def test_names_that_equal_a_count_are_still_names(names):
+    """Python says [False, True] == [0, 1]; counts per yes/no or per dose lost their names."""
+    pd = pytest.importorskip("pandas")
+
+    assert plain(pd.Series([7, 9], index=names)) == dict(zip(names, [7, 9]))
+
+
+@pytest.mark.parametrize(
+    "columns, sent",
+    [
+        (["a", "a", "a (2)"], {"a": 1, "a (3)": 2, "a (2)": 3}),
+        ([1, "1", "b"], {1: 1, "1 (2)": 2, "b": 3}),
+        (["a", "b", "index"], {"index (row name)": "TP53", "a": 1, "b": 2, "index": 3}),
+    ],
+)
+def test_no_column_is_lost_to_one_of_the_same_name(columns, sent):
+    pd = pytest.importorskip("pandas")
+    index = ["TP53"] if "index" in columns else None
+
+    rows = json.loads(
+        json.dumps(plain(pd.DataFrame([[1, 2, 3]], columns=columns, index=index)))
+    )
+
+    assert rows == [{str(name): value for name, value in sent.items()}]
+
+
+def test_a_function_that_draws_can_be_shared_without_matplotlib(monkeypatch):
+    monkeypatch.setitem(sys.modules, "matplotlib", None)
+    monkeypatch.setitem(sys.modules, "matplotlib._pylab_helpers", None)
+
+    def curve(k: int):
+        import matplotlib.pyplot as plt
+
+        return plt.figure()
+
+    with pytest.raises(ImportError, match="matplotlib"):
+        shared(curve)(k=1)
+
+
+def test_a_dict_is_an_answer_without_pandas_and_numpy(monkeypatch):
+    monkeypatch.setitem(sys.modules, "pandas", None)
+    monkeypatch.setitem(sys.modules, "numpy", None)
+
+    def numbers():
+        return {"a": (1, 2.5), "b": [{"c": None}]}
+
+    assert shared(numbers)() == {"a": (1, 2.5), "b": [{"c": None}]}
+
+
 @pytest.mark.parametrize("value", [{"a": [1, "x", None]}, [1.5], "text", 3, None])
 def test_everything_else_is_left_as_it_was(value):
     assert plain(value) == value
