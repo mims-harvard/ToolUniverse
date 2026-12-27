@@ -49,7 +49,7 @@ def test_a_refused_full_text_request_is_reported_not_swallowed():
             )
     assert snippet is None and total == 0
     assert "429" in error
-    assert len(calls) == 2  # one retry, because the service answers 429 under load
+    assert len(calls) == 3  # repeated, because the service answers 429 under load
 
 
 def test_an_unreachable_full_text_service_is_reported():

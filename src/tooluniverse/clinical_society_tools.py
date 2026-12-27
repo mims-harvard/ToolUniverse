@@ -1,5 +1,5 @@
 """
-Clinical Society Guideline Tools (ADA, AHA/ACC, NCCN).
+Clinical Society Guideline Tools (ADA, AHA/ACC, NCCN, IDSA).
 
 Provides PubMed-based searches for clinical practice guidelines from
 the American Diabetes Association (ADA), American Heart Association (AHA),
@@ -60,14 +60,26 @@ def _ncbi_error(content):
 
 
 def _ncbi_get(endpoint, params, timeout):
-    """GET from E-utilities; an error inside a 200 answer is raised as well."""
-    wait_for_ncbi(params.get("api_key"))
-    resp = requests.get(f"{EUTILS_BASE}/{endpoint}", params=params, timeout=timeout)
-    resp.raise_for_status()
-    error = _ncbi_error(resp.content)
-    if error:
-        raise requests.exceptions.RequestException(f"NCBI answered: {error}")
-    return resp
+    """GET from E-utilities; an error inside a 200 answer is raised as well.
+
+    NCBI refuses requests under load, so a refused one is repeated twice."""
+    for wait in (2, 4, None):
+        try:
+            wait_for_ncbi(params.get("api_key"))
+            resp = requests.get(
+                f"{EUTILS_BASE}/{endpoint}", params=params, timeout=timeout
+            )
+            resp.raise_for_status()
+            error = _ncbi_error(resp.content)
+            if error:
+                raise requests.exceptions.RequestException(f"NCBI answered: {error}")
+            return resp
+        except requests.exceptions.RequestException as exc:
+            status = getattr(exc.response, "status_code", None)
+            final = status is not None and 400 <= status < 500 and status != 429
+            if wait is None or final or isinstance(exc, requests.exceptions.Timeout):
+                raise
+        time.sleep(wait)
 
 
 def _pubmed_search(query, limit=10, sort="date"):
@@ -220,20 +232,15 @@ def _pmc_full_text(pmc_id, max_chars, query=None):
     params = _eutils_params(
         {"db": "pmc", "id": str(pmc_id).removeprefix("PMC"), "retmode": "xml"}
     )
-    for attempt in (1, 2):
-        try:
-            content = _ncbi_get("efetch.fcgi", params, timeout=60).content
-            articles = [
-                e
-                for e in ET.fromstring(content).iter("article")
-                if e.find("front") is not None
-            ]
-            break
-        except Exception as exc:  # network, time-out, or an error as the answer
-            # NCBI refuses requests under load; one wait is enough in practice.
-            if attempt == 2:
-                return None, 0, f"PMC full text could not be fetched: {exc}", 0
-            time.sleep(2)
+    try:
+        content = _ncbi_get("efetch.fcgi", params, timeout=60).content
+        articles = [
+            e
+            for e in ET.fromstring(content).iter("article")
+            if e.find("front") is not None
+        ]
+    except Exception as exc:  # network, time-out, or an error as the answer
+        return None, 0, f"PMC full text could not be fetched: {exc}", 0
     passages = article_passages(articles[0]) if articles else []
     if not passages:
         if b"does not allow downloading" in content:
@@ -786,3 +793,283 @@ class NCCNGuidelineTool(BaseTool):
                 pass  # content remains None; pdf_url still returned
 
         return result
+
+
+# ---------------------------------------------------------------------------
+# IDSA Tools
+# ---------------------------------------------------------------------------
+
+# Every record that names the society; _is_idsa_guideline picks its guidelines.
+_IDSA_SCOPE = (
+    '"Infectious Diseases Society of America"[Corporate Author] OR '
+    '"Infectious Diseases Society of America"[Title] OR "IDSA"[Title]'
+)
+# PubMed's publication type and group author are missing on many of the
+# society's own guidelines (all its guidance on resistant Gram-negative
+# infections, vancomycin monitoring 2020), so the wording of the title counts
+# too: "... guideline by <societies>" and "<societies> guideline on ...".
+_IDSA = r"(?i:Infectious Diseases? Society of America|\bIDSA\b)"
+_GUIDELINE = r"\b(?:guidelines?|guidance|guide|recommendations?|consensus (?:statement|review))\b"
+_DOCUMENT = r"(?:guidelines?|guidance|update|recommendations|statement)"
+_OPENS_AS_IDSA = re.compile(
+    rf"^(?:Executive Summary: )?(?:\d{{4}} )?Clinical Practice Guidelines?(?: Update)? by "
+    rf"(?:the )?[^:.]*?{_IDSA}",
+    re.I,
+)
+_BY_IDSA = re.compile(
+    rf"(?:\b(?i:{_DOCUMENT}|review)(?: \w+)?[:,]? (?i:by|of|from) (?i:the )?[^:.]*?{_IDSA})"
+    rf"|(?:(?:^|[:.] )(?i:(?:an? |the )?(?:(?:new|joint|official) )?)(?:\d{{4}} )?"
+    rf"[^:.]*?{_IDSA}(?: \([^)]*\))*(?:['’]s)?[^:.]{{0,80}}?"
+    rf"\b(?i:guidelines?|guidance|recommendations?|consensus statement)\b)"
+)
+# Papers about a guideline rather than the guideline.
+_ABOUT = re.compile(
+    r"\b(?:adheren|complian|non-?complian|concordan|accordance|according to|"
+    r"validat|evaluat\w+ (?:of|the)\b|evaluating evidence|impact|compar|assess|"
+    r"analy|audit|quality|strength|perspective|comment|insights?|highlight|"
+    r"key (?:points|recommendations)|current insights|critical appraisal|"
+    r"applied|application|apply|based on|support for|survey|cost|influence|"
+    r"summary of (?:idsa|recommendations)|(?<!consensus )review of|review and|look at|focus on|"
+    r"new in|what is new|since the|lights and shadows|lessons|rethinking|"
+    r"cautionary|attorney|danger|politic|did not endorse|position|clarif|"
+    r"endorsed by|local|examin|algorithm|llms?|language models?|exercise|"
+    r"correction|corrigendum|erratum|withdrawn|reply|preface|deviat|"
+    r"usefulness|outcomes?|decade after|editorial|issues? (?:guidelines|management)|"
+    r"tailor|aligned|implementation of|made \d|policy|workforce|white paper|trials|"
+    r"research agenda|online resource|study|introduction to the)|\?\s*$",
+    re.I,
+)
+# The same for records that PubMed files as guidelines: "The new ... guideline",
+# "Microbial resistance and the IDSA guidelines", "... Guideline Update Summary".
+_COMMENTARY = re.compile(
+    rf"\bnew (?:\S+ ){{0,2}}guidelines?\b|\bguideline (?:update )?summary\b"
+    rf"|\b(?:reply|comment(?:ary)?|response|letter) (?:to|on)\b|\beditorial\b"
+    rf"|^(?:(?!society|association|college|academy|centers)[^:.])*"
+    rf"\b(?:and|in) the (?:\d{{4}} )?(?:update of the )?[^:.]{{0,12}}{_IDSA}[^:.]*guidelines?\b",
+    re.I,
+)
+_IDSA_JOURNALS = frozenset(["Clin Infect Dis", "J Infect Dis"])
+_NO_GUIDELINE_TYPES = frozenset(
+    ["Letter", "Comment", "Editorial", "News", "Newspaper Article"]
+    + ["Published Erratum", "Retracted Publication", "Retraction of Publication"]
+)
+
+
+def _is_idsa_guideline(summary):
+    """Whether a PubMed record is a guideline of the IDSA, alone or with others."""
+    title = summary.get("title", "")
+    source = summary.get("source")
+    types = set(summary.get("pubtype", []))
+    typed = bool(types & {"Guideline", "Practice Guideline"})
+    people = [
+        a for a in summary.get("authors", []) if a.get("authtype") != "CollectiveName"
+    ]
+    author = any(
+        re.search(_IDSA, a.get("name", ""))
+        for a in summary.get("authors", [])
+        if a.get("authtype") == "CollectiveName"
+    )
+    named = bool(re.search(_IDSA, title))
+    if types & _NO_GUIDELINE_TYPES or _COMMENTARY.search(title):
+        return False
+    # Guidelines are written by panels: one or two people, without the society
+    # as an author, write about them. A group author alone is not enough either
+    # when another journal prints the paper.
+    own_journal = source in _IDSA_JOURNALS
+    if 1 <= len(people) <= 2 and not (
+        (author and named) or (own_journal and (typed or author))
+    ):
+        return False
+    if source == "Am Fam Physician" and (
+        not typed or re.search(r"guideline(?:s| update) from", title, re.I)
+    ):
+        return False  # its own short summaries
+    if typed:
+        return author or named
+    if not re.search(_GUIDELINE, title, re.I) or not (named or own_journal):
+        return False
+    if _OPENS_AS_IDSA.search(title):
+        return True  # whatever its topic is called
+    if _ABOUT.search(title):
+        return False
+    return author or bool(_BY_IDSA.search(title))
+
+
+# idsociety.org forbids copying and text mining, so its pages are never
+# requested: only the link is given, with title and date where they are known.
+_IDSA_PAGE = re.compile(
+    r"^https?://(?:www\.)?idsociety\.org/practice-guideline/([\w\-/]+)$", re.I
+)
+_NOT_READ = (
+    "No text: idsociety.org does not allow programs to copy its pages. Open url in a "
+    "browser."
+)
+# Documents that stand on the society's site and not, in this form, in PubMed,
+# each with the words of a query it is about.
+_IDSA_SITE_ONLY = {
+    r"covid|sars-cov": {
+        "title": "IDSA Guidelines on the Treatment and Management of Patients with COVID-19",
+        "publication_date": "September 23, 2026",
+        "url": "https://www.idsociety.org/practice-guideline/covid-19-guideline-treatment-and-management/",
+    }
+}
+
+
+_SMALL_WORDS = frozenset("a an and by for from in of on or the to with".split())
+
+
+@register_tool("IDSAGuidelineTool")
+class IDSAGuidelineTool(BaseTool):
+    """
+    Infectious Diseases Society of America (IDSA) practice guidelines, alone or
+    with other societies: search through PubMed, read through PMC.
+    """
+
+    def __init__(self, tool_config):
+        super().__init__(tool_config)
+        self.operation = tool_config.get("fields", {}).get("operation", "search")
+
+    def run(self, arguments):
+        try:
+            if self.operation == "search":
+                return self._search(arguments)
+            if self.operation == "get_guideline":
+                return self._get_guideline(arguments)
+            return {"status": "error", "error": f"Unknown operation: {self.operation}"}
+        except requests.exceptions.RequestException as e:
+            return {"status": "error", "error": f"IDSA request failed: {e}"}
+        except Exception as e:
+            return {"status": "error", "error": f"Error: {e}"}
+
+    def _search(self, arguments):
+        query = str(arguments.get("query") or "").strip()
+        if not query:
+            return {"status": "error", "error": "query parameter is required"}
+        limit = max(1, min(int(arguments.get("limit") or 5), 15))
+        year_from = arguments.get("year_from")
+        since = ""
+        if year_from:
+            since = f' AND ("{int(year_from)}"[Date - Publication] : "3000"[Date - Publication])'
+        # Title and abstract first: PubMed also finds a word in the authors'
+        # disclosures and the funding. Everything else fills up the list.
+        terms = [query]
+        if not re.search(r'["\[\]()]|\b(?:AND|OR|NOT)\b', query):
+            words = [w for w in query.split() if w.lower() not in _SMALL_WORDS]
+            if words:
+                terms.insert(0, " AND ".join(f"{w}[Title/Abstract]" for w in words))
+        found, own, summaries = [], [], {}
+        for term in terms:
+            # Fewer than 800 records name the society; most are papers about its
+            # guidelines, so many are read to fill the list with guidelines.
+            hits = _pubmed_search(
+                f"({_IDSA_SCOPE}) AND ({term}){since}", limit=200, sort="relevance"
+            )
+            new = [p for p in hits if p not in summaries]
+            summaries.update(_pubmed_summaries(new))
+            found += new
+            own += [p for p in new if _is_idsa_guideline(summaries.get(p, {}))]
+            if len(own) >= limit:
+                break
+        own = own[:limit]
+        abstracts = _pubmed_abstracts(own) if own else {}
+        out = {
+            "source": "Infectious Diseases Society of America (IDSA), via PubMed",
+            "jurisdiction": "United States",
+            "query": query,
+            "guidelines": [
+                _build_article_result(p, summaries[p], abstracts.get(p, ""))
+                for p in own
+            ],
+        }
+        on_site = [
+            {**page, "note": _NOT_READ}
+            for topic, page in _IDSA_SITE_ONLY.items()
+            if re.search(topic, query, re.I)
+        ]
+        if on_site:
+            out["on_society_site"] = on_site
+        if not own:
+            out["note"] = (
+                "No IDSA guideline in PubMed holds all of these words in its title, "
+                "abstract or index terms. Search again with the infection or the "
+                "medicine alone."
+            )
+            if found:
+                out["note"] += (
+                    f" {len(found)} other papers name the society and hold the words."
+                )
+        return out
+
+    def _get_guideline(self, arguments):
+        pmid = str(arguments.get("pmid") or "").strip()
+        url = str(arguments.get("url") or "").strip()
+        query = str(arguments.get("query") or "").strip()
+        if url:
+            return self._link(url)
+        if not pmid.isdigit():
+            return {
+                "status": "error",
+                "error": "Provide 'pmid' (from IDSA_search_guidelines)",
+            }
+        summary = _pubmed_summaries([pmid]).get(pmid)
+        if not summary:
+            return {"status": "error", "error": f"PMID {pmid} not found in PubMed"}
+        if not _is_idsa_guideline(summary):
+            return {
+                "status": "error",
+                "error": f"PMID {pmid} is not an IDSA guideline by its title, authors and publication type in PubMed; take one from IDSA_search_guidelines",
+            }
+        article = _build_article_result(pmid, summary)
+        result = {
+            "source": "Infectious Diseases Society of America (IDSA)",
+            "jurisdiction": "United States",
+            "title": article["title"],
+            "pmid": pmid,
+            "abstract": _pubmed_abstracts([pmid]).get(pmid, ""),
+            "journal": article["journal"],
+            "publication_date": article["publication_date"],
+            "url": article["url"],
+            "pmc_url": article["pmc_url"],
+            "is_open_access": bool(article["pmc_url"]),
+            "full_text_snippet": None,
+        }
+        if article["pmc_url"]:
+            pmc_id = article["pmc_url"].rstrip("/").rsplit("/", 1)[-1]
+            _add_full_text(result, pmc_id, 6000, query)
+            if result.get("full_text_error") == _WITHHELD:
+                result["is_open_access"] = False
+        else:
+            result["full_text_error"] = (
+                "The full text is not in PubMed Central; the record at url links to the journal."
+            )
+        return result
+
+    @staticmethod
+    def _link(url):
+        """What can be said about a page of the society's site without reading it."""
+        page = _IDSA_PAGE.match(url)
+        if not page:
+            return {
+                "status": "error",
+                "error": "url must be a page under https://www.idsociety.org/practice-guideline/; for articles give 'pmid'",
+            }
+        slug = page.group(1).strip("/").lower()
+        known = next(
+            (p for p in _IDSA_SITE_ONLY.values() if f"/{slug}/" in p["url"]), {}
+        )
+        topic = slug.split("/")[0].replace("-", " ")
+        return {
+            "source": "Infectious Diseases Society of America (IDSA)",
+            "jurisdiction": "United States",
+            "title": known.get("title"),
+            "publication_date": known.get("publication_date"),
+            "url": url,
+            "is_open_access": False,
+            "full_text_snippet": None,
+            "full_text_error": _NOT_READ,
+            "note": (
+                "Most IDSA guidelines are in PubMed too: find the article with "
+                f"IDSA_search_guidelines (this page's topic: '{topic}') and read it "
+                "by its pmid."
+            ),
+        }

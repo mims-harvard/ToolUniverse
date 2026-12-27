@@ -1467,6 +1467,9 @@ default_tool_files = {
     "artic": os.path.join(current_dir, "data", "artic_tools.json"),
     # ADA/AHA/ACC/NCCN - Clinical society guidelines (diabetes, cardiology, oncology)
     "ada_aha_nccn": os.path.join(current_dir, "data", "ada_aha_nccn_tools.json"),
+    "anmf_neonatal_formulary": os.path.join(
+        current_dir, "data", "anmf_neonatal_formulary_tools.json"
+    ),
     # CLUE.io - L1000 Connectivity Map perturbation signatures
     # Archived at: src/tooluniverse/data/broken_apis/clue_tools.json
     # clue.io retired the site and its tools (effective 2026-01-31, financial
@@ -1747,8 +1750,8 @@ def get_default_hook_config():
                     "default_temp_dir": None,
                     "default_file_prefix": "tool_output",
                     "default_include_metadata": True,
-                    "default_auto_cleanup": False,
-                    "default_cleanup_age_hours": 24,
+                    "default_auto_cleanup": None,
+                    "default_cleanup_age_hours": 168,
                 },
             },
             "hooks": [
