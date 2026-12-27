@@ -40,7 +40,8 @@ result = tu.tools.cBioPortal_get_mutations(study_id='luad_tcga', gene_list='EGFR
 ```python
 drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId='ENSG00000146648')
 # No size/paging parameter; returns all 82 rows (at time of writing) in
-# data.target.drugAndClinicalCandidates.rows[], including (maxClinicalStage APPROVAL):
+# data.target.drugAndClinicalCandidates.rows[], including (drug.maximumClinicalStage APPROVAL,
+# i.e. approved for at least one disease):
 # - Osimertinib - EGFR inhibitor
 # - Cetuximab
 # - Lapatinib

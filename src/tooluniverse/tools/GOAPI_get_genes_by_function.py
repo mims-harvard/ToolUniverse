@@ -13,7 +13,7 @@ def GOAPI_get_genes_by_function(
     rows: Optional[int] = None,
     offset: Optional[int] = 0,
     max_associations_scanned: Optional[int] = None,
-    taxon: Optional[str] = None,
+    taxon: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -32,7 +32,7 @@ def GOAPI_get_genes_by_function(
         Zero-based offset after deduplication by gene ID. Continue with metadata.next...
     max_associations_scanned : int
         Optional upstream association-row scan budget. Increase and rerun the same of...
-    taxon : str
+    taxon : str | int
         Filter by taxon. Format: NCBITaxon:ID. Examples: 'NCBITaxon:9606' (human), 'N...
     stream_callback : Callable, optional
         Callback for streaming output

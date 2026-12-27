@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def RCSBAdvSearch_search_structures(
     query: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     max_resolution: Optional[float] = None,
     experimental_method: Optional[str] = None,
     polymer_description: Optional[str] = None,
@@ -30,7 +30,7 @@ def RCSBAdvSearch_search_structures(
     ----------
     query : str
         Free-text search query. Examples: 'insulin receptor', 'CRISPR-Cas9', 'COVID s...
-    organism : str
+    organism : str | int
         Filter by source organism (exact match). Examples: 'Homo sapiens', 'Mus muscu...
     max_resolution : float
         Maximum resolution in Angstroms. Lower values mean higher resolution. Example...

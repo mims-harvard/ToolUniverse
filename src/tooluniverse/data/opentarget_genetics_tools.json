@@ -555,7 +555,7 @@
       },
       "required": []
     },
-    "query_schema": "\nquery searchStudies($diseaseIds: [String!], $enableIndirect: Boolean = true, $size: Int = 25, $index: Int = 0) {\n  studies(diseaseIds: $diseaseIds, enableIndirect: $enableIndirect, page: {size: $size, index: $index}) {\n    count\n    rows {\n      id\n      traitFromSource\n      studyType\n      publicationFirstAuthor\n      publicationDate\n      nSamples\n      diseases {\n        id\n        name\n      }\n    }\n  }\n}\n",
+    "query_schema": "\nquery searchStudies($diseaseIds: [String!], $enableIndirect: Boolean = true, $size: Int = 25, $index: Int = 0) {\n  studies(diseaseIds: $diseaseIds, enableIndirect: $enableIndirect, page: {size: $size, index: $index}) {\n    count\n    rows {\n      id\n      traitFromSource\n      studyType\n      publicationFirstAuthor\n      publicationTitle\n      publicationDate\n      pubmedId\n      nSamples\n      nCases\n      nControls\n      hasSumstats\n      diseases {\n        id\n        name\n      }\n    }\n  }\n}\n",
     "type": "OpenTarget",
     "test_examples": [
       {

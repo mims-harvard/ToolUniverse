@@ -44,6 +44,7 @@ from requests.adapters import HTTPAdapter
 
 from .base_tool import BaseTool
 from .bounded_retry import BoundedRetry
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 from .utils import get_user_cache_dir
 
@@ -529,6 +530,7 @@ class CellMarkerTool(BaseTool):
             or (choices[0] if len(choices) == 1 else None)
         )
 
+    @species_params(species=OneOf({"human": "Human", "mouse": "Mouse"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation") or self.default_operation
         if not operation:

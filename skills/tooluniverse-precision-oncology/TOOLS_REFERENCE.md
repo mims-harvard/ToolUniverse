@@ -495,7 +495,7 @@ gene_ids = resolve_gene(tu, "EGFR")
 # 2. Get CIViC evidence for L858R
 civic_ev = get_civic_evidence(tu, "EGFR", "L858R")
 
-# 3. Get approved drugs
+# 3. Get drugs for the target; approved for some disease: drug.maximumClinicalStage == 'APPROVAL'
 drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
     ensemblId=gene_ids['ensembl']
 )

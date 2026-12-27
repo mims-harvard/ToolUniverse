@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CellAtlasApprox_celltype_organs(
-    organism: str,
+    organism: str | int,
     celltype: str,
     measurement_type: Optional[str] = None,
     *,
@@ -22,8 +22,8 @@ def CellAtlasApprox_celltype_organs(
 
     Parameters
     ----------
-    organism : str
-        Organism short code, e.g. 'h_sapiens'.
+    organism : str | int
+        Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientif...
     celltype : str
         Cell-type name, e.g. 'macrophage'.
     measurement_type : str

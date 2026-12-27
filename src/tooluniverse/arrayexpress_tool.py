@@ -13,7 +13,18 @@ interface and data structure.
 import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .species_forms import KeepsCommonNames, SCIENTIFIC, species_params
 from .tool_registry import register_tool
+
+
+# BioStudies searches the species as free words and adds the synonyms it knows:
+# 'human' finds 18,510 experiments, 'Homo sapiens' 4,253.
+_SPECIES_WORDS = KeepsCommonNames(
+    SCIENTIFIC.write,
+    SCIENTIFIC.accept,
+    SCIENTIFIC.needs,
+    unknown=("fly", "fruit fly", "fruitfly", "worm", "ecoli", "chimp", "thale cress"),
+)
 
 
 @register_tool("ArrayExpressRESTTool")
@@ -108,6 +119,7 @@ class ArrayExpressRESTTool(BaseTool):
 
         return params
 
+    @species_params(species=_SPECIES_WORDS)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the BioStudies API call for ArrayExpress data"""
         try:

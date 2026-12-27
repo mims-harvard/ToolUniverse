@@ -16,6 +16,7 @@ import threading
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 SIGNOR_DATA_URL = "https://signor.uniroma2.it/getData.php"
@@ -436,6 +437,7 @@ class SIGNORTool(BaseTool):
             },
         }
 
+    @species_params(organism=TAXID_INT)
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.tool_config.get("fields", {}).get("operation", "")
         try:
