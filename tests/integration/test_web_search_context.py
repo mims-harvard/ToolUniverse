@@ -268,13 +268,23 @@ def test_context_native_query_limit_does_not_dispatch(context_server):
     assert not state["requests"]
 
 
-@pytest.mark.parametrize("query", ["", None, 42, []])
+@pytest.mark.parametrize("query", ["", None, []])
 def test_context_native_invalid_query_does_not_dispatch(context_server, query):
     """The existing public input-validation contract prevents malformed queries."""
     state, tu = context_server
     result = call(tu, query=query)
     assert result["status"] == "error" or "error" in result
     assert not state["requests"]
+
+
+def test_context_native_numeric_query_is_written_out(context_server):
+    """A number for the text parameter is written out, as ToolUniverse does
+    for every text parameter since #1332, and reaches Context as text."""
+    state, tu = context_server
+    state["payload"] = {"results": [{"url": "https://docs.python.org", "title": "42"}]}
+    result = call(tu, query=42)
+    assert result["status"] == "success"
+    assert [request["body"]["query"] for request in state["requests"]] == ["42"]
 
 
 @pytest.mark.parametrize("controls", [{"region": "uk-en"}, {"safesearch": "off"}])
