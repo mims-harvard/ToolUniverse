@@ -4,6 +4,12 @@
     "name": "get_astropy_info",
     "description": "Get information about the astropy package. Astronomy and astrophysics library",
     "package_name": "astropy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install astropy",
+        "conda": "conda install -c conda-forge astropy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -100,6 +106,12 @@
     "name": "get_sunpy_info",
     "description": "Get information about the sunpy package. Solar data analysis library",
     "package_name": "sunpy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install sunpy",
+        "conda": "conda install -c conda-forge sunpy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -196,6 +208,12 @@
     "name": "get_galpy_info",
     "description": "Get information about the galpy package. Galactic dynamics library",
     "package_name": "galpy",
+    "local_info": {
+      "installation": {
+        "pip": "pip install galpy",
+        "conda": "conda install -c conda-forge galpy"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -292,6 +310,13 @@
     "name": "get_pyephem_info",
     "description": "Get information about the pyephem package. Astronomical computations for Python",
     "package_name": "pyephem",
+    "local_info": {
+      "import_name": "ephem",
+      "installation": {
+        "pip": "pip install pyephem",
+        "conda": "conda install -c conda-forge pyephem"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -388,6 +413,12 @@
     "name": "get_qutip_info",
     "description": "Get information about the qutip package. Quantum toolbox in Python",
     "package_name": "qutip",
+    "local_info": {
+      "installation": {
+        "pip": "pip install qutip",
+        "conda": "conda install -c conda-forge qutip"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},

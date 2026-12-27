@@ -13,11 +13,11 @@
       "properties": {
         "search_query": {
           "type": "string",
-          "description": "Search term for the query"
+          "description": "Search term. Free text, so other genes that mention the word are returned too; 'gene_name:TP53' returns only the gene with that symbol or synonym."
         },
         "columns": {
           "type": "string",
-          "description": "Comma-separated list of columns to retrieve. Defaults to 'g,gs,gd'. Common options: 'g' (Gene), 'gs' (Synonym), 'e' (Ensembl), 'u' (UniProt), 'pe' (Protein existence), 's' (Subcellular location), 'scml' (Main location), 'scal' (Addl location), 'rnat' (RNA tissue specificity), 'rnatsm' (RNA tissue nTPM), 'rnablm' (RNA blood nTPM), 'rnascm' (RNA single cell nTPM)."
+          "description": "Comma-separated list of columns to retrieve. Defaults to 'g,gs,gd'. Common options: 'g' (Gene), 'gs' (Synonym), 'eg' (Ensembl), 'up' (UniProt), 'pe' (Protein existence), 'scl' (Subcellular location), 'scml' (Main location), 'scal' (Addl location), 'rnats' (RNA tissue specificity), 'rnatsm', 'rnabcsm', 'rnascsm' (RNA level in the tissues, blood cells, single cell types a gene is enriched in; null when it is not enriched), 't_RNA_liver' (RNA level in one tissue). HPA drops unknown codes without an error; 'note' says when that happened."
         },
         "format": {
           "type": "string",
@@ -215,7 +215,7 @@
   {
     "type": "HPAGetComparativeExpressionTool",
     "name": "HPA_get_comparative_expression_by_gene_and_cellline",
-    "description": "Compare the expression level differences of a gene between a specific cell line and healthy tissues using gene name and cell line name.",
+    "description": "Compare a gene's RNA level in one cell line (any of about 1,200 in the Human Protein Atlas) with its median over healthy tissues.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
@@ -226,11 +226,11 @@
       "properties": {
         "gene_name": {
           "type": "string",
-          "description": "Gene name or gene symbol, e.g., 'TP53', 'BRCA1', 'EGFR', etc."
+          "description": "Gene symbol, synonym or Ensembl gene ID, e.g., 'TP53', 'HER2', 'ENSG00000146648'."
         },
         "cell_line": {
           "type": "string",
-          "description": "Cell line name, supported cell lines include: ishikawa, hela, mcf7, a549, hepg2, jurkat, pc3, rh30, siha, u251."
+          "description": "Cell line name, e.g. 'HeLa', 'MCF7', 'A549', 'HepG2', 'Jurkat', 'HEK293'. Case, spaces and hyphens do not matter. A name that fits several cell lines returns an error that lists them."
         }
       },
       "required": [
@@ -238,7 +238,7 @@
         "cell_line"
       ]
     },
-    "input_description": "Input gene name (e.g., TP53) and cell line name (e.g., hela). The tool will query the RNA expression level of the specified gene in the specific cell line and simultaneously obtain and compare the average expression level of the gene in healthy tissues.",
+    "input_description": "Input gene name (e.g., TP53) and cell line name (e.g., hela). The tool will query the RNA expression level of the specified gene in the specific cell line and compare it with the median over HPA's consensus tissues.",
     "output_description": "Returns comparison results containing gene basic information, cell line expression value, and healthy tissue expression value. Provides expression values in nTPM units and textual description of expression level differences. Includes gene symbol, synonyms, expression unit explanation, and detailed comparison summary.",
     "test_examples": [
       {
@@ -295,7 +295,7 @@
             "string",
             "null"
           ],
-          "description": "Expression in that cell line, or 'N/A' where HPA holds none - measured 'N/A'. A string, and 'N/A' is not zero."
+          "description": "Expression in that cell line, as a string, e.g. '72.3' for TP53 in HeLa. A cell line without a value is returned as an error, not zero."
         },
         "comparison_summary": {
           "type": [
@@ -303,6 +303,34 @@
             "null"
           ],
           "description": "The comparison itself, e.g. 'Insufficient data for comparison'. The field that says there is no answer; without it an absent comparison looks like no difference."
+        },
+        "healthy_tissue_expression": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Median over HPA's consensus tissues, as a string, or 'N/A'."
+        },
+        "healthy_tissue_basis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How many tissues the median covers, and the lowest and highest tissue."
+        },
+        "hpa_cell_line": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The cell line as HPA spells it, e.g. 'MCF-7' for 'mcf7'."
+        },
+        "source_field": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The HPA column the cell line value is from."
         }
       }
     }
@@ -310,7 +338,7 @@
   {
     "type": "HPAGetDiseaseExpressionTool",
     "name": "HPA_get_disease_expression_by_gene_tissue_disease",
-    "description": "Compare the expression level of a gene in specific disease state versus healthy state using gene name, tissue type, and disease name.",
+    "description": "Compare a gene's median RNA level in the Human Protein Atlas cell lines of one cancer with its level in the matching healthy tissue. The cancer side is cultured cell lines, not patient tumours: HPA's download API has no tumour RNA level.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
@@ -325,11 +353,11 @@
         },
         "tissue_type": {
           "type": "string",
-          "description": "Tissue type, e.g., 'brain', 'breast', 'colon', 'lung', etc., optional parameter."
+          "description": "Healthy tissue to compare with, e.g. 'liver'. Optional; by default the tissue the cancer arises in."
         },
         "disease_name": {
           "type": "string",
-          "description": "Disease name, supported diseases include: brain_cancer, breast_cancer, colon_cancer, lung_cancer, liver_cancer, prostate_cancer, kidney_cancer, pancreatic_cancer, stomach_cancer, ovarian_cancer."
+          "description": "Disease name, supported diseases include: brain_cancer, breast_cancer, colon_cancer, lung_cancer, liver_cancer, prostate_cancer, kidney_cancer, pancreatic_cancer, stomach_cancer, ovarian_cancer, bladder_cancer, cervical_cancer, esophageal_cancer, skin_cancer, testis_cancer, thyroid_cancer, uterine_cancer."
         }
       },
       "required": [
@@ -337,8 +365,8 @@
         "disease_name"
       ]
     },
-    "input_description": "Input gene name (e.g., BRCA1) and disease name (e.g., breast_cancer). Optionally specify tissue type to precisely locate disease-related tissue. The tool will query the RNA expression level of the specified gene in disease state.",
-    "output_description": "Returns comparison analysis of gene expression in disease state versus healthy state. Contains nTPM values for disease expression and healthy expression. Provides fold change analysis and determination of expression up/down regulation.",
+    "input_description": "Input gene name (e.g., BRCA1) and disease name (e.g., breast_cancer). Optionally name another healthy tissue to compare with.",
+    "output_description": "Returns the median nTPM over the cancer's cell lines (disease_expression), the nTPM in the healthy tissue (healthy_expression), their ratio in words, the number of cell lines and their range.",
     "test_examples": [
       {
         "gene_name": "TP53",
@@ -374,7 +402,7 @@
             "string",
             "null"
           ],
-          "description": "Expression in the diseased tissue, or 'N/A' where HPA holds none - measured 'N/A'. A string, and 'N/A' is not zero."
+          "description": "Median over the cancer's cell lines, as a string, or 'N/A' where HPA holds none; 'N/A' is not zero."
         },
         "disease_name": {
           "type": [
@@ -410,6 +438,34 @@
             "null"
           ],
           "description": "The tissue the comparison is for, e.g. 'lung'."
+        },
+        "healthy_expression": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Expression in healthy_tissue, as a string, or 'N/A'."
+        },
+        "healthy_tissue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The healthy tissue compared with, as HPA's column name."
+        },
+        "cell_lines_measured": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of cell lines behind disease_expression."
+        },
+        "disease_expression_basis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "States that the disease side is a median over cell lines, not patient tumours, with its range."
         }
       }
     }
@@ -1053,7 +1109,7 @@
       ]
     },
     "input_description": "Input a gene name and a context (tissue or cell line name). This composite tool will perform multi-step analysis combining biological processes and expression data.",
-    "output_description": "Returns a comprehensive contextual analysis including: gene's biological processes, expression level in the specified context, contextual conclusion about functional relevance, and an interpretation of whether the gene's roles are likely important in the given tissue/cell line context. 'expression_level' is computed by ToolUniverse from the nTPM value, NOT a classification published by HPA -- HPA supplies only the number. This tool uses its own cut-offs (>10 highly expressed, >1 moderately expressed, >0.1 expressed at low level, <=0.1 not expressed or very low), which differ from the bands returned by HPA_get_rna_expression_by_source and HPA_get_rna_expression_in_specific_tissues; the 'expression_level_basis' field states them. 'functional_relevance' and 'contextual_conclusion' are derived from that band, so they inherit the same tool-computed cut-offs and are not HPA assertions.",
+    "output_description": "Returns a comprehensive contextual analysis including: gene's biological processes, expression level in the specified context, contextual conclusion about functional relevance, and an interpretation of whether the gene's roles are likely important in the given tissue/cell line context. 'expression_level' is computed by ToolUniverse from the nTPM value, NOT a classification published by HPA -- HPA supplies only the number. This tool uses its own cut-offs (>10 highly expressed, >1 moderately expressed, >0.1 expressed at low level, <=0.1 not expressed or very low), which differ from the bands returned by HPA_get_rna_expression_by_source and HPA_get_rna_expression_in_specific_tissues; the 'expression_level_basis' field states them. 'functional_relevance' and 'contextual_conclusion' are derived from that band, so they inherit the same tool-computed cut-offs and are not HPA assertions. Where HPA has no value for the context, expression_level is 'expression level unclear' and no relevance is given. 'source_field' names the HPA column read: 'brain' is read from cerebral cortex, and a blood cell with several subsets (t_cell) from the subset with the highest value.",
     "test_examples": [
       {
         "gene_name": "TP53",
@@ -1120,6 +1176,13 @@
                 "null"
               ],
               "description": "States that expression_level is computed by ToolUniverse from expression_value and is not HPA's own classification. Without it, the level reads as an HPA call rather than a derived one."
+            },
+            "source_field": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The HPA column the value is from; absent when HPA has none."
             }
           },
           "additionalProperties": true
