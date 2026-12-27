@@ -81,11 +81,16 @@ def test_02_drug_blackbox_status():
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     drug = result["data"]["drug"]
     assert drug["name"] == "ATORVASTATIN", f"Wrong drug: {drug['name']}"
-    assert drug["blackBoxWarning"] is False, "Atorvastatin should not have blackbox warning"
-    assert drug["hasBeenWithdrawn"] is False, "Atorvastatin should not be withdrawn"
-    print(f"  Drug: {drug['name']}")
-    print(f"  Blackbox: {drug['blackBoxWarning']}")
-    print(f"  Withdrawn: {drug['hasBeenWithdrawn']}")
+    # drugWarnings is left out when Open Targets lists none
+    warnings = drug.get("drugWarnings") or []
+    assert warnings == [], f"Atorvastatin should have no blackbox or withdrawal, got {warnings}"
+
+    # A drug that has both, so that "none" above is not just a field nobody sends
+    result = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId="CHEMBL122")
+    rofecoxib = result["data"]["drug"]
+    types = {w["warningType"] for w in rofecoxib["drugWarnings"]}
+    assert {"Black Box Warning", "Withdrawn"} <= types, f"Rofecoxib warnings: {types}"
+    print(f"  {drug['name']}: no warnings; {rofecoxib['name']}: {sorted(types)}")
 
 
 def test_03_drug_mechanism_of_action():

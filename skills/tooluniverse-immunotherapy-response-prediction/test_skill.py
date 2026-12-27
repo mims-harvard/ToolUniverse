@@ -517,8 +517,8 @@ def test_phase8_drugs_for_melanoma(tu):
     print("\n=== Phase 8: OT Drugs for Melanoma ===")
 
     try:
-        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='EFO_0000756', size=50)
-        known_drugs = result.get('data', {}).get('disease', {}).get('knownDrugs', {})
+        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='MONDO_0005105')
+        known_drugs = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {})
         count = known_drugs.get('count', 0)
         rows = known_drugs.get('rows', [])
         # Check if ICIs appear
@@ -890,8 +890,8 @@ def test_integration_melanoma_braf(tu):
 
     # Step 3: ICI drugs for melanoma
     try:
-        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='EFO_0000756', size=50)
-        rows = result.get('data', {}).get('disease', {}).get('knownDrugs', {}).get('rows', [])
+        result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId='MONDO_0005105')
+        rows = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
         ici_found = [r.get('drug', {}).get('name', '') for r in rows
                     if any(x in r.get('drug', {}).get('name', '').upper()
                           for x in ['PEMBROLIZUMAB', 'NIVOLUMAB', 'IPILIMUMAB'])]

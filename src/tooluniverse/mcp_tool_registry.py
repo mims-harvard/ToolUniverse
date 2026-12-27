@@ -56,6 +56,7 @@ import types
 import typing
 from typing import Dict, Any, List, Optional
 
+from .shared_function import answer, own_plots, prepare
 from .tool_registry import register_tool
 
 
@@ -348,6 +349,8 @@ def remote_tool(fn):
         hints.get("return", signature.return_annotation)
     )
 
+    prepare(fn)
+
     def _call_values(arguments):
         return {
             name: value
@@ -359,7 +362,8 @@ def remote_tool(fn):
 
         class _AsyncFunctionRemoteTool:
             async def run(self, arguments):
-                return await fn(**_call_values(arguments))
+                with own_plots():
+                    return answer(await fn(**_call_values(arguments)))
 
         function_tool_class = _AsyncFunctionRemoteTool
 
@@ -367,7 +371,8 @@ def remote_tool(fn):
 
         class _SyncFunctionRemoteTool:
             def run(self, arguments):
-                return fn(**_call_values(arguments))
+                with own_plots():
+                    return answer(fn(**_call_values(arguments)))
 
         function_tool_class = _SyncFunctionRemoteTool
 
