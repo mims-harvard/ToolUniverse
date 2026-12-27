@@ -1163,7 +1163,28 @@
                 }
               }
             },
-            "note": {
+            "on_society_site": {
+              "type": "array",
+              "description": "Matching documents that stand only on idsociety.org: title, date and link, no text",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "publication_date": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "note": {
               "type": "string",
               "description": "What to try when nothing was found"
             }
@@ -1188,7 +1209,7 @@
   },
   {
     "name": "IDSA_get_guideline",
-    "description": "Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full text by PMID (from IDSA_search_guidelines), or the text of a guideline page on idsociety.org by url (e.g. the current guidance on resistant Gram-negative infections). With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. '[…]' stands where passages or table rows are left out. The website's dosing tables are not part of its text.",
+    "description": "Read an IDSA (Infectious Diseases Society of America) guideline by PMID (from IDSA_search_guidelines): abstract, and full text where PubMed Central has it openly. With 'query' it returns the passages holding those words, else the beginning, up to 6000 characters; full_text_truncated says whether there is more. '[…]' stands where passages or table rows are left out. Pages of idsociety.org are not read, because the society forbids it: for their url only the link comes back, with title and date where known.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1198,7 +1219,7 @@
         },
         "url": {
           "type": "string",
-          "description": "A guideline page: https://www.idsociety.org/practice-guideline/..."
+          "description": "Instead of pmid: a page https://www.idsociety.org/practice-guideline/... Its text is not read; the answer says how to find the article in PubMed."
         },
         "query": {
           "type": "string",
@@ -1213,8 +1234,7 @@
     "type": "IDSAGuidelineTool",
     "test_examples": [
       {
-        "url": "https://www.idsociety.org/practice-guideline/amr-guidance/",
-        "query": "cefiderocol"
+        "pmid": "42570093"
       },
       {
         "pmid": "31573350",
@@ -1238,7 +1258,10 @@
               "type": "string"
             },
             "title": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "pmid": {
               "type": "string"

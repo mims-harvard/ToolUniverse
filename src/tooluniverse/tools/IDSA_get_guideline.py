@@ -1,7 +1,7 @@
 """
 IDSA_get_guideline
 
-Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full te...
+Read an IDSA (Infectious Diseases Society of America) guideline by PMID (from IDSA_search_guideli...
 """
 
 from typing import Any, Optional, Callable
@@ -18,14 +18,14 @@ def IDSA_get_guideline(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Read an IDSA (Infectious Diseases Society of America) guideline: abstract and open-access full te...
+    Read an IDSA (Infectious Diseases Society of America) guideline by PMID (from IDSA_search_guideli...
 
     Parameters
     ----------
     pmid : str
         PubMed ID (PMID) from IDSA_search_guidelines.
     url : str
-        A guideline page: https://www.idsociety.org/practice-guideline/...
+        Instead of pmid: a page https://www.idsociety.org/practice-guideline/... Its ...
     query : str
         Optional words to look for in the full text (e.g., 'cefiderocol CRAB'): retur...
     stream_callback : Callable, optional

@@ -173,58 +173,60 @@ def test_get_reads_the_guideline_and_refuses_other_papers(ncbi):
     assert "not found" in get("99999999999")["error"]
 
 
-def _page(body, url=PAGE_URL):
-    html = f"<html><title>IDSA Guidance</title><article>{body}</article></html>"
-    return MagicMock(status_code=200, url=url, text=html)
+COVID_URL = (
+    "https://www.idsociety.org/practice-guideline/"
+    "covid-19-guideline-treatment-and-management/"
+)
 
 
-def test_page_states_date_missing_tables_and_keeps_superscripts():
-    body = (
-        "<header>Published July 30, 2026</header><p>Doses for every resistant organism are in Table 1 of the guidance.</p>"
-        "<p>Cefiderocol is an option when neutrophils are below 0.5 x 10<sup>9</sup>/L.</p>"
+@pytest.mark.parametrize(
+    "url, title, date, topic",
+    [
+        (COVID_URL, "Patients with COVID-19", "September 23, 2026", "covid 19"),
+        (PAGE_URL, None, None, "'amr guidance'"),
+    ],
+)
+def test_the_societys_pages_are_linked_and_never_read(url, title, date, topic):
+    """Its site forbids copying and text mining."""
+    with patch.object(society.requests, "get") as get:
+        out = _call(society.IDSAGuidelineTool, "get_guideline", url=url, query="dose")
+    get.assert_not_called()
+    assert out["url"] == url and out["full_text_snippet"] is None
+    assert "does not allow" in out["full_text_error"]
+    assert (title or "") in (out["title"] or "") and bool(title) == bool(out["title"])
+    assert out["publication_date"] == date
+    assert topic in out["note"] and "IDSA_search_guidelines" in out["note"]
+
+
+def test_no_other_address_is_accepted():
+    out = _call(
+        society.IDSAGuidelineTool,
+        "get_guideline",
+        url="https://evil.example.com/practice-guideline/x/",
     )
-    with patch.object(society.requests, "get", return_value=_page(body)):
-        out = _call(
-            society.IDSAGuidelineTool,
-            "get_guideline",
-            url=PAGE_URL,
-            query="cefiderocol",
-        )
-    assert out["publication_date"] == "July 30, 2026"
-    assert "10^9" in out["full_text_snippet"]
-    assert out["full_text_total_chars"] > out["full_text_chars"]
-    assert "tables" in out["note"]
+    assert out["status"] == "error"
 
 
-def test_page_loses_no_line_however_short():
-    body = (
-        "<div><h2>Cats</h2><h6>Dose</h6><ol><li>Azithromycin is advised:<ol>"
-        "<li>500 mg on day 1</li><li>then 250 mg</li></ol></li></ol>Four days."
-        "<table><tr><th>Drug</th><th>Dose</th></tr>"
-        "<tr><td rowspan='2'>A</td><td>1 g</td></tr><tr><td>2 g</td></tr></table></div>"
-    )
-    with patch.object(society.requests, "get", return_value=_page(body)):
-        out = _call(society.IDSAGuidelineTool, "get_guideline", url=PAGE_URL)
-    assert out["full_text_snippet"].split("\n\n") == [
-        "Cats",
-        "Dose",
-        "Azithromycin is advised:",
-        "500 mg on day 1",
-        "then 250 mg",
-        "Four days.",
-        "Drug | Dose\nA | 1 g\nA | 2 g",
-    ]
+def test_search_lists_what_stands_only_on_the_societys_site(ncbi):
+    out = _call(society.IDSAGuidelineTool, "search", query="COVID-19 remdesivir")
+    assert [d["url"] for d in out["on_society_site"]] == [COVID_URL]
+    assert not any("idsociety" in url for url, _params in ncbi)
+    out = _call(society.IDSAGuidelineTool, "search", query="vancomycin")
+    assert "on_society_site" not in out
 
 
-def test_foreign_redirected_and_unreachable_pages_are_errors():
-    def get(url):
-        return _call(society.IDSAGuidelineTool, "get_guideline", url=url)
+def test_an_article_outside_pubmed_central_says_why_there_is_no_text(ncbi):
+    record = {**RECORDS["32191793"], "articleids": []}
+    with patch.dict(RECORDS, {"32191793": record}):
+        out = _call(society.IDSAGuidelineTool, "get_guideline", pmid="32191793")
+    assert out["full_text_snippet"] is None and out["is_open_access"] is False
+    assert "not in PubMed Central" in out["full_text_error"]
 
-    assert get("https://evil.example.com/practice-guideline/x/")["status"] == "error"
-    away = _page("<p>Welcome</p>", url="https://www.idsociety.org/home/")
-    with patch.object(society.requests, "get", return_value=away):
-        assert get(PAGE_URL)["status"] == "error"
-    with patch.object(
-        society.requests, "get", side_effect=requests.ConnectionError("down")
-    ):
-        assert get(PAGE_URL)["status"] == "error"
+
+def test_an_unreachable_service_is_an_error():
+    down = requests.ConnectionError("down")
+    with patch.object(society.requests, "get", side_effect=down):
+        out = _call(society.IDSAGuidelineTool, "get_guideline", pmid="32191793")
+        assert out["status"] == "error"
+        out = _call(society.IDSAGuidelineTool, "search", query="candidiasis")
+        assert out["status"] == "error"

@@ -14,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 import requests
-from bs4 import BeautifulSoup, NavigableString
+from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
@@ -239,11 +239,6 @@ def _pmc_full_text(pmc_id, max_chars, query=None):
         if b"does not allow downloading" in content:
             return None, 0, _WITHHELD, 0
         return None, 0, "PMC returned no body text for this article", 0
-    return _shown_text(passages, max_chars, query, "full text")
-
-
-def _shown_text(passages, max_chars, query, what):
-    """(snippet, total_chars, error, more) of a text that has been read."""
     text = render(passages)
     if not query:
         return text[:max_chars], len(text), None, 0
@@ -252,16 +247,13 @@ def _shown_text(passages, max_chars, query, what):
         return None, len(text), error, 0
     found, more = select(passages, query, max_chars)
     if not found:
-        return None, len(text), f"No passage of the {what} holds '{query}'", 0
+        return None, len(text), f"No passage of the full text holds '{query}'", 0
     return found, len(text), None, more
 
 
 def _add_full_text(result, pmc_id, max_chars, query=None):
     """Add the PMC full text, or its passages about ``query``, to a result."""
-    _disclose(result, query, *_pmc_full_text(pmc_id, max_chars, query))
-
-
-def _disclose(result, query, snippet, total, error, more):
+    snippet, total, error, more = _pmc_full_text(pmc_id, max_chars, query)
     result["full_text_snippet"] = snippet
     result["full_text_chars"] = len(snippet) if snippet else 0
     result["full_text_total_chars"] = total
@@ -871,57 +863,31 @@ def _is_idsa_guideline(summary):
     return author or bool(_BY_IDSA.search(title))
 
 
+# idsociety.org forbids copying and text mining, so its pages are never
+# requested: only the link is given, with title and date where they are known.
 _IDSA_PAGE = re.compile(
-    r"^https://(?:www\.)?idsociety\.org/practice-guideline/[\w\-/]+$", re.I
+    r"^https?://(?:www\.)?idsociety\.org/practice-guideline/([\w\-/]+)$", re.I
 )
-
-
-_HTML_TO_JATS = {
-    **dict.fromkeys(("h1", "h2", "h3", "h4", "h5", "h6"), "title"),
-    **dict.fromkeys(("ul", "ol", "dl"), "list"),
-    **dict.fromkeys(("li", "dt", "dd"), "list-item"),
-    **dict.fromkeys(("div", "section", "blockquote"), "sec"),
-    **{"br": "break", "hr": "p"},
-    **{n: n for n in "p sup sub table thead tbody tfoot tr td th caption".split()},
+_NOT_READ = (
+    "No text: idsociety.org does not allow programs to copy its pages. Open url in a "
+    "browser."
+)
+# Documents that stand on the society's site and not, in this form, in PubMed,
+# each with the words of a query it is about.
+_IDSA_SITE_ONLY = {
+    r"covid|sars-cov": {
+        "title": "IDSA Guidelines on the Treatment and Management of Patients with COVID-19",
+        "publication_date": "September 23, 2026",
+        "url": "https://www.idsociety.org/practice-guideline/covid-19-guideline-treatment-and-management/",
+    }
 }
-_HTML_BLOCKS = [n for n in _HTML_TO_JATS if n not in ("sup", "sub", "br")]
-
-
-def _as_jats(page):
-    """A web page's article in the element names jats_text reads, so that its
-    headings, list items, exponents and tables are treated like a journal's."""
-
-    def convert(tag, parent):
-        # Anything else is inline, unless it wraps paragraphs or lists.
-        name = _HTML_TO_JATS.get(tag.name)
-        if not name:
-            name = "sec" if tag.find(_HTML_BLOCKS) else "styled-content"
-        element = ET.SubElement(parent, name)
-        for span in ("rowspan", "colspan"):
-            if tag.get(span):
-                element.set(span, tag[span])
-        last = None
-        for child in tag.children:
-            if getattr(child, "name", None):
-                last = convert(child, element)
-            elif type(child) is NavigableString:  # not a comment
-                if last is None:
-                    element.text = (element.text or "") + child
-                else:
-                    last.tail = (last.tail or "") + child
-        return element
-
-    article = ET.Element("article")
-    convert(page, ET.SubElement(article, "body"))
-    return article
 
 
 @register_tool("IDSAGuidelineTool")
 class IDSAGuidelineTool(BaseTool):
     """
     Infectious Diseases Society of America (IDSA) practice guidelines, alone or
-    with other societies: search through PubMed, read through PMC or the
-    guideline page on idsociety.org.
+    with other societies: search through PubMed, read through PMC.
     """
 
     def __init__(self, tool_config):
@@ -964,6 +930,13 @@ class IDSAGuidelineTool(BaseTool):
                 for p in own
             ],
         }
+        on_site = [
+            {**page, "note": _NOT_READ}
+            for topic, page in _IDSA_SITE_ONLY.items()
+            if re.search(topic, query, re.I)
+        ]
+        if on_site:
+            out["on_society_site"] = on_site
         if not own:
             out["note"] = (
                 "No IDSA guideline in PubMed holds all of these words in its title, "
@@ -981,11 +954,11 @@ class IDSAGuidelineTool(BaseTool):
         url = str(arguments.get("url") or "").strip()
         query = str(arguments.get("query") or "").strip()
         if url:
-            return self._get_page(url, query)
+            return self._link(url)
         if not pmid.isdigit():
             return {
                 "status": "error",
-                "error": "Provide 'pmid' (from IDSA_search_guidelines) or the 'url' of a guideline page on idsociety.org",
+                "error": "Provide 'pmid' (from IDSA_search_guidelines)",
             }
         summary = _pubmed_summaries([pmid]).get(pmid)
         if not summary:
@@ -1014,43 +987,38 @@ class IDSAGuidelineTool(BaseTool):
             _add_full_text(result, pmc_id, 6000, query)
             if result.get("full_text_error") == _WITHHELD:
                 result["is_open_access"] = False
-        return result
-
-    def _get_page(self, url, query):
-        if not _IDSA_PAGE.match(url):
-            return {
-                "status": "error",
-                "error": "url must be a page under https://www.idsociety.org/practice-guideline/",
-            }
-        resp = requests.get(url, headers={"User-Agent": _UA}, timeout=25)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-        page = soup.find("article")
-        if not _IDSA_PAGE.match(resp.url) or page is None:
-            return {
-                "status": "error",
-                "error": f"{url} did not return a guideline page (it led to {resp.url})",
-            }
-        published = re.search(
-            r"Published\s+([A-Z][a-z]+ \d{1,2}, \d{4})", soup.get_text(" ", strip=True)
-        )
-        for tag in page(["script", "style", "nav", "footer", "header"]):
-            tag.decompose()
-        passages = article_passages(_as_jats(page))
-        result = {
-            "source": "Infectious Diseases Society of America (IDSA)",
-            "jurisdiction": "United States",
-            "title": soup.title.get_text(strip=True) if soup.title else url,
-            "publication_date": published.group(1) if published else None,
-            "url": url,
-        }
-        if passages:
-            _disclose(result, query, *_shown_text(passages, 6000, query, "page"))
         else:
-            _disclose(result, query, None, 0, "The page holds no readable text", 0)
-        if passages and not page.find("table") and "Table" in page.get_text():
-            result["note"] = (
-                "The tables of this guideline (dosing among them) are not in the "
-                "page's text; open url or its PDF for them."
+            result["full_text_error"] = (
+                "The full text is not in PubMed Central; the record at url links to the journal."
             )
         return result
+
+    @staticmethod
+    def _link(url):
+        """What can be said about a page of the society's site without reading it."""
+        page = _IDSA_PAGE.match(url)
+        if not page:
+            return {
+                "status": "error",
+                "error": "url must be a page under https://www.idsociety.org/practice-guideline/; for articles give 'pmid'",
+            }
+        slug = page.group(1).strip("/").lower()
+        known = next(
+            (p for p in _IDSA_SITE_ONLY.values() if f"/{slug}/" in p["url"]), {}
+        )
+        topic = slug.split("/")[0].replace("-", " ")
+        return {
+            "source": "Infectious Diseases Society of America (IDSA)",
+            "jurisdiction": "United States",
+            "title": known.get("title"),
+            "publication_date": known.get("publication_date"),
+            "url": url,
+            "is_open_access": False,
+            "full_text_snippet": None,
+            "full_text_error": _NOT_READ,
+            "note": (
+                "Most IDSA guidelines are in PubMed too: find the article with "
+                f"IDSA_search_guidelines (this page's topic: '{topic}') and read it "
+                "by its pmid."
+            ),
+        }
