@@ -1680,7 +1680,7 @@
   "Orphanet_get_classification": "e4ab076cc3784b89c6f9d5032c51fa0e",
   "Orphanet_get_disease": "0b33850e1536a7bb45eb197d3f31c2f4",
   "Orphanet_get_epidemiology": "089682b046dc9e26552e9283857e7e80",
-  "Orphanet_get_gene_diseases": "cb4d616b76a8584d9d551e6a895cb370",
+  "Orphanet_get_gene_diseases": "ee6d96ea3b5deb9765ebf68ca582dc35",
   "Orphanet_get_genes": "482f451ecae1709377b2076e308e1729",
   "Orphanet_get_icd_mapping": "d2bf2d8b757fadf62370c1733d20c3b5",
   "Orphanet_get_natural_history": "fdf91910c306720e29a21ef5e3a38b11",
