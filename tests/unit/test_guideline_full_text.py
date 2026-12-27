@@ -1,6 +1,7 @@
 """The full text of ADA and AHA/ACC guidelines: numbers, tables, failures."""
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from unittest.mock import MagicMock, patch
 
@@ -54,6 +55,96 @@ def test_formula_keeps_its_exponent():
         "<m:mn>-3</m:mn></m:msup></m:math></alternatives></inline-formula></p>"
     )
     assert _text(math) == "k = 10^-3"
+
+
+@pytest.mark.parametrize(
+    "formula, text",
+    [
+        ("<mfrac><mn>1</mn><mn>2</mn></mfrac>", "k = 1/2"),
+        (
+            "<msup><mfrac><mi>WT</mi><mn>70</mn></mfrac><mn>0.75</mn></msup>",
+            "k = (WT/70)^0.75",
+        ),
+        (
+            "<msup><mfenced><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></mfenced>"
+            "<mn>2</mn></msup>",
+            "k = (a+b)^2",
+        ),
+        ("<msqrt><mi>x</mi></msqrt>", "k = √(x)"),
+        ("<mn>5</mn><mo>\u2062</mo><mn>3</mn>", "k = 5·3"),
+        ("<mn>5</mn><mn>3</mn>", "k = 5 3"),
+        ("<msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup>", "k = x_1^2"),
+    ],
+)
+def test_formulas_keep_powers_fractions_and_brackets(formula, text):
+    math = f'<math xmlns="http://www.w3.org/1998/Math/MathML">{formula}</math>'
+    assert _text(f"<p>k = <inline-formula>{math}</inline-formula></p>") == text
+
+
+@pytest.mark.parametrize(
+    "cell, text",
+    [
+        ("<p>10</p><p>5</p>", "10; 5"),
+        ("10<break/>5", "10; 5"),
+        ("5 mg<break/>10 mg", "5 mg; 10 mg"),
+        ("once<break/>daily", "once daily"),
+        (
+            "<list><list-item><p>A</p></list-item><list-item><p>B</p></list-item></list>",
+            "A; B",
+        ),
+        ("Dose<p>(mg)</p>", "Dose (mg)"),
+        (
+            "<p>(1)</p><p>The best</p><p>•</p><p>Penicillin</p>",
+            "(1) The best; • Penicillin",
+        ),
+        ("<p>2.</p><p>5 mg</p>", "2. 5 mg"),
+        ("HBsAg (-), HIV (–)", "HBsAg (-), HIV (–)"),
+        ("1<sup>1</sup>/<sub>2</sub> tablets", "1 1/2 tablets"),
+        ("50 × 10 <sup>9</sup>/L", "50 × 10^9/L"),
+        ("the 2<sup>nd</sup> dose", "the 2nd dose"),
+    ],
+)
+def test_parts_of_a_cell_stay_apart(cell, text):
+    table = f"<table><tbody><tr><td>h</td></tr><tr><td>{cell}</td></tr></tbody></table>"
+    assert _text(f"<table-wrap>{table}</table-wrap>").splitlines() == ["h", text]
+
+
+def test_a_cut_is_marked_and_never_falls_inside_a_number_or_range():
+    text = "dose of 10 000 mg or < 5 mg/kg or 10 – 20 mg every 12 hours " * 3
+    for limit in range(20, 120):
+        for end in (True, False):
+            shown = jats_text.cut(text, limit, end)
+            kept = shown.replace("[…]", "").strip()
+            assert kept in text and "[…]" in shown
+            left = kept if end else text[: text.index(kept)]
+            assert not re.search(r"[\d<–]\s*$", left), (limit, shown)
+    assert jats_text.cut("5 mg", 100) == "5 mg"
+
+
+def test_abstract_appendix_sections_and_text_behind_a_table():
+    article = ET.fromstring(
+        "<article><front><article-meta><abstract><sec><title>Aim</title><p>Why.</p></sec>"
+        "</abstract></article-meta></front><body><sec><title>Results</title><sec><title>"
+        "Dose</title><p>See <table-wrap><label>Table 1</label></table-wrap> and 5 mg/kg."
+        "</p></sec></sec></body><back><app-group><app><title>Extra</title><p>More.</p>"
+        "</app></app-group></back></article>"
+    )
+    found = [
+        (p.path, p.text.split("\n")[0], p.heading)
+        for p in jats_text.article_passages(article, everything=True)
+    ]
+    assert found == [
+        (("Abstract", "Aim"), "Aim", True),
+        (("Abstract", "Aim"), "Why.", False),
+        (("Results",), "Results", True),
+        (("Results", "Dose"), "Dose", True),
+        (("Results", "Dose"), "See", False),
+        (("Results", "Dose"), "Table 1", False),
+        (("Results", "Dose"), "and 5 mg/kg.", False),
+        (("Extra",), "Extra", True),
+        (("Extra",), "More.", False),
+    ]
+    assert "Why." not in jats_text.render(jats_text.article_passages(article))
 
 
 TABLE = """
@@ -316,7 +407,7 @@ def test_an_error_inside_a_200_answer_is_an_error(ncbi, call, answer, words):
     out = call({"pmid": PMID})
     assert out["full_text_snippet"] is None
     assert words in out["full_text_error"]
-    assert ncbi["asked"].count("pmc") == 2  # tried once more
+    assert ncbi["asked"].count("pmc") == 3  # tried twice more
     ncbi["summary"] = {"error": "Internal error"}
     out = call({"pmid": PMID})
     assert out["status"] == "error" and "Internal error" in out["error"]

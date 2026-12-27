@@ -73,17 +73,6 @@ Access the web interface by opening http://localhost:5001 in your browser.
 Alternative Startup Methods
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-You can also start the web UI directly:
-
-.. code-block:: bash
-
-    # Method 1: Direct Python execution
-    cd /path/to/ToolUniverse/src/tooluniverse/web_tools/literature_search_ui
-    python simple_app.py
-
-    # Method 2: Using Python module
-    python -m tooluniverse.web_tools.literature_search_ui.simple_app
-
 Using the Web Interface
 -----------------------
 
