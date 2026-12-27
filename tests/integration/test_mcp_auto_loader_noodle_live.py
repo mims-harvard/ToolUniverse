@@ -30,5 +30,5 @@ async def test_noodle_reviewed_tools_match_live_contract_and_return_boundaries()
     structured = response["structuredContent"]
     assert structured["contract_version"] == "1.0"
     assert structured["counts"]["unique_works"] > 0
-    assert structured["sources"]
-    assert "PubMed" in structured["scope"]
+    # The wording of "scope" is the service's own and has changed before.
+    assert "pubmed" in {source["source_id"] for source in structured["sources"]}
