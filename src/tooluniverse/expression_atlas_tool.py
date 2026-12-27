@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # Base URLs
@@ -191,6 +192,7 @@ class ExpressionAtlasTool(BaseTool):
             "operation", "get_baseline_expression"
         )
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Expression Atlas API call."""
         operation = self.operation

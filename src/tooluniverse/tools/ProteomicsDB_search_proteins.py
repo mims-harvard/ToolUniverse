@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ProteomicsDB_search_proteins(
     query: str,
     operation: Optional[str] = "search_proteins",
-    organism_id: Optional[int] = None,
+    organism_id: Optional[int | str] = None,
     max_results: Optional[int] = 20,
     offset: Optional[int] = 0,
     *,
@@ -28,7 +28,7 @@ def ProteomicsDB_search_proteins(
         Operation type
     query : str
         Search term - gene symbol (e.g., 'KRAS', 'TP53'), UniProt ID (e.g., 'P04637')...
-    organism_id : int
+    organism_id : int | str
         NCBI taxonomy ID for organism filter. Default: 9606 (human). Other options: 1...
     max_results : int
         Maximum raw OData rows to request (default: 20, max: 100)

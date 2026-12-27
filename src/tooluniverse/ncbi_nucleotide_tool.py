@@ -8,6 +8,7 @@ and retrieving accession numbers.
 
 from typing import Dict, Any
 from .ncbi_eutils_tool import NCBIEUtilsTool, esearch_query_disclosure
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -26,6 +27,7 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
         super().__init__(tool_config)
         self.db = "nucleotide"  # Database name for E-utilities
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the nucleotide search with given arguments."""
         operation = arguments.get("operation")

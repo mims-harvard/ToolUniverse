@@ -18,6 +18,7 @@ Reference: Frazer et al., Nature 2021
 import requests
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 # Base URL for EVE data (evemodel.org)
@@ -51,6 +52,7 @@ class EVETool(BaseTool):
             "operation", "get_variant_score"
         )
 
+    @species_params(species=OneOf({"human": "human"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the EVE API call."""
         operation = self.operation

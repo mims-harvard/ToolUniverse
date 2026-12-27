@@ -17,7 +17,7 @@
             "integer",
             "string"
           ],
-          "description": "NCBI taxonomy identifier, e.g. 9606 (human), 83333 (E. coli K-12), 4932 (yeast), 7227 (fruit fly), 3702 (Arabidopsis). Tables are often held at strain level, so 562 for E. coli has no table but 83333 does."
+          "description": "NCBI taxonomy identifier, e.g. 9606 (human), 83333 (E. coli K-12), 4932 (yeast), 7227 (fruit fly), 3702 (Arabidopsis). Tables are often held at strain level, so 562 for E. coli has no table but 83333 does. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "amino_acid": {
           "type": [
@@ -119,7 +119,7 @@
             "integer",
             "string"
           ],
-          "description": "NCBI taxonomy identifier, e.g. 9606 (human) or 83333 (E. coli K-12)."
+          "description": "NCBI taxonomy identifier, e.g. 9606 (human) or 83333 (E. coli K-12). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "include_stop_codons": {
           "type": [

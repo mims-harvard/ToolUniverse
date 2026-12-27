@@ -10,8 +10,11 @@
           "description": "Search keywords (e.g., 'human gut metagenome', 'BRCA1 RNA-Seq', 'single cell lung cancer')"
         },
         "organism": {
-          "type": "string",
-          "description": "Organism name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'human gut metagenome')"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'human gut metagenome'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "library_strategy": {
           "type": "string",

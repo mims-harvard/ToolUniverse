@@ -16,7 +16,10 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
+
+SABIO_ORGANISM = SCIENTIFIC(dog="Canis familiaris")
 from .http_utils import upstream_reason_suffix
 
 SABIORK_BASE = "https://sabiork.h-its.org/sabioRestWebServices"
@@ -220,6 +223,7 @@ class SABIORKTool(BaseTool):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 30)
 
+    @species_params(organism=SABIO_ORGANISM)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(arguments, dict):
             return {"status": "error", "error": "arguments must be an object"}
