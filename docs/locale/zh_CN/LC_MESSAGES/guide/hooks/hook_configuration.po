@@ -386,7 +386,7 @@ msgstr "`config_path` 指定包含配置的 JSON 文件。与它一同给出的�
 msgid ""
 "A file that cannot be used raises an error, and a reload then leaves the "
 "hooks as they were."
-msgstr "如果文件无法使用，则会报错；重新加载时出错，原有钩子保持不变。"
+msgstr "无法使用的文件会报错；如果这发生在重新加载时，钩子保持原样。"
 
 #: ../../guide/hooks/hook_configuration.rst:70
 msgid ""
