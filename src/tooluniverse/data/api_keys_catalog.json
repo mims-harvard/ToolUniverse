@@ -523,6 +523,18 @@
     ]
   },
   {
+    "name": "MYMOL_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Drugs & Chemistry",
+    "register_url": "https://chemillusion.com/docs/mymol-chemistry-mcp.html",
+    "purpose": "Endpoint URL for the opt-in MyMol Chemistry MCP connection (SPR/BLI/ITC biophysical fitting, deterministic NMR candidate ranking, and editable CDXML export).",
+    "without": "Leave blank to keep this third-party MCP connection disabled. The public read-only endpoint is https://chemillusion.com/mcp/marketplace/mcp and requires no authentication.",
+    "used_by": [
+      "mcp_auto_loader_mymol.json"
+    ]
+  },
+  {
     "name": "NCBI_API_KEY",
     "requirement": "optional",
     "type": "secret",
