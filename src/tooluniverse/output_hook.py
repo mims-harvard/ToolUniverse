@@ -17,10 +17,12 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 
 import copy
 import json
+import operator
 import re
 import stat
-import time
 import threading
+import time
+import uuid
 from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
@@ -34,13 +36,39 @@ class HookProcessingError(RuntimeError):
     """A deliberate hook failure that must propagate to the caller."""
 
 
+_OPERATORS = {
+    ">": operator.gt,
+    ">=": operator.ge,
+    "<": operator.lt,
+    "<=": operator.le,
+    "==": operator.eq,
+    "!=": operator.ne,
+}
+
+
+_CONFIG_KEYS = (
+    "hooks",
+    "tool_specific_hooks",
+    "category_hooks",
+    "hook_type_defaults",
+    "exclude_tools",
+    "config_path",
+)
+
+
 class HookRule:
     """
     Defines rules for when hooks should be triggered.
 
-    This class evaluates various conditions to determine if a hook should
-    be applied to a tool's output. Supports multiple condition types including
-    output length, content type, and tool-specific criteria.
+    A hook runs when all of its conditions are met; without conditions it always
+    runs. The conditions are:
+
+    - output_length: {"operator": ">", "threshold": 5000}, with any of
+      > >= < <= == !=
+    - tool_name, tool_type: a name, or {"operator": "==" or "!=", "value": name}
+    - content_type: "json" (objects, lists and text holding either) or "text"
+
+    A condition this class cannot check is left out, and a warning names it.
 
     Args:
         conditions (Dict[str, Any]): Dictionary containing condition specifications
@@ -57,7 +85,25 @@ class HookRule:
             conditions (Dict[str, Any]): Condition specifications including
                 output_length, content_type, tool_type, etc.
         """
-        self.conditions = conditions
+        self.conditions = conditions or {}
+        for problem in self._unchecked():
+            _logger.warning("Hook condition not checked: %s", problem)
+
+    def _unchecked(self) -> List[str]:
+        """Describe the conditions that evaluate() cannot check."""
+        problems = []
+        for key, condition in self.conditions.items():
+            if key not in ("output_length", "tool_name", "tool_type", "content_type"):
+                problems.append(f"unknown condition {key!r}")
+            elif key == "content_type":
+                if condition not in ("json", "text"):
+                    problems.append(f"content_type {condition!r} (json or text)")
+            elif isinstance(condition, dict):
+                known = list(_OPERATORS) if key == "output_length" else ["==", "!="]
+                used = condition.get("operator", known[0])
+                if used not in known:
+                    problems.append(f"{key} operator {used!r} (one of {known})")
+        return problems
 
     def evaluate(
         self,
@@ -67,7 +113,7 @@ class HookRule:
         context: Dict[str, Any],
     ) -> bool:
         """
-        Evaluate whether the rule conditions are met.
+        Evaluate whether all conditions are met.
 
         Args:
             result (Any): The tool output to evaluate
@@ -76,43 +122,42 @@ class HookRule:
             context (Dict[str, Any]): Additional context information
 
         Returns
-            bool: True if conditions are met, False otherwise
+            bool: True if every condition is met, False otherwise
         """
-        # Evaluate output length conditions
-        if "output_length" in self.conditions:
-            result_str = str(result)
-            length_condition = self.conditions["output_length"]
-            threshold = length_condition.get("threshold", 5000)
-            operator = length_condition.get("operator", ">")
+        length = self.conditions.get("output_length")
+        if length is not None:
+            compare = _OPERATORS.get(length.get("operator", ">"))
+            if compare and not compare(len(str(result)), length.get("threshold", 5000)):
+                return False
 
-            if operator == ">":
-                return len(result_str) > threshold
-            elif operator == ">=":
-                return len(result_str) >= threshold
-            elif operator == "<":
-                return len(result_str) < threshold
-            elif operator == "<=":
-                return len(result_str) <= threshold
+        for key, actual in (
+            ("tool_name", tool_name),
+            ("tool_type", context.get("tool_type", "")),
+        ):
+            if key in self.conditions and not self._name_matches(
+                actual, self.conditions[key]
+            ):
+                return False
 
-        # Evaluate content type conditions
-        if "content_type" in self.conditions:
-            content_type = self.conditions["content_type"]
-            if content_type == "json" and isinstance(result, dict):
-                return True
-            elif content_type == "text" and isinstance(result, str):
-                return True
-
-        # Evaluate tool type conditions
-        if "tool_type" in self.conditions:
-            tool_type = context.get("tool_type", "")
-            return tool_type == self.conditions["tool_type"]
-
-        # Evaluate tool name conditions
-        if "tool_name" in self.conditions:
-            return tool_name == self.conditions["tool_name"]
-
-        # If no specific conditions are met, return True for general rules
+        is_text = isinstance(result, str)
+        content_type = self.conditions.get("content_type")
+        if content_type == "text":
+            return is_text
+        if content_type == "json":
+            return isinstance(result, (dict, list)) or (
+                is_text and result.lstrip()[:1] in ("{", "[")
+            )
         return True
+
+    @staticmethod
+    def _name_matches(actual: str, condition: Any) -> bool:
+        """Compare a name with a plain name or an {"operator", "value"} object."""
+        if not isinstance(condition, dict):
+            return actual == condition
+        compare = {"==": operator.eq, "!=": operator.ne}.get(
+            condition.get("operator", "==")
+        )
+        return compare is None or compare(actual, condition.get("value"))
 
 
 class OutputHook:
@@ -480,6 +525,13 @@ class HookManager:
         # Cache excluded patterns for performance
         self._excluded_patterns_cache = None
         self._load_hook_config()
+        unused = [
+            key
+            for key in self.config
+            if key not in _CONFIG_KEYS and not key.startswith("_")
+        ]
+        if unused:
+            _logger.warning("Hook config settings that have no effect: %s", unused)
 
         # Only summarization hooks require an LLM. Local hooks remain useful in
         # environments without model credentials.
@@ -562,15 +614,19 @@ class HookManager:
         self._load_pending_tools()
 
         # Prevent recursive hook processing
-        if self._is_hook_tool(tool_name):
+        if self._is_hook_tool(tool_name, context.get("tool_type")):
             return result
 
         # Sort hooks by priority (lower numbers execute first)
         sorted_hooks = sorted(self.hooks, key=lambda h: h.priority)
 
+        saved = False
         for hook in sorted_hooks:
             try:
                 if not hook.enabled:
+                    continue
+                # The output is in a file already; what is left is the notice about it
+                if saved and isinstance(hook, FileSaveHook):
                     continue
 
                 # Check if hook is applicable to current tool
@@ -580,6 +636,7 @@ class HookManager:
                             "Applying hook: %s for tool: %s", hook.name, tool_name
                         )
                         result = hook.process(result, tool_name, arguments, context)
+                        saved = saved or isinstance(hook, FileSaveHook)
             except HookProcessingError:
                 raise
             except Exception:
@@ -701,7 +758,8 @@ class HookManager:
 
         This method attempts to load the hook configuration from the specified
         file path, handling both package resources and file system paths.
-        If the config is already provided and not empty, it uses that instead.
+        If the config is already provided and defines hooks, it uses that instead.
+        Other settings on their own, such as exclude_tools, change the default config.
         """
         # If config is already provided and not empty, use it
         if self.config and (
@@ -718,7 +776,7 @@ class HookManager:
                 if hasattr(config_file, "read_text")
                 else Path(config_file).read_text(encoding="utf-8")
             )
-            self.config = json.loads(content)
+            self.config = {**json.loads(content), **self.config}
             self._excluded_patterns_cache = None  # Clear cache on reload
         except Exception as e:
             print(f"Warning: Could not load hook config: {e}")
@@ -782,24 +840,25 @@ class HookManager:
     def _collect_hook_configs(self) -> List[Dict[str, Any]]:
         """Collect enabled hook definitions without mutating user configuration."""
         all_hook_configs = copy.deepcopy(self.config.get("hooks", []))
+        if not isinstance(all_hook_configs, list):
+            raise ValueError("Hook config: 'hooks' must be a list of hooks")
 
-        for tool_name, tool_config in self.config.get(
-            "tool_specific_hooks", {}
-        ).items():
-            if not tool_config.get("enabled", True):
-                continue
-            for hook_config in copy.deepcopy(tool_config.get("hooks", [])):
-                hook_config["tool_name"] = tool_name
-                all_hook_configs.append(hook_config)
-
-        for category_name, category_config in self.config.get(
-            "category_hooks", {}
-        ).items():
-            if not category_config.get("enabled", True):
-                continue
-            for hook_config in copy.deepcopy(category_config.get("hooks", [])):
-                hook_config["category"] = category_name
-                all_hook_configs.append(hook_config)
+        for section, target in (
+            ("tool_specific_hooks", "tool_name"),
+            ("category_hooks", "category"),
+        ):
+            for name, group in self.config.get(section, {}).items():
+                hooks = group.get("hooks", []) if isinstance(group, dict) else None
+                if not isinstance(hooks, list):
+                    raise ValueError(
+                        f"Hook config: {section}[{name!r}] must have the form "
+                        '{"enabled": true, "hooks": [...]}'
+                    )
+                if not group.get("enabled", True):
+                    continue
+                for hook_config in copy.deepcopy(hooks):
+                    hook_config[target] = name
+                    all_hook_configs.append(hook_config)
 
         return all_hook_configs
 
@@ -1078,7 +1137,7 @@ class HookManager:
         if any(isinstance(hook, SummarizationHook) for hook in self.hooks):
             self._ensure_hook_tools_loaded()
 
-    def _is_hook_tool(self, tool_name: str) -> bool:
+    def _is_hook_tool(self, tool_name: str, tool_type: Optional[str] = None) -> bool:
         """
         Check if a tool is a hook-related tool that should not be processed by hooks.
 
@@ -1087,6 +1146,7 @@ class HookManager:
 
         Args:
             tool_name (str): Name of the tool to check
+            tool_type (Optional[str]): Its type; exclude_tools may name either
 
         Returns
             bool: True if the tool is a hook tool and should be excluded from hook processing
@@ -1105,7 +1165,7 @@ class HookManager:
             if pattern.endswith("*"):
                 if tool_name.startswith(pattern[:-1]):
                     return True
-            elif tool_name == pattern:
+            elif pattern in (tool_name, tool_type):
                 return True
 
         return False
@@ -1360,7 +1420,9 @@ class FileSaveHook(OutputHook):
             if self.auto_cleanup:
                 hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
                 kept = f"_kept_{hours}h"
-            filename = f"{self.file_prefix}_{tool_name}_{timestamp}{kept}.{data_format}"
+            # Two answers of one tool within a second must not share a file
+            unique = uuid.uuid4().hex[:8]
+            filename = f"{self.file_prefix}_{tool_name}_{unique}_{timestamp}{kept}.{data_format}"
 
             # Save to temporary file
             if self.temp_dir:

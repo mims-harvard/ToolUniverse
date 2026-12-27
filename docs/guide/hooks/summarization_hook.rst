@@ -65,7 +65,7 @@ Quick Start
                }
            },
            "hook_config": {
-                   "chunk_size": 30000,
+               "chunk_size": 30000,
                "focus_areas": "protein_function_and_structure",
                "max_summary_length": 3500
            }
@@ -99,10 +99,9 @@ Use `exclude_tools` to prevent specific tools from being summarized:
    hook_config = {
        "exclude_tools": [
            "Tool_RAG",           # Exact match
-           "ToolFinderEmbedding", # Exact match
+           "ToolFinderEmbedding", # Type: every tool of this type
            "CustomTool_*"         # Wildcard pattern
-       ],
-       "hooks": [...]
+       ]
    }
 
 This is particularly useful for excluding tool discovery tools that shouldn't be processed by hooks.
@@ -243,7 +242,6 @@ Troubleshooting
 - Increase thresholds: Process fewer outputs
 - Optimize chunk sizes: Balance processing time and quality
 - Use tool-specific hooks: More efficient than global hooks
-- Enable caching: Reduce redundant processing
 
 **Debugging**
 

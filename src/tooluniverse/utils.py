@@ -658,12 +658,6 @@ def validate_hook_config(config: Dict[str, Any]) -> bool:
         if not isinstance(config, dict):
             return False
 
-        # Validate global settings if present
-        if "global_settings" in config:
-            global_settings = config["global_settings"]
-            if not isinstance(global_settings, dict):
-                return False
-
         # Validate hooks array
         if "hooks" in config:
             hooks = config["hooks"]
@@ -744,7 +738,7 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
 
             # Validate operator
             operator = length_condition["operator"]
-            if operator not in [">", ">=", "<", "<="]:
+            if operator not in [">", ">=", "<", "<=", "==", "!="]:
                 return False
 
         # Validate content type conditions
@@ -752,19 +746,17 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
             content_type = conditions["content_type"]
             if not isinstance(content_type, str):
                 return False
-            if content_type not in ["json", "text", "xml", "csv"]:
+            if content_type not in ["json", "text"]:
                 return False
 
-        # Validate tool type conditions
-        if "tool_type" in conditions:
-            tool_type = conditions["tool_type"]
-            if not isinstance(tool_type, str):
-                return False
-
-        # Validate tool name conditions
-        if "tool_name" in conditions:
-            tool_name = conditions["tool_name"]
-            if not isinstance(tool_name, str):
+        # Validate tool type and tool name conditions
+        for key in ("tool_type", "tool_name"):
+            name = conditions.get(key, "")
+            if isinstance(name, dict):
+                if name.get("operator", "==") not in ["==", "!="]:
+                    return False
+                name = name.get("value")
+            if not isinstance(name, str):
                 return False
 
         return True

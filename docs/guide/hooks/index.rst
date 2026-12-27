@@ -65,7 +65,7 @@ When to Use Hooks
 - Working with literature search results
 - Processing large scientific datasets
 
-**Note:** Some tools (like Tool_RAG, ToolFinderEmbedding) are automatically excluded from hook processing to prevent information missing. You can customize excluded tools using the `exclude_tools` configuration option.
+**Note:** Some tools (like Tool_RAG and Tool_Finder) are excluded from hook processing by the default configuration, so that no found tool is lost from their answers. You can customize excluded tools using the `exclude_tools` configuration option.
 
 **Use FileSaveHook when:**
 - Outputs exceed memory limits

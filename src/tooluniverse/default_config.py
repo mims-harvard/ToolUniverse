@@ -1728,12 +1728,6 @@ def get_default_hook_config():
         # This ensures the system continues to work even if the config file
         # is missing or corrupted
         return {
-            "global_settings": {
-                "default_timeout": 30,
-                "max_hook_depth": 3,
-                "enable_hook_caching": True,
-                "hook_execution_order": "priority_desc",
-            },
             "exclude_tools": [
                 "Tool_RAG",
                 "ToolFinderEmbedding",
@@ -1741,7 +1735,6 @@ def get_default_hook_config():
             ],
             "hook_type_defaults": {
                 "SummarizationHook": {
-                    "default_output_length_threshold": 5000,
                     "default_chunk_size": 32000,
                     "default_focus_areas": "key_findings_and_results",
                     "default_max_summary_length": 3000,

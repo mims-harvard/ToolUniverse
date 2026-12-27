@@ -489,36 +489,6 @@ class TestHooksAdvanced:
             tu.close()
 
     @pytest.mark.require_api_keys
-    def test_hook_caching_functionality(self):
-        """Test hook caching functionality"""
-        cache_config = {
-            "global_settings": {
-                "enable_hook_caching": True
-            },
-            "hooks": [{
-                "name": "cached_hook",
-                "type": "SummarizationHook",
-                "enabled": True,
-                "conditions": {
-                    "output_length": {
-                        "operator": ">",
-                        "threshold": 1000
-                    }
-                }
-            }]
-        }
-        
-        tu = ToolUniverse(hooks_enabled=True, hook_config=cache_config)
-        try:
-            tu.load_tools()
-            
-            # Verify caching is enabled
-            assert hasattr(tu, 'hook_manager')
-            # Note: Specific caching behavior would need to be tested with actual hook execution
-        finally:
-            tu.close()
-
-    @pytest.mark.require_api_keys
     def test_hook_cleanup_and_resource_management(self):
         """Test hook cleanup and resource management"""
         # Test FileSaveHook with auto-cleanup

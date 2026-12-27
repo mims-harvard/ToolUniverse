@@ -373,12 +373,12 @@ hooks:
   - type: "SummarizationHook"
     enabled: true
     config:
-      max_length: 500
-      include_key_points: true
+      max_summary_length: 500
+      focus_areas: "key_findings_and_results"
   - type: "FileSaveHook"
     enabled: true
     config:
-      output_dir: "./outputs"
+      temp_dir: "./outputs"
       file_prefix: "analysis"
 ```
 

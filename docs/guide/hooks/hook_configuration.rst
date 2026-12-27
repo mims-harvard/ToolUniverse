@@ -53,19 +53,21 @@ Excluding Tools from Hook Processing
 
 **exclude_tools Configuration**
 
-Use `exclude_tools` to prevent specific tools from being processed by hooks. This is useful for excluding tool discovery tools (like Tool_RAG) and other special tools that shouldn't be summarized.
+Use `exclude_tools` to prevent specific tools from being processed by hooks. An entry is the name of a tool, the type of a tool (its class, which covers every tool of that type), or a name pattern ending in `*`. This is useful for excluding tool discovery tools (like Tool_RAG) and other special tools that shouldn't be summarized.
 
 **Default Excluded Tools**
 
 The default configuration excludes these tools:
 
 - `Tool_RAG` - Embedding-based tool finder
-- `ToolFinderEmbedding` - Tool discovery tool
-- `ToolFinderLLM` - LLM-based tool finder
+- `ToolFinderEmbedding` - The type of `Tool_Finder` and `Tool_RAG`
+- `ToolFinderLLM` - The type of `Tool_Finder_LLM`
 - `ToolOutputSummarizer` - Hook tool (always excluded)
 - `OutputSummarizationComposer` - Hook tool (always excluded)
 
 **Custom Exclude Tools**
+
+Your list replaces the default list. A configuration without any hooks of its own, such as this one, keeps the default hooks:
 
 .. code-block:: json
 
@@ -73,23 +75,22 @@ The default configuration excludes these tools:
      "exclude_tools": [
        "Tool_RAG",
        "ToolFinderEmbedding",
+       "ToolFinderLLM",
        "MyCustomTool",
        "SpecialTool_*"
-     ],
-     "hooks": [...]
+     ]
    }
 
 **Wildcard Patterns**
 
-You can use wildcard patterns to exclude multiple tools:
+A pattern ending in `*` excludes every tool whose name starts with the rest. This excludes the tools starting with `Tool_` and those starting with `CustomTool_`:
 
 .. code-block:: json
 
    {
      "exclude_tools": [
-       "Tool_*",      # Excludes all tools starting with "Tool_"
-       "Finder*",     # Excludes all tools starting with "Finder"
-       "CustomTool_*" # Excludes all tools starting with "CustomTool_"
+       "Tool_*",
+       "CustomTool_*"
      ]
    }
 
@@ -121,32 +122,15 @@ You can use wildcard patterns to exclude multiple tools:
 Configuration Structure
 -----------------------
 
-**Global Settings**
-
-.. code-block:: json
-
-   {
-     "global_settings": {
-       "default_timeout": 30,
-       "max_hook_depth": 3,
-       "enable_hook_caching": true,
-       "hook_execution_order": "priority_desc"
-     },
-     "exclude_tools": [
-       "Tool_RAG",
-       "ToolFinderEmbedding",
-       "ToolFinderLLM"
-     ]
-   }
-
 **Hook Type Defaults**
+
+Used for the settings that a hook of this type leaves out:
 
 .. code-block:: json
 
    {
      "hook_type_defaults": {
        "SummarizationHook": {
-         "default_output_length_threshold": 5000,
          "default_chunk_size": 30000,
          "default_focus_areas": "key_findings_and_results",
          "default_max_summary_length": 3000
@@ -186,6 +170,8 @@ Configuration Structure
        }
      ]
    }
+
+Hooks run in the order of their `priority`, the lowest number first (default: 1), and each one gets the output of the one before. Give the hook for one tool a lower number than a hook for all tools, so that it runs first. An output is saved to a file once: after one FileSaveHook has run, the others are skipped.
 
 Configuration Levels
 --------------------
@@ -239,7 +225,7 @@ Apply to specific tools:
 
 **Category-Specific Hooks**
 
-Apply to tool categories:
+Apply to all tools of a category. The names are those that `load_tools` takes, such as `uniprot` or `ChEMBL`:
 
 .. code-block:: json
 
@@ -291,6 +277,8 @@ Condition Types
 
 **Tool Name Conditions**
 
+`tool_name` and `tool_type` take a name, or an object with the operator `==` or `!=`:
+
 .. code-block:: json
 
    {
@@ -302,7 +290,21 @@ Condition Types
      }
    }
 
+**Content Type Conditions**
+
+`json` is met by objects, lists and text that holds either; `text` is met by any text:
+
+.. code-block:: json
+
+   {
+     "conditions": {
+       "content_type": "json"
+     }
+   }
+
 **Multiple Conditions**
+
+A hook runs when all of its conditions are met. A condition that cannot be checked, such as one with an unknown operator, is left out, and a warning in the log names it.
 
 .. code-block:: json
 
@@ -361,18 +363,6 @@ Set thresholds to avoid unnecessary processing:
      }
    }
 
-**Caching Configuration**
-
-Enable caching for better performance:
-
-.. code-block:: json
-
-   {
-     "global_settings": {
-       "enable_hook_caching": true
-     }
-   }
-
 **Excluding Tools**
 
 Exclude tool discovery and special tools:
@@ -416,9 +406,8 @@ Best Practices
 
 1. **Use Tool-Specific Hooks**: More efficient than global hooks
 2. **Set Appropriate Thresholds**: Avoid unnecessary processing
-3. **Enable Caching**: Reduce redundant operations
-4. **Monitor Resource Usage**: Track memory and disk usage
-5. **Exclude Unnecessary Tools**: Use `exclude_tools` to skip tool discovery tools
+3. **Monitor Resource Usage**: Track memory and disk usage
+4. **Exclude Unnecessary Tools**: Use `exclude_tools` to skip tool discovery tools
 
 **Error Handling**
 
@@ -443,11 +432,12 @@ Troubleshooting
 
    # Validate hook configuration
    import json
+   from tooluniverse.utils import validate_hook_config
 
    try:
        with open('hook_config.json', 'r') as f:
            config = json.load(f)
-       print("Configuration is valid JSON")
+       print("Usable" if validate_hook_config(config) else "Not a hook configuration")
    except (FileNotFoundError, json.JSONDecodeError) as e:
        print(f"Error: {e}")
 
@@ -475,7 +465,6 @@ Troubleshooting
 **Performance Problems**
 - Use tool-specific hooks
 - Set appropriate thresholds
-- Enable caching
 - Monitor resource usage
 
 **File Permission Errors**

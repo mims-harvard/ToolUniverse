@@ -6001,15 +6001,14 @@ class ToolUniverse:
             hooks_config: Hooks configuration list
         """
         try:
-            # Convert Profile hooks format to ToolUniverse hook_config format
+            # A Profile calls a hook's settings `config`; HookManager, `hook_config`
             hook_config = {
-                "hooks": hooks_config,
-                "global_settings": {
-                    "default_timeout": 30,
-                    "max_hook_depth": 3,
-                    "enable_hook_caching": True,
-                    "hook_execution_order": "priority_desc",
-                },
+                "hooks": [
+                    {**hook, "hook_config": hook["config"]}
+                    if "config" in hook and "hook_config" not in hook
+                    else hook
+                    for hook in hooks_config
+                ]
             }
 
             # Enable hooks if not already enabled
