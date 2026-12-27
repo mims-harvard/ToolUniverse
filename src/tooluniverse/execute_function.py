@@ -5680,8 +5680,9 @@ class ToolUniverse:
             uri: Profile URI (e.g., "hf:user/repo", "./config.yaml", "https://example.com/config.yaml")
             _merge_workspace: Whether to merge the workspace profile.yaml as a base config.
                               Set to False when auto-applying the workspace yaml itself.
-            **kwargs: Additional parameters to override Profile configuration
-                     (e.g., exclude_tools=["tool1"], include_tools=["tool2"])
+            **kwargs: Tool filters. ``tool_type`` (categories), ``include_tools`` and
+                     ``include_tool_types`` replace the Profile's own; ``exclude_tools``,
+                     ``exclude_categories`` and ``exclude_tool_types`` are added to them.
 
         Returns:
             dict: The loaded (and possibly merged) Profile configuration
@@ -5741,21 +5742,20 @@ class ToolUniverse:
         tool_type = kwargs.get("tool_type") or (
             _categories_raw if _categories_raw else None
         )
-        exclude_tools = kwargs.get("exclude_tools") or tools_config.get(
-            "exclude_tools", []
-        )
-        exclude_categories = kwargs.get("exclude_categories") or tools_config.get(
-            "exclude_categories", []
-        )
+
+        def excluded(kind):
+            """What either side excludes stays out."""
+            return [*(tools_config.get(kind) or []), *(kwargs.get(kind) or [])]
+
+        exclude_tools = excluded("exclude_tools")
+        exclude_categories = excluded("exclude_categories")
         include_tools = kwargs.get("include_tools") or tools_config.get(
             "include_tools", []
         )
         include_tool_types = kwargs.get("include_tool_types") or tools_config.get(
             "include_tool_types", []
         )
-        exclude_tool_types = kwargs.get("exclude_tool_types") or tools_config.get(
-            "exclude_tool_types", []
-        )
+        exclude_tool_types = excluded("exclude_tool_types")
 
         # Loading a Profile selects a complete tool universe.  Clear the previous
         # selection before loading Profile sources so ``include_tools`` merge mode

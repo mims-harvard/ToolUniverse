@@ -59,6 +59,25 @@ def test_what_the_profile_leaves_out_stays_out(workspace):
     assert "ChEMBL_get_molecule" not in names
 
 
+@pytest.mark.parametrize(
+    "in_profile",
+    [f"exclude_tools: [{FUNCTION}]", "exclude_categories: [uniprot]"],
+)
+@pytest.mark.parametrize(
+    "in_server",
+    [{"exclude_tools": ["ChEMBL_get_molecule"]}, {"exclude_categories": ["ChEMBL"]}],
+)
+@pytest.mark.parametrize("given", [False, True])
+def test_exclusions_of_both_sides_add_up(workspace, in_profile, in_server, given):
+    text = f"name: mine\nversion: '1.0'\ntools:\n  {in_profile}\n"
+    file = workspace / ("given.yaml" if given else "profile.yaml")
+    file.write_text(text)
+    names = serve(profile=str(file) if given else None, **in_server)
+    assert FUNCTION not in names
+    assert "ChEMBL_get_molecule" not in names
+    assert len(names) > 1000
+
+
 def test_categories_hold_with_a_profile_given_to_the_server(workspace, tmp_path):
     other = tmp_path / "other.yaml"
     other.write_text("name: other\nversion: '1.0'\ntools:\n  categories: []\n")
