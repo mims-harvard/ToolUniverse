@@ -126,7 +126,7 @@
         },
         "query": {
           "type": "string",
-          "description": "Optional section to show in full after the dose (e.g., 'Monitoring', 'Administration', 'Compatibility', 'Drug Interactions', 'Evidence'), or a topic whose sections come first when there is room."
+          "description": "Optional section to show in full after the dose (e.g., 'Monitoring', 'Administration', 'Compatibility', 'Drug Interactions', 'Evidence', 'Appendix'), or a topic whose sections come first when there is room."
         },
         "url": {
           "type": "string",

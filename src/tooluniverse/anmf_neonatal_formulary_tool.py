@@ -86,11 +86,16 @@ _SALTS = frozenset(
     "sulfate sulphate hydrochloride hcl phosphate succinate citrate maleate mesylate".split()
 )
 _MINERALS = frozenset("sodium potassium calcium magnesium".split())
-# A medicine whose monograph has another name than the one asked for.
+# Medicines whose monographs have another name than the one asked for.
 _SEE_ALSO = {
-    "phosphate": "phosphorus",
-    "sodium phosphate": "phosphorus",
-    "potassium phosphate": "phosphorus",
+    "phosphate": ("phosphorus",),
+    "sodium phosphate": ("phosphorus",),
+    "potassium phosphate": ("phosphorus",),
+    "vitamin b1": ("thiamine",),
+    "vitamin b2": ("riboflavin",),
+    "vitamin b6": ("pyridoxine", "pyridoxal 5 phosphate"),
+    "vitamin b7": ("biotin",),
+    "vitamin b9": ("folic acid", "folinic acid"),
 }
 # Words of a name that do not make another monograph of it.
 _TRIVIAL = frozenset("and solution formulation formulations".split())
@@ -149,6 +154,8 @@ _LEFT_COL_HEADERS = (
 )
 
 
+# Stands between the monograph and its appendix in the text that is kept.
+_APPENDIX = "\n\x0b\n"
 _AFTER_EVIDENCE = ("practice points", "references")
 # Labels of one section -> its name here.
 _SAME_SECTION = {
@@ -314,7 +321,7 @@ def _plain_words(name: str) -> List[str]:
 def _page_links(page: str) -> List[Tuple[str, str, str]]:
     """(state, title, url) of every monograph linked on the page. The state is
     told by the heading of its list and by the link's own words."""
-    links, state = [], _NO_STATE
+    links, state, lists = [], _NO_STATE, set()
     for m in re.finditer(
         r"<h[1-6]\b[^>]*>(?P<head>.*?)</h[1-6]>"
         r"|<a\b[^>]*?href=[\"'](?P<url>[^\"']+?\.pdf)[\"'][^>]*>(?P<title>.*?)</a>",
@@ -324,10 +331,13 @@ def _page_links(page: str) -> List[Tuple[str, str, str]]:
         text = html.unescape(re.sub(r"<[^>]+>", " ", m["head"] or m["title"] or ""))
         text = re.sub(r"\s+", " ", text).strip()
         if m["url"] is None:
-            if re.search(r"archiv|previous", text, re.I):
-                state = _ARCHIVED
-            elif re.search(r"(?:current|new) .*monograph|new monograph", text, re.I):
-                state = _CURRENT
+            kind = re.search(
+                r"(?i)archiv|\bnew\b.*monograph|\bcurrent\b.*monograph", text
+            )
+            if kind:
+                kind = kind[0].lower()[:3]  # arc, new, cur
+                state = _ARCHIVED if kind == "arc" else _CURRENT
+                lists.add(kind)
             elif text:
                 state = _NO_STATE
         elif _PDF_URL.match(m["url"]):
@@ -338,6 +348,13 @@ def _page_links(page: str) -> List[Tuple[str, str, str]]:
                 of_link = _DISCONTINUED
             text = re.sub(r"\s*\([^()]*supers?eded[^()]*\)", "", text, flags=re.I)
             links.append((of_link, text, m["url"]))
+    states = {state for state, _t, _u in links}
+    if lists != {"arc", "new", "cur"} or not {_CURRENT, _ARCHIVED} <= states:
+        raise ValueError(
+            "the lists of current, new and archived monographs were not all found on "
+            f"{ANMF_INDEX_URL}, so current editions cannot be told from old ones; "
+            "the page may have changed"
+        )
     return links
 
 
@@ -356,12 +373,6 @@ def _build_index(page: str) -> List[Dict[str, Any]]:
     for url in re.findall(r"https?://[^\s\"'<>]+?\.pdf", page, re.I):
         if _PDF_URL.match(url) and url not in seen:
             links.append((_NO_STATE, "", url))
-    if not any(state == _CURRENT for state, _t, _u in links):
-        raise ValueError(
-            f"no list of current monographs was found on {ANMF_INDEX_URL}; "
-            "the page may have changed"
-        )
-
     items: Dict[str, Dict[str, Any]] = {}
     for state, title, url in links:
         # one file may be linked twice, also from two folders
@@ -510,7 +521,7 @@ def _fetch_monograph(url: str) -> Dict[str, Any]:
     """{text without the references, pages, version, dated, review} of one PDF."""
     h = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
     return _cached(
-        os.path.join(_cache_dir(), f"monograph_v4_{h}.json"),
+        os.path.join(_cache_dir(), f"monograph_v5_{h}.json"),
         _PDF_TTL_SECS,
         lambda: _read_monograph(url),
     )
@@ -524,10 +535,19 @@ def _read_monograph(url: str) -> Dict[str, Any]:
     if len(text.strip()) < 200:
         raise ValueError(f"no text could be read from {url}; open the PDF itself")
     out = {"url": url, "pages": n_pages, **_monograph_dates(text)}
-    # Strip the trailing References section (label in the left column)
+    # The references, versions and authors go; an appendix behind them stays
     ref_m = re.search(r"\n[ ]{0,12}References(?:[ ]{2,}|\s*\n)", text)
     if ref_m and ref_m.start() > 400:
+        rest = text[ref_m.start() :]
         text = text[: ref_m.start()].rstrip()
+        appendix = re.search(
+            r"^ *(?:APPENDIX|Appendix)\b(?= *$|  |[.:]| \d).*?"
+            r"(?=^ *(?:VERSION/NUMBER|Authors?\b|Original author)|\Z)",
+            rest,
+            re.M | re.S,
+        )
+        if appendix:
+            text += _APPENDIX + appendix[0].rstrip()
     out["text"] = text
     return out
 
@@ -554,24 +574,12 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
     cur = "Overview"
     sections[cur] = []
 
-    lines: List[str] = []
-    for page in layout_text.split("\x0c"):
-        page_lines = [x for x in page.splitlines() if x.strip()]
-        margin = min((len(x) - len(x.lstrip()) for x in page_lines), default=0)
-        if page_lines and re.match(r"\s*\S.{2,90}?\s+20\d\d\s*$", page_lines[0]):
-            page_lines.pop(0)  # the page's title: medicine and year
-        lines += [x[margin:] for x in page_lines]
+    layout_text, _mark, appendix = layout_text.partition(_APPENDIX)
+    lines = _content_lines(layout_text)
 
     wrapped = False  # the label of the last line goes on in the next one
     for raw_line in lines:
-        stripped = re.sub(r"[ \t]{2,}", " ", raw_line.strip())
-        # Skip repetitive page footers / titles
-        if re.match(
-            r"^(?:ANMF consensus group.*|Page \d+ of \d+|Newborn use only|\d{4}|This is a printed copy.*)$",
-            stripped,
-            re.I,
-        ):
-            continue
+        re.sub(r"[ \t]{2,}", " ", raw_line.strip())
         if wrapped:
             wrapped = False
             raw_line = re.sub(
@@ -600,11 +608,44 @@ def _parse_sections(layout_text: str) -> Dict[str, str]:
                 sections[cur].append(rest)
         else:
             # Preserve clean table-row readability by collapsing multi-space gaps to " | " when multi-column
-            row = re.sub(r"[ \t]{3,}", " | ", raw_line.strip())
-            row = re.sub(r"[ \t]{2}", " ", row)
-            sections.setdefault(cur, []).append(row)
+            sections.setdefault(cur, []).append(_as_cells(raw_line))
 
+    if appendix:  # its tables have headings of their own ("Dose", "Route")
+        sections["Appendix"] = [_as_cells(x) for x in _content_lines(appendix)]
     return {k: "\n".join(v).strip() for k, v in sections.items() if v}
+
+
+def _content_lines(layout_text: str) -> List[str]:
+    """The lines of all pages, from the page's left margin on, without the
+    title, year and footer that every page repeats."""
+    lines: List[str] = []
+    for page in layout_text.split("\x0c"):
+        page_lines = [x for x in page.splitlines() if x.strip()]
+        margin = min((len(x) - len(x.lstrip()) for x in page_lines), default=0)
+        top = [x.strip().lower() for x in page_lines[:3]]
+        for i, line in enumerate(page_lines):
+            text = line.strip()
+            if (
+                (i == 0 and re.fullmatch(r"\S.{2,90}?\s+20\d\d", text))
+                or "newborn use only" in top
+                and (i == 0 or (i < 3 and re.fullmatch(r"20\d\d", text)))
+                or re.fullmatch(r"(?i)newborn use only|.*\bPage \d+ of \d+", text)
+                or text.startswith("This is a printed copy")
+                or (
+                    re.match(r"(?i)ANMF consensus group\b", text)
+                    and (
+                        i >= len(page_lines) - 2 or re.search(r"Page \d+ of \d+", text)
+                    )
+                )
+            ):
+                continue
+            lines.append(line[margin:])
+    return lines
+
+
+def _as_cells(line: str) -> str:
+    """A line with " | " where the page has a wide gap."""
+    return re.sub(r"[ \t]{2}", " ", re.sub(r"[ \t]{3,}", " | ", line.strip()))
 
 
 def _chunk_tagged_section(
@@ -776,7 +817,7 @@ def _find(
     exact, part = [], []
     if not words:
         return exact, part
-    also = _SEE_ALSO.get(" ".join(words))
+    also = _SEE_ALSO.get(" ".join(words), ())
     for it in items:
         # some file names run the words together ("Tranexamicacid")
         if any(
@@ -787,7 +828,7 @@ def _find(
         elif any(
             set(words) <= set(n.split())
             or (len(joined) >= 8 and n.replace(" ", "").startswith(joined))
-            or n == also
+            or n in also
             for n in it["names"]
         ):
             part.append(it)
@@ -805,6 +846,10 @@ def _similar(items: List[Dict[str, Any]], query: str) -> List[str]:
     words = set(_query_words(query)) - {"sodium", "acid", "vitamin", "b", "d", "e"}
     names = {n: it["drug"] for it in _current(items) for n in it["names"]}
     near = [drug for n, drug in names.items() if words & set(n.split())]
+    for n, drug in names.items():  # "vancomicin" is near one word of two names
+        parts = [w for w in n.split() if len(w) > 5]
+        if any(difflib.get_close_matches(w, parts, cutoff=0.8) for w in words):
+            near.append(drug)
     near += [
         names[n]
         for n in difflib.get_close_matches(
@@ -902,7 +947,7 @@ class ANMFNeonatalFormularyTool(BaseTool):
             if not found:
                 return self._no_current(items, drug, exact + part)
             if len(_current(exact)) != 1:
-                named = "are named" if _current(exact) else "have a name with"
+                named = "are named" if _current(exact) else "match"
                 return {
                     "status": "choose_monograph",
                     **_SOURCE,

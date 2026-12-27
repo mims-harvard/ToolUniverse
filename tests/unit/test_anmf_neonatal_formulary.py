@@ -253,6 +253,91 @@ def test_the_older_form_of_a_monograph_is_read(site, monkeypatch):
     assert sections["Special Comments"] == "Shake well.\nNot for IV use."
 
 
+def test_the_appendix_behind_the_references_is_a_section(site, monkeypatch):
+    """Infusion-rate tables; the references and the authors are left out."""
+    text = _text().replace(
+        "  Version 3.0",
+        """  Appendix       Infusion tables
+                 Table 1: 1000 microgram/mL
+                 Rate (mL/hr)     0.1      0.2
+  Dose                 0.5        3        7
+\x0c  Gentamicin                                    2024
+  Newborn use only
+  Route                 1         2        3
+  VERSION/NUMBER    DATE
+  Version 3.0""",
+    )
+    monkeypatch.setattr(
+        anmf,
+        "_extract_pdf_text",
+        lambda data: (text + "  Author/s   Somebody Else\n", 7),
+    )
+    out = _call("get_monograph", drug="gentamicin")
+    assert "Appendix" in out["sections_not_shown_in_full"]
+    assert out["version"] == "4.0"
+    out = _call("get_monograph", drug="gentamicin", query="Appendix")
+    assert (
+        "Rate (mL/hr) | 0.1 | 0.2\nDose | 0.5 | 3 | 7\nRoute | 1 | 2 | 3"
+        in (out["summary_text"])
+    )
+    assert "Dose: 5 mg/kg as follows:" in out["summary_text"]
+    assert "Somebody" not in out["summary_text"]
+
+
+def test_only_the_pages_own_year_and_footer_are_left_out():
+    page = """
+                         Magnesium
+                         Newborn use only
+                                                     2026
+  Dose           BSA = square root of (height x weight)
+                                                     3600
+                 1000
+                 ANMF consensus group recommends 2 mg.
+                 Used since
+                 2015
+  ANMF consensus group         Magnesium         Page 1 of 9
+"""
+    assert anmf._parse_sections(page) == {
+        "Dose": "BSA = square root of (height x weight)\n3600\n1000\n"
+        "ANMF consensus group recommends 2 mg.\nUsed since\n2015",
+    }
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "ANMF – Current Monographs",
+        "ANMF– Current Monographs",
+        "ANMF – New Monograph Releases (awaiting electronic build)",
+        "ANMF – Archived Monographs<br>(previous versions)",
+    ],
+)
+@pytest.mark.parametrize("change", ["renamed", "no heading"])
+def test_a_missing_heading_of_the_page_is_an_error(site, heading, change):
+    """Else the old editions below it would count as current."""
+    new = "<h4>Files</h4>" if change == "renamed" else f"<p>{heading}</p>"
+    page = _page()
+    if "Current" in heading:  # it stands on the page twice
+        for h in ("ANMF – Current Monographs", "ANMF– Current Monographs"):
+            page = page.replace(f"<h4>{h}</h4>", new)
+    else:
+        page = page.replace(f"<h4>{heading}</h4>", new)
+    site.side_effect = lambda url, **k: MagicMock(status_code=200, url=url, text=page)
+    out = _call("get_monograph", drug="gentamicin")
+    assert out["status"] == "error"
+    assert "not all found" in out["error"]
+
+
+def test_a_misspelt_name_gets_a_suggestion_and_a_vitamin_its_monograph(site):
+    out = _call("get_monograph", drug="gentamycin")
+    assert (out["status"], out["similar_names"]) == ("not_found", ["Gentamicin"])
+    out = _call("get_monograph", drug="insullin")
+    assert out["similar_names"] == ["Insulin for Hyperkalaemia"]
+    out = _call("get_monograph", drug="vitamin b6")
+    assert out["status"] == "choose_monograph"
+    assert [m["drug"] for m in out["monographs"]] == ["Pyridoxal-5-Phosphate"]
+
+
 def test_a_section_named_in_query_is_shown_whole(site, monkeypatch):
     rows = "\n                 ".join(f"row {n} of monitoring" for n in range(600))
     text = _text(monitoring=rows)
