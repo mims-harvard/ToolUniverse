@@ -764,7 +764,8 @@ class SMCP(FastMCP):
         self.logger = get_logger("SMCP")
 
         # Initialize ToolUniverse with hook support
-        if isinstance(tooluniverse_config, ToolUniverse):
+        self._owns_tooluniverse = not isinstance(tooluniverse_config, ToolUniverse)
+        if not self._owns_tooluniverse:
             self.tooluniverse = tooluniverse_config
         else:
             self.tooluniverse = ToolUniverse(
@@ -955,12 +956,7 @@ class SMCP(FastMCP):
             # Pass filtering parameters from SMCP to load_profile
             config = self.tooluniverse.load_profile(
                 uri,
-                exclude_tools=self.exclude_tools,
-                exclude_categories=self.exclude_categories,
-                include_tools=self.include_tools,
-                tools_file=self.tools_file,  # KEY FIX: Pass tools_file filter
-                include_tool_types=self.include_tool_types,
-                exclude_tool_types=self.exclude_tool_types,
+                **self._own_filters(),
             )
 
             # Get configurations from ToolUniverse (complete reuse)
@@ -1439,6 +1435,39 @@ class SMCP(FastMCP):
             # Invalid method or method not available, fallback to keyword
             return "Tool_Finder_Keyword"
 
+    def _narrow_profile_to_filters(self):
+        """Apply this server's own filters to what a Profile has already loaded.
+
+        ToolUniverse loads a workspace profile.yaml while it is constructed, and one is
+        written for the user on first use. The tools were then taken as they were, so
+        ``--categories uniprot`` served the whole catalogue and ``--exclude-tools`` left
+        the tool in. A ToolUniverse the caller loaded and handed over stays as it is.
+        """
+        source = getattr(self.tooluniverse, "_current_profile_source", None)
+        # A Profile given to this server was loaded with the filters already.
+        if not source or self.profile or not getattr(self, "_owns_tooluniverse", False):
+            return
+        filters = self._own_filters()
+        if filters:
+            uri, merge_workspace = source
+            self.tooluniverse.load_profile(
+                uri, _merge_workspace=merge_workspace, **filters
+            )
+
+    def _own_filters(self) -> Dict[str, Any]:
+        """The filters this server was given, as ``load_profile`` takes them."""
+        filters = {
+            "tool_type": self.tool_categories,
+            "exclude_tools": self.exclude_tools,
+            "exclude_categories": self.exclude_categories,
+            "include_tools": self.include_tools,
+            "tools_file": self.tools_file,
+            "tool_config_files": self.tool_config_files,
+            "include_tool_types": self.include_tool_types,
+            "exclude_tool_types": self.exclude_tool_types,
+        }
+        return {name: value for name, value in filters.items() if value}
+
     def _setup_smcp_tools(self):
         """Initialize ToolUniverse tools, expose them as MCP tools, and set up search.
 
@@ -1446,6 +1475,8 @@ class SMCP(FastMCP):
         fallback, compact mode discovery categories, tool exposure to MCP,
         search initialization, and utility tool registration.
         """
+        self._narrow_profile_to_filters()
+
         # Determine if ToolUniverse already has tools loaded
         preloaded_tools = getattr(self.tooluniverse, "all_tools", [])
         preloaded_count = (
