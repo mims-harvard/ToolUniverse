@@ -33,7 +33,7 @@ def FAERS_search_reports_by_drug_and_outcome(
     limit : int
         Maximum number of reports to return. Must be between 1 and 100.
     skip : int
-        Number of reports to skip for pagination. Must be non-negative.
+        Number of reports to skip for pagination. From 0 to 25000, the most openFDA a...
     patientsex : str
         Optional: Filter by patient sex. Omit this parameter if you don't want to fil...
     patientagegroup : str
