@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3093 scientific tools.
+Type-safe Python interface to 3092 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2405,7 +2405,6 @@ if TYPE_CHECKING:
     from .PHIbase_search_by_gene import PHIbase_search_by_gene
     from .PHIbase_search_by_pathogen import PHIbase_search_by_pathogen
     from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
-    from .PMC_search_fulltext import PMC_search_fulltext
     from .PMC_search_papers import PMC_search_papers
     from .POWO_get_taxon import POWO_get_taxon
     from .POWO_search_plants import POWO_search_plants
@@ -5686,7 +5685,6 @@ __all__ = [
     "PHIbase_search_by_gene",
     "PHIbase_search_by_pathogen",
     "PKAI_predict_sidechain_pka",
-    "PMC_search_fulltext",
     "PMC_search_papers",
     "POWO_get_taxon",
     "POWO_search_plants",
