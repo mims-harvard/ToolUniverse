@@ -36,7 +36,7 @@ def PathwayCommons_paths_between(
     max_results : int
         Maximum number of edges to return (default: 200)
     organism : str | int
-        Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common...
+        Optional organism filter. Common name ('human'), scientific name ('Homo sapie...
     pattern : list[str]
         Optional SIF interaction-type filters.
     subpw : bool
