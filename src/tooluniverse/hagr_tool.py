@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import COMMON_OR_SCIENTIFIC, find_species, species_params
 from .tool_registry import register_tool
 
 _BASE = "https://genomics.senescence.info"
@@ -131,6 +132,7 @@ class HAGRTool(BaseTool):
         super().__init__(tool_config)
         self.fields = tool_config.get("fields") or {}
 
+    @species_params(species=COMMON_OR_SCIENTIFIC(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = self.fields.get("operation")
         try:
@@ -159,6 +161,11 @@ class HAGRTool(BaseTool):
             }
         rows = _load_dataset("anage")
         target = " ".join(species.lower().split())
+        # 'mouse' names 104 animals here and usually means one of them.
+        usual = find_species(species)
+        usual_name = (usual.scientific if usual else "").lower()
+        usual_name = usual_name.replace("canis lupus familiaris", "canis familiaris")
+        meant = []
         exact = []
         common = []
         for r in rows:
@@ -167,6 +174,8 @@ class HAGRTool(BaseTool):
             binomial = f"{genus} {sp}".strip()
             if binomial == target:
                 exact.append(r)
+            elif binomial == usual_name:
+                meant.append(r)
             elif target in (r.get("Common name") or "").lower():
                 common.append(r)
         # "mouse" is inside "Mousebird": put the names that contain the word
@@ -179,7 +188,7 @@ class HAGRTool(BaseTool):
                 len(r.get("Common name") or ""),
             )
         )
-        matches = exact or common
+        matches = exact or meant + common
         if not matches:
             return {
                 "status": "error",
@@ -191,6 +200,18 @@ class HAGRTool(BaseTool):
         return {
             "status": "success",
             "matched_by": "binomial" if exact else "common_name",
+            **(
+                {
+                    "note": (
+                        f"'{species}' usually means {usual.scientific}, listed "
+                        f"first; the common names of the other {len(common)} "
+                        "records contain the word. Give a binomial name for one "
+                        "species."
+                    )
+                }
+                if common and meant and not exact
+                else {}
+            ),
             "match_count": len(matches),
             "records": matches,
         }

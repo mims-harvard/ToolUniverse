@@ -12,12 +12,11 @@
           "description": "Gene symbol to search for (e.g., 'CD3D', 'CD68', 'EPCAM', 'MS4A1')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species filter: 'Human' or 'Mouse'. If omitted, searches both species."
+          "description": "Species filter: 'Human' or 'Mouse'. If omitted, searches both species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "tissue_type": {
           "type": "string",
@@ -167,12 +166,11 @@
           "description": "Cell type name to search for (e.g., 'T cell', 'Macrophage', 'B cell', 'Fibroblast')"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species filter. If omitted, searches both species."
+          "description": "Species filter. If omitted, searches both species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "tissue_type": {
           "type": "string",
@@ -331,12 +329,11 @@
           "description": "Tissue type to list cell types for (e.g., 'Blood', 'Lung', 'Brain', 'Liver'). If omitted, returns a global list."
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "Human",
-            "Mouse"
+          "type": [
+            "string",
+            "integer"
           ],
-          "description": "Species to query (default: 'Human')"
+          "description": "Species to query (default: 'Human'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "cell_class": {
           "type": "string",

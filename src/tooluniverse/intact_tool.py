@@ -8,6 +8,7 @@ molecular interactions, and interaction evidence.
 import requests
 from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
+from .species_forms import TAXID_OR_NAME, species_params
 from .tool_registry import register_tool
 
 # EBI Search serves at most 1000 entries in one answer, and in this domain its
@@ -109,6 +110,7 @@ class IntActRESTTool(BaseTool):
 
         return params
 
+    @species_params(taxid=TAXID_OR_NAME)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the IntAct API call"""
         # Normalize protein_id / gene_symbol / uniprot_id / protein_name → identifier
