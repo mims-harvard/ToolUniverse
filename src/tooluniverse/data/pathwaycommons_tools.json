@@ -268,7 +268,7 @@
             "integer",
             "null"
           ],
-          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). For another organism than human, only interactions filed under it are returned; metadata.interactions_without_organism counts those that carry none. Gene symbols find human genes, so give a UniProt accession (mouse p53: P02340) for other organisms."
         },
         "direction": {
           "type": [
@@ -463,7 +463,7 @@
             "integer",
             "null"
           ],
-          "description": "Optional organism filter, preferably an NCBI taxonomy ID such as 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). For another organism than human, only interactions filed under it are returned; metadata.interactions_without_organism counts those that carry none. Gene symbols find human genes, so give a UniProt accession (mouse p53: P02340) for other organisms."
         },
         "pattern": {
           "type": [

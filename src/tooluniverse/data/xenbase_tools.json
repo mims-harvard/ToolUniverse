@@ -11,8 +11,8 @@
           "description": "Gene symbol or name to search. Examples: 'tp53', 'pax6', 'sox2', 'bmp4', 'wnt3a', 'fgf8'."
         },
         "species": {
-          "type": "string",
-          "description": "Optional species filter: 'tropicalis' for X. tropicalis, 'laevis' for X. laevis. Leave empty for both species.",
+          "type": ["string", "integer"],
+          "description": "Optional species filter: 'tropicalis' or 'laevis', also as scientific name ('Xenopus laevis') or NCBI taxon id (8355). Leave empty, or give 'both', 'all', 'Xenopus' or 'frog', for both frogs; any other species is an error.",
           "default": ""
         },
         "limit": {

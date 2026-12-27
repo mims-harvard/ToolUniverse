@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def Xenbase_search_genes(
     query: str,
-    species: Optional[str] = "",
+    species: Optional[str | int] = "",
     limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,8 +24,8 @@ def Xenbase_search_genes(
     ----------
     query : str
         Gene symbol or name to search. Examples: 'tp53', 'pax6', 'sox2', 'bmp4', 'wnt...
-    species : str
-        Optional species filter: 'tropicalis' for X. tropicalis, 'laevis' for X. laev...
+    species : str | int
+        Optional species filter: 'tropicalis' or 'laevis', also as scientific name ('...
     limit : int
         Maximum number of results to return. Default: 10.
     stream_callback : Callable, optional

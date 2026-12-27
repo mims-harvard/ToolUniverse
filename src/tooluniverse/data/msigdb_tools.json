@@ -10,14 +10,12 @@
           "description": "Exact MSigDB gene set name (case-sensitive). Examples: 'HALLMARK_APOPTOSIS', 'KEGG_P53_SIGNALING_PATHWAY', 'GOBP_APOPTOTIC_PROCESS', 'HALLMARK_HYPOXIA', 'KRAS.LUNG_UP.V1_UP'. Find names at https://www.gsea-msigdb.org/gsea/msigdb/"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -25,9 +23,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.gsea-msigdb.org/gsea/msigdb/human/download_geneset.jsp?geneSetName={geneSetName}&fileType=json"
+      "operation": "get_record"
     },
-    "type": "BaseRESTTool",
+    "type": "MSigDBTool",
     "test_examples": [
       {
         "geneSetName": "HALLMARK_APOPTOSIS"
@@ -119,14 +117,12 @@
           "description": "Hallmark pathway name without the 'HALLMARK_' prefix (will be auto-prepended). Examples: 'APOPTOSIS', 'P53_PATHWAY', 'HYPOXIA', 'DNA_REPAIR', 'INFLAMMATORY_RESPONSE', 'EPITHELIAL_MESENCHYMAL_TRANSITION', 'TNFA_SIGNALING_VIA_NFKB', 'KRAS_SIGNALING_UP', 'OXIDATIVE_PHOSPHORYLATION', 'GLYCOLYSIS', 'MYC_TARGETS_V1'"
         },
         "species": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "human",
-            "mouse"
+          "type": [
+            "string",
+            "integer"
           ],
           "default": "auto",
-          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections."
+          "description": "MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mouse' for mouse-only sets such as the MP_* mammalian-phenotype sets and other MH/M1-M8 collections. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -134,9 +130,10 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.gsea-msigdb.org/gsea/msigdb/human/download_geneset.jsp?geneSetName=HALLMARK_{pathway_name}&fileType=json"
+      "operation": "get_record",
+      "name_prefix": "HALLMARK_"
     },
-    "type": "BaseRESTTool",
+    "type": "MSigDBTool",
     "test_examples": [
       {
         "pathway_name": "APOPTOSIS"
