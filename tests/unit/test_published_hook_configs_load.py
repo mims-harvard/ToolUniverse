@@ -350,7 +350,7 @@ def test_exclude_tools_alone_keeps_the_default_hooks(load):
     manager = load({"exclude_tools": ["MyTool", "MyType"]})
     assert manager._is_hook_tool("MyTool")
     assert manager._is_hook_tool("Another", "MyType")
-    assert not manager._is_hook_tool("Tool_RAG")
+    assert not manager._is_hook_tool("Another", "AnotherType")
     assert len(manager.hooks) == len(list(_hooks(get_default_hook_config())))
 
 

@@ -48,34 +48,42 @@ Use `hook_config` for detailed control:
 
 When both `hook_type` and `hook_config` are provided, `hook_config` takes precedence.
 
+**Configuration File**
+
+`config_path` names a JSON file with a configuration. Settings given next to it win over those in the file:
+
+.. code-block:: python
+
+   tu = ToolUniverse(hooks_enabled=True, hook_config={"config_path": "my_hooks.json"})
+
+   # Read the file again after a change, or another file
+   tu.hook_manager.reload_config()
+   tu.hook_manager.reload_config("other_hooks.json")
+
+A file that cannot be used raises an error, and a reload then leaves the hooks as they were.
+
 Excluding Tools from Hook Processing
 -------------------------------------
 
 **exclude_tools Configuration**
 
-Use `exclude_tools` to prevent specific tools from being processed by hooks. An entry is the name of a tool, the type of a tool (its class, which covers every tool of that type), or a name pattern ending in `*`. This is useful for excluding tool discovery tools (like Tool_RAG) and other special tools that shouldn't be summarized.
+Use `exclude_tools` to prevent specific tools from being processed by hooks. An entry is the name of a tool, the type of a tool (its class, which covers every tool of that type), or a name pattern ending in `*`.
 
-**Default Excluded Tools**
+**Tools That Are Always Excluded**
 
-The default configuration excludes these tools:
+No hook touches these tools, whatever `exclude_tools` says:
 
-- `Tool_RAG` - Embedding-based tool finder
-- `ToolFinderEmbedding` - The type of `Tool_Finder` and `Tool_RAG`
-- `ToolFinderLLM` - The type of `Tool_Finder_LLM`
-- `ToolOutputSummarizer` - Hook tool (always excluded)
-- `OutputSummarizationComposer` - Hook tool (always excluded)
+- The tool finders: `Tool_RAG`, `Tool_Finder`, `Tool_Finder_LLM`, `Tool_Finder_Keyword`, `Tool_Finder_Jev`. A summary of their answer would lose some of the tools they found.
+- The hook tools: `ToolOutputSummarizer`, `OutputSummarizationComposer`
 
 **Custom Exclude Tools**
 
-Your list replaces the default list. A configuration without any hooks of its own, such as this one, keeps the default hooks:
+Your list adds to them. A configuration without any hooks of its own, such as this one, keeps the default hooks:
 
 .. code-block:: json
 
    {
      "exclude_tools": [
-       "Tool_RAG",
-       "ToolFinderEmbedding",
-       "ToolFinderLLM",
        "MyCustomTool",
        "SpecialTool_*"
      ]
@@ -83,13 +91,13 @@ Your list replaces the default list. A configuration without any hooks of its ow
 
 **Wildcard Patterns**
 
-A pattern ending in `*` excludes every tool whose name starts with the rest. This excludes the tools starting with `Tool_` and those starting with `CustomTool_`:
+A pattern ending in `*` excludes every tool whose name starts with the rest. This excludes the tools starting with `PubTator3_` and those starting with `CustomTool_`:
 
 .. code-block:: json
 
    {
      "exclude_tools": [
-       "Tool_*",
+       "PubTator3_*",
        "CustomTool_*"
      ]
    }
@@ -100,8 +108,7 @@ A pattern ending in `*` excludes every tool whose name starts with the rest. Thi
 
    hook_config = {
        "exclude_tools": [
-           "Tool_RAG",
-           "ToolFinderEmbedding",
+           "MyCustomTool",
            "CustomTool_*"  # Wildcard pattern
        ],
        "hooks": [{
@@ -171,7 +178,7 @@ Used for the settings that a hook of this type leaves out:
      ]
    }
 
-Hooks run in the order of their `priority`, the lowest number first (default: 1), and each one gets the output of the one before. Give the hook for one tool a lower number than a hook for all tools, so that it runs first. An output is saved to a file once: after one FileSaveHook has run, the others are skipped.
+Hooks run in the order of their `priority`, the lowest number first (default: 1), and each one gets the output of the one before. Give the hook for one tool a lower number than a hook for all tools, so that it runs first. An output is summarized at most once and saved to a file at most once, and the notice about a saved file is never summarized.
 
 Configuration Levels
 --------------------
@@ -304,7 +311,7 @@ Condition Types
 
 **Multiple Conditions**
 
-A hook runs when all of its conditions are met. A condition that cannot be checked, such as one with an unknown operator, is left out, and a warning in the log names it.
+A hook runs when all of its conditions are met. A condition that cannot be checked, such as one with an unknown operator, is left out, and a warning in the log names it. An empty value (`null`) for a condition is refused when the hooks start, because it would turn into "every output".
 
 .. code-block:: json
 
@@ -365,19 +372,15 @@ Set thresholds to avoid unnecessary processing:
 
 **Excluding Tools**
 
-Exclude tool discovery and special tools:
+Exclude tools whose output you always need in full:
 
 .. code-block:: json
 
    {
      "exclude_tools": [
-       "Tool_RAG",
-       "ToolFinderEmbedding",
-       "ToolFinderLLM"
+       "UniProt_get_sequence_by_accession"
      ]
    }
-
-This prevents unnecessary processing and avoids recursive hook calls.
 
 **Auto-Cleanup**
 
@@ -407,7 +410,7 @@ Best Practices
 1. **Use Tool-Specific Hooks**: More efficient than global hooks
 2. **Set Appropriate Thresholds**: Avoid unnecessary processing
 3. **Monitor Resource Usage**: Track memory and disk usage
-4. **Exclude Unnecessary Tools**: Use `exclude_tools` to skip tool discovery tools
+4. **Exclude Unnecessary Tools**: Use `exclude_tools` for tools whose output you need in full
 
 **Error Handling**
 

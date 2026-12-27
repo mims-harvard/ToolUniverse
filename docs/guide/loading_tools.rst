@@ -288,16 +288,16 @@ Load additional tool configurations:
 tooluniverse-smcp-stdio Function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The `tooluniverse-smcp-stdio` function is specifically designed for stdio transport, making it ideal for Claude Desktop integration and other desktop AI applications. **By default, this function enables output processing hooks for intelligent post-processing of tool outputs.**
+The `tooluniverse-smcp-stdio` function is specifically designed for stdio transport, making it ideal for Claude Desktop integration and other desktop AI applications.
 
 Basic Stdio Server Startup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Start a stdio server with default settings (hooks enabled):
+Start a stdio server with default settings:
 
 .. code-block:: bash
 
-   # Start stdio server with default SummarizationHook enabled
+   # Start stdio server
    tooluniverse-smcp-stdio
 
    # Start with specific categories
@@ -306,12 +306,12 @@ Start a stdio server with default settings (hooks enabled):
 Hook Configuration
 ^^^^^^^^^^^^^^^^^^
 
-The stdio server supports intelligent output processing hooks:
+The stdio server supports output processing hooks, which are off by default:
 
 .. code-block:: bash
 
-   # Disable hooks (default is enabled)
-   tooluniverse-smcp-stdio --no-hooks
+   # Summarize long outputs with a language model, on your key
+   tooluniverse-smcp-stdio --hooks
 
    # Use FileSaveHook instead of SummarizationHook
    tooluniverse-smcp-stdio --hook-type FileSaveHook
@@ -366,7 +366,7 @@ Setting up for scientific research:
        --port 8000 \
        --name "Drug Discovery Server"
 
-   # Or stdio server approach (run_stdio_server) with hooks enabled by default
+   # Or stdio server approach (run_stdio_server)
    tooluniverse-smcp-stdio \
        --categories uniprot ChEMBL opentarget pubchem fda_drug_adverse_event \
        --name "Drug Discovery Tools"

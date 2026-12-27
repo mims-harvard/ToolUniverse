@@ -74,6 +74,29 @@ Quick Start
 
    tu = ToolUniverse(hooks_enabled=True, hook_config=hook_config)
 
+What it Costs
+-------------
+
+Hooks are off unless you ask for them, and without them no output goes to a model. With `hooks_enabled=True`, long outputs do, on your key:
+
+**Which model.** The first of these whose key is set, in the environment or in the workspace ``.env``:
+
+1. Azure OpenAI, ``gpt-5`` and then ``gpt-4o-1120`` (``AZURE_OPENAI_API_KEY`` and ``AZURE_OPENAI_ENDPOINT``)
+2. OpenRouter, ``openai/gpt-4o`` (``OPENROUTER_API_KEY``)
+3. Gemini, ``gemini-3.6-flash`` (``GEMINI_API_KEY``)
+
+To choose another one, set ``TOOLUNIVERSE_LLM_DEFAULT_PROVIDER`` and ``TOOLUNIVERSE_LLM_MODEL_DEFAULT``. A key for OpenAI itself (``OPENAI_API_KEY``) or a vLLM server is used only this way. See :doc:`../api_keys`.
+
+**How many calls.** None for an output below the threshold (5,000 characters in the default configuration; 3,000 for UniProt entries and Europe PMC searches). Above it:
+
+- one call for an output of up to one chunk: 96,000 characters in the default configuration, 32,000 with `hook_type='SummarizationHook'`
+- for a longer output, one call for each chunk and usually one more to merge them; an output of 200,000 characters takes 4 calls with the default configuration
+- once in a session, before the first summary, a call of one word that checks the key
+
+The whole output is sent to the model. Without a key the output comes back unchanged, and a warning in the log says so.
+
+**How to switch it off.** Leave out `hooks_enabled=True`, or call `tu.toggle_hooks(False)` in a running session. `hooks_enabled=True` with `hook_type='FileSaveHook'` saves long outputs to files and never calls a model.
+
 Configuration Options
 ---------------------
 
@@ -98,13 +121,13 @@ Use `exclude_tools` to prevent specific tools from being summarized:
 
    hook_config = {
        "exclude_tools": [
-           "Tool_RAG",           # Exact match
-           "ToolFinderEmbedding", # Type: every tool of this type
-           "CustomTool_*"         # Wildcard pattern
+           "MyCustomTool",     # Exact match
+           "UniProtRESTTool",  # Type: every tool of this type
+           "CustomTool_*"      # Wildcard pattern
        ]
    }
 
-This is particularly useful for excluding tool discovery tools that shouldn't be processed by hooks.
+The tool finders are always excluded.
 
 **Focus Areas Options**
 

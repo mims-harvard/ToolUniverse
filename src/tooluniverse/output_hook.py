@@ -46,6 +46,7 @@ _OPERATORS = {
 }
 
 
+_DEFAULT_CONFIG_PATH = "template/hook_config.json"
 _CONFIG_KEYS = (
     "hooks",
     "tool_specific_hooks",
@@ -54,6 +55,116 @@ _CONFIG_KEYS = (
     "exclude_tools",
     "config_path",
 )
+
+
+# The tool finders, by name or type. A summary of their answer would lose some of the
+# tools they found, so no hook touches these, whatever exclude_tools says.
+_TOOL_FINDERS = (
+    "Tool_RAG",
+    "ToolFinderEmbedding",
+    "ToolFinderLLM",
+    "ToolFinderKeyword",
+    "ToolFinderJev",
+)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _hook_faults(where: str, hook: Any) -> List[str]:
+    """Describe what is wrong with the definition of one hook."""
+    if not isinstance(hook, dict):
+        return [f"{where} must be an object"]
+    faults = []
+    if not isinstance(hook.get("type", ""), str):
+        faults.append(f"'type' of {where} must be the name of a hook type")
+    if not _is_number(hook.get("priority", 1)):
+        faults.append(f"'priority' of {where} must be a number")
+    if not isinstance(hook.get("hook_config", {}), dict):
+        faults.append(f"'hook_config' of {where} must be an object")
+    conditions = hook.get("conditions", {})
+    if not isinstance(conditions, dict):
+        # null included: it must not turn into "every output"
+        return [*faults, f"'conditions' of {where} must be an object"]
+    if "output_length" in conditions:
+        length = conditions["output_length"]
+        if (
+            not isinstance(length, dict)
+            or not _is_number(length.get("threshold", 0))
+            or not isinstance(length.get("operator", ">"), str)
+        ):
+            faults.append(
+                f"'output_length' of {where} must have the form "
+                '{"operator": ">", "threshold": 5000}'
+            )
+    for key in ("tool_name", "tool_type"):
+        if key in conditions:
+            name, operator = conditions[key], "=="
+            if isinstance(name, dict):
+                name, operator = name.get("value"), name.get("operator", "==")
+            if not isinstance(name, str) or not isinstance(operator, str):
+                faults.append(
+                    f"{key!r} of {where} must be a name or have the form "
+                    '{"operator": "==", "value": "name"}'
+                )
+    if not isinstance(conditions.get("content_type", ""), str):
+        faults.append(f'\'content_type\' of {where} must be "json" or "text"')
+    return faults
+
+
+def hook_config_faults(config: Any) -> List[str]:
+    """
+    Describe everything in a hook configuration that HookManager cannot use.
+
+    Hooks that are switched off are not looked at.
+
+    Args:
+        config (Any): Hook configuration
+
+    Returns
+        List[str]: One sentence for each fault; empty if the configuration is usable
+    """
+    if not isinstance(config, dict):
+        return ["the configuration must be an object"]
+    faults = []
+    groups = [("hooks", config.get("hooks", []))]
+    for section in ("tool_specific_hooks", "category_hooks"):
+        members = config.get(section, {})
+        if not isinstance(members, dict):
+            faults.append(f"{section!r} must be an object")
+            continue
+        for name, group in members.items():
+            where = f"{section}[{name!r}]"
+            if isinstance(group, dict) and isinstance(group.get("hooks", []), list):
+                if group.get("enabled", True):
+                    groups.append((where, group.get("hooks", [])))
+            else:
+                faults.append(
+                    f'{where} must have the form {{"enabled": true, "hooks": [...]}}'
+                )
+    for where, hooks in groups:
+        if not isinstance(hooks, list):
+            faults.append(f"{where!r} must be a list of hooks")
+            continue
+        for number, hook in enumerate(hooks, 1):
+            if isinstance(hook, dict) and not hook.get("enabled", True):
+                continue
+            name = hook.get("name") if isinstance(hook, dict) else None
+            label = f"hook {name!r}" if name else f"hook {number}"
+            faults += _hook_faults(f"{label} in {where}", hook)
+
+    excluded = config.get("exclude_tools") or []
+    if not isinstance(excluded, str) and not (
+        isinstance(excluded, list) and all(isinstance(name, str) for name in excluded)
+    ):
+        faults.append("'exclude_tools' must be a list of names")
+    defaults = config.get("hook_type_defaults", {})
+    if not isinstance(defaults, dict) or not all(
+        isinstance(value, dict) for value in defaults.values()
+    ):
+        faults.append("'hook_type_defaults' must be an object of objects")
+    return faults
 
 
 class HookRule:
@@ -85,7 +196,7 @@ class HookRule:
             conditions (Dict[str, Any]): Condition specifications including
                 output_length, content_type, tool_type, etc.
         """
-        self.conditions = conditions or {}
+        self.conditions = conditions
         for problem in self._unchecked():
             _logger.warning("Hook condition not checked: %s", problem)
 
@@ -514,17 +625,34 @@ class HookManager:
             config (Dict[str, Any]): Configuration for hook manager
             tooluniverse: ToolUniverse instance for executing tools
         """
+        if not isinstance(config, dict):
+            raise ValueError("Hook config: the configuration must be an object")
         self.config = config
         self.tooluniverse = tooluniverse
         self.hooks: List[OutputHook] = []
         self.enabled = True
         # Alias for tests that expect hooks_enabled flag
         self.hooks_enabled = self.enabled
-        self.config_path = config.get("config_path", "template/hook_config.json")
+        self.config_path = config.get("config_path") or _DEFAULT_CONFIG_PATH
+        if not isinstance(self.config_path, (str, Path)):
+            raise ValueError("Hook config: 'config_path' must be the path of a file")
         self._pending_tools_to_load: List[str] = []
         # Cache excluded patterns for performance
         self._excluded_patterns_cache = None
+        self._allow_unavailable_llm_hooks = False
+        self._waits_for_llm = False
         self._load_hook_config()
+        self._refuse_faults()
+        self._start()
+
+    def _refuse_faults(self):
+        """Refuse a configuration that would fail on every tool call."""
+        faults = hook_config_faults(self.config)
+        if faults:
+            raise ValueError(f"Hook config: {'; '.join(faults)}")
+
+    def _start(self):
+        """Create the hooks of the current configuration."""
         unused = [
             key
             for key in self.config
@@ -535,41 +663,20 @@ class HookManager:
 
         # Only summarization hooks require an LLM. Local hooks remain useful in
         # environments without model credentials.
-        self._allow_unavailable_llm_hooks = False
         self._llm_hooks_available = self._validate_llm_api_keys()
-        if not self._llm_hooks_available and not self._has_local_hooks():
+        local = self._has_local_hooks()
+        self._waits_for_llm = (
+            not self._llm_hooks_available
+            and not local
+            and not self._allow_unavailable_llm_hooks
+        )
+        if self._waits_for_llm:
             _logger.warning("LLM API keys not available. LLM hooks will be disabled.")
             _logger.info(
                 "To enable hooks, please set LLM API keys environment variable."
             )
-            # Disable hook processing but still ensure required tools are available
-            # Tests expect hook-related tools (e.g., ToolOutputSummarizer) to be registered
-            # in ToolUniverse.callable_functions even when hooks are disabled.
-            self.enabled = False
-
-            try:
-                # Proactively load tools required by summarization hooks so they are discoverable
-                all_hook_configs = []
-                global_hooks = (
-                    self.config.get("hooks", [])
-                    if isinstance(self.config, dict)
-                    else []
-                )
-                for hook_cfg in global_hooks:
-                    all_hook_configs.append(hook_cfg)
-
-                # Attempt auto-load based on config; if config is empty, fall back to ensuring summarization tools
-                self._auto_load_hook_tools(all_hook_configs)
-                # Ensure tools are pre-instantiated into callable_functions if possible
-                self._ensure_hook_tools_loaded()
-            except Exception as _e:
-                # Non-fatal: we still proceed with disabled hooks
-                _logger.warning("Failed to preload hook tools without API keys: %s", _e)
-
-            # Do not proceed to create hook instances when every configured hook
-            # requires an unavailable LLM.
-            # Keep hooks list empty and reflect flags
-            self.hooks_enabled = self.enabled
+            self.hooks = []
+            self.enabled = self.hooks_enabled = False
             return
 
         if not self._llm_hooks_available:
@@ -610,23 +717,29 @@ class HookManager:
         if not self.enabled:
             return result
 
-        # Load pending tools if ToolUniverse is now ready
-        self._load_pending_tools()
-
-        # Prevent recursive hook processing
-        if self._is_hook_tool(tool_name, context.get("tool_type")):
+        context = context or {}
+        try:
+            # Prevent recursive hook processing
+            if self._is_hook_tool(tool_name, context.get("tool_type")):
+                return result
+            # Sort hooks by priority (lower numbers execute first)
+            sorted_hooks = sorted(self.hooks, key=lambda h: h.priority)
+        except Exception:
+            # The configuration was changed after it was checked. A tool call still
+            # gets its answer.
+            _logger.exception("Hooks failed for tool %s; result unchanged", tool_name)
             return result
 
-        # Sort hooks by priority (lower numbers execute first)
-        sorted_hooks = sorted(self.hooks, key=lambda h: h.priority)
-
-        saved = False
+        summarized = saved = False
         for hook in sorted_hooks:
             try:
                 if not hook.enabled:
                     continue
-                # The output is in a file already; what is left is the notice about it
-                if saved and isinstance(hook, FileSaveHook):
+                # One summary and one file for each output. After that, what is left
+                # is a summary, or a notice that must keep the path of its file.
+                if isinstance(hook, SummarizationHook) and (summarized or saved):
+                    continue
+                if isinstance(hook, FileSaveHook) and saved:
                     continue
 
                 # Check if hook is applicable to current tool
@@ -635,6 +748,10 @@ class HookManager:
                         _logger.debug(
                             "Applying hook: %s for tool: %s", hook.name, tool_name
                         )
+                        if isinstance(hook, SummarizationHook):
+                            # Only now: checking the key of its model is a model call
+                            self._load_pending_tools()
+                            summarized = True
                         result = hook.process(result, tool_name, arguments, context)
                         saved = saved or isinstance(hook, FileSaveHook)
             except HookProcessingError:
@@ -700,18 +817,21 @@ class HookManager:
         Args:
             enabled (bool): True to enable all hooks, False to disable
         """
+        waited, self._waits_for_llm = self._waits_for_llm, False
         self.enabled = enabled
         self.hooks_enabled = enabled
+        if enabled and waited:  # a model key may have been set since
+            self._start()
         status = "enabled" if enabled else "disabled"
         _logger.info("Hooks %s", status)
 
     # Backward-compat: tests reference enable_hooks/disable_hooks APIs
     def enable_hooks(self):
         """Enable hooks and (re)load configurations and required tools."""
-        self.toggle_hooks(True)
         # This explicit API preserves the historical opt-in behavior: callers
         # may configure the credential after constructing the manager.
         self._allow_unavailable_llm_hooks = True
+        self.toggle_hooks(True)
         self._load_hooks()
         if any(isinstance(hook, SummarizationHook) for hook in self.hooks):
             self._ensure_hook_tools_loaded()
@@ -726,15 +846,28 @@ class HookManager:
         """
         Reload hook configuration from file.
 
+        A file that cannot be used raises, and the hooks stay as they are.
+
         Args:
             config_path (Optional[str]): Path to configuration file.
-                If None, uses the current config_path
+                If None, reads the current config_path again. A configuration that
+                was given as a dict, without a path, is kept.
         """
-        if config_path:
-            self.config_path = config_path
+        before = self.config, self.config_path, self.hooks
+        try:
+            if config_path:
+                self.config_path = str(config_path)
+            if self.config_path != _DEFAULT_CONFIG_PATH:
+                self.config = {}
+            self._load_hook_config()
+            self._refuse_faults()
+        except Exception:
+            self.config, self.config_path, self.hooks = before
+            raise
         self._excluded_patterns_cache = None  # Clear cache on reload
-        self._load_hook_config()
-        self._load_hooks()
+        if self._waits_for_llm:  # off for want of a model, not by the user
+            self.enabled = True
+        self._start()
         _logger.info("Reloaded hook configuration")
 
     def get_hook(self, hook_name: str) -> Optional[OutputHook]:
@@ -756,16 +889,23 @@ class HookManager:
         """
         Load hook configuration from file.
 
-        This method attempts to load the hook configuration from the specified
-        file path, handling both package resources and file system paths.
-        If the config is already provided and defines hooks, it uses that instead.
-        Other settings on their own, such as exclude_tools, change the default config.
+        A `config_path` in the configuration, or given to reload_config(), names a
+        JSON file; settings given next to it win over those in the file. A
+        configuration without any hooks, such as only exclude_tools, changes the
+        default configuration.
+
+        Raises:
+            OSError, ValueError: If the file at config_path cannot be used
         """
-        # If config is already provided and not empty, use it
-        if self.config and (
-            ("hooks" in self.config)
-            or ("tool_specific_hooks" in self.config)
-            or ("category_hooks" in self.config)
+        if self.config_path != _DEFAULT_CONFIG_PATH:
+            content = json.loads(Path(self.config_path).read_text(encoding="utf-8"))
+            if not isinstance(content, dict):
+                raise ValueError(f"Hook config {self.config_path} must be an object")
+            self.config = {**content, **self.config}
+
+        if any(
+            section in self.config
+            for section in ("hooks", "tool_specific_hooks", "category_hooks")
         ):
             return
 
@@ -777,15 +917,12 @@ class HookManager:
                 else Path(config_file).read_text(encoding="utf-8")
             )
             self.config = {**json.loads(content), **self.config}
-            self._excluded_patterns_cache = None  # Clear cache on reload
         except Exception as e:
             print(f"Warning: Could not load hook config: {e}")
-            if not self.config:
-                self.config = {}
 
     def _get_config_file_path(self):
         """
-        Get the path to the hook configuration file.
+        Get the path to the default hook configuration file.
 
         Returns
             Path: Path to the configuration file
@@ -840,23 +977,15 @@ class HookManager:
     def _collect_hook_configs(self) -> List[Dict[str, Any]]:
         """Collect enabled hook definitions without mutating user configuration."""
         all_hook_configs = copy.deepcopy(self.config.get("hooks", []))
-        if not isinstance(all_hook_configs, list):
-            raise ValueError("Hook config: 'hooks' must be a list of hooks")
 
         for section, target in (
             ("tool_specific_hooks", "tool_name"),
             ("category_hooks", "category"),
         ):
             for name, group in self.config.get(section, {}).items():
-                hooks = group.get("hooks", []) if isinstance(group, dict) else None
-                if not isinstance(hooks, list):
-                    raise ValueError(
-                        f"Hook config: {section}[{name!r}] must have the form "
-                        '{"enabled": true, "hooks": [...]}'
-                    )
                 if not group.get("enabled", True):
                     continue
-                for hook_config in copy.deepcopy(hooks):
+                for hook_config in copy.deepcopy(group.get("hooks", [])):
                     hook_config[target] = name
                     all_hook_configs.append(hook_config)
 
@@ -924,8 +1053,9 @@ class HookManager:
 
                     register_external_tool("ComposeTool", ComposeTool)
 
-                    # Check if ToolUniverse is fully initialized
-                    if hasattr(self.tooluniverse, "all_tools"):
+                    # A ToolUniverse without tools loads all of them on its first
+                    # call; the hook's own tools must not make it look filled
+                    if getattr(self.tooluniverse, "all_tools", None):
                         # Load the tools and verify they were loaded.
                         # `tools_to_load` is a list of CATEGORIES, so this used
                         # to bind to `categories=` with no `include_tools`, and
@@ -1114,9 +1244,8 @@ class HookManager:
         """
         Load any pending tools that were queued during initialization.
 
-        This method is called when hooks are applied to ensure that any tools
-        that couldn't be loaded during HookManager initialization are loaded
-        once the ToolUniverse is fully ready.
+        This method is called before the first summary, so that a session without
+        long outputs neither loads the summary tools nor asks a model anything.
         """
         if self._pending_tools_to_load and hasattr(self.tooluniverse, "all_tools"):
             try:
@@ -1132,10 +1261,7 @@ class HookManager:
             except Exception as e:
                 _logger.warning("Could not load pending hook tools: %s", e)
 
-        # Local hooks require no ToolUniverse tools. Avoid loading LLM-backed
-        # summarizers unless one is active.
-        if any(isinstance(hook, SummarizationHook) for hook in self.hooks):
-            self._ensure_hook_tools_loaded()
+        self._ensure_hook_tools_loaded()
 
     def _is_hook_tool(self, tool_name: str, tool_type: Optional[str] = None) -> bool:
         """
@@ -1153,12 +1279,15 @@ class HookManager:
         """
         # Cache excluded patterns for performance
         if self._excluded_patterns_cache is None:
-            hook_tool_names = [
+            excluded = self.config.get("exclude_tools") or []
+            if isinstance(excluded, str):
+                excluded = [excluded]
+            self._excluded_patterns_cache = [
                 "ToolOutputSummarizer",
                 "OutputSummarizationComposer",
+                *_TOOL_FINDERS,
+                *excluded,
             ]
-            exclude_tools = self.config.get("exclude_tools", [])
-            self._excluded_patterns_cache = hook_tool_names + exclude_tools
 
         # Check for exact match or wildcard pattern match
         for pattern in self._excluded_patterns_cache:
@@ -1427,6 +1556,14 @@ class FileSaveHook(OutputHook):
             # Save to temporary file
             if self.temp_dir:
                 file_path = self.os.path.join(self.temp_dir, filename)
+                # For its owner only, as in the system temp directory
+                self.os.close(
+                    self.os.open(
+                        file_path,
+                        self.os.O_CREAT | self.os.O_EXCL | self.os.O_WRONLY,
+                        0o600,
+                    )
+                )
             else:
                 # Use system temp directory
                 temp_fd, file_path = self.tempfile.mkstemp(

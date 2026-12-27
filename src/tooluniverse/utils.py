@@ -653,53 +653,21 @@ def validate_hook_config(config: Dict[str, Any]) -> bool:
     Returns
         bool: True if configuration is valid, False otherwise
     """
-    try:
-        # Check for required top-level fields
-        if not isinstance(config, dict):
-            return False
+    from .output_hook import hook_config_faults
 
-        # Validate hooks array
-        if "hooks" in config:
-            hooks = config["hooks"]
-            if not isinstance(hooks, list):
-                return False
-
-            for hook in hooks:
-                if not validate_hook_conditions(hook.get("conditions", {})):
-                    return False
-
-        # Validate tool-specific hooks
-        if "tool_specific_hooks" in config:
-            tool_hooks = config["tool_specific_hooks"]
-            if not isinstance(tool_hooks, dict):
-                return False
-
-            for _tool_name, tool_config in tool_hooks.items():
-                if not isinstance(tool_config, dict):
-                    return False
-                if "hooks" in tool_config:
-                    for hook in tool_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        # Validate category hooks
-        if "category_hooks" in config:
-            category_hooks = config["category_hooks"]
-            if not isinstance(category_hooks, dict):
-                return False
-
-            for _category_name, category_config in category_hooks.items():
-                if not isinstance(category_config, dict):
-                    return False
-                if "hooks" in category_config:
-                    for hook in category_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        return True
-
-    except Exception:
+    if hook_config_faults(config):
         return False
+    groups = [
+        config,
+        *config.get("tool_specific_hooks", {}).values(),
+        *config.get("category_hooks", {}).values(),
+    ]
+    return all(
+        validate_hook_conditions(hook.get("conditions", {}))
+        for group in groups
+        for hook in group.get("hooks", [])
+        if isinstance(hook, dict)
+    )
 
 
 def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
