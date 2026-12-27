@@ -30,6 +30,9 @@
       ]
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "endpoint_type": "search_signatures"
     },
     "type": "LINCSSignatureTool",

@@ -19,6 +19,7 @@ import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 RXCLASS_BASE = "https://rxnav.nlm.nih.gov/REST/rxclass"
@@ -109,6 +110,7 @@ class RxClassTool(BaseTool):
             "operation", "get_drug_classes"
         )
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         op = self.operation
         if op == "get_drug_classes":

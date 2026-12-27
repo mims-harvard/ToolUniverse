@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3088 scientific tools.
+Type-safe Python interface to 3094 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -75,6 +75,8 @@ if TYPE_CHECKING:
     from .AMPSphere_get_statistics import AMPSphere_get_statistics
     from .AMPSphere_search_amps import AMPSphere_search_amps
     from .AMPSphere_sequence_match import AMPSphere_sequence_match
+    from .ANMF_get_monograph import ANMF_get_monograph
+    from .ANMF_search_monographs import ANMF_search_monographs
     from .AOPWiki_get_aop import AOPWiki_get_aop
     from .AOPWiki_get_key_event import AOPWiki_get_key_event
     from .AOPWiki_list_aops import AOPWiki_list_aops
@@ -1259,6 +1261,7 @@ if TYPE_CHECKING:
         FDA_retrieve_patient_medication_info_by_drug_name,
     )
     from .FDA_search_drug_labels import FDA_search_drug_labels
+    from .FDA_search_label_text import FDA_search_label_text
     from .FHIRTerminology_expand_valueset import FHIRTerminology_expand_valueset
     from .FHIRTerminology_lookup_code import FHIRTerminology_lookup_code
     from .FPbase_get_protein import FPbase_get_protein
@@ -1531,6 +1534,8 @@ if TYPE_CHECKING:
     from .IDR_list_values_for_key import IDR_list_values_for_key
     from .IDR_search_images import IDR_search_images
     from .IDR_search_studies import IDR_search_studies
+    from .IDSA_get_guideline import IDSA_get_guideline
+    from .IDSA_search_guidelines import IDSA_search_guidelines
     from .IDT_analyze_oligo import IDT_analyze_oligo
     from .IDT_check_self_dimer import IDT_check_self_dimer
     from .IEDB_predict_antigen_processing import IEDB_predict_antigen_processing
@@ -2401,6 +2406,7 @@ if TYPE_CHECKING:
     from .PHIbase_search_by_gene import PHIbase_search_by_gene
     from .PHIbase_search_by_pathogen import PHIbase_search_by_pathogen
     from .PKAI_predict_sidechain_pka import PKAI_predict_sidechain_pka
+    from .PMC_search_fulltext import PMC_search_fulltext
     from .PMC_search_papers import PMC_search_papers
     from .POWO_get_taxon import POWO_get_taxon
     from .POWO_search_plants import POWO_search_plants
@@ -3857,6 +3863,8 @@ __all__ = [
     "AMPSphere_get_statistics",
     "AMPSphere_search_amps",
     "AMPSphere_sequence_match",
+    "ANMF_get_monograph",
+    "ANMF_search_monographs",
     "AOPWiki_get_aop",
     "AOPWiki_get_key_event",
     "AOPWiki_list_aops",
@@ -4741,6 +4749,7 @@ __all__ = [
     "FDA_retrieve_drug_names_by_patient_medication_info",
     "FDA_retrieve_patient_medication_info_by_drug_name",
     "FDA_search_drug_labels",
+    "FDA_search_label_text",
     "FHIRTerminology_expand_valueset",
     "FHIRTerminology_lookup_code",
     "FPbase_get_protein",
@@ -4985,6 +4994,8 @@ __all__ = [
     "IDR_list_values_for_key",
     "IDR_search_images",
     "IDR_search_studies",
+    "IDSA_get_guideline",
+    "IDSA_search_guidelines",
     "IDT_analyze_oligo",
     "IDT_check_self_dimer",
     "IEDB_predict_antigen_processing",
@@ -5677,6 +5688,7 @@ __all__ = [
     "PHIbase_search_by_gene",
     "PHIbase_search_by_pathogen",
     "PKAI_predict_sidechain_pka",
+    "PMC_search_fulltext",
     "PMC_search_papers",
     "POWO_get_taxon",
     "POWO_search_plants",

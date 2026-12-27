@@ -657,8 +657,11 @@
           "description": "Filter by taxonomic group (e.g., 'vertebrates')."
         },
         "species": {
-          "type": "string",
-          "description": "Filter by NCBI taxonomy ID (e.g., '9606' for human). Sent to JASPAR as its `tax_id` query parameter."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Filter by species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Sent to JASPAR as its `tax_id` query parameter."
         },
         "page": {
           "type": "integer",

@@ -86,7 +86,7 @@ Start the Scientific Model Context Protocol (SMCP) server with HTTP/SSE transpor
      - Default
      - Description
    * - ``--host``
-     - 0.0.0.0
+     - 127.0.0.1
      - Server host address
    * - ``--port``
      - 7000
@@ -109,7 +109,7 @@ Start the Scientific Model Context Protocol (SMCP) server with HTTP/SSE transpor
 
 **Examples**::
 
-   # Start server with all tools (default: 0.0.0.0:7000)
+   # Start server with all tools (default: 127.0.0.1:7000)
    tooluniverse-smcp
    
    # Start with compact mode (recommended for AI assistants)
@@ -121,8 +121,8 @@ Start the Scientific Model Context Protocol (SMCP) server with HTTP/SSE transpor
    # Start with custom port
    tooluniverse-smcp --port 3001
    
-   # Load workspace configuration
-   tooluniverse-smcp --load "community/proteomics-toolkit"
+   # Load a profile
+   tooluniverse-smcp --load "./my-profile.yaml"
 
    # Let the connected host model execute AgenticTool instructions
    tooluniverse-smcp --expose-agentic-prompts
@@ -472,23 +472,6 @@ Start the web interface for human expert feedback system.
    tooluniverse-expert-feedback-web
 
 Opens a web interface where human experts can review and validate scientific tool outputs.
-
-Utility Commands
-----------------
-
-generate-mcp-tools
-~~~~~~~~~~~~~~~~~~
-
-Generate MCP tool configurations from ToolUniverse tool definitions.
-
-**Usage**::
-
-   generate-mcp-tools [OPTIONS]
-
-This tool helps convert ToolUniverse tool specifications into MCP-compatible format for custom integrations.
-
-.. note::
-   This is an advanced tool for developers extending ToolUniverse. Most users should use the built-in MCP servers instead.
 
 Environment Variables
 ---------------------

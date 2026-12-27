@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def UniProtTaxonomy_get_taxon(
-    taxon_id: int,
+    taxon_id: int | str,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,7 +20,7 @@ def UniProtTaxonomy_get_taxon(
 
     Parameters
     ----------
-    taxon_id : int
+    taxon_id : int | str
         NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 62...
     stream_callback : Callable, optional
         Callback for streaming output

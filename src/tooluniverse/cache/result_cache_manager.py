@@ -20,6 +20,23 @@ from .sqlite_backend import CacheEntry, PersistentCache
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_MAX_BYTES = 1024**3  # of the file on disk
+
+
+def _max_bytes_from_env() -> int:
+    text = os.environ.get("TOOLUNIVERSE_CACHE_MAX_BYTES", "").strip()
+    try:
+        return int(text) if text else DEFAULT_MAX_BYTES
+    except ValueError:
+        logger.warning(
+            "TOOLUNIVERSE_CACHE_MAX_BYTES must be a whole number of bytes, not %r;"
+            " using %d",
+            text,
+            DEFAULT_MAX_BYTES,
+        )
+        return DEFAULT_MAX_BYTES
+
+
 # Global registry for cleanup on exit
 _active_cache_managers: weakref.WeakSet["ResultCacheManager"] = weakref.WeakSet()
 
@@ -35,6 +52,8 @@ def _cleanup_all_cache_managers():
 
 # Register cleanup function to run on Python exit
 atexit.register(_cleanup_all_cache_managers)
+
+_CLOSE_FILE = object()  # stop sign for a writer that nobody waits for
 
 _fork_lock = threading.Lock()
 _managers_at_fork: List["ResultCacheManager"] = []
@@ -92,6 +111,7 @@ class ResultCacheManager:
         memory_size: int = 256,
         memory_bytes: int = 64 * 1024 * 1024,
         persistent_path: Optional[str] = None,
+        persistent_bytes: Optional[int] = None,
         enabled: bool = True,
         persistence_enabled: bool = True,
         singleflight: bool = True,
@@ -100,6 +120,8 @@ class ResultCacheManager:
         async_queue_size: int = 10000,
         warn_on_persistence_error: bool = True,
     ):
+        """``persistent_bytes`` limits the file on disk, 0 for no limit. Without it
+        TOOLUNIVERSE_CACHE_MAX_BYTES counts, and then DEFAULT_MAX_BYTES."""
         self.enabled = enabled
         self.default_ttl = default_ttl
 
@@ -112,7 +134,11 @@ class ResultCacheManager:
         self.persistent = None
         if persistence_enabled and persistence_path:
             try:
-                self.persistent = PersistentCache(persistence_path, enable=True)
+                if persistent_bytes is None:
+                    persistent_bytes = _max_bytes_from_env()
+                self.persistent = PersistentCache(
+                    persistence_path, enable=True, max_bytes=persistent_bytes
+                )
             except Exception as exc:
                 log = logger.warning if warn_on_persistence_error else logger.debug
                 log("Failed to initialize persistent cache; using memory only: %s", exc)
@@ -148,14 +174,19 @@ class ResultCacheManager:
         self.async_persist = bool(
             async_persist and self.persistent is not None and self.enabled
         )
+        if self.persistent:
+            self.persistent.background = self.async_persist
         self._queue_limit = max(1, async_queue_size)
         self._reset_writer()
 
     def _reset_writer(self) -> None:
-        # Holds stores (dict), flush() markers (Event) and the stop sign (None).
+        # Holds stores (dict), flush() markers (Event) and the stop signs (None and
+        # _CLOSE_FILE).
         # SimpleQueue, because close() may run from a destructor.
         self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
-        self._writer_lock = threading.Lock()
+        # Reentrant, because the garbage collector can run the destructor of the
+        # ToolUniverse that owned this cache while this thread is inside close().
+        self._writer_lock = threading.RLock()
         self._worker_thread: Optional[threading.Thread] = None  # from the first store
 
     def _forget_other_threads(self) -> None:
@@ -166,6 +197,9 @@ class ResultCacheManager:
         """
         self.async_persist = False
         self._reset_writer()
+        if self.persistent:
+            self.persistent.background = False
+            self.persistent.save_reads_at_once = True  # for the same reason
         self.memory.renew_lock()
         if self.singleflight:
             self.singleflight = SingleFlight()
@@ -197,6 +231,8 @@ class ResultCacheManager:
                 version=version,
             )
             self.memory.set(composed, record, size=len(entry.payload))
+        elif persistent := self.persistent:
+            persistent.note_use(composed)
 
         if record.payload is None:
             return record.value
@@ -389,7 +425,11 @@ class ResultCacheManager:
             # itself. It finishes the queue, and the file closes with the last user.
             return
         if worker is not None:
-            worker.join()
+            worker.join(0.5)
+            while worker.is_alive():  # it still writes what is queued
+                if self.persistent:
+                    self.persistent.stop_maintenance()
+                worker.join(0.1)
         if self.persistent:
             try:
                 self.persistent.close()
@@ -398,6 +438,23 @@ class ResultCacheManager:
 
         # Remove from global registry
         _active_cache_managers.discard(self)
+
+    def close_without_waiting(self):
+        """close() for a destructor, which can run in any thread at any moment.
+
+        That thread may hold the lock of another cache, or be the one that forks and
+        holds them all; if it waited here, both sides could wait for ever. So the
+        writer is only told to finish the queue and to close the file itself. At the
+        end of the program _cleanup_all_cache_managers() still waits for it.
+        """
+        with self._writer_lock:
+            self.async_persist = False
+            worker = self._worker_thread
+            if worker is not None:
+                self._queue.put(_CLOSE_FILE)
+                return
+        if self.persistent:
+            self.persistent.close_if_free()
 
     # ------------------------------------------------------------------
     # Async persistence helpers
@@ -438,6 +495,10 @@ class ResultCacheManager:
 
     def _async_worker(self):
         while (job := self._queue.get()) is not None:
+            if job is _CLOSE_FILE:
+                if self.persistent:
+                    self.persistent.close()
+                return
             if isinstance(job, threading.Event):
                 job.set()
             else:

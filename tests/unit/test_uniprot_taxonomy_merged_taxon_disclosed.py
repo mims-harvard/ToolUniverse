@@ -170,10 +170,10 @@ def test_active_taxon_is_not_flagged_by_a_stale_from_param(monkeypatch):
 
 
 def test_non_numeric_taxon_id_does_not_crash(monkeypatch):
-    """A junk id must not raise; it simply cannot be compared."""
+    """A junk id must not raise; the error names what is accepted."""
     result = _run(monkeypatch, {"taxon_id": "not-a-taxon"}, _body(1280, "S. aureus"))
-    assert result["status"] == "success"
-    assert result["data"]["query_taxon_id"] == "not-a-taxon"
+    assert result["status"] == "error"
+    assert "'not-a-taxon'" in result["error"] and "9606" in result["error"]
 
 
 # ---------------------------------------------------------------------------

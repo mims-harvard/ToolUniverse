@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ResultSummarizerAgent(
     plan_title: str,
     plan_description: str,
-    paper_count: str,
+    paper_count: int | str,
     papers_text: str,
     context: Optional[str] = "",
     *,
@@ -28,8 +28,8 @@ def ResultSummarizerAgent(
         The title of the search plan
     plan_description : str
         The description of the search plan
-    paper_count : str
-        Number of papers found
+    paper_count : int | str
+        Number of papers found, e.g. 12.
     papers_text : str
         Formatted text of the papers to summarize
     context : str

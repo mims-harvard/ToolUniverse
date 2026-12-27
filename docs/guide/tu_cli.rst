@@ -50,7 +50,7 @@ Find tools by natural-language query (keyword scoring, no API key needed).
 
    tu find 'protein structure analysis'
    tu find 'search for drug targets' --limit 5
-   tu find 'gene expression' --categories GTEx ENCODE
+   tu find 'gene expression' --categories gtex encode
 
 info
 ~~~~

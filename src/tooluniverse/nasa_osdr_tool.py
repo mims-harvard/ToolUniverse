@@ -23,6 +23,7 @@ from typing import Dict, Any, List
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 SEARCH_URL = "https://osdr.nasa.gov/osdr/data/search"
@@ -82,6 +83,7 @@ class NASAOSDRTool(BaseTool):
             "operation", "search_studies"
         )
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the OSDR lookup."""
         try:

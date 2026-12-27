@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ReMap_list_datasets_for_target(
     target: str,
-    taxid: Optional[int] = 9606,
+    taxid: Optional[int | str] = 9606,
     experiment: Optional[str] = None,
     count_peaks: Optional[bool] = False,
     *,
@@ -25,8 +25,8 @@ def ReMap_list_datasets_for_target(
     ----------
     target : str
         Transcription factor / target name, e.g. 'FOXA1'.
-    taxid : int
-        NCBI taxonomy id. Default 9606 (human).
+    taxid : int | str
+        NCBI taxonomy id. Default 9606 (human). Common name ('human'), scientific nam...
     experiment : str
         Optional experiment accession prefix to filter on, e.g. 'GSE23852'. Dataset n...
     count_peaks : bool

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def SRA_search_experiments(
     query: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     library_strategy: Optional[str] = None,
     platform: Optional[str] = None,
     limit: Optional[int] = 10,
@@ -27,7 +27,7 @@ def SRA_search_experiments(
     ----------
     query : str
         Search keywords (e.g., 'human gut metagenome', 'BRCA1 RNA-Seq', 'single cell ...
-    organism : str
+    organism : str | int
         Organism name to filter by (e.g., 'Homo sapiens', 'Mus musculus', 'human gut ...
     library_strategy : str
         Sequencing strategy filter (e.g., 'RNA-Seq', 'WGS', 'WXS', 'ChIP-Seq', 'ATAC-...

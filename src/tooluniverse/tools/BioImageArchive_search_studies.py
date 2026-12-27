@@ -10,6 +10,7 @@ from ._shared_client import get_shared_client
 
 def BioImageArchive_search_studies(
     query: str,
+    all_biostudies: Optional[bool] = None,
     page_size: Optional[int] = None,
     page: Optional[int] = None,
     *,
@@ -24,6 +25,8 @@ def BioImageArchive_search_studies(
     ----------
     query : str
         Search query - imaging modality, organism, technique, or topic. Examples: 'cr...
+    all_biostudies : bool
+        True also searches the rest of BioStudies, which is mostly supplementary file...
     page_size : int
         Number of results per page. Default: 10. Max: 100.
     page : int
@@ -44,7 +47,12 @@ def BioImageArchive_search_studies(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"query": query, "page_size": page_size, "page": page}.items()
+        for k, v in {
+            "query": query,
+            "all_biostudies": all_biostudies,
+            "page_size": page_size,
+            "page": page,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

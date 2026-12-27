@@ -192,6 +192,10 @@
       }
     ],
     "fields": {
+      "drug_name_params": [
+        "drug_name",
+        "generic_name"
+      ],
       "operation": "search_drug"
     }
   },

@@ -1,9 +1,53 @@
-import pandas as pd
+import json
 import os
+import threading
 from copy import deepcopy
+
+import pandas as pd
+
 from .base_tool import BaseTool
 from .utils import download_from_hf
 from .tool_registry import register_tool
+
+# Parsed tables of this process, by source (see DatasetTool._shared_table).
+_TABLES = {}
+_TABLES_LOCK = threading.Lock()
+
+
+class _DatasetUnavailable(Exception):
+    """A dataset that cannot be used, with the reason to tell the caller."""
+
+
+def _read_table(path):
+    """Read a dataset file into a DataFrame with clean headers and no NaN."""
+    name = os.path.basename(path)
+    if path.endswith(".csv"):
+        table = pd.read_csv(path)
+    elif path.endswith((".tsv", ".txt")):
+        table = pd.read_csv(path, sep="\t")
+    elif path.endswith(".xlsx"):
+        table = pd.read_excel(path)
+    elif path.endswith(".pkl"):
+        table = pd.read_pickle(path)
+    elif path.endswith(".parquet"):
+        try:
+            table = pd.read_parquet(path)
+        except ImportError as exc:
+            # pandas needs pyarrow or fastparquet for parquet and neither is a
+            # ToolUniverse dependency.
+            raise _DatasetUnavailable(
+                f"{name} is a parquet file and pandas has no parquet engine "
+                "installed. Run `pip install pyarrow` (or fastparquet) to use "
+                f"this tool. Underlying error: {exc}"
+            ) from exc
+    else:
+        raise _DatasetUnavailable(
+            f"Unsupported dataset format: {name}. "
+            "Supported: .csv, .tsv, .txt, .xlsx, .pkl, .parquet."
+        )
+    table.columns = table.columns.str.strip()
+    # Empty strings instead of NaN, for searching
+    return table.fillna("")
 
 
 @register_tool("DatasetTool")
@@ -22,98 +66,63 @@ class DatasetTool(BaseTool):
         self.parameters = tool_config["parameter"][
             "properties"
         ]  # TODO: Move parameters to BaseTool
-        self._load_dataset()
+        self._load_error = None
 
     def _load_dataset(self):
-        """Load the dataset, recording why if it could not be loaded.
-
-        Every failure used to collapse into an empty DataFrame, and both run()
-        paths then said "Dataset not loaded or is empty" -- the same sentence
-        for a missing parquet engine, an unsupported extension and a failed
-        download. _load_error carries the reason through so the caller gets the
-        one that applies.
-        """
+        """Point self.dataset at the shared table, or record why there is none."""
         self._load_error = None
         try:
-            if "hf_dataset_path" in self.tool_config:
-                # Download dataset from Hugging Face Hub
-                result = download_from_hf(self.tool_config)
-
-                if not result.get("success", False):
-                    print(f"Failed to download dataset: {result.get('error')}")
-                    self.dataset = pd.DataFrame()
-                    return
-
-                # Load the downloaded CSV
-                dataset_path = result["local_path"]
-
-            elif "local_dataset_path" in self.tool_config:
-                dataset_path = self.tool_config["local_dataset_path"]
-
-                # If relative path, make it relative to the project root
-                if not os.path.isabs(dataset_path):
-                    # Go up from src/tooluniverse to project root
-                    project_root = os.path.dirname(
-                        os.path.dirname(os.path.dirname(__file__))
-                    )
-                    dataset_path = os.path.join(project_root, dataset_path)
-
-            else:
-                print("No dataset path provided in tool configuration")
-                self.dataset = pd.DataFrame()
-                return
-
-            # Load the CSV file
-            if dataset_path.endswith(".csv"):
-                self.dataset = pd.read_csv(dataset_path)
-            elif dataset_path.endswith(".tsv"):
-                self.dataset = pd.read_csv(dataset_path, sep="\t")
-            elif dataset_path.endswith(".txt"):
-                self.dataset = pd.read_table(dataset_path, sep="\t")
-            elif dataset_path.endswith(".xlsx"):
-                self.dataset = pd.read_excel(dataset_path)
-            elif dataset_path.endswith(".pkl"):
-                self.dataset = pd.read_pickle(dataset_path)
-            elif dataset_path.endswith(".parquet"):
-                try:
-                    self.dataset = pd.read_parquet(dataset_path)
-                except ImportError as exc:
-                    # pandas needs pyarrow or fastparquet for parquet and
-                    # neither is a ToolUniverse dependency, so the real error
-                    # was "no engine" while the tool reported "Dataset not
-                    # loaded or is empty" -- which reads as an upstream problem.
-                    self._load_error = (
-                        f"{dataset_path.rsplit('/', 1)[-1]} is a parquet file "
-                        "and pandas has no parquet engine installed. Run "
-                        "`pip install pyarrow` (or fastparquet) to use this "
-                        f"tool. Underlying error: {exc}"
-                    )
-                    self.dataset = pd.DataFrame()
-                    return
-            else:
-                self._load_error = (
-                    f"Unsupported dataset format: {dataset_path.rsplit('/', 1)[-1]}. "
-                    "Supported: .csv, .tsv, .txt, .xlsx, .pkl, .parquet."
-                )
-                self.dataset = pd.DataFrame()
-                return
-
-            # Clean column names
-            self.dataset.columns = self.dataset.columns.str.strip()
-
-            # Fill NaN values with empty strings for better searching
-            self.dataset = self.dataset.fillna("")
-
-            print(f"Loaded dataset with {len(self.dataset)} records")
-
+            self.dataset = self._shared_table()
+        except _DatasetUnavailable as e:
+            self._load_error = str(e)
         except Exception as e:
-            print(f"Error loading dataset: {e}")
             self._load_error = f"Could not load the dataset: {e}"
-            self.dataset = pd.DataFrame()
+
+    def _shared_table(self):
+        """The parsed table of this tool's file, read once per process.
+
+        Several tools use one file, and a hosted server makes an instance per
+        user, so instances share the table. No method changes it. A failure is
+        not kept: the next question tries again.
+        """
+        source = self.tool_config.get("hf_dataset_path")
+        if source:
+            key = json.dumps(source, sort_keys=True, default=str)
+        else:
+            path = self._local_path()
+            key = (path, os.stat(path).st_mtime_ns)
+        with _TABLES_LOCK:
+            table = _TABLES.get(key)
+            if table is None:
+                if source:
+                    result = download_from_hf(self.tool_config)
+                    if not result.get("success", False):
+                        raise _DatasetUnavailable(
+                            f"Failed to download the dataset: {result.get('error')}"
+                        )
+                    path = result["local_path"]
+                table = _TABLES[key] = _read_table(path)
+            return table
+
+    def _local_path(self):
+        path = self.tool_config.get("local_dataset_path")
+        if not path:
+            raise _DatasetUnavailable("No dataset path provided in tool configuration")
+        if not os.path.isabs(path):
+            # Relative to the project root, two levels above src/tooluniverse
+            root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+            path = os.path.join(root, path)
+        return path
+
+    def _is_empty(self):
+        """Load the table if no question has done so yet; True when there is none."""
+        if self.dataset is None:
+            self._load_dataset()
+        return self.dataset is None or self.dataset.empty
 
     def run(self, arguments):
         """Main entry point for the tool."""
-        if self.dataset is None or self.dataset.empty:
+        if self._is_empty():
             return {
                 "status": "error",
                 "error": getattr(self, "_load_error", None)
@@ -184,92 +193,90 @@ class DatasetTool(BaseTool):
         if not case_sensitive:
             query = query.lower()
 
-        results = []
-
-        for _, row in self.dataset.iterrows():
-            match_found = False
+        fields = [f for f in search_fields or [] if f in self.dataset.columns]
+        if not fields:
+            return {
+                "status": "error",
+                "error": f"None of the search_fields {search_fields} is in the "
+                f"dataset. Available fields: {list(self.dataset.columns)}",
+            }
+        matches = []  # (row number, fields that matched)
+        for number, cells in enumerate(zip(*(self.dataset[f] for f in fields))):
             matched_fields = []
-
-            for field in search_fields:
-                if field not in self.dataset.columns:
-                    continue
-
-                field_value = str(row[field])
+            for field, cell in zip(fields, cells):
+                field_value = str(cell)
                 if not case_sensitive:
                     field_value = field_value.lower()
 
-                if exact_match:
-                    # For synonyms, check each synonym separately
-                    if (
-                        field.lower() == "synonyms" and "|" in field_value
-                    ):  # TODO: rename correpsonding columns in each dataset to `synonyms` and use `|` to separate keywords
-                        synonyms = [s.strip() for s in field_value.split("|")]
-                        if query in synonyms:
-                            match_found = True
-                            matched_fields.append(field)
-                    elif query == field_value:
-                        match_found = True
-                        matched_fields.append(field)
+                if not exact_match:
+                    matched = query in field_value
+                elif field.lower() == "synonyms" and "|" in field_value:
+                    # TODO: rename corresponding columns in each dataset to
+                    # `synonyms` and use `|` to separate keywords
+                    matched = query in [s.strip() for s in field_value.split("|")]
                 else:
-                    if query in field_value:
-                        match_found = True
-                        matched_fields.append(field)
+                    matched = query == field_value
+                if matched:
+                    matched_fields.append(field)
+            if matched_fields:
+                matches.append((number, matched_fields))
 
-            if match_found:
-                result_row = row.to_dict()
-                # Convert numpy arrays and pandas types to regular Python types for JSON serialization
-                for key, value in result_row.items():
-                    if hasattr(value, "tolist"):  # numpy array
-                        result_row[key] = value.tolist()
-                    elif hasattr(value, "item"):  # numpy/pandas scalar
-                        # Get the Python native value
-                        native_val = value.item()
-                        # Keep score/numeric fields as numbers
-                        if "score" in key.lower() or "count" in key.lower():
-                            result_row[key] = native_val
-                        # For ID fields, convert integer-like floats to strings
-                        elif (
-                            "id" in key.lower()
-                            and isinstance(native_val, float)
-                            and native_val == int(native_val)
-                        ):
-                            result_row[key] = str(int(native_val))
-                        else:
-                            result_row[key] = native_val
-                    # Convert regular Python float
-                    elif isinstance(value, float) and not isinstance(value, bool):
-                        # NaN becomes None to match schema null expectation
-                        if value != value:
-                            result_row[key] = None
-                        # Keep score/numeric fields as numbers
-                        elif "score" in key.lower() or "count" in key.lower():
-                            result_row[key] = value
-                        # For ID fields, convert integer-like floats to strings
-                        elif "id" in key.lower() and value == int(value):
-                            result_row[key] = str(int(value))
-                    # Convert numeric string to number if key contains 'score' or similar numeric fields
+        shown = matches[: max(limit, 1)]
+        rows = self.dataset.iloc[[number for number, _ in shown]]
+        results = []
+        for (_, row), (_, matched_fields) in zip(rows.iterrows(), shown):
+            result_row = row.to_dict()
+            # Convert numpy arrays and pandas types to regular Python types for JSON serialization
+            for key, value in result_row.items():
+                if hasattr(value, "tolist"):  # numpy array
+                    result_row[key] = value.tolist()
+                elif hasattr(value, "item"):  # numpy/pandas scalar
+                    # Get the Python native value
+                    native_val = value.item()
+                    # Keep score/numeric fields as numbers
+                    if "score" in key.lower() or "count" in key.lower():
+                        result_row[key] = native_val
+                    # For ID fields, convert integer-like floats to strings
                     elif (
-                        isinstance(value, str)
-                        and "score" in key.lower()
-                        and value.replace(".", "", 1).replace("-", "", 1).isdigit()
+                        "id" in key.lower()
+                        and isinstance(native_val, float)
+                        and native_val == int(native_val)
                     ):
-                        # Try to convert numeric strings to numbers for schema validation
-                        try:
-                            if "." in value:
-                                result_row[key] = float(value)
-                            else:
-                                result_row[key] = int(value) if value else None
-                        except (ValueError, TypeError):
-                            pass  # Keep as string if conversion fails
-                result_row["matched_fields"] = matched_fields
-                results.append(result_row)
-
-                if len(results) >= limit:
-                    break
+                        result_row[key] = str(int(native_val))
+                    else:
+                        result_row[key] = native_val
+                # Convert regular Python float
+                elif isinstance(value, float) and not isinstance(value, bool):
+                    # NaN becomes None to match schema null expectation
+                    if value != value:
+                        result_row[key] = None
+                    # Keep score/numeric fields as numbers
+                    elif "score" in key.lower() or "count" in key.lower():
+                        result_row[key] = value
+                    # For ID fields, convert integer-like floats to strings
+                    elif "id" in key.lower() and value == int(value):
+                        result_row[key] = str(int(value))
+                # Convert numeric string to number if key contains 'score' or similar numeric fields
+                elif (
+                    isinstance(value, str)
+                    and "score" in key.lower()
+                    and value.replace(".", "", 1).replace("-", "", 1).isdigit()
+                ):
+                    # Try to convert numeric strings to numbers for schema validation
+                    try:
+                        if "." in value:
+                            result_row[key] = float(value)
+                        else:
+                            result_row[key] = int(value) if value else None
+                    except (ValueError, TypeError):
+                        pass  # Keep as string if conversion fails
+            result_row["matched_fields"] = matched_fields
+            results.append(result_row)
 
         return {
             "query": arguments.get("query"),
-            "total_results": len(results),
+            "total_results": len(matches),
+            "returned_results": len(results),
             "results": results,
             "search_parameters": {
                 "search_fields": search_fields,
@@ -326,7 +333,7 @@ class DatasetTool(BaseTool):
                 "error": f"'value' parameter is required for condition '{condition}'",
             }
 
-        filtered_data = self.dataset.copy()
+        filtered_data = self.dataset
         applied_filter = ""
 
         try:
@@ -427,7 +434,7 @@ class DatasetTool(BaseTool):
 
     def get_dataset_info(self):
         """Get information about the loaded dataset."""
-        if self.dataset is None or self.dataset.empty:
+        if self._is_empty():
             return {
                 "status": "error",
                 "error": getattr(self, "_load_error", None)

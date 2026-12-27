@@ -11,9 +11,10 @@ No authentication required.
 
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 ENRICHR_BASE = "https://maayanlab.cloud/Enrichr"
@@ -71,7 +72,7 @@ class EnrichrExtTool(BaseTool):
         # Enrichr returns HTTP 429 under load on both addList (POST) and enrich
         # (GET); retry those, including POST, with backoff.
         self.session = requests.Session()
-        _retry = Retry(
+        _retry = BoundedRetry(
             total=3,
             status_forcelist=[429, 500, 502, 503, 504],
             backoff_factor=0.5,
@@ -82,6 +83,18 @@ class EnrichrExtTool(BaseTool):
         self.session.mount("https://", _adapter)
         self.session.mount("http://", _adapter)
 
+    @species_params(
+        species=OneOf(
+            {
+                "human": "human",
+                "mouse": "mouse",
+                "fruit fly": "fly",
+                "worm": "worm",
+                "yeast": "yeast",
+                "zebrafish": "fish",
+            }
+        )
+    )
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Route to the appropriate operation."""
         operation = params.get("operation", "")

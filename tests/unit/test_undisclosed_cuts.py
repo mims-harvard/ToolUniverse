@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from tooluniverse import clinical_society_tools
 from tooluniverse.compound_disease_tool import CompoundDiseaseProfileTool
@@ -14,20 +15,18 @@ pytestmark = pytest.mark.unit
 _DATA = Path(__file__).resolve().parents[2] / "src/tooluniverse/data"
 
 
-def _bioc(chars):
-    return {
-        "documents": [
-            {"passages": [{"text": "x" * chars, "infons": {"section_type": "INTRO"}}]}
-        ]
-    }
+def _article(chars):
+    return (
+        f"<pmc-articleset><article><front/><body><p>{'x' * chars}</p></body>"
+        "</article></pmc-articleset>"
+    ).encode()
 
 
 @pytest.mark.parametrize("chars, truncated", [(12000, True), (120, False)])
 def test_a_shortened_full_text_says_how_long_it_really_is(chars, truncated):
-    response = MagicMock(status_code=200)
-    response.json.return_value = _bioc(chars)
+    response = MagicMock(status_code=200, content=_article(chars))
     with patch.object(clinical_society_tools.requests, "get", return_value=response):
-        snippet, total, error = clinical_society_tools._pmc_full_text("PMC1", 6000)
+        snippet, total, error, _ = clinical_society_tools._pmc_full_text("PMC1", 6000)
     assert error is None
     assert total == chars
     assert (len(snippet) < total) is truncated
@@ -37,23 +36,28 @@ def test_a_refused_full_text_request_is_reported_not_swallowed():
     """A 429 used to leave full_text_snippet null, like an article with no text."""
     calls = []
 
-    def get(url, timeout=None):
+    def get(url, params=None, timeout=None):
         calls.append(url)
-        return MagicMock(status_code=429)
+        response = requests.Response()
+        response.status_code = 429
+        return response
 
     with patch.object(clinical_society_tools.requests, "get", get):
         with patch.object(clinical_society_tools.time, "sleep"):
-            snippet, total, error = clinical_society_tools._pmc_full_text("PMC1", 6000)
+            snippet, total, error, _ = clinical_society_tools._pmc_full_text(
+                "PMC1", 6000
+            )
     assert snippet is None and total == 0
     assert "429" in error
-    assert len(calls) == 2  # one retry, because the service answers 429 under load
+    assert len(calls) == 3  # repeated, because the service answers 429 under load
 
 
 def test_an_unreachable_full_text_service_is_reported():
     with patch.object(
         clinical_society_tools.requests, "get", side_effect=OSError("no route")
     ):
-        snippet, _, error = clinical_society_tools._pmc_full_text("PMC1", 100)
+        with patch.object(clinical_society_tools.time, "sleep"):
+            snippet, _, error, _ = clinical_society_tools._pmc_full_text("PMC1", 100)
     assert snippet is None
     assert "no route" in error
 

@@ -10,8 +10,8 @@ from ._shared_client import get_shared_client
 
 def PANTHER_ortholog(
     gene_id: str,
-    organism: Optional[int] = None,
-    target_organism: Optional[int] = None,
+    organism: Optional[int | str] = None,
+    target_organism: Optional[int | str] = None,
     ortholog_type: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -25,9 +25,9 @@ def PANTHER_ortholog(
     ----------
     gene_id : str
         Gene identifier - UniProt accession, Ensembl ID, or gene symbol. Examples: 'P...
-    organism : int
-        Source organism NCBI taxonomy ID. Default: 9606 (human).
-    target_organism : int
+    organism : int | str
+        Source organism NCBI taxonomy ID. Default: 9606 (human). Common name ('human'...
+    target_organism : int | str
         Target organism NCBI taxonomy ID. Default: 10090 (mouse). Others: 10116 (rat)...
     ortholog_type : str
         Ortholog type filter. Options: 'LDO' (least diverged ortholog, default), 'O' ...

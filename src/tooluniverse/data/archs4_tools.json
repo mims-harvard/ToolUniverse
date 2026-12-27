@@ -13,15 +13,11 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            "human",
-            "mouse",
-            null
-          ],
           "default": "human",
-          "description": "Species: human or mouse (default: human)"
+          "description": "Species: human or mouse (default: human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "type": {
           "type": [

@@ -11,6 +11,7 @@ from typing import Dict, Any, List, Optional, Tuple
 
 import requests
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .openfda_paging import (
     is_no_match,
     past_end_note,
@@ -177,6 +178,7 @@ class FDAOrangeBookTool(BaseTool):
         self.parameter = tool_config.get("parameter", {})
         self.required = self.parameter.get("required", [])
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Route to operation handler."""
         operation = arguments.get("operation")

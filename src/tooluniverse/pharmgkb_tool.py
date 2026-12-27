@@ -10,6 +10,7 @@ API Documentation: https://api.pharmgkb.org/v1/
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 
@@ -38,6 +39,7 @@ class PharmGKBTool(BaseTool):
         self.operation = tool_config.get("fields", {}).get("operation", "search_drugs")
         self.session = requests.Session()
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PharmGKB API call."""
         operation = self.operation
