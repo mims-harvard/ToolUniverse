@@ -238,7 +238,7 @@ def example_error_handling():
     tu.load_tools()
 
     # Try with invalid parameters
-    print("\n1. Missing required parameter:")
+    print("\n1. Missing required parameter:")  # noqa: skill-call
     result = tu.run(
         {
             "name": "ols_search_terms",

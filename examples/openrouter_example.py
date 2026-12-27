@@ -14,6 +14,8 @@ Requirements:
 import os
 import json
 from tooluniverse import ToolUniverse
+from tooluniverse.agentic_tool import AgenticTool
+from tooluniverse.tool_finder_llm import ToolFinderLLM
 
 
 def setup_openrouter():
@@ -73,7 +75,9 @@ def example_1_basic_openai_gpt4o():
     }
     
     # Register and use the tool
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     sample_text = """
     Artificial intelligence has made remarkable progress in recent years, with
@@ -138,7 +142,9 @@ Provide a structured analysis.""",
         },
     }
     
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
 
     result = tu.run(
         {"name": "Claude_Analyzer", "arguments": {"concept": "CRISPR gene editing"}}
@@ -194,7 +200,9 @@ Provide structured JSON output.""",
         },
     }
     
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     abstract = """
     We present AlphaFold 2, a deep learning system that predicts protein 3D structures
@@ -263,7 +271,9 @@ Show your reasoning process and provide the final answer.""",
         },
     }
     
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     problem = """
     A pharmaceutical company is testing a new drug. In a clinical trial:
@@ -312,11 +322,14 @@ def example_5_tool_finder_with_openrouter():
         },
     }
 
-    tu.register_tool_from_config(finder_config)
+    tu.register_custom_tool(
+        ToolFinderLLM, tool_name=finder_config["name"], tool_config=finder_config
+    )
 
     # Search for protein-related tools
     result = tu.run(
         {
+            # noqa: skill-call -- the name this custom tool is registered under
             "name": "Tool_Finder_OpenRouter",
             "arguments": {
                 "description": "tools for protein structure prediction and analysis",
@@ -388,8 +401,14 @@ def example_6_model_comparison():
         }
         
         try:
-            tu.register_tool_from_config(tool_config)
-            result = tu.execute_tool(tool_config["name"], {"text": test_prompt})
+            tu.register_custom_tool(
+                AgenticTool,
+                tool_name=tool_config["name"],
+                tool_config=tool_config,
+            )
+            result = tu.run(
+                {"name": tool_config["name"], "arguments": {"text": test_prompt}}
+            )
             print(result if isinstance(result, str) else result.get("result", str(result)))
         except Exception as e:
             print(f"❌ Error: {str(e)}")
@@ -428,7 +447,9 @@ def example_7_fallback_configuration():
         },
     }
 
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
 
     result = tu.run(
         {

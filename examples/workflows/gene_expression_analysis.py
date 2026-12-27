@@ -93,7 +93,7 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         try:
             # Get expression in different cell lines
             expression = HPA_get_comparative_expression_by_gene_and_cellline(
-                ensembl_id=ensembl_id
+                gene_name=symbol, cell_line="A-431"
             )
             if expression:
                 print(f"     Found expression data")
@@ -126,7 +126,9 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         print(f"   Analyzing biological processes for {symbol}...")
         
         try:
-            processes = HPA_get_biological_processes_by_gene(ensembl_id=ensembl_id)
+            processes = HPA_get_biological_processes_by_gene(
+                gene_name=symbol, filter_processes=True
+            )
             if processes:
                 print(f"     Found {len(processes)} biological processes")
                 results["biological_processes"][symbol] = processes
@@ -143,9 +145,9 @@ def gene_expression_analysis_workflow(gene_list: list, cancer_type: str = "breas
         
         try:
             disease_expr = HPA_get_disease_expression_by_gene_tissue_disease(
-                ensembl_id=ensembl_id,
-                tissue=cancer_type.lower().replace(' ', '_'),
-                disease=cancer_type.lower().replace(' ', '_')
+                gene_name=symbol,
+                tissue_type=cancer_type.lower().replace(' ', '_'),
+                disease_name=cancer_type
             )
             if disease_expr:
                 print(f"     Found disease expression data")

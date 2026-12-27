@@ -150,7 +150,7 @@ comprehensive_test_queries = [
     # === FUNCTIONAL ANALYSIS TOOLS ===
     {
         "name": "HPA_get_biological_processes_by_gene",
-        "arguments": {"gene_name": VALID_GENE},
+        "arguments": {"gene_name": VALID_GENE, "filter_processes": True},
         "description": "Get biological processes for TP53 with focus on key processes",
         "biological_context": "TP53 involved in apoptosis, cell cycle, transcription regulation",
         "expected_output": "List of processes highlighting apoptosis and cell cycle control",
@@ -254,6 +254,7 @@ comprehensive_test_queries = [
     },
     {
         "name": "HPA_get_subcellular_location",
+        # noqa: skill-call -- error test, gene_name is left out on purpose
         "arguments": {},
         "description": "Error test: missing required gene_name parameter",
         "biological_context": "Should demonstrate parameter validation",

@@ -105,9 +105,7 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
     for nm in fda_names[:3]:
         print(f"   Analyzing drug: {nm}")
         try:
-            tinfo = drugbank_get_targets_by_drug_name_or_drugbank_id(
-                drug_name_or_drugbank_id=nm
-            )
+            tinfo = drugbank_get_targets_by_drug_name_or_drugbank_id(query=nm)
         except Exception:
             tinfo = None
             
@@ -145,7 +143,7 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
                 continue
             print(f"   Analyzing trial: {nct}")
             try:
-                elig = get_clinical_trial_eligibility_criteria(nct_id=nct)
+                elig = get_clinical_trial_eligibility_criteria(nct_ids=[nct])
                 print(f"     Eligibility criteria: {len(elig) if elig else 0} items")
             except Exception:
                 elig = None

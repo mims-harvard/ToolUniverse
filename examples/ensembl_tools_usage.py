@@ -74,7 +74,7 @@ def example_get_sequence():
     result = tu.run({
         "name": "ensembl_get_sequence",
         "arguments": {
-            "sequence_id": "ENSG00000139618",
+            "id": "ENSG00000139618",
             "type": "genomic"
         }
     })
@@ -103,7 +103,7 @@ def example_get_protein_sequence():
     result = tu.run({
         "name": "ensembl_get_sequence",
         "arguments": {
-            "sequence_id": "ENSG00000139618",
+            "id": "ENSG00000139618",
             "type": "protein"
         }
     })

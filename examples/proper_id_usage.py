@@ -78,7 +78,7 @@ def demonstrate_id_conversion():
     result = tu.run({
         "name": "ensembl_get_sequence",
         "arguments": {
-            "sequence_id": gene_id,
+            "id": gene_id,
             "type": "genomic"
         }
     })

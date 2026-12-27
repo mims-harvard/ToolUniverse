@@ -476,9 +476,10 @@ def example_6_error_handling():
         },
         {
             "name": "visualize_molecule_3d",
+            # noqa: skill-call -- an invalid style on purpose
             "arguments": {
                 "smiles": "CCO",
-                "style": "invalid_style"
+                "style": "invalid_style",
             }
         }
     ]

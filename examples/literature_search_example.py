@@ -42,14 +42,14 @@ result1 = tu.run({
 # Syntax: tu.run({
 #   "name": "PubMed_search_articles",
 #   "arguments": {"query": "cancer immunotherapy", "limit": 2,
-#                  "sort_by": "relevance"}
+#                  "sort": "relevance"}
 # })
 result2 = tu.run({
     "name": "PubMed_search_articles",
     "arguments": {
         "query": "cancer immunotherapy",
         "limit": 2,
-        "sort_by": "relevance",
+        "sort": "relevance",
     },
 })
 

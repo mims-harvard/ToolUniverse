@@ -72,10 +72,9 @@ test_queries = [
         "name": "FAERS_count_additive_adverse_reactions",
         "arguments": {
             "medicinalproducts": ["Antara"],
-            "patient.patientsex": "Male",
-            "patient.patientagegroup": "Elderly",
+            "patientsex": "Male",
+            "patientagegroup": "Elderly",
             "serious": "Yes",
-            "seriousnessdeath": "No",
         },
     },
 ]

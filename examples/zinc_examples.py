@@ -65,8 +65,8 @@ def main():
             "arguments": {
                 "operation": "search_by_smiles",
                 "smiles": aspirin_smiles,
-                "search_type": "similarity",
-                "max_results": 10,
+                "dist": 4,
+                "count": 10,
             },
         }
     )

@@ -28,7 +28,7 @@ def main():
     
     result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
         "collection": "CORE",
-        "limit": 5
+        "page_size": 5
     }})
     
     if result and result.get("status") == "success":
@@ -49,7 +49,7 @@ def main():
     
     result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
         "collection": "CORE",
-        "limit": 8
+        "page_size": 8
     }})
     
     if result and result.get("status") == "success":
@@ -72,7 +72,7 @@ def main():
     
     result = tu.run({"name": "JASPAR_get_transcription_factors", "arguments": {
         "collection": "CORE",
-        "limit": 6
+        "page_size": 6
     }})
     
     if result and result.get("status") == "success":

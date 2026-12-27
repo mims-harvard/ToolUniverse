@@ -251,12 +251,6 @@ Scientific Software Packages
 
 .. code-block:: python
 
-   # Bioinformatics tools
-   {
-       "name": "get_biopython_info",
-       "arguments": {"package": "Bio.SeqIO"}
-   }
-
    # Analysis packages
    {
        "name": "Enrichr_enrich",
@@ -277,7 +271,11 @@ AI Agents & Tools
    # Hypothesis generation
    {
        "name": "HypothesisGenerator",
-       "arguments": {"context": "Alzheimer's disease treatment"}
+       "arguments": {
+           "context": "Alzheimer's disease treatment",
+           "domain": "neurodegeneration",
+           "number_of_hypotheses": "3"
+       }
    }
 
 Error Handling & Validation

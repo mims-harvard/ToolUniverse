@@ -91,7 +91,7 @@ def test_03_topicsearch_keyword_valid():
     assert isinstance(res, dict) and not res.get("error")
 
 
-def test_04_invalid_types_fail_fast():
+def test_04_invalid_types_fail_fast():  # noqa: skill-call -- error test
     r1 = tooluni.run({"name": "odphp_myhealthfinder", "arguments": {"age": "banana"}})
     r2 = tooluni.run({"name": "odphp_topicsearch", "arguments": {"topicId": 123}})
     print("Expected type errors:", r1, r2)

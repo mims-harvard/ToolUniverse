@@ -50,6 +50,9 @@ SKIP_DIRS = {"_build", "node_modules"}
 WRAPPER_KWARGS = {"use_cache", "stream_callback", "validate"}
 # Skills that document how to write tools use made-up names on purpose.
 SKIP_DIR_PARTS = ("devtu-", "custom-tool", "create-tooluniverse-skill")
+# Names starting with mcp_ are created when an MCP server is loaded at runtime,
+# so the shipped configs cannot say whether one exists.
+RUNTIME_PREFIXES = ("mcp_",)
 SUPPRESS = re.compile(r"WRONG|❌|noqa: skill-call")
 
 _FENCE = re.compile(r"^```[A-Za-z0-9_+-]*[ \t]*\n(.*?)^```", re.S | re.M)
@@ -203,6 +206,8 @@ def _families(schemas):
 def _problem(name, args, splat, schemas, families):
     """What is wrong with one call, or None."""
     if name not in schemas:
+        if name.startswith(RUNTIME_PREFIXES):
+            return None
         known = "_" in name and families.get(name.split("_")[0], 0) >= 2
         return f"{name}: no such tool" if known else None
     props, required = schemas[name]
@@ -311,9 +316,15 @@ def check_python(source, schemas, methods=()):
     except SyntaxError:
         return []
     lines = source.splitlines()
+    # A call may span many lines: accept the marker anywhere inside it, too.
+    ends = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Dict, ast.Call)) and node.end_lineno:
+            ends[node.lineno] = max(ends.get(node.lineno, 0), node.end_lineno)
 
     def suppressed(line):
-        return any(SUPPRESS.search(text) for text in lines[max(line - 5, 0) : line])
+        span = lines[max(line - 5, 0) : max(ends.get(line, line), line)]
+        return any(SUPPRESS.search(text) for text in span)
 
     families = _families(schemas)
     problems = set()
