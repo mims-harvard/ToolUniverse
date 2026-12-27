@@ -125,16 +125,18 @@ def test_the_version_is_not_sent_to_a_service_that_indexes_plain_ids(
     assert "ENSG00000141510.18" not in sent
 
 
-def test_the_archive_is_asked_about_the_version_given():
+def test_the_archive_says_which_version_it_could_not_ask_for():
+    """Ensembl answers 'No object found' to a stable ID with its version."""
     tu = ToolUniverse()
     tu.load_tools(include_tools=["ensembl_get_archive"])
     with patch("tooluniverse.ensembl_tool.request_with_retry") as get:
         get.return_value = _reply({})
-        tu.run_one_function(
+        result = tu.run_one_function(
             {
                 "name": "ensembl_get_archive",
                 "arguments": {"id": "ENSG00000141510.18"},
             },
             use_cache=False,
         )
-    assert "ENSG00000141510.18" in str(get.call_args_list)
+    assert "ENSG00000141510.18" not in str(get.call_args_list)
+    assert "Version 18 of ENSG00000141510" in result["metadata"]["note"]

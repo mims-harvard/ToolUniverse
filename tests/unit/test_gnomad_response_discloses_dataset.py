@@ -538,9 +538,9 @@ class TestFeatureToolsDiscloseTheirAssembly:
 
 
 class TestErrorsAreNotAnnotated:
-    """A failed call has no callset to disclose and must be left alone."""
+    """A failed call carries no `data`, so there is no callset block to add."""
 
-    def test_graphql_error_response_is_unchanged(self):
+    def test_graphql_error_response_keeps_no_data_block(self):
         responder = MagicMock(
             return_value=_resp({"errors": [{"message": "Variant not found"}]})
         )
@@ -553,4 +553,23 @@ class TestErrorsAreNotAnnotated:
 
         assert result["status"] == "error"
         assert result["data"] is None
+        # "Variant not found" is the one error the dataset belongs in: gnomAD
+        # holds a variant only in the callsets it was called in, so the answer
+        # has to say which one was searched rather than imply "not in gnomAD".
+        assert result["dataset"] == "gnomad_r3"
+        assert "gnomad_r3" in result["error"]
+
+    def test_another_error_is_left_as_the_service_worded_it(self):
+        responder = MagicMock(
+            return_value=_resp({"errors": [{"message": "Internal server error"}]})
+        )
+        result = _run(
+            gnomADGraphQLQueryTool,
+            _GET_VARIANT_CONFIG,
+            {"variant_id": "nope"},
+            responder,
+        )[0]
+
+        assert result["status"] == "error"
+        assert result["error"] == "Internal server error"
         assert "dataset" not in result

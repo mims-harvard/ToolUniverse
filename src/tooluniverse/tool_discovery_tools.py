@@ -32,11 +32,11 @@ Tool Categories:
 
 Recommended Workflow:
 
-1. Start with ``list_tools(mode="names")`` or ``list_tools(mode="categories")``
-2. Use ``find_tools`` (for natural language) or ``grep_tools``
-   (for keywords) to find relevant tools
-3. Use ``get_tool_info`` to get full details
-4. Execute tools using ``execute_tool``
+1. Use ``find_tools`` (natural language); its reply holds each tool's inputs
+2. Execute a tool directly using ``execute_tool``
+
+Use ``get_tool_info`` only for a name that came from ``list_tools`` or
+``grep_tools``, or when the shape of the answer is needed.
 """
 
 import json
@@ -733,6 +733,20 @@ class ListToolsTool(BaseTool):
             }
 
 
+def _without_server_details(tool):
+    """Copy a tool definition without what a caller cannot use.
+
+    ``source_file`` is the absolute path of a file on this server and can hold a user's name.
+    ``original_name`` is kept where it says something: for the tools with a shortened name.
+    """
+    return {
+        key: value
+        for key, value in tool.items()
+        if key != "source_file"
+        and not (key == "original_name" and value == tool.get("name"))
+    }
+
+
 @register_tool("GetToolInfo")
 class GetToolInfoTool(BaseTool):
     """Get tool information with configurable detail level. Supports single or batch tool queries."""
@@ -894,7 +908,7 @@ class GetToolInfoTool(BaseTool):
                             "status": "error",
                             "error": error,
                         }
-                    return tool_config
+                    return _without_server_details(tool_config)
                 else:
                     # Batch: use get_tool_specification_by_names
                     tools_definitions = (
@@ -912,7 +926,9 @@ class GetToolInfoTool(BaseTool):
                     ]
 
                     # Combine found and missing tools
-                    all_tools = tools_definitions + missing_tools
+                    all_tools = [
+                        _without_server_details(tool) for tool in tools_definitions
+                    ] + missing_tools
 
                     return {
                         "total_requested": len(tool_names),

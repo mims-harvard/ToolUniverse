@@ -1,7 +1,7 @@
 [
   {
     "name": "ExpressionAtlas_get_baseline",
-    "description": "List baseline gene expression experiments in EBI Expression Atlas for a given species. The `gene` argument is used to label the request and suggest a follow-up call, but does NOT filter the returned experiment list (the underlying API has no reliable way to filter experiments by gene). Do NOT use GxA_get_experiment_expression's gene_id filter to check whether a specific experiment has data for a gene -- that endpoint only returns a small default sample of the experiment's genes (verified live: ~29 of 9,570 for E-MTAB-2836) and silently ignores gene-filter parameters, so a miss there is not evidence of absence. For a reliable per-gene baseline expression check, use GTEx_get_expression_summary (human tissues, verified working) or HPA_get_rna_expression_in_specific_tissues instead. Results use recoverable offset pagination: continue with next_offset while has_more is true. Complements GTEx and HPA. No API key needed.",
+    "description": "Get the baseline (normal, untreated) expression of a gene per tissue, cell type or developmental stage from EBI Expression Atlas. Returns one row per experiment that measured the gene (GTEx, Human Protein Atlas, ENCODE, FANTOM5, HDBR developing brain and others), each with `expression` (tissue -> level) and `expression_unit` (usually TPM). Works for human, mouse, rat, plants and other species. The first search for a gene takes 5 to 60 seconds, longer when the EBI server is busy; further pages are immediate. Continue with next_offset while has_more is true. Complements GTEx and HPA. No API key needed.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -19,7 +19,7 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of experiments to return (default 50, max 500). Compare with the total reported in the response to see how many exist.",
+          "description": "Maximum number of experiment rows to return (default 50, max 500). Compare with the total reported in the response to see how many exist.",
           "default": 50
         },
         "offset": {
@@ -45,7 +45,8 @@
         "species": "homo sapiens"
       },
       {
-        "gene": "BRCA1"
+        "gene": "ALB",
+        "species": "mus musculus"
       }
     ],
     "return_schema": {
@@ -70,20 +71,46 @@
                   "experiment_type": {
                     "type": "string"
                   },
+                  "experiment_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Short name; for a series it includes the stage, e.g. 'HDBR developing brain - 9 post conception weeks'"
+                  },
                   "experiment_description": {
                     "type": "string"
                   },
                   "species": {
                     "type": "string"
                   },
+                  "expression_unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Unit of the values, e.g. 'tpms'"
+                  },
+                  "expression": {
+                    "type": "object",
+                    "description": "Level of the gene per tissue, cell type or stage. An absent tissue was not measured; 0 is below the Atlas cutoff (0.5 for TPM), not necessarily absent.",
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
                   "num_assays": {
                     "type": [
                       "integer",
-                      "number"
-                    ]
+                      "null"
+                    ],
+                    "description": "Null when the experiment list could not be read in time"
                   },
                   "last_update": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Null when the experiment list could not be read in time"
                   },
                   "experimental_factors": {
                     "type": "array",
@@ -173,12 +200,12 @@
         "rna_seq",
         "proteomics"
       ],
-      "estimated_execution_time": "< 5 seconds"
+      "estimated_execution_time": "5 to 60 seconds"
     }
   },
   {
     "name": "ExpressionAtlas_search_differential",
-    "description": "Search differential-expression EXPERIMENTS from EBI Expression Atlas with recoverable offset pagination; continue with next_offset while has_more is true. `condition` does real text filtering, but `gene` is only a text-search coincidence and does not return validated per-gene differential-expression values.",
+    "description": "Find where a gene is differentially expressed in EBI Expression Atlas. With `gene`, returns the experiments and their contrasts (`comparisons`: disease vs normal, treated vs control, knockout vs wild type) with log2 fold change, adjusted p-value and direction, strongest change first; `condition` narrows them (e.g. 'breast cancer', related terms included). With `condition` alone, lists the differential experiments whose description contains that text. The first search for a gene takes 5 to 60 seconds, longer when the EBI server is busy; further pages are immediate. Continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -188,7 +215,7 @@
         },
         "condition": {
           "type": "string",
-          "description": "Condition/disease to filter by (e.g., 'cancer', 'inflammation', 'breast')"
+          "description": "Disease, tissue or treatment (e.g., 'breast cancer', 'inflammation')"
         },
         "species": {
           "type": "string",
@@ -220,6 +247,7 @@
     "test_examples": [
       {
         "gene": "TP53",
+        "condition": "breast cancer",
         "species": "homo sapiens"
       },
       {
@@ -261,11 +289,15 @@
                   "num_assays": {
                     "type": [
                       "integer",
-                      "number"
+                      "null"
                     ]
                   },
                   "gene_mentioned": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "True: the experiment holds differential results for the gene. Null without a gene."
                   },
                   "factors": {
                     "type": "array",
@@ -292,6 +324,71 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "comparisons": {
+                    "type": "array",
+                    "description": "The contrasts in which the gene changes. Present when a gene was given.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "gene": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "gene_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "comparison": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "e.g. \"'breast carcinoma' vs 'normal'\"; the change is in the first relative to the second"
+                        },
+                        "contrast_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "log2_fold_change": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "adjusted_p_value": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "t_statistic": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "regulation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "UP or DOWN"
+                        },
+                        "replicates": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -335,7 +432,11 @@
                 "string",
                 "null"
               ],
-              "description": "Expression Atlas caveat the tool raises about its own answer. Measured value: \"'gene_mentioned' only reflects a text-search coincidence against experiment descriptions, not a measured expression result\" -- so a hit flagged gene_mentioned is NOT evidence that the gene was assayed, let alone differentially expressed."
+              "description": "Which contrasts are listed: only those passing the Atlas cutoff (adjusted p < 0.05 and at least 2-fold change), so an absent experiment is no evidence that the gene was unchanged. An answer without any result says what that can mean."
+            },
+            "contrast_count": {
+              "type": "integer",
+              "description": "Contrasts over all experiments, when a gene was given"
             }
           },
           "required": [
@@ -366,12 +467,12 @@
         "disease_context",
         "treatment_response"
       ],
-      "estimated_execution_time": "< 5 seconds"
+      "estimated_execution_time": "5 to 60 seconds"
     }
   },
   {
     "name": "ExpressionAtlas_search_experiments",
-    "description": "Search all EBI Expression Atlas experiments (baseline + differential) with recoverable offset pagination; continue with next_offset while has_more is true. `condition` does real text filtering, but `gene` is only a text-search coincidence, so use this to find datasets rather than as a validated per-gene result set.",
+    "description": "Find EBI Expression Atlas experiments (baseline and differential). With `gene`, lists the experiments that hold results for it (`gene_data` says which kind; ExpressionAtlas_get_baseline and ExpressionAtlas_search_differential return the values). With `condition` alone, lists experiments whose description contains that text. The first search for a gene takes 5 to 60 seconds, longer when the EBI server is busy; further pages are immediate. Continue with next_offset while has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -385,7 +486,7 @@
         },
         "species": {
           "type": "string",
-          "description": "Species name (optional, e.g., 'homo sapiens')"
+          "description": "Species name (e.g., 'homo sapiens'). Default with a gene: homo sapiens; without a gene: all species."
         },
         "limit": {
           "type": [
@@ -453,14 +554,15 @@
                   "num_assays": {
                     "type": [
                       "integer",
-                      "number"
+                      "null"
                     ]
                   },
                   "gene_mentioned": {
                     "type": [
                       "boolean",
                       "null"
-                    ]
+                    ],
+                    "description": "True: the experiment holds results for the gene. Null without a gene."
                   },
                   "experimental_factors": {
                     "type": "array",
@@ -481,6 +583,14 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "gene_data": {
+                    "type": "string",
+                    "enum": [
+                      "baseline",
+                      "differential"
+                    ],
+                    "description": "Kind of result the experiment holds for the gene"
                   }
                 }
               }
@@ -495,7 +605,8 @@
               "type": [
                 "integer",
                 "number"
-              ]
+              ],
+              "description": "Experiments with results for the gene; 0 without a gene"
             },
             "returned_experiments": {
               "type": "integer"
@@ -530,7 +641,7 @@
                 "string",
                 "null"
               ],
-              "description": "Expression Atlas caveat the tool raises about its own answer. Measured value: \"'gene_mentioned' only reflects a text-search coincidence against experiment descriptions, not a measured expression result\" -- so a hit flagged gene_mentioned is NOT evidence that the gene was assayed, let alone differentially expressed."
+              "description": "Which contrasts are listed: only those passing the Atlas cutoff (adjusted p < 0.05 and at least 2-fold change), so an absent experiment is no evidence that the gene was unchanged. An answer without any result says what that can mean. Starts with INCOMPLETE when one of the two searches failed."
             }
           },
           "required": [
@@ -560,7 +671,7 @@
         "expression_data",
         "dataset_discovery"
       ],
-      "estimated_execution_time": "< 5 seconds"
+      "estimated_execution_time": "5 to 60 seconds"
     }
   },
   {
@@ -738,7 +849,7 @@
         "experiment_metadata",
         "study_design"
       ],
-      "estimated_execution_time": "< 3 seconds"
+      "estimated_execution_time": "5 to 60 seconds"
     }
   }
 ]
