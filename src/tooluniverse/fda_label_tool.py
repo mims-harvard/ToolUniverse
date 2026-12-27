@@ -21,6 +21,14 @@ from .exact_match import NotOneRecord, the_one_named
 from .fda_label_routes import normalise_route, route_clause
 from .generic_drug_name import _is_same_drug
 from .http_utils import request_with_retry
+from .openfda_paging import (
+    MAX_SKIP,
+    PAGING_LIMIT_NOTE,
+    is_no_match,
+    past_end_note,
+    read_answer,
+    total_if_past_end,
+)
 from .tool_registry import register_tool
 
 FDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
@@ -249,6 +257,25 @@ def _ok(data: Any, **metadata: Any) -> dict:
     if isinstance(data, list):
         metadata.setdefault("count", len(data))
     return {"status": "success", "data": data, "metadata": metadata}
+
+
+def _paging(total: int, returned: int, offset: int) -> dict:
+    """Where this page lies among the matching labels, as answer metadata."""
+    next_offset = offset + returned
+    has_more = next_offset < total
+    reachable = has_more and next_offset <= MAX_SKIP
+    page = {
+        "total": total,
+        "returned": returned,
+        "offset": offset,
+        "has_more": has_more,
+        "next_offset": next_offset if reachable else None,
+    }
+    if has_more and not reachable:
+        page["paging_limit_note"] = PAGING_LIMIT_NOTE
+    elif total and offset >= total:
+        page["past_end_note"] = past_end_note("offset", offset, total, "labels")
+    return page
 
 
 def _disclose_truncation(
@@ -518,6 +545,28 @@ class FDALabelTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Unexpected error: {e}"}
 
+    def _ask(self, search: str, limit: int, **paging: int) -> dict:
+        """One openFDA answer, "No matches found!" included; raises on a failure."""
+        return read_answer(
+            request_with_retry(
+                _RetryableGet,
+                "GET",
+                FDA_LABEL_URL,
+                params=self._params(search=search, limit=limit, **paging),
+                timeout=20,
+            )
+        )
+
+    def _page(self, search: str, limit: int, offset: int) -> tuple[list[dict], int]:
+        """One page of labels, and how many match in all even when the page is empty."""
+        body = self._ask(search, limit, skip=offset)
+        if is_no_match(body):
+            total = total_if_past_end(offset, lambda: self._ask(search, 1, skip=0))
+            return [], total or 0
+        results = body.get("results", [])
+        total = body.get("meta", {}).get("results", {}).get("total", len(results))
+        return results, total
+
     def _query_drug_fields(
         self,
         drug_name: str,
@@ -530,34 +579,18 @@ class FDALabelTool(BaseTool):
         then the product text of labels openFDA never linked.
 
         Returns (extracted label results, truncated section names, paging) on
-        the first match, or (None, [], {}) if no results found. `paging` carries
+        the first match, or (None, [], {}) if no results found. A query that has
+        matches, but none left at `offset`, is that first match too: a looser
+        query would page through other labels. `paging` carries
         the match `total` and the `matched_query`. See `_name_queries` for the
         query forms and why every term has to stay bound to the name field.
         A `route` (openFDA's spelling) is ANDed onto every query.
         """
         for field in ("openfda.generic_name", "openfda.brand_name"):
             for q in _name_queries(field, drug_name):
-                resp = request_with_retry(
-                    _RetryableGet,
-                    "GET",
-                    FDA_LABEL_URL,
-                    params=self._params(
-                        search=_with_route(q, route), limit=limit, skip=offset
-                    ),
-                    timeout=20,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                body = resp.json()
-                results = body.get("results", [])
-                if results:
+                results, total = self._page(_with_route(q, route), limit, offset)
+                if results or offset >= total > 0:
                     labels, truncated = self._extract_all(results, max_chars)
-                    total = (
-                        body.get("meta", {})
-                        .get("results", {})
-                        .get("total", len(results))
-                    )
                     return labels, truncated, {"total": total, "matched_query": q}
         return self._query_unlinked_labels(drug_name, limit, max_chars, route, offset)
 
@@ -579,17 +612,9 @@ class FDALabelTool(BaseTool):
         """
         fetch = min(max(offset + limit, _PRODUCT_TEXT_FETCH), 1000)
         q = _with_route(_phrase(_PRODUCT_TEXT_FIELD, drug_name), route)
-        resp = request_with_retry(
-            _RetryableGet,
-            "GET",
-            FDA_LABEL_URL,
-            params=self._params(search=q, limit=fetch),
-            timeout=20,
-        )
-        if resp.status_code == 404:
+        body = self._ask(q, fetch)
+        if is_no_match(body):
             return None, [], {}
-        resp.raise_for_status()
-        body = resp.json()
         fetched = body.get("results", [])
         own = [
             r
@@ -599,9 +624,9 @@ class FDALabelTool(BaseTool):
                 " ".join(r.get(_PRODUCT_TEXT_FIELD) or []), drug_name
             )
         ]
-        page = own[offset : offset + limit]
-        if not page:
+        if not own:
             return None, [], {}
+        page = own[offset : offset + limit]
         upstream_total = (
             body.get("meta", {}).get("results", {}).get("total", len(fetched))
         )
@@ -647,8 +672,6 @@ class FDALabelTool(BaseTool):
             )
             labels = labels or []
             total = paging.get("total", 0)
-            next_offset = offset + len(labels)
-            has_more = next_offset < total
             extra = {}
             if "total_is_exact" in paging:
                 extra["total_is_exact"] = paging["total_is_exact"]
@@ -660,52 +683,26 @@ class FDALabelTool(BaseTool):
                     max_section_chars=max_chars or 0,
                     **({"route": route} if route else {}),
                     matched_query=paging.get("matched_query"),
-                    total=total,
-                    returned=len(labels),
-                    offset=offset,
-                    has_more=has_more,
-                    next_offset=next_offset if has_more else None,
+                    **_paging(total, len(labels), offset),
                     **extra,
                 ),
                 truncated,
                 max_chars,
             )
-            if not labels:
+            if not total:
                 response["suggestion"] = _no_match_suggestion(route)
             return response
 
         q = _with_route(_phrase("indications_and_usage", indication), route)
-        resp = request_with_retry(
-            _RetryableGet,
-            "GET",
-            FDA_LABEL_URL,
-            params=self._params(search=q, limit=limit, skip=offset),
-            timeout=20,
-        )
-        labels = []
-        truncated = []
-        total = 0
-        if resp.status_code != 404:
-            resp.raise_for_status()
-            body = resp.json()
-            for r in body.get("results", []):
-                record, cut = _extract_label(r, max_chars)
-                labels.append(record)
-                truncated.extend(cut)
-            total = body.get("meta", {}).get("results", {}).get("total", len(labels))
-        next_offset = offset + len(labels)
-        has_more = next_offset < total
+        results, total = self._page(q, limit, offset)
+        labels, truncated = self._extract_all(results, max_chars)
         return _disclose_truncation(
             _ok(
                 labels,
                 query=indication,
                 query_field="indication",
                 max_section_chars=max_chars or 0,
-                total=total,
-                returned=len(labels),
-                offset=offset,
-                has_more=has_more,
-                next_offset=next_offset if has_more else None,
+                **_paging(total, len(labels), offset),
             ),
             truncated,
             max_chars,
