@@ -27,34 +27,8 @@ import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
-from .utils import hoist_row_constants
 
 DISBIOME_BASE_URL = "https://disbiome.ugent.be:8080"
-
-# Fields an experiment row may repeat for the whole answer: the disease the
-# caller filtered by and the columns Disbiome leaves unset for whole stretches
-# of its collection. A 50-experiment answer for Crohn's disease said
-# "Crohn's Disease", disease_id 3, meddra_id 10011401, "Human" and two nulls on
-# every row -- 9,350 of its 33,866 characters of rows, all of it already in
-# metadata.filters.
-#
-# They are only candidates. Whether any of them actually moves is decided from
-# the rows of the answer at hand, because an unfiltered call -- organism only,
-# no disease -- returns experiments from many diseases, and there the disease
-# fields are real per-row data. The organism, the outcome and the measured
-# values are never candidates: they are the finding, and belong on the row that
-# states it even if one answer happens to repeat them.
-_EXPERIMENT_ROW_CONSTANTS = (
-    "disease_id",
-    "disease_name",
-    "meddra_id",
-    "meddra_level",
-    "host_id",
-    "host_type",
-    "location_level",
-    "methodological_detail_id",
-    "ratio",
-)
 USER_AGENT = "ToolUniverse/1.0 (https://github.com/mims-harvard/ToolUniverse)"
 _CACHE_TTL_SECONDS = 3600
 
@@ -180,30 +154,14 @@ class DisbiomeTool(BaseTool):
             matches.append(exp)
 
         total = len(matches)
-        rows, lifted = hoist_row_constants(matches[:limit], _EXPERIMENT_ROW_CONSTANTS)
-        metadata: Dict[str, Any] = {
-            "total_matches": total,
-            "returned": min(total, limit),
-            "limit": limit,
-            "filters": {"disease": disease, "organism": organism},
-        }
-        if lifted:
-            metadata["same_in_every_experiment"] = lifted
-            metadata["fields_reported_once"] = (
-                "These fields held the same value in every experiment "
-                "returned, so they are reported here once instead of on each "
-                f"of the {len(rows)} rows: " + ", ".join(sorted(lifted)) + ". "
-                "This is decided from the rows of this answer, not from a "
-                "fixed list: a search that is not narrowed to one disease "
-                "returns experiments from several, and there the disease "
-                "fields stay on the rows. The organism, the outcome and the "
-                "measured values are always on the row."
-            )
         return {
             "status": "success",
-            "data": rows,
+            "data": matches[:limit],
             "metadata": {
-                **metadata,
+                "total_matches": total,
+                "returned": min(total, limit),
+                "limit": limit,
+                "filters": {"disease": disease, "organism": organism},
                 "note": (
                     "Disbiome's REST API returns whole collections only, so this "
                     "tool fetched the full /experiment collection and filtered "

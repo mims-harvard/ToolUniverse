@@ -2213,7 +2213,7 @@
               },
               "beta": {
                 "type": "string",
-                "description": "Effect size (beta coefficient). Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "Effect size (beta coefficient)"
               },
               "efo_traits": {
                 "type": "array",
@@ -2228,29 +2228,29 @@
                     }
                   }
                 },
-                "description": "The EFO terms the Catalog mapped the study's trait to. Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study."
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "reported_trait": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "The trait as the publication itself worded it. Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study."
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "accession_id": {
                 "type": "string",
-                "description": "Study accession ID. Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study."
+                "description": "Study accession ID. Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "pubmed_id": {
                 "type": [
                   "string",
                   "integer"
                 ],
-                "description": "PubMed reference (can be string or integer). Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study."
+                "description": "PubMed reference (can be string or integer). Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "first_author": {
                 "type": "string",
-                "description": "First author name. Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study."
+                "description": "First author name. Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "snp_effect_allele": {
                 "type": "array",
@@ -2294,11 +2294,11 @@
               },
               "risk_frequency": {
                 "type": "string",
-                "description": "Risk allele frequency. Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "Risk allele frequency"
               },
               "range": {
                 "type": "string",
-                "description": "Effect size range. Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "Effect size range"
               },
               "_links": {
                 "type": "object",
@@ -2309,7 +2309,7 @@
                   "boolean",
                   "null"
                 ],
-                "description": "True when the association is to a haplotype of several SNPs rather than to one variant. The reported variant is then not the unit of the finding. Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "True when the association is to a haplotype of several SNPs rather than to one variant. The reported variant is then not the unit of the finding."
               },
               "or_per_copy_num": {
                 "type": [
@@ -2331,7 +2331,7 @@
                   "string",
                   "null"
                 ],
-                "description": "The Catalog's note on how the p-value was derived, e.g. a subgroup or a conditional analysis. Empty when the p-value is the headline one. Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "The Catalog's note on how the p-value was derived, e.g. a subgroup or a conditional analysis. Empty when the p-value is the headline one."
               },
               "pvalue_exponent": {
                 "type": [
@@ -2352,11 +2352,11 @@
                   "boolean",
                   "null"
                 ],
-                "description": "True when the association is an interaction between variants, so neither variant alone carries the effect. Reported once in metadata.same_in_every_association, not on each row, when every association returned reports the same value; it stays on the row when the associations differ."
+                "description": "True when the association is an interaction between variants, so neither variant alone carries the effect."
               },
               "bg_efo_traits": {
                 "type": "array",
-                "description": "Background traits of the study, where it reported any (an empty list otherwise). Reported once in metadata.study, not on each row, whenever every association returned carries the same value - the normal case for a single study.",
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns.",
                 "items": {
                   "type": "object"
                 }

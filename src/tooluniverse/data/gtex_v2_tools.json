@@ -83,19 +83,19 @@
               },
               "datasetId": {
                 "type": "string",
-                "description": "GTEx release the medians come from, e.g. 'gtex_v8'. Reported once in metadata.same_in_every_row, not on each row, when every row of the answer carries the same value; a query over several genes, datasets or units keeps it on the rows."
+                "description": "Always reported once in metadata.request_fixed_fields, never on the row: one call asks about one dataset and reports one unit."
               },
               "gencodeId": {
                 "type": "string",
-                "description": "Versioned GENCODE id the gene resolved to, e.g. 'ENSG00000141510.16'. Reported once in metadata.same_in_every_row, not on each row, when every row of the answer carries the same value; a query over several genes, datasets or units keeps it on the rows."
+                "description": "On every row. One call may ask about several genes, so this is not lifted out of the rows even when a single gene was asked for."
               },
               "geneSymbol": {
                 "type": "string",
-                "description": "Gene symbol, e.g. 'TP53'. Reported once in metadata.same_in_every_row, not on each row, when every row of the answer carries the same value; a query over several genes, datasets or units keeps it on the rows."
+                "description": "On every row. One call may ask about several genes, so this is not lifted out of the rows even when a single gene was asked for."
               },
               "unit": {
                 "type": "string",
-                "description": "Unit of `median`, e.g. 'TPM'. Reported once in metadata.same_in_every_row, not on each row, when every row of the answer carries the same value; a query over several genes, datasets or units keeps it on the rows."
+                "description": "Always reported once in metadata.request_fixed_fields, never on the row: one call asks about one dataset and reports one unit."
               }
             }
           }

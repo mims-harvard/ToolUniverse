@@ -7,6 +7,11 @@ import stat
 import time
 import sys
 from typing import Dict, Any, Union, List, Optional
+
+from .logging_config import get_logger
+
+logger = get_logger(__name__)
+
 # Heavy optional dependencies — imported lazily inside the functions that need
 # them so that `import tooluniverse` does not pay their cost at startup.
 
@@ -648,13 +653,11 @@ def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
     }
 
 
-def hoist_row_constants(
+def lift_query_fixed_fields(
     rows: List[Dict[str, Any]],
-    candidates: Any,
-    *,
-    minimum_rows: int = 2,
+    fields: Any,
 ) -> tuple:
-    """Lift fields that hold one value in every row out of the rows.
+    """Lift fields the caller's own query fixed out of the rows.
 
     A long answer that repeats the caller's own query -- the study accession on
     every one of its associations, the gene symbol on every tissue, the disease
@@ -662,37 +665,57 @@ def hoist_row_constants(
     knows. On the hosted service one answer is capped at 50,000 characters, so
     the repetition is what pushes real records out of the answer.
 
-    The decision is taken on *this* answer, never from a fixed list: a field is
-    only lifted when every row agrees on it, because the same field may well
-    vary in the next call (``disease_name`` is constant only while the caller
-    filters by disease). Rows keep every field that differs anywhere.
+    ``fields`` names fields the CALLER has established are constant *by
+    construction* for this request: ``gwas_get_associations_for_study`` was
+    given the study accession, so every association it returns carries that
+    accession, on every answer to that shape of call, for ever. The rows are
+    never inspected to decide.
+
+    That distinction is the whole point. An earlier version of this helper
+    lifted a field whenever every row of the answer at hand happened to agree,
+    which made the row shape depend on the data: a caller reading
+    ``row["host_type"]`` worked while they queried broadly and raised
+    ``KeyError`` the first time they asked something narrow enough for the
+    rows to agree -- the common case, and the one nothing marked. Deciding from
+    the query instead gives a shape that is knowable before the request, the
+    same on every answer to that call, and statable in the return schema, so a
+    program can be written against it.
+
+    Where a field is constant only by accident, leave it on the rows. The
+    characters that costs are the price of a shape a caller can rely on.
 
     Args:
-        rows: The answer's rows. Returned unchanged if fewer than
-            ``minimum_rows``, or if any entry is not a dict.
-        candidates: Field names that may be lifted; others are left alone.
-        minimum_rows: Below this many rows there is nothing to save, and
-            "constant" would be a claim about a single row.
+        rows: The answer's rows. Returned unchanged if empty, or if any entry
+            is not a dict.
+        fields: Field names the request fixed. A field no row carries is
+            skipped.
 
     Returns:
         tuple: ``(rows, lifted)`` -- the rows without the lifted fields, and a
         dict of the lifted ``field: value`` pairs. ``lifted`` is empty when
-        nothing qualified, and then ``rows`` is the list that was passed in.
+        none of the fields was present, and then ``rows`` is the list that was
+        passed in.
     """
-    if len(rows) < minimum_rows or not all(isinstance(row, dict) for row in rows):
+    if not rows or not all(isinstance(row, dict) for row in rows):
         return rows, {}
 
-    first = rows[0]
     lifted: Dict[str, Any] = {}
-    for field in candidates:
-        if field not in first:
+    for field in fields:
+        present = [row[field] for row in rows if field in row]
+        if not present:
             continue
-        # `in` and `==` rather than `.get()`: a field missing from one row is
-        # not the same as a field that is null there, and only a field every
-        # row actually carries can stand for all of them.
-        value = first[field]
-        if all(field in row and row[field] == value for row in rows):
-            lifted[field] = value
+        value = present[0]
+        if any(other != value for other in present[1:]):
+            # The caller said the request fixed this field and the service
+            # disagreed. Lifting one of the values would report the wrong one,
+            # so the rows keep it and the caller's claim is what needs fixing.
+            logger.warning(
+                "%s was lifted as query-fixed but holds more than one value in "
+                "this answer; leaving it on the rows",
+                field,
+            )
+            continue
+        lifted[field] = value
     if not lifted:
         return rows, {}
     return (

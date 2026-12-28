@@ -2,7 +2,7 @@
   {
     "name": "Disbiome_search_experiments",
     "type": "DisbiomeTool",
-    "description": "Search Disbiome for published microbe-disease association experiments, filtered by disease and/or organism (at least one required; case-insensitive substring match). Each experiment names one organism reported 'Elevated' or 'Reduced' in a disease, with detection method, sample and host. Example: disease='Autism', organism='Lactobacillus'. Note: Disbiome's API returns whole collections, so filtering is client-side. When every experiment returned carries the same value for a field that is not the finding itself -- the disease and its MedDRA ids, host_type, location_level, or a column Disbiome left unset throughout -- that field is reported once in metadata.same_in_every_experiment instead of on each row, and metadata.fields_reported_once names which. That is decided from the rows of each answer: a search not narrowed to one disease keeps the disease on every row. The organism, the qualitative_outcome and the measured values are always on the row.",
+    "description": "Search Disbiome for published microbe-disease association experiments, filtered by disease and/or organism (at least one required; case-insensitive substring match). Each experiment names one organism reported 'Elevated' or 'Reduced' in a disease, with detection method, sample and host. Example: disease='Autism', organism='Lactobacillus'. Note: Disbiome's API returns whole collections, so filtering is client-side.",
     "parameter": {
       "type": "object",
       "required": [],

@@ -14,7 +14,7 @@ import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
-from .utils import hoist_row_constants
+from .utils import lift_query_fixed_fields
 
 GTEX_BASE_URL = "https://gtexportal.org/api/v2"
 
@@ -23,7 +23,15 @@ GTEX_BASE_URL = "https://gtexportal.org/api/v2"
 # "ENSG00000141510.16", "TP53" and "TPM" 54 times over, 4,752 of its 10,346
 # characters of rows. They are lifted into the envelope only when every row of
 # the answer agrees, so a query over several genes or datasets keeps them.
-_MEDIAN_ROW_CONSTANTS = ("datasetId", "gencodeId", "geneSymbol", "unit")
+# Constant for every call of this tool: it is asked for one dataset, and it
+# reports medians in one unit. Lifted on every answer, a single row included,
+# so the row shape is the same whatever the caller passed.
+#
+# `gencodeId` and `geneSymbol` are deliberately NOT here. They are constant
+# only when the caller asked about one gene, so lifting them would make the row
+# shape depend on the arguments -- and an agent reading one answer can see the
+# answer and the schema, not the arguments. They stay on the rows always.
+_REQUEST_FIXED_FIELDS = ("datasetId", "unit")
 
 # Each GTEx dataset is annotated against a different GENCODE release, and the
 # API only matches gene IDs carrying that release's version suffix. The values
@@ -274,7 +282,7 @@ class GTExV2Tool(BaseTool):
                     "maxItemsPerPage": per_page,
                     "totalNumberOfItems": total,
                 }
-            results, lifted = hoist_row_constants(results, _MEDIAN_ROW_CONSTANTS)
+            results, lifted = lift_query_fixed_fields(results, _REQUEST_FIXED_FIELDS)
             metadata: Dict[str, Any] = {
                 # The caller asked with a symbol ('TP53'); this answer is the
                 # only place that says which versioned GENCODE id it resolved
@@ -286,13 +294,12 @@ class GTExV2Tool(BaseTool):
                 },
             }
             if lifted:
-                metadata["same_in_every_row"] = lifted
+                metadata["request_fixed_fields"] = lifted
                 metadata["fields_reported_once"] = (
-                    "These fields held the same value in every row, so they "
-                    "are reported here once instead of on each of the "
-                    f"{len(results)} rows: " + ", ".join(sorted(lifted)) + ". "
-                    "Each row keeps the tissue and the median. A query over "
-                    "several genes, datasets or units keeps them on the rows."
+                    "One call asks about one dataset and reports one unit, so "
+                    "these fields are reported once here instead of on each "
+                    "row: " + ", ".join(sorted(lifted)) + ". Every other "
+                    "field, the gene included, is on the row."
                 )
             return {
                 "status": "success",

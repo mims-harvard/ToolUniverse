@@ -73,7 +73,15 @@ def _median(rows, arguments=None):
         )
 
 
-def test_the_rows_are_tissue_median_and_ontology_only():
+def test_the_rows_drop_only_what_every_call_fixes():
+    """datasetId and unit go; the gene stays, however few genes were asked for.
+
+    One call asks about one dataset and reports one unit, so those two are the
+    same on every answer this tool gives -- a shape a caller can read off the
+    schema. The gene is different: it is constant only when a single gene was
+    asked for, and an agent holding one answer cannot see the arguments, so
+    lifting it would hide which shape it got.
+    """
     result = _median(TP53_ROWS)
 
     assert result["data"] == [
@@ -81,16 +89,22 @@ def test_the_rows_are_tissue_median_and_ontology_only():
             "median": 22.459,
             "tissueSiteDetailId": "Adipose_Subcutaneous",
             "ontologyId": "UBERON:0002190",
+            "gencodeId": "ENSG00000141510.16",
+            "geneSymbol": "TP53",
         },
         {
             "median": 9.142,
             "tissueSiteDetailId": "Liver",
             "ontologyId": "UBERON:0001114",
+            "gencodeId": "ENSG00000141510.16",
+            "geneSymbol": "TP53",
         },
         {
             "median": 17.03,
             "tissueSiteDetailId": "Brain_Cortex",
             "ontologyId": "UBERON:0001870",
+            "gencodeId": "ENSG00000141510.16",
+            "geneSymbol": "TP53",
         },
     ]
 
@@ -98,14 +112,12 @@ def test_the_rows_are_tissue_median_and_ontology_only():
 def test_what_left_the_rows_is_still_in_the_envelope():
     result = _median(TP53_ROWS)
 
-    assert result["metadata"]["same_in_every_row"] == {
+    assert result["metadata"]["request_fixed_fields"] == {
         "datasetId": "gtex_v8",
-        "gencodeId": "ENSG00000141510.16",
-        "geneSymbol": "TP53",
         "unit": "TPM",
     }
     # Without `unit` a median is a bare number.
-    assert result["metadata"]["same_in_every_row"]["unit"] == "TPM"
+    assert result["metadata"]["request_fixed_fields"]["unit"] == "TPM"
 
 
 def test_the_resolved_gencode_id_is_recorded_whatever_the_rows_say():
@@ -120,12 +132,12 @@ def test_the_resolved_gencode_id_is_recorded_whatever_the_rows_say():
 def test_the_answer_says_which_fields_it_reported_once():
     note = _median(TP53_ROWS)["metadata"]["fields_reported_once"]
 
-    for field in ("datasetId", "gencodeId", "geneSymbol", "unit"):
+    for field in ("datasetId", "unit"):
         assert field in note
-    assert "same_in_every_row" in note or "reported here once" in note
+    assert "gene" in note, "the note says the gene stayed on the row"
 
 
-def test_a_two_gene_query_keeps_the_gene_on_every_row():
+def test_the_row_shape_does_not_change_with_the_number_of_genes():
     rows = [
         _row("Liver", "UBERON:0001114", 9.142),
         _row(
@@ -139,10 +151,11 @@ def test_a_two_gene_query_keeps_the_gene_on_every_row():
         "ENSG00000141510.16",
         "ENSG00000012048.21",
     ]
-    lifted = result["metadata"].get("same_in_every_row", {})
-    assert "gencodeId" not in lifted and "geneSymbol" not in lifted
-    # The dataset and the unit still agree, so those still move.
+    lifted = result["metadata"]["request_fixed_fields"]
     assert lifted == {"datasetId": "gtex_v8", "unit": "TPM"}
+    # The point of the rule: one gene and two genes give the same row keys.
+    one_gene = _median(TP53_ROWS)
+    assert set(result["data"][0]) == set(one_gene["data"][0])
 
 
 def test_paging_info_and_num_results_are_untouched():

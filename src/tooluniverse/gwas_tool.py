@@ -4,7 +4,7 @@ from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
-from .utils import hoist_row_constants
+from .utils import lift_query_fixed_fields
 
 _EFO_ID_RE = re.compile(r"^[A-Z]+[_:]\d+")
 
@@ -22,20 +22,11 @@ _STUDY_LEVEL_FIELDS = (
     "bg_efo_traits",
 )
 
-# These do belong to the association, but a study usually reports them the same
-# way throughout: `beta` is "-" for every row of an odds-ratio study, and
-# `multi_snp_haplotype`/`snp_interaction` are false unless the study is of that
-# kind. They are lifted only when this answer's rows actually all agree, and
-# they are reported apart from the study's own fields so neither is mistaken
-# for the other.
-_UNIFORM_ASSOCIATION_FIELDS = (
-    "beta",
-    "range",
-    "risk_frequency",
-    "pvalue_description",
-    "multi_snp_haplotype",
-    "snp_interaction",
-)
+# `beta`, `range`, `risk_frequency`, `pvalue_description`, `multi_snp_haplotype`
+# and `snp_interaction` are often the same throughout a study, and they stay on
+# the rows anyway. Nothing about the request fixes them: a caller reading
+# row["beta"] would work on one study and raise KeyError on the next, with
+# nothing on either side marking why. Only what the request fixed is lifted.
 
 # Fix-R31-1: the GWAS Catalog REST API v2 has NO server-side p-value filter.
 # Verified against the published OpenAPI document
@@ -1341,43 +1332,34 @@ class GWASSNPsForGene(GWASRESTTool):
 def _lift_what_every_association_repeats(result: Dict[str, Any]) -> Dict[str, Any]:
     """Move the study's own fields out of its associations and into `metadata`.
 
-    Each association keeps everything that differs between associations; the
-    fields every row of this answer agreed on are reported once, under
-    ``metadata.study`` for the study's own properties and
-    ``metadata.same_in_every_association`` for association fields that this
-    study happens to report identically. Which fields move is decided from the
-    rows at hand, so a call whose rows differ keeps them all.
+    This tool is given a study accession, so every association it returns
+    belongs to that one study: `accession_id`, `pubmed_id`, `first_author`,
+    `reported_trait`, `efo_traits` and `bg_efo_traits` are constant by
+    construction, on every answer to this call, including an answer with a
+    single association. They are reported once under ``metadata.study`` and the
+    rows keep everything that can differ between associations.
+
+    Nothing is decided from the rows. A field that merely happens to be uniform
+    in one answer -- `beta`, `risk_frequency` and the rest -- stays on the rows,
+    because lifting it would make the row shape depend on the data.
     """
     rows = result.get("data")
     if not isinstance(rows, list):
         return result
-    rows, study = hoist_row_constants(rows, _STUDY_LEVEL_FIELDS)
-    rows, uniform = hoist_row_constants(rows, _UNIFORM_ASSOCIATION_FIELDS)
-    if not study and not uniform:
+    rows, study = lift_query_fixed_fields(rows, _STUDY_LEVEL_FIELDS)
+    if not study:
         return result
     result["data"] = rows
     metadata = result.setdefault("metadata", {})
     if not isinstance(metadata, dict):
         metadata = {}
         result["metadata"] = metadata
-    if study:
-        metadata["study"] = study
-    if uniform:
-        metadata["same_in_every_association"] = uniform
-    moved = sorted([*study, *uniform])
+    metadata["study"] = study
     metadata["fields_reported_once"] = (
-        "These fields held the same value in every association returned, so "
-        "they are reported here once instead of on each row: "
-        + ", ".join(moved)
-        + ". "
-        + ("metadata.study holds the study's own properties; " if study else "")
-        + (
-            "metadata.same_in_every_association holds association fields this "
-            "study reports identically throughout. "
-            if uniform
-            else ""
-        )
-        + "Every field that differed between associations is still on the row."
+        "This call names one study, so these fields are the same for every "
+        "association it returns and are reported once in metadata.study "
+        "instead of on each row: " + ", ".join(sorted(study)) + ". Every field "
+        "that can differ between associations is still on the row."
     )
     return result
 

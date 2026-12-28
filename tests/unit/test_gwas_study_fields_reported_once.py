@@ -23,7 +23,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tooluniverse.gwas_tool import GWASAssociationsForStudy
+from tooluniverse.gwas_tool import _STUDY_LEVEL_FIELDS, GWASAssociationsForStudy
 
 pytestmark = pytest.mark.unit
 
@@ -128,21 +128,24 @@ def test_the_study_is_still_reachable_in_the_envelope():
     }
 
 
-def test_association_fields_the_study_repeats_are_reported_apart_from_it():
+def test_fields_the_study_merely_repeats_stay_on_every_row():
     result = _run(STUDY_ROWS)
 
-    # beta/multi_snp_haplotype/snp_interaction/pvalue_description describe the
-    # association, not the study, so they must not land in `study` -- a caller
-    # must not read "beta: -" as a property of GCST000392.
-    assert result["metadata"]["same_in_every_association"] == {
-        "beta": "-",
-        "range": "-",
-        "risk_frequency": "NR",
-        "pvalue_description": "",
-        "multi_snp_haplotype": False,
-        "snp_interaction": False,
-    }
-    assert "beta" not in result["metadata"]["study"]
+    # beta, range, risk_frequency, pvalue_description, multi_snp_haplotype and
+    # snp_interaction are the same throughout THIS study, and nothing about the
+    # request makes that so: an odds-ratio study reports no beta, the next
+    # study does. Lifting them would make the row shape depend on the data, so
+    # a caller reading row["beta"] would work on one study and raise KeyError
+    # on another with nothing marking why. They stay on the rows.
+    for row in result["data"]:
+        assert row["beta"] == "-"
+        assert row["range"] == "-"
+        assert row["risk_frequency"] == "NR"
+        assert row["pvalue_description"] == ""
+        assert row["multi_snp_haplotype"] is False
+        assert row["snp_interaction"] is False
+    assert "same_in_every_association" not in result["metadata"]
+    assert set(result["metadata"]["study"]) == set(_STUDY_LEVEL_FIELDS)
 
 
 def test_what_differs_between_associations_stays_on_the_row():
@@ -165,36 +168,33 @@ def test_what_differs_between_associations_stays_on_the_row():
 def test_the_answer_says_which_fields_it_reported_once():
     note = _run(STUDY_ROWS)["metadata"]["fields_reported_once"]
 
-    for field in ("accession_id", "efo_traits", "beta", "first_author"):
+    for field in ("accession_id", "efo_traits", "first_author"):
         assert field in note
     assert "metadata.study" in note
-    assert "metadata.same_in_every_association" in note
+    # A field that stayed on the rows is not claimed to have been lifted.
+    assert "beta" not in note
 
 
-def test_a_field_that_differs_anywhere_is_not_lifted():
-    # A study that reports a beta on one association and not on the other:
-    # `beta` must stay on both rows, while the study's own fields, which still
-    # agree, still move.
-    rows = [
-        _association(13160, "6:32440750", "HLA-DRA", 1e-100, beta="0.05 unit"),
-        _association(13161, "1:113834946", "PTPN22", 2e-60),
-    ]
-    result = _run(rows)
-
-    assert [row["beta"] for row in result["data"]] == ["0.05 unit", "-"]
-    assert "beta" not in result["metadata"].get("same_in_every_association", {})
-    assert result["metadata"]["study"]["accession_id"] == "GCST000392"
-
-
-def test_a_single_association_keeps_every_field_on_the_row():
-    # One row saves nothing, and "the same in every row" would be a claim about
-    # a single row. Nothing moves.
+def test_a_single_association_lifts_the_study_just_the_same():
+    # The shape must not depend on how many associations came back. An earlier
+    # version required two rows before lifting, so a study with one association
+    # kept the six study fields on its row while every larger study hoisted
+    # them -- the KeyError landed on the smallest answers.
     result = _run([_association(13160, "6:32440750", "HLA-DRA", 1e-100)])
 
-    assert result["data"][0]["accession_id"] == "GCST000392"
-    assert result["data"][0]["first_author"] == "Barrett JC"
-    assert "study" not in result["metadata"]
-    assert "fields_reported_once" not in result["metadata"]
+    row = result["data"][0]
+    for field in _STUDY_LEVEL_FIELDS:
+        assert field not in row, f"{field} is still on the single row"
+    assert result["metadata"]["study"]["accession_id"] == "GCST000392"
+    assert result["metadata"]["study"]["first_author"] == "Barrett JC"
+    assert "fields_reported_once" in result["metadata"]
+
+
+def test_the_row_shape_is_the_same_for_one_row_and_for_many():
+    one = _run([_association(13160, "6:32440750", "HLA-DRA", 1e-100)])
+    many = _run(STUDY_ROWS)
+
+    assert set(one["data"][0]) == set(many["data"][0])
 
 
 def test_pagination_metadata_is_untouched():
