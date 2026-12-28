@@ -116,6 +116,48 @@ def _jittered_sleep(backoff_seconds: float, attempt: int) -> None:
     time.sleep(sleep_s)
 
 
+# How long to keep trying a service that is answering with its own error. Seven
+# seconds is what a caller waiting for one answer can be asked to spend; a
+# service that is down for longer than that is down, and saying so is the
+# better answer.
+SERVER_ERROR_WAITS = (1.0, 2.0, 4.0)
+
+
+def get_through_server_errors(
+    get: Any, url: str, waits: Sequence[float] = SERVER_ERROR_WAITS, **kwargs: Any
+) -> Any:
+    """``get(url, **kwargs)``, repeated while the answer is a 5xx.
+
+    A 5xx is the service's own fault rather than the request's, so the same
+    request is worth sending again; a 4xx is not, and is returned at once.
+
+    The GET callable is passed in rather than taken from ``requests`` here, so
+    that each tool module keeps its own ``requests.get`` as the name a test
+    replaces.
+
+    Args:
+        get: The callable that performs one GET, e.g. ``requests.get``.
+        url: The URL to fetch.
+        waits: Seconds to wait before each further attempt; its length is how
+            many further attempts are made.
+        **kwargs: Passed to *get* unchanged.
+
+    Returns:
+        Any: The last response, a 5xx included -- what a failure means is still
+        the caller's to decide.
+    """
+    response = get(url, **kwargs)
+    for wait in waits:
+        code = getattr(response, "status_code", None)
+        # Anything that is not a number is not a server error: a stand-in
+        # response in a test has no status to compare, and is left alone.
+        if not isinstance(code, int) or isinstance(code, bool) or code < 500:
+            return response
+        time.sleep(wait)
+        response = get(url, **kwargs)
+    return response
+
+
 # Some upstreams block the literal User-Agent requests sends by default.
 #
 # Harvard Dataverse, which hosts every TDC dataset, answers 403 to
