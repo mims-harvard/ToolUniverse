@@ -1,7 +1,7 @@
 """
 SunriseSunset_get_times
 
-Get sunrise, sunset, solar noon, and twilight times for any location on Earth using the Sunrise-S...
+Get sunrise, sunset, solar noon, twilight, golden/blue hour, solar position and moon times for an...
 """
 
 from typing import Any, Optional, Callable
@@ -12,13 +12,14 @@ def SunriseSunset_get_times(
     lat: float,
     lng: float,
     date: Optional[str] = None,
+    tz: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get sunrise, sunset, solar noon, and twilight times for any location on Earth using the Sunrise-S...
+    Get sunrise, sunset, solar noon, twilight, golden/blue hour, solar position and moon times for an...
 
     Parameters
     ----------
@@ -27,7 +28,9 @@ def SunriseSunset_get_times(
     lng : float
         Longitude in decimal degrees (-180 to 180). Examples: -74.0060 (New York), -0...
     date : str
-        Date in YYYY-MM-DD format, or 'today'. Default: today. Examples: '2024-06-21'...
+        Date in YYYY-MM-DD format, or 'today'/'tomorrow'. Default: today at the locat...
+    tz : str
+        IANA time zone name for the returned times, e.g. 'Europe/Madrid' or 'America/...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,7 +46,9 @@ def SunriseSunset_get_times(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"lat": lat, "lng": lng, "date": date}.items() if v is not None
+        k: v
+        for k, v in {"lat": lat, "lng": lng, "date": date, "tz": tz}.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

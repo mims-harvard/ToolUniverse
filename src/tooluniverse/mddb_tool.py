@@ -9,11 +9,14 @@ file size, searchable by protein name or PDB identifier. ToolUniverse can
 run its own MD-adjacent predictions but had no way to find or characterize
 an existing published trajectory.
 
-The search endpoint returns HTTP 500 (bare "Internal Server Error" text,
-no structured body) both when a query genuinely matches nothing and,
-presumably, for unrelated transient failures — the two are not
-distinguishable from the response alone, so both are reported as "no
-matching projects" with that ambiguity stated rather than guessed at.
+A project search runs in two passes, because MDDB's `search` argument and
+its protein names live in different places. `search` covers NAME,
+DESCRIPTION, AUTHORS, GROUPS and REFERENCES, so it finds a UniProt
+accession but not a protein name: measured on 2026-12-28,
+`search=carbonic anhydrase` matched 0 projects while
+`filter=metadata.DOMAINS=ct='carbonic anhydrase'` matched 364, MD-A00001
+("MoDEL 12CA") among them. So a zero-match `search` is retried once against
+metadata.DOMAINS, and the metadata says which pass answered.
 
 API: https://mdposit.mddbr.eu/api/rest/v1
 No authentication required.
@@ -77,6 +80,16 @@ class MDDBTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Error querying MDDB: {str(e)}"}
 
+    def _projects_request(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """One /projects request, returning the decoded payload."""
+        response = requests.get(
+            f"{MDDB_BASE_URL}/projects",
+            params=params,
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return response.json()
+
     def _search_projects(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search MD trajectory projects by protein name or PDB id."""
         query = (arguments.get("query") or "").strip()
@@ -86,34 +99,42 @@ class MDDBTool(BaseTool):
                 "error": "query is required, e.g. a protein name or PDB id "
                 "such as '6M71'.",
             }
+        if "'" in query:
+            # The domain filter below is a quoted expression in MDDB's own
+            # grammar; a query holding an apostrophe cannot be placed in it
+            # safely, and MDDB answers HTTP 400 for a broken one.
+            return {
+                "status": "error",
+                "error": "query cannot contain an apostrophe (') -- MDDB's "
+                "metadata filter grammar quotes the value. Drop the "
+                "apostrophe, e.g. 'Parkinsons' for \"Parkinson's\".",
+            }
 
         limit = arguments.get("limit")
         if not isinstance(limit, int) or limit <= 0:
             limit = 25
         limit = min(limit, 100)
 
-        response = requests.get(
-            f"{MDDB_BASE_URL}/projects",
-            params={"search": query, "limit": limit},
-            timeout=self.timeout,
-        )
-        if response.status_code == 500:
-            # MDDB returns a bare 500 both for genuinely zero-match queries
-            # and, presumably, unrelated transient failures; the response
-            # body gives no way to tell the two apart.
-            return {
-                "status": "error",
-                "error": f"No MDDB projects matching '{query}' (or a "
-                "transient server error -- MDDB returns HTTP 500 for both).",
-            }
-        response.raise_for_status()
-        payload = response.json()
+        matched_by = "search"
+        payload = self._projects_request({"search": query, "limit": limit})
         projects = payload.get("projects") or []
+
+        if not projects:
+            # `search` does not reach metadata.DOMAINS, which is where MDDB
+            # keeps protein names. Measured 2026-12-28: search='carbonic
+            # anhydrase' 0 projects, the domain filter 364.
+            matched_by = "metadata.DOMAINS"
+            payload = self._projects_request(
+                {"filter": f"metadata.DOMAINS=ct='{query}'", "limit": limit}
+            )
+            projects = payload.get("projects") or []
 
         if not projects:
             return {
                 "status": "error",
-                "error": f"No MDDB projects matching '{query}'.",
+                "error": f"No MDDB projects matching '{query}' by name, "
+                "description, authors, groups or UniProt reference, nor by "
+                "protein domain (metadata.DOMAINS).",
             }
 
         rows = []
@@ -125,20 +146,40 @@ class MDDBTool(BaseTool):
                     "name": metadata.get("NAME"),
                     "pdb_ids": metadata.get("PDBIDS") or [],
                     "description": metadata.get("DESCRIPTION"),
+                    "domains": metadata.get("DOMAINS") or [],
                     "force_field": metadata.get("FF"),
                     "program": metadata.get("PROGRAM"),
                 }
             )
 
+        total = payload.get("filteredCount")
+        has_more = isinstance(total, int) and total > len(rows)
         return {
             "status": "success",
             "data": rows,
             "metadata": {
                 "query": query,
-                "total_matching": payload.get("filteredCount"),
+                "matched_by": matched_by,
+                "total_matching": total,
                 "returned": len(rows),
+                "limit": limit,
+                "has_more": has_more,
                 "note": "accession is what get_project expects for full "
-                "simulation parameters.",
+                "simulation parameters."
+                + (
+                    " matched_by='metadata.DOMAINS' means MDDB's `search` "
+                    "argument (NAME, DESCRIPTION, AUTHORS, GROUPS, "
+                    "REFERENCES) found nothing and the protein-domain "
+                    "metadata was searched instead; `domains` says what "
+                    "matched."
+                    if matched_by == "metadata.DOMAINS"
+                    else ""
+                )
+                + (
+                    f" Showing {len(rows)} of {total}; raise limit (max 100) for more."
+                    if has_more
+                    else ""
+                ),
                 "source": "MDDB (Molecular Dynamics Database)",
             },
         }
