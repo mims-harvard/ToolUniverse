@@ -31,6 +31,11 @@ class PrivateAddressError(requests.exceptions.InvalidURL):
     """The address is not on the public internet."""
 
 
+def failure_text(what: str, exc: Exception) -> str:
+    """``"<what>: <exc>"``; a refused address gives its own reason alone."""
+    return str(exc) if isinstance(exc, PrivateAddressError) else f"{what}: {exc}"
+
+
 def private_urls_allowed() -> bool:
     return os.environ.get(ALLOW_PRIVATE_ENV, "").strip().lower() in ("1", "true", "yes")
 

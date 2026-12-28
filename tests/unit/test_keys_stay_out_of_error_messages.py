@@ -32,6 +32,15 @@ CASES = {
     "FAERS_filter_serious_events": ("faers_analytics_tools.json", None),
     "FDA_get_drug_label": ("openfda_label_tools.json", None),
     "FDA_get_boxed_warning_info_by_drug_name": ("fda_drug_labeling_tools.json", None),
+    "BioGRIDORCS_get_screen": ("biogridorcs_tools.json", "BIOGRID_ACCESS_KEY"),
+    "iCite_search_publications": ("icite_tools.json", "NCBI_API_KEY"),
+    "LDlink_get_proxies": ("ldlink_tools.json", "LDLINK_TOKEN"),
+    "PubMed_Guidelines_Search": ("unified_guideline_tools.json", "NCBI_API_KEY"),
+    "MedGen_search_conditions": ("medgen_tools.json", "NCBI_API_KEY"),
+    "ADA_search_standards": ("ada_aha_nccn_tools.json", "NCBI_API_KEY"),
+    "ACC_list_guidelines": ("ada_aha_nccn_tools.json", "NCBI_API_KEY"),
+    "IDSA_search_guidelines": ("ada_aha_nccn_tools.json", "NCBI_API_KEY"),
+    "NCCN_search_guidelines": ("ada_aha_nccn_tools.json", "NCBI_API_KEY"),
 }
 
 

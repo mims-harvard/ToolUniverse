@@ -142,20 +142,6 @@ def test_the_folder_is_the_users_own(monkeypatch, tmp_path):
         cellmarker_tool._data_folder()
 
 
-def test_an_earlier_versions_download_is_used_if_it_is_the_users(monkeypatch, tmp_path):
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    earlier = tmp_path / "tooluniverse_cellmarker_all.zip"
-    assert cellmarker_tool._earlier_download() is None
-    earlier.write_bytes(b"<html>")
-    assert cellmarker_tool._earlier_download() is None
-    with zipfile.ZipFile(earlier, "w") as zf:
-        zf.writestr("all_cell_marker.txt", "")
-    assert cellmarker_tool._earlier_download() == str(earlier)
-    if hasattr(os, "getuid"):
-        monkeypatch.setattr(os, "getuid", lambda: -1)
-        assert cellmarker_tool._earlier_download() is None
-
-
 def test_values_are_cleaned_as_before(monkeypatch, tmp_path):
     publish(
         monkeypatch,

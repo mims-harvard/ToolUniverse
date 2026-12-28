@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import os
 import socket
+import stat
+from contextlib import suppress
 from typing import Any, Dict
 
 # Operations every resident worker answers, whatever model it holds.
@@ -35,21 +37,60 @@ class ProtocolError(RuntimeError):
     """The peer closed mid-message, or sent something that is not one JSON line."""
 
 
+class SocketFolderError(ProtocolError):
+    """The folder of the sockets is not this user's, so nothing in it is trusted."""
+
+
 def socket_path(slug: str, runtime_dir: str | None = None) -> str:
     """The worker socket for ``slug``.
 
     Under ``XDG_RUNTIME_DIR`` when the session has one (tmpfs, 0700, cleaned on
-    logout), else a per-uid directory under the temp dir -- never a shared path
-    another user could pre-create as a symlink.
+    logout), else a per-uid directory under the temp dir. Not the user's cache
+    folder: a socket's path may hold about 100 characters only, and home folders
+    are often on a network drive. Whoever owns the directory decides who answers
+    on the socket, so one that is not this user's is refused.
     """
-    root = runtime_dir or os.environ.get("XDG_RUNTIME_DIR")
+    root, variable = runtime_dir or os.environ.get("XDG_RUNTIME_DIR"), "XDG_RUNTIME_DIR"
     if not root:
-        root = os.path.join(
-            os.environ.get("TMPDIR", "/tmp"), f"tooluniverse-remote-uid{os.getuid()}"
-        )
+        root, variable = os.environ.get("TMPDIR") or "/tmp", "TMPDIR"
+        root = os.path.join(root, f"tooluniverse-remote-uid{os.getuid()}")
+        _own_directory(root, variable)
     root = os.path.join(root, "tooluniverse-remote")
-    os.makedirs(root, mode=0o700, exist_ok=True)
+    _own_directory(root, variable)
     return os.path.join(root, f"{slug}.sock")
+
+
+def _own_directory(path: str, variable: str) -> None:
+    """Make ``path`` a directory that only this user can use, or raise.
+
+    ``variable`` is the one that ``path`` comes from, for the error message.
+
+    Kept here and not in ``tooluniverse.utils``: workers load this file by path
+    in environments without ToolUniverse's dependencies.
+    """
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with suppress(FileExistsError):
+        os.mkdir(path, 0o700)
+    found = os.lstat(path)
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
+        raise SocketFolderError(
+            f"{path} belongs to another user or is not a directory; set {variable} "
+            "to a directory of your own"
+        )
+    if found.st_mode & 0o077:
+        os.chmod(path, 0o700)
+    # Where everybody can rename it (no sticky bit), it can be replaced at any time.
+    above = os.path.dirname(os.path.realpath(path))
+    while True:
+        mode = os.stat(above).st_mode
+        if mode & stat.S_IWOTH and not mode & stat.S_ISVTX:
+            raise SocketFolderError(
+                f"everybody can replace files in {above}; set {variable} to a "
+                "directory of your own"
+            )
+        if above == os.path.dirname(above):
+            return
+        above = os.path.dirname(above)
 
 
 def send_line(sock: socket.socket, payload: Dict[str, Any]) -> None:

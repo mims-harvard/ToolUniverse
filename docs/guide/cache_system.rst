@@ -145,11 +145,27 @@ Example configuration:
     import os
     from tooluniverse import ToolUniverse
 
-    os.environ["TOOLUNIVERSE_CACHE_PATH"] = "/tmp/tooluniverse/cache.sqlite"
+    os.environ["TOOLUNIVERSE_CACHE_PATH"] = os.path.expanduser(
+        "~/.cache/tooluniverse/results.sqlite"
+    )
     os.environ["TOOLUNIVERSE_CACHE_MEMORY_SIZE"] = "1024"
     os.environ["TOOLUNIVERSE_CACHE_DEFAULT_TTL"] = "3600"  # expire after 1 hour
 
     tu = ToolUniverse()
+
+Choose a folder of your own, not one in ``/tmp``. Entries are Python pickles, and
+reading a pickle can run code. So ``ToolUniverse`` does not use
+
+- a file or folder that belongs to another user, or a folder inside one that another
+  user made in a place like ``/tmp``. This also holds for ``root``
+  (``sudo``) and for a group that shares one file: give each user a file.
+- a file that everybody can write to, or a folder in which everybody can replace
+  files (mode ``0777`` without the sticky bit), also further up the path.
+
+It says so in a warning and keeps answers in memory only. A folder that your group
+can write to is used if it is yours, so choose one whose group you trust. In a
+container that runs as ``root``, a mounted folder is used if its owner has no account
+in the container.
 
 Inspecting & Managing Cache
 ---------------------------

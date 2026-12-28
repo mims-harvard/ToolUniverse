@@ -12,7 +12,7 @@ import xmltodict
 
 from .answer_status import with_success_status
 from .base_tool import BaseTool
-from .http_utils import upstream_reason_suffix
+from .http_utils import quote_value, upstream_reason_suffix
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
@@ -120,7 +120,7 @@ class MedlinePlusRESTTool(BaseTool):
             value = str(arguments[ph])
             if ph in self._LOWERCASE_URL_PARAMS:
                 value = value.lower()
-            url_path = url_path.replace(f"{{{ph}}}", value)
+            url_path = url_path.replace(f"{{{ph}}}", quote_value(value))
 
         return url_path
 

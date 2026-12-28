@@ -51,10 +51,13 @@ Output blocks (parseable):
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -106,7 +109,7 @@ PHYKIT_CMD = {
 def ensure_extracted(capsule: Path, group: str, workspace: Path | None = None) -> Path:
     """Extract scogs_<group>.zip into <workspace>/scogs_<group>_extracted/.
 
-    `workspace` defaults to /tmp/scogs_<folder_name>/ to keep the input
+    `workspace` defaults to a new temporary folder, removed at the end, to keep the input
     data folder unmodified — important when the data folder is read-only or
     its checksums are verified by the harness.
 
@@ -116,7 +119,8 @@ def ensure_extracted(capsule: Path, group: str, workspace: Path | None = None) -
     if not zip_path.exists():
         sys.exit(f"ERROR: scogs_{group}.zip not found in {capsule}")
     if workspace is None:
-        workspace = Path("/tmp") / f"scogs_{capsule.name}"
+        workspace = Path(tempfile.mkdtemp(prefix="scogs_"))
+        atexit.register(shutil.rmtree, workspace, ignore_errors=True)
     workspace.mkdir(parents=True, exist_ok=True)
     out_dir = workspace / f"scogs_{group}_extracted"
     if out_dir.exists() and any(out_dir.iterdir()):
@@ -431,7 +435,7 @@ def main():
                          "when comparing tree metrics; also affects denominators.")
     ap.add_argument("--out-json", help="Optional path to write per-ortholog JSON.")
     ap.add_argument("--workspace", type=Path, default=None,
-                    help="Where to extract zip contents. Default /tmp/scogs_<folder>. "
+                    help="Where to extract zip contents. Default: a new temporary folder, removed at the end. "
                          "Pass an explicit path when the input data folder is read-only.")
     args = ap.parse_args()
 

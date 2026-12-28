@@ -68,7 +68,7 @@ class URLHTMLTagTool(BaseTool):
         except requests.Timeout:
             return {"status": "error", "error": "Request timed out."}
         except Exception as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
 
         if resp.status_code != 200:
             return {
@@ -277,7 +277,7 @@ class URLToPDFTextTool(BaseTool):
                 "error": f"Request timed out after {timeout} seconds.",
             }
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Failed to check content type: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to check content type", e)}
 
         # Everything above this point runs on requests alone; Playwright is only
         # needed to render a page requests could not turn into text. Checking

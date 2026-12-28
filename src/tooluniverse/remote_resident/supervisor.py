@@ -137,6 +137,13 @@ class ResidentWorker:
     def socket_path(self) -> str:
         return P.socket_path(self.slug)
 
+    def _has_socket(self) -> bool:
+        """Whether the socket is there; not if its folder is lost or somebody else's."""
+        try:
+            return os.path.exists(self.socket_path)
+        except (OSError, P.SocketFolderError):
+            return False
+
     def is_running(self) -> bool:
         return self._proc is not None and self._proc.poll() is None
 
@@ -186,8 +193,9 @@ class ResidentWorker:
 
         # A socket left by a previous process would be connected to and never
         # answer; the worker unlinks it too, but not if it was killed.
-        if os.path.exists(self.socket_path):
-            os.unlink(self.socket_path)
+        path = self.socket_path
+        if os.path.exists(path):
+            os.unlink(path)
 
         if self.log_path:
             os.makedirs(os.path.dirname(self.log_path) or ".", exist_ok=True)
@@ -205,7 +213,7 @@ class ResidentWorker:
         )
 
         deadline = time.time() + self.start_timeout_s
-        while not os.path.exists(self.socket_path):
+        while not os.path.exists(path):
             rc = self._proc.poll()
             if rc is not None:
                 where = self._transcript()
@@ -216,12 +224,12 @@ class ResidentWorker:
                 why = exit_hint(rc)
                 raise WorkerStartError(
                     f"{self.slug}: the resident worker exited {rc} before it bound "
-                    f"{self.socket_path}{where}{why}"
+                    f"{path}{where}{why}"
                 )
             if time.time() > deadline:
                 self._terminate()
                 raise WorkerStartError(
-                    f"{self.slug}: the resident worker did not bind {self.socket_path} "
+                    f"{self.slug}: the resident worker did not bind {path} "
                     f"within {self.start_timeout_s:.0f}s"
                 )
             time.sleep(0.5)
@@ -305,7 +313,7 @@ class ResidentWorker:
         with self.lock:
             self._stopping = True
             try:
-                if self.is_running() and os.path.exists(self.socket_path):
+                if self.is_running() and self._has_socket():
                     try:
                         self._roundtrip({"op": P.OP_SHUTDOWN}, timeout=grace_s)
                     except (OSError, P.ProtocolError):
@@ -321,7 +329,7 @@ class ResidentWorker:
                 if self._log is not None:
                     self._log.close()
                     self._log = None
-                if os.path.exists(self.socket_path):
+                if self._has_socket():
                     try:
                         os.unlink(self.socket_path)
                     except OSError:

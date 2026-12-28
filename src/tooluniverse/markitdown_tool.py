@@ -128,7 +128,7 @@ class MarkItDownTool(BaseTool):
             return response
 
         except Exception as e:
-            return {"status": "error", "error": f"URI processing failed: {str(e)}"}
+            return {"status": "error", "error": public_url.failure_text("URI processing failed", e)}
 
     def _download_from_url(self, url: str) -> str:
         """Download content from URL to temporary file."""
