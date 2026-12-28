@@ -1,13 +1,13 @@
 [
   {
     "name": "SunriseSunset_get_times",
-    "description": "Get sunrise, sunset, solar noon, and twilight times for any location on Earth using the Sunrise-Sunset.org API. Returns times in UTC ISO 8601 format. Supports historical dates. No authentication required. Useful for astronomy, agriculture, photography planning, circadian rhythm research, and solar energy calculations.",
+    "description": "Get sunrise, sunset, solar noon, twilight, golden/blue hour, solar position and moon times for any location on Earth from the Sunrise-Sunset.org API (v2). Times are ISO 8601 with an explicit offset, in UTC unless a `tz` is given. An event that does not occur is null and `sun_status` says why ('polar_night', 'midnight_sun', 'normal'), so a polar day or night is never reported as a time; an unknown time zone or an out-of-range latitude is refused rather than silently read as UTC or 0. Supports historical and future dates. No authentication required. Attribution to sunrise-sunset.org is required when the data are shown. Useful for astronomy, agriculture, photography planning, circadian rhythm research, and solar energy calculations.",
     "parameter": {
       "type": "object",
       "properties": {
         "lat": {
           "type": "number",
-          "description": "Latitude in decimal degrees (-90 to 90). Examples: 40.7128 (New York), 51.5074 (London), 35.6762 (Tokyo), 48.8566 (Paris), -33.8688 (Sydney)"
+          "description": "Latitude in decimal degrees (-90 to 90). Examples: 40.7128 (New York), 51.5074 (London), 35.6762 (Tokyo), 48.8566 (Paris), -33.8688 (Sydney), 78.22 (Svalbard, polar night in December)"
         },
         "lng": {
           "type": "number",
@@ -18,7 +18,14 @@
             "string",
             "null"
           ],
-          "description": "Date in YYYY-MM-DD format, or 'today'. Default: today. Examples: '2024-06-21', '2024-12-21', 'today'"
+          "description": "Date in YYYY-MM-DD format, or 'today'/'tomorrow'. Default: today at the location. Examples: '2024-06-21', '2024-12-21', 'today'"
+        },
+        "tz": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "IANA time zone name for the returned times, e.g. 'Europe/Madrid' or 'America/Los_Angeles'. Default 'UTC'. Abbreviations such as 'PST' are refused with HTTP 400, not silently replaced by UTC. The zone the location itself is in is reported as `tzid`."
         }
       },
       "required": [
@@ -27,9 +34,9 @@
       ]
     },
     "fields": {
-      "endpoint": "https://api.sunrise-sunset.org/json",
+      "endpoint": "https://api.sunrise-sunset.org/v2",
       "params": {
-        "formatted": "0"
+        "tz": "UTC"
       }
     },
     "type": "BaseRESTTool",
@@ -44,64 +51,259 @@
         "date": "2024-06-21"
       },
       {
+        "lat": 78.22,
+        "lng": 15.65,
+        "date": "2024-12-21"
+      },
+      {
         "lat": 35.6762,
-        "lng": 139.6503
+        "lng": 139.6503,
+        "tz": "Asia/Tokyo"
       }
     ],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
-          "description": "Sun timing data for the location and date",
+          "description": "Sun and moon timing data for the location and date. Any event that does not occur on that date is null; read `sun_status` before treating a null as missing data.",
           "properties": {
-            "results": {
-              "type": "object",
+            "date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The date the times are for, YYYY-MM-DD."
+            },
+            "tzid": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "IANA time zone the times are expressed in, e.g. 'UTC' or 'Arctic/Longyearbyen'."
+            },
+            "utc_offset": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Offset of tzid from UTC on that date, e.g. '+01:00'."
+            },
+            "lat": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Latitude the times were computed for."
+            },
+            "lng": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Longitude the times were computed for."
+            },
+            "sun_status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "'normal', 'polar_night' (the sun does not rise; sunrise and sunset are null and day_length is 0) or 'midnight_sun' (it does not set; day_length is 86400). Near the polar circles a single event can be null on a transition day while sun_status is still 'normal', so each event is read on its own and never derived from another."
+            },
+            "sunrise": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sunrise (sun centre at -0.833 degrees), or null if the sun does not rise on that date."
+            },
+            "sunset": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Sunset, or null if the sun does not set on that date."
+            },
+            "solar_noon": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Solar noon."
+            },
+            "day_length": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Length of the day in seconds: 0 during polar night, 86400 during midnight sun, null when it cannot be derived."
+            },
+            "civil_twilight_begin": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Civil twilight begins (-6 degrees); null if it does not occur."
+            },
+            "civil_twilight_end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Civil twilight ends; null if it does not occur."
+            },
+            "nautical_twilight_begin": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Nautical twilight begins (-12 degrees); null if it does not occur."
+            },
+            "nautical_twilight_end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Nautical twilight ends; null if it does not occur."
+            },
+            "astronomical_twilight_begin": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Astronomical twilight begins (-18 degrees); null if it does not occur."
+            },
+            "astronomical_twilight_end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Astronomical twilight ends; null if it does not occur."
+            },
+            "dawn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Civil dawn; the same instant as civil_twilight_begin."
+            },
+            "dusk": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Civil dusk; the same instant as civil_twilight_end."
+            },
+            "first_light": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Astronomical first light; the same instant as astronomical_twilight_begin."
+            },
+            "last_light": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Astronomical last light; the same instant as astronomical_twilight_end."
+            },
+            "golden_hour": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Golden hour, as begin/end for morning and evening. Each value is null when that golden hour does not occur, e.g. during polar night.",
               "properties": {
-                "sunrise": {
-                  "type": "string",
-                  "description": "Sunrise time in UTC ISO 8601"
+                "morning": {
+                  "type": "object"
                 },
-                "sunset": {
-                  "type": "string",
-                  "description": "Sunset time in UTC ISO 8601"
-                },
-                "solar_noon": {
-                  "type": "string",
-                  "description": "Solar noon time in UTC ISO 8601"
-                },
-                "day_length": {
-                  "type": "integer",
-                  "description": "Day length in seconds"
-                },
-                "civil_twilight_begin": {
-                  "type": "string"
-                },
-                "civil_twilight_end": {
-                  "type": "string"
-                },
-                "nautical_twilight_begin": {
-                  "type": "string"
-                },
-                "nautical_twilight_end": {
-                  "type": "string"
-                },
-                "astronomical_twilight_begin": {
-                  "type": "string"
-                },
-                "astronomical_twilight_end": {
-                  "type": "string"
+                "evening": {
+                  "type": "object"
                 }
               }
             },
-            "status": {
-              "type": "string",
-              "description": "OK or error message"
+            "blue_hour": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Blue hour, as begin/end for morning and evening. Each value is null when that blue hour does not occur, e.g. during polar night.",
+              "properties": {
+                "morning": {
+                  "type": "object"
+                },
+                "evening": {
+                  "type": "object"
+                }
+              }
             },
-            "tzid": {
-              "type": "string",
-              "description": "Timezone identifier"
+            "solar_position": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Sun azimuths at rise and set and at solar noon, and the sun's altitude at solar noon in degrees (negative during polar night, e.g. -11.66 at 78.22N on 2026-12-21). Azimuths are null where the event does not occur.",
+              "properties": {
+                "sunrise_azimuth": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sunset_azimuth": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "solar_noon_azimuth": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "solar_noon_altitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "moonrise": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Moonrise, or null if the moon does not rise on that date."
+            },
+            "moonset": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Moonset, or null if the moon does not set on that date."
+            },
+            "moon_phase": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Moon phase name, e.g. 'Waxing Gibbous'."
+            },
+            "moon_illumination": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Illuminated fraction of the moon in percent."
             }
           },
+          "required": [
+            "date",
+            "tzid",
+            "sun_status"
+          ],
           "not": {
             "required": [
               "error"
@@ -110,9 +312,19 @@
         },
         {
           "type": "object",
+          "description": "The request was refused. Codes include invalid_lat, invalid_lng, invalid_date, invalid_tz and invalid_time_format; an unknown time zone or latitude is an error here rather than a silently substituted value.",
           "properties": {
             "error": {
-              "type": "string"
+              "type": "string",
+              "description": "Error code, e.g. 'invalid_tz'."
+            },
+            "message": {
+              "type": "string",
+              "description": "What to fix, in words."
+            },
+            "docs": {
+              "type": "string",
+              "description": "Link to the documentation for that parameter."
             }
           },
           "required": [
