@@ -200,7 +200,11 @@ def test_config_and_wrapper_expose_real_gene_window_controls():
     """Configuration must no longer claim ENCODE experiments are SCREEN cCREs."""
     config = _config()
     assert "encodeproject.org/search" not in json.dumps(config)
-    assert config["fields"]["screen_endpoint"].endswith("/graphql")
+    # The endpoint must be a Registry of cCREs source, not an experiment
+    # search: the gene resolver reads the registry through the cCRE tool.
+    assert "cCREregistry" in config["fields"]["screen_endpoint"] or config["fields"][
+        "screen_endpoint"
+    ].endswith("/graphql")
     assert {"offset", "flank_bp", "assembly"} <= set(config["parameter"]["properties"])
 
     from tooluniverse.tools.SCREEN_get_regulatory_elements import (

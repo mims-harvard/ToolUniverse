@@ -2,7 +2,7 @@
   {
     "name": "DbGaP_search_studies",
     "type": "DbGaPTool",
-    "description": "Search dbGaP (NCBI's controlled-access US genotype-phenotype archive, the American counterpart to EGA) for studies by title keyword, via its FHIR API. Example: query='diabetes' returns the Diabetes Prevention Program Genetics study. Returns each study's phs_id for use with DbGaP_get_study.",
+    "description": "Search dbGaP (NCBI's controlled-access US genotype-phenotype archive, the American counterpart to EGA) for studies by title keyword, via its FHIR API. Matches the text anywhere in the title. Example: query='diabetes' finds 51 studies, among them the Diabetes Prevention Program Genetics study; metadata.total_matching has the count. Returns each study's phs_id for use with DbGaP_get_study.",
     "fields": {
       "operation": "search_studies"
     },
@@ -12,7 +12,7 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "Study title keyword, e.g. 'diabetes', 'autism'."
+          "description": "Text that the study title contains anywhere, case ignored, e.g. 'diabetes', 'autism'. Several words must stand together in this order, so 'type 2 diabetes' matches and 'diabetes type 2' does not."
         },
         "limit": {
           "type": ["integer", "null"],

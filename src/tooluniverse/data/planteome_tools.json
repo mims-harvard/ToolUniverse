@@ -21,7 +21,8 @@
             "integer",
             "null"
           ],
-          "description": "Max terms to return, 1-100. Default 20."
+          "description": "Max terms to return, 1-10. Default 10. Planteome's /api/search endpoint returns at most 10 rows per query, exposes no result total and accepts no paging parameter, so a higher limit cannot be honoured; metadata.result_set_complete says whether the 10 are the whole result set.",
+          "default": 10
         }
       }
     },
@@ -287,7 +288,8 @@
             "integer",
             "null"
           ],
-          "description": "Max annotations to return, 1-100. Default 20."
+          "description": "Max annotations to return, 1-10. Default 10. Planteome's /api/search endpoint returns at most 10 rows per query, exposes no result total and accepts no paging parameter, so a higher limit cannot be honoured; metadata.result_set_complete says whether the 10 are the whole result set. A gene with more annotations than that cannot be listed in full through this endpoint.",
+          "default": 10
         }
       }
     },
