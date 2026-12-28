@@ -100,7 +100,7 @@ All answer `{"status", "data": {...}}`; the fields named here are under `data`.
 | `PubMed_search_articles` | `query`, `limit` | Returns list of article dicts |
 | `openalex_search_works` | `query`, `limit` | Returns works with citation counts |
 | `EuropePMC_search_articles` | `query`, `page_size` | Returns articles including preprints |
-| `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `intervention`, `pageSize` | Returns clinical trials |
+| `search_clinical_trials` | `query_term`, `condition`, `intervention`, `pageSize` (none required) | Returns clinical trials |
 
 ---
 

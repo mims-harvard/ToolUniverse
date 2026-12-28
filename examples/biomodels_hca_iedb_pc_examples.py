@@ -218,18 +218,18 @@ def example_7_pathway_commons_search():
     tu.load_tools()
     
     # Search for apoptosis pathways
-    result = tu.tools.pc_search_pathways(**{
-        "action": "search_pathways",
-        "keyword": "apoptosis",
-        "limit": 5
+    result = tu.tools.PathwayCommons_search(**{
+        "query": "apoptosis",
+        "type": "Pathway",
+        "organism": 9606
     })
     
-    if "pathways" in result and not result.get("error"):
-        print(f"\n✅ Found {result.get('total_hits', 0)} apoptosis pathways")
+    if isinstance(result, list):
+        print(f"\n✅ Found {len(result)} apoptosis pathways")
         
-        for i, pathway in enumerate(result["pathways"][:3], 1):
+        for i, pathway in enumerate(result[:3], 1):
             print(f"\n{i}. {pathway.get('name', 'N/A')}")
-            print(f"   Source: {pathway.get('source', 'N/A')}")
+            print(f"   Source: {pathway.get('data_source', 'N/A')}")
             print(f"   Organism: {pathway.get('organism', 'N/A')}")
     else:
         print(f"❌ Error: {result.get('error', 'Unknown')}")
@@ -249,21 +249,21 @@ def example_8_pathway_commons_interactions():
     tu = ToolUniverse()
     tu.load_tools()
     
-    # Get interactions for TP53 and MDM2
-    result = tu.tools.pc_get_interactions(**{
-        "action": "get_interaction_graph",
-        "gene_list": ["TP53", "MDM2"]
+    # Get the interaction neighbourhood of TP53
+    result = tu.tools.PathwayCommons_get_neighborhood(**{
+        "gene": "TP53",
+        "organism": 9606
     })
     
     if "interactions" in result and not result.get("error"):
         print(f"\n✅ Found {len(result['interactions'])} interactions")
-        print(f"   Format: {result.get('format', 'N/A')}")
+        print(f"   Unique partners: {result.get('unique_partners', 'N/A')}")
         
         print("\nInteractions:")
         for i, interaction in enumerate(result["interactions"][:10], 1):
-            print(f"{i}. {interaction.get('source', 'N/A')} "
-                  f"--[{interaction.get('relation', 'N/A')}]--> "
-                  f"{interaction.get('target', 'N/A')}")
+            print(f"{i}. {interaction.get('participant_a', 'N/A')} "
+                  f"--[{interaction.get('interaction_type', 'N/A')}]--> "
+                  f"{interaction.get('participant_b', 'N/A')}")
     else:
         print(f"❌ Error: {result.get('error', 'Unknown')}")
 
@@ -289,13 +289,12 @@ def example_9_cross_database_workflow():
     print(f"\nSearching for '{keyword}' across databases...")
     
     # 1. Pathway Commons
-    pc_result = tu.tools.pc_search_pathways(**{
-        "action": "search_pathways",
-        "keyword": keyword,
-        "limit": 2
+    pc_result = tu.tools.PathwayCommons_search(**{
+        "query": keyword,
+        "type": "Pathway"
     })
-    if "pathways" in pc_result:
-        print(f"\n✅ Pathway Commons: {pc_result.get('total_hits', 0)} pathways")
+    if isinstance(pc_result, list):
+        print(f"\n✅ Pathway Commons: {len(pc_result)} pathways")
     
     # 2. BioModels
     bm_result = tu.tools.biomodels_search(**{

@@ -263,7 +263,7 @@ def get_pubchem_assays_for_target(tu, gene_symbol):
 ### 3.1 PDB Structure Retrieval
 
 ```
-1. PDB_search_similar_structures(query=uniprot_accession, type="sequence")
+1. PDB_search_similar_structures(query=uniprot_accession, search_type="sequence")
    -> Extract: PDB IDs with ligands
 
 2. get_protein_metadata_by_pdb_id(pdb_id)

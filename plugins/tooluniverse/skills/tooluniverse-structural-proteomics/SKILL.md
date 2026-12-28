@@ -270,10 +270,10 @@ Phase 8: Evidence integration
 
 | Tool | Mistake | Correct |
 |------|---------|---------|
-| `alphafold_get_prediction/summary` | `uniprot_id` | `qualifier` |
+| `alphafold_get_prediction` / `alphafold_get_summary` | - | `qualifier`; `uniprot_id`, `uniprot_accession` and `accession` are declared aliases and work too |
 | `GPCRdb_get_protein` | `gene_name` | `protein` |
-| `PDBeSIFTS_get_best_structures` | gene symbol | `uniprot_id` (e.g., "P04637") |
-| `Foldseek_search_structure` | `mode="3diaa"` | `mode="tmalign"` |
+| `PDBeSIFTS_get_best_structures` | gene symbol, `uniprot_id` | `uniprot_accession` (e.g., "P04637") |
+| `Foldseek_search_structure` | `mode="tmalign"` | `mode="3diaa"` (the schema default; `tmalign` returned noise-level hits for every query) |
 | `SAbDab_search_structures` | `name` | `query` or `antigen` |
 | `RCSB_get_chemical_component` | `ligand_id` | `comp_id` |
 | `BMRB_search_by_keyword` | `keyword` | `term` |

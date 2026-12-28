@@ -86,7 +86,7 @@ gwas_get_snps_for_gene(gene_symbol="FOXO3")
 gwas_search_associations(query="telomere length")
 
 # OpenTargets aggregated evidence
-OpenTargets_get_associated_targets_by_disease_efoId(efoId="EFO_0004847", limit=20)
+OpenTargets_get_associated_targets_by_disease_efoId(efoId="EFO_0004847", size=20)
 
 # Essential for centenarian studies not in GWAS Catalog
 PubMed_search_articles(query="FOXO3 GWAS longevity centenarian meta-analysis")

@@ -110,7 +110,7 @@ Characterize biological processes, molecular functions, and cellular components.
 Map approved drugs, druggable targets, repurposing opportunities, and clinical trials.
 - `DGIdb_get_drug_gene_interactions` — drug interactions by gene (param: `genes` as array). Often more comprehensive than OpenTargets for drug-gene data.
 - OpenTargets drugs/tractability (use **EFO IDs** like `EFO_0000384` for Crohn's, not MONDO — MONDO IDs may return null for drug queries)
-- `search_clinical_trials` — `query_term` is REQUIRED
+- `search_clinical_trials` — nothing is required; `condition` alone works
 
 ### Phase 7: Multi-Omics Integration
 Integrate findings across all layers. See `integration-scoring.md` for full details.
@@ -134,7 +134,7 @@ These are the most common parameter pitfalls:
 - `HPA_get_rna_expression_by_source`: ALL 3 params required (`gene_name`, `source_type`, `source_name`)
 - `humanbase_ppi_analysis`: ALL params required (`gene_list`, `tissue`, `max_node`, `interaction`, `string_mode`)
 - `expression_atlas_disease_target_score`: `pageSize` is REQUIRED
-- `search_clinical_trials`: `query_term` is REQUIRED even if `condition` is provided
+- `search_clinical_trials`: nothing is required; `condition` alone is a valid disease-only search
 
 For full tool parameters and per-phase workflows, see `tool-reference.md`.
 
