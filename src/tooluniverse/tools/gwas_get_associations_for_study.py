@@ -1,7 +1,7 @@
 """
 gwas_get_associations_for_study
 
-Get all associations for a specific study, sorted by p-value.
+Get all associations for a specific study, sorted by p-value. The fields that every association o...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def gwas_get_associations_for_study(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get all associations for a specific study, sorted by p-value.
+    Get all associations for a specific study, sorted by p-value. The fields that every association o...
 
     Parameters
     ----------

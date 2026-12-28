@@ -4,8 +4,38 @@ from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import hoist_row_constants
 
 _EFO_ID_RE = re.compile(r"^[A-Z]+[_:]\d+")
+
+# Properties of the study, not of any one association in it. Every association
+# the Catalog returns for a study carries them, so a 38-association answer said
+# "GCST000392", "Barrett JC", "19430480" and the full EFO trait object 38 times
+# over: 11,628 of its 35,936 characters of rows, with the result set already
+# complete (totalElements 38, size 50) so no pagination explains it.
+_STUDY_LEVEL_FIELDS = (
+    "accession_id",
+    "pubmed_id",
+    "first_author",
+    "reported_trait",
+    "efo_traits",
+    "bg_efo_traits",
+)
+
+# These do belong to the association, but a study usually reports them the same
+# way throughout: `beta` is "-" for every row of an odds-ratio study, and
+# `multi_snp_haplotype`/`snp_interaction` are false unless the study is of that
+# kind. They are lifted only when this answer's rows actually all agree, and
+# they are reported apart from the study's own fields so neither is mistaken
+# for the other.
+_UNIFORM_ASSOCIATION_FIELDS = (
+    "beta",
+    "range",
+    "risk_frequency",
+    "pvalue_description",
+    "multi_snp_haplotype",
+    "snp_interaction",
+)
 
 # Fix-R31-1: the GWAS Catalog REST API v2 has NO server-side p-value filter.
 # Verified against the published OpenAPI document
@@ -1308,6 +1338,50 @@ class GWASSNPsForGene(GWASRESTTool):
         return result
 
 
+def _lift_what_every_association_repeats(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Move the study's own fields out of its associations and into `metadata`.
+
+    Each association keeps everything that differs between associations; the
+    fields every row of this answer agreed on are reported once, under
+    ``metadata.study`` for the study's own properties and
+    ``metadata.same_in_every_association`` for association fields that this
+    study happens to report identically. Which fields move is decided from the
+    rows at hand, so a call whose rows differ keeps them all.
+    """
+    rows = result.get("data")
+    if not isinstance(rows, list):
+        return result
+    rows, study = hoist_row_constants(rows, _STUDY_LEVEL_FIELDS)
+    rows, uniform = hoist_row_constants(rows, _UNIFORM_ASSOCIATION_FIELDS)
+    if not study and not uniform:
+        return result
+    result["data"] = rows
+    metadata = result.setdefault("metadata", {})
+    if not isinstance(metadata, dict):
+        metadata = {}
+        result["metadata"] = metadata
+    if study:
+        metadata["study"] = study
+    if uniform:
+        metadata["same_in_every_association"] = uniform
+    moved = sorted([*study, *uniform])
+    metadata["fields_reported_once"] = (
+        "These fields held the same value in every association returned, so "
+        "they are reported here once instead of on each row: "
+        + ", ".join(moved)
+        + ". "
+        + ("metadata.study holds the study's own properties; " if study else "")
+        + (
+            "metadata.same_in_every_association holds association fields this "
+            "study reports identically throughout. "
+            if uniform
+            else ""
+        )
+        + "Every field that differed between associations is still on the row."
+    )
+    return result
+
+
 @register_tool("GWASAssociationsForStudy")
 class GWASAssociationsForStudy(GWASRESTTool):
     """Get all associations for a specific study."""
@@ -1330,4 +1404,6 @@ class GWASAssociationsForStudy(GWASRESTTool):
         }
 
         data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "associations")
+        return _lift_what_every_association_repeats(
+            self._extract_embedded_data(data, "associations")
+        )

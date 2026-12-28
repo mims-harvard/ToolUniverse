@@ -14,8 +14,16 @@ import requests
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+from .utils import hoist_row_constants
 
 GTEX_BASE_URL = "https://gtexportal.org/api/v2"
+
+# Four of the seven fields on a median-expression row restate the query rather
+# than the measurement: a 54-tissue answer for TP53 said "gtex_v8",
+# "ENSG00000141510.16", "TP53" and "TPM" 54 times over, 4,752 of its 10,346
+# characters of rows. They are lifted into the envelope only when every row of
+# the answer agrees, so a query over several genes or datasets keeps them.
+_MEDIAN_ROW_CONSTANTS = ("datasetId", "gencodeId", "geneSymbol", "unit")
 
 # Each GTEx dataset is annotated against a different GENCODE release, and the
 # API only matches gene IDs carrying that release's version suffix. The values
@@ -266,11 +274,32 @@ class GTExV2Tool(BaseTool):
                     "maxItemsPerPage": per_page,
                     "totalNumberOfItems": total,
                 }
+            results, lifted = hoist_row_constants(results, _MEDIAN_ROW_CONSTANTS)
+            metadata: Dict[str, Any] = {
+                # The caller asked with a symbol ('TP53'); this answer is the
+                # only place that says which versioned GENCODE id it resolved
+                # to, so it is recorded whether or not the rows were narrowed.
+                "query": {
+                    "gencode_ids": gencode_ids,
+                    "dataset_id": dataset_id,
+                    "tissue_site_detail_ids": list(tissue_ids) or None,
+                },
+            }
+            if lifted:
+                metadata["same_in_every_row"] = lifted
+                metadata["fields_reported_once"] = (
+                    "These fields held the same value in every row, so they "
+                    "are reported here once instead of on each of the "
+                    f"{len(results)} rows: " + ", ".join(sorted(lifted)) + ". "
+                    "Each row keeps the tissue and the median. A query over "
+                    "several genes, datasets or units keeps them on the rows."
+                )
             return {
                 "status": "success",
                 "data": results,
                 "paging_info": paging_info,
                 "num_results": len(results),
+                "metadata": metadata,
             }
         elif response.status_code == 422 and tissue_ids:
             return {

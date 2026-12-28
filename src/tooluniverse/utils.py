@@ -648,6 +648,59 @@ def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
     }
 
 
+def hoist_row_constants(
+    rows: List[Dict[str, Any]],
+    candidates: Any,
+    *,
+    minimum_rows: int = 2,
+) -> tuple:
+    """Lift fields that hold one value in every row out of the rows.
+
+    A long answer that repeats the caller's own query -- the study accession on
+    every one of its associations, the gene symbol on every tissue, the disease
+    on every experiment -- spends its room restating what the caller already
+    knows. On the hosted service one answer is capped at 50,000 characters, so
+    the repetition is what pushes real records out of the answer.
+
+    The decision is taken on *this* answer, never from a fixed list: a field is
+    only lifted when every row agrees on it, because the same field may well
+    vary in the next call (``disease_name`` is constant only while the caller
+    filters by disease). Rows keep every field that differs anywhere.
+
+    Args:
+        rows: The answer's rows. Returned unchanged if fewer than
+            ``minimum_rows``, or if any entry is not a dict.
+        candidates: Field names that may be lifted; others are left alone.
+        minimum_rows: Below this many rows there is nothing to save, and
+            "constant" would be a claim about a single row.
+
+    Returns:
+        tuple: ``(rows, lifted)`` -- the rows without the lifted fields, and a
+        dict of the lifted ``field: value`` pairs. ``lifted`` is empty when
+        nothing qualified, and then ``rows`` is the list that was passed in.
+    """
+    if len(rows) < minimum_rows or not all(isinstance(row, dict) for row in rows):
+        return rows, {}
+
+    first = rows[0]
+    lifted: Dict[str, Any] = {}
+    for field in candidates:
+        if field not in first:
+            continue
+        # `in` and `==` rather than `.get()`: a field missing from one row is
+        # not the same as a field that is null there, and only a field every
+        # row actually carries can stand for all of them.
+        value = first[field]
+        if all(field in row and row[field] == value for row in rows):
+            lifted[field] = value
+    if not lifted:
+        return rows, {}
+    return (
+        [{k: v for k, v in row.items() if k not in lifted} for row in rows],
+        lifted,
+    )
+
+
 def get_parameter_schema(tool_config: Dict[str, Any]) -> Dict[str, Any]:
     """
     Get parameter schema from tool configuration.
