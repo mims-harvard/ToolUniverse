@@ -142,7 +142,7 @@ class FileDownloadTool(BaseTool):
         except requests.exceptions.ConnectionError as e:
             return {"status": "error", "error": f"Connection error: {e}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
         except IOError as e:
             return {"status": "error", "error": f"Failed to write file: {e}"}
         except Exception as e:
@@ -239,7 +239,7 @@ class BinaryDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download binary file: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download binary file", e)}
 
 
 @register_tool("TextDownloadTool")
@@ -293,4 +293,4 @@ class TextDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download text content: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download text content", e)}
