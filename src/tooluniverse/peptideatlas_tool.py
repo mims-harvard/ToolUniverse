@@ -15,7 +15,7 @@ returns the observed-peptide table.
 
 The public ``GetPeptides`` CGI is keyless. JSON is requested with
 ``output_mode=json`` and ``apply_action=QUERY``; a build is selected with
-``atlas_build_id`` (Human 2024-01 = 572) and a protein with
+``atlas_build_id`` (Human 2026-01 = 607) and a protein with
 ``biosequence_name_constraint`` (a UniProt accession or biosequence name).
 """
 
@@ -29,7 +29,7 @@ from .tool_registry import register_tool
 _BASE_URL = "https://db.systemsbiology.net/sbeams/cgi/PeptideAtlas/GetPeptides"
 _TIMEOUT = 30
 _HEADERS = {"Accept": "application/json"}
-_DEFAULT_BUILD_ID = 572  # Human 2024-01
+_DEFAULT_BUILD_ID = 607  # Human 2026-01, the newest Human core build
 
 
 def _err(message: str, **extra: Any) -> Dict[str, Any]:
@@ -65,7 +65,7 @@ def _as_int(value: Any, default: int) -> int:
             "is_subpeptide_of. Distinct from sequence-derived peptide-coverage "
             "tools: PeptideAtlas adds empirical observation frequency and "
             "proteotypic scoring. Keyless public CGI; default build is "
-            "Human 2024-01 (atlas_build_id=572)."
+            "Human 2026-01 (atlas_build_id=607)."
         ),
         "parameter": {
             "type": "object",
@@ -83,7 +83,7 @@ def _as_int(value: Any, default: int) -> int:
                 "atlas_build_id": {
                     "type": ["integer", "string"],
                     "description": (
-                        "PeptideAtlas build to query. Default 572 (Human 2024-01)."
+                        "PeptideAtlas build to query. Default 607 (Human 2026-01)."
                     ),
                 },
                 "row_limit": {
