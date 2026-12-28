@@ -26,7 +26,7 @@ def Zenodo_search_records(
     query : str
         Free text search query for Zenodo records. Use keywords to search across titl...
     limit : int
-        Maximum number of results to return. Must be between 1 and 200.
+        Maximum number of results to return on one page. Must be between 1 and 25: Ze...
     page : int
         One-based result page. Continue with metadata.next_page.
     community : str
