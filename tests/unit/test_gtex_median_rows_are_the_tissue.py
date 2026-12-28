@@ -60,7 +60,11 @@ def _median(rows, arguments=None):
         patch(
             "tooluniverse.gtex_v2_tool._resolve_gencode_id",
             side_effect=lambda gene, dataset: (
-                "ENSG00000141510.16" if gene == "TP53" else gene
+                # As the service does: strip the caller's version suffix and
+                # answer with the one this dataset is annotated against.
+                "ENSG00000141510.16"
+                if gene.split(".")[0] in ("TP53", "ENSG00000141510")
+                else gene
             ),
         ),
         patch("tooluniverse.gtex_v2_tool.requests.get", return_value=response),
@@ -125,7 +129,8 @@ def test_the_resolved_gencode_id_is_recorded_whatever_the_rows_say():
     # versioned id gtex_v8 matched, so it is in the envelope either way.
     result = _median(TP53_ROWS)
 
-    assert result["metadata"]["query"]["gencode_ids"] == ["ENSG00000141510.16"]
+    assert result["metadata"]["query"]["gene_ids_used"] == ["ENSG00000141510.16"]
+    assert result["metadata"]["query"]["gene_ids_requested"] == ["TP53"]
     assert result["metadata"]["query"]["dataset_id"] == "gtex_v8"
 
 
@@ -163,3 +168,35 @@ def test_paging_info_and_num_results_are_untouched():
 
     assert result["num_results"] == 3
     assert result["paging_info"]["totalNumberOfItems"] == 3
+
+
+def test_a_rewritten_gene_version_is_not_echoed_as_the_callers_own():
+    """Asking gtex_v8 for .18 answers about .16 -- and now says so.
+
+    GTEx annotates each dataset against a different GENCODE release, so the
+    resolver strips the caller's version suffix and re-resolves it. That is
+    right: asking gtex_v8 for ENSG00000141510.18 returns an empty HTTP 200
+    that reads as "no data for this gene". What was wrong was the reporting --
+    `metadata.query.gencode_ids` held the rewritten value under the caller's
+    own "query", telling them they had sent something they had not.
+    """
+    result = _median(TP53_ROWS, {"gencode_id": "ENSG00000141510.18"})
+
+    query = result["metadata"]["query"]
+    assert query["gene_ids_requested"] == ["ENSG00000141510.18"]
+    assert query["gene_ids_used"] == ["ENSG00000141510.16"]
+    assert "gencode_ids" not in query, "the ambiguous key is gone, not renamed"
+
+    note = query["gene_id_resolution"]
+    assert "ENSG00000141510.18 -> ENSG00000141510.16" in note
+    assert "GENCODE v26" in note
+    assert "HTTP 200" in note, "say why the substitution is better than an empty answer"
+
+
+def test_an_id_that_needed_no_rewriting_claims_no_substitution():
+    """The note is absent when nothing was changed, so it means something."""
+    result = _median(TP53_ROWS, {"gencode_id": "ENSG00000141510.16"})
+
+    query = result["metadata"]["query"]
+    assert query["gene_ids_requested"] == query["gene_ids_used"]
+    assert "gene_id_resolution" not in query

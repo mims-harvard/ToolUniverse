@@ -69,6 +69,47 @@ class GTExGeneResolutionError(ValueError):
     """Raised when a gene cannot be mapped to the requested GTEx dataset."""
 
 
+def _resolve_gencode_ids(
+    gene_inputs: Any, dataset_id: str = "gtex_v8"
+) -> tuple:
+    """Resolve each id and say which ones were changed on the way.
+
+    ``_resolve_gencode_id`` strips any version suffix the caller gave and
+    re-resolves it against the target dataset's GENCODE release, which is
+    right -- asking gtex_v8 for ENSG00000141510.18 returns an empty HTTP 200
+    that reads as "no data for this gene". But the substitution was never
+    reported: a caller who asked for `.18` was answered about `.16`, and the
+    one place that mentioned the id at all echoed the rewritten value back
+    under `metadata.query` as though it were what they sent.
+
+    Returns:
+        tuple: ``(resolved, substitutions)`` -- the ids to send, and a dict of
+        ``asked: used`` for every id the resolver changed. ``substitutions``
+        is empty when every id was already the right version.
+    """
+    resolved = []
+    substitutions = {}
+    for asked in gene_inputs or []:
+        used = _resolve_gencode_id(asked, dataset_id)
+        resolved.append(used)
+        if used != asked:
+            substitutions[asked] = used
+    return resolved, substitutions
+
+
+def _gene_resolution_note(dataset_id: str, substitutions: Dict[str, str]) -> str:
+    """One sentence a caller can act on, when an id was not the one they sent."""
+    pairs = ", ".join(f"{asked} -> {used}" for asked, used in substitutions.items())
+    version = DATASET_GENCODE_VERSION.get(dataset_id, DEFAULT_GENCODE_VERSION)
+    return (
+        f"{dataset_id} is annotated against GENCODE {version}, so these "
+        f"identifiers were re-resolved to the version it holds: {pairs}. "
+        "The answer is about the resolved identifier. Asking this dataset for "
+        "another version returns an empty result with HTTP 200, which reads "
+        "as 'no data for this gene' rather than as a version mismatch."
+    )
+
+
 def _resolve_gencode_id(
     gene_input: str, dataset_id: str = "gtex_v8", timeout: int = 30
 ) -> str:
@@ -237,9 +278,8 @@ class GTExV2Tool(BaseTool):
         # gtex_v10 is fully queryable once IDs are resolved against GENCODE v39.
         dataset_id = arguments.get("dataset_id", "gtex_v8")
         # Resolve gene symbols/Ensembl IDs to the GENCODE version this dataset uses
-        gencode_ids = [
-            _resolve_gencode_id(gid, dataset_id) for gid in (gencode_ids or [])
-        ]
+        requested_gene_ids = list(gencode_ids or [])
+        gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id")
         if tissue_ids is None:
@@ -284,15 +324,23 @@ class GTExV2Tool(BaseTool):
                 }
             results, lifted = lift_query_fixed_fields(results, _REQUEST_FIXED_FIELDS)
             metadata: Dict[str, Any] = {
-                # The caller asked with a symbol ('TP53'); this answer is the
-                # only place that says which versioned GENCODE id it resolved
-                # to, so it is recorded whether or not the rows were narrowed.
+                # The caller asked with a symbol ('TP53') or a versioned id;
+                # this answer is the only place that says which versioned
+                # GENCODE id the dataset was actually asked about. Reporting
+                # the resolved value under the caller's own "query" would tell
+                # them they sent something they did not, so the two are
+                # separate and a substitution says so in words.
                 "query": {
-                    "gencode_ids": gencode_ids,
+                    "gene_ids_requested": list(requested_gene_ids),
+                    "gene_ids_used": gencode_ids,
                     "dataset_id": dataset_id,
                     "tissue_site_detail_ids": list(tissue_ids) or None,
                 },
             }
+            if _substitutions:
+                metadata["query"]["gene_id_resolution"] = _gene_resolution_note(
+                    dataset_id, _substitutions
+                )
             if lifted:
                 metadata["request_fixed_fields"] = lifted
                 metadata["fields_reported_once"] = (
@@ -333,9 +381,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = [gencode_ids]
         dataset_id = arguments.get("dataset_id", "gtex_v8")
         # Resolve gene symbols/Ensembl IDs to the GENCODE version this dataset uses
-        gencode_ids = [
-            _resolve_gencode_id(gid, dataset_id) for gid in (gencode_ids or [])
-        ]
+        gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id", [])
         attribute_subset = arguments.get("attribute_subset")
@@ -474,7 +520,7 @@ class GTExV2Tool(BaseTool):
         if isinstance(gencode_ids, str):
             gencode_ids = [gencode_ids]
         # Resolve gene symbols/Ensembl IDs to the GENCODE version this dataset uses
-        gencode_ids = [_resolve_gencode_id(gid, dataset_id) for gid in gencode_ids]
+        gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
         if isinstance(variant_ids, str):
             variant_ids = [variant_ids]
         if isinstance(tissue_ids, str):
@@ -721,7 +767,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = arguments.get("gencode_id") or []
             if isinstance(gencode_ids, str):
                 gencode_ids = [gencode_ids]
-            gencode_ids = [_resolve_gencode_id(gid, dataset_id) for gid in gencode_ids]
+            gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
             variant_ids = arguments.get("variant_id") or []
             if isinstance(variant_ids, str):
                 variant_ids = [variant_ids]
@@ -769,7 +815,7 @@ class GTExV2Tool(BaseTool):
         if isinstance(gencode_ids, str):
             gencode_ids = [gencode_ids]
         dataset_id = arguments.get("dataset_id", "gtex_v8")
-        gencode_ids = [_resolve_gencode_id(gid, dataset_id) for gid in gencode_ids]
+        gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id") or []
         if isinstance(tissue_ids, str):
@@ -824,7 +870,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = [gencode_ids]
         # snRNA-seq data lives only in the pilot dataset.
         dataset_id = arguments.get("dataset_id", "gtex_snrnaseq_pilot")
-        gencode_ids = [_resolve_gencode_id(gid, dataset_id) for gid in gencode_ids]
+        gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id") or []
         if isinstance(tissue_ids, str):
