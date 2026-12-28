@@ -1,6 +1,7 @@
 [
   {
     "type": "FileDownloadTool",
+    "cacheable": false,
     "name": "download_file",
     "description": "Download files from HTTP/HTTPS URLs with cross-platform support (Windows, Mac, Linux). Similar to curl but platform-independent. Can save to specified path or temporary directory.",
     "fields": {
@@ -20,7 +21,7 @@
         },
         "output_path": {
           "type": "string",
-          "description": "Optional path to save the file. If not specified, file will be saved to system temp directory.",
+          "description": "Optional path to save the file. If not specified, it is saved in a new folder of the system temp directory (see file_path) and removed after a week without changes; give a path for a file you need longer.",
           "example": "/tmp/downloaded_file.txt or C:\\Users\\Downloads\\file.txt"
         },
         "timeout": {
@@ -67,6 +68,10 @@
           ],
           "description": "Where the file was written locally."
         },
+        "file_kept_until": {
+          "type": "string",
+          "description": "When the file may be removed. Only without output_path: copy a file that you need for longer."
+        },
         "file_size": {
           "type": [
             "integer",
@@ -105,6 +110,7 @@
   },
   {
     "type": "BinaryDownloadTool",
+    "cacheable": false,
     "name": "download_binary_file",
     "description": "Download binary files (images, videos, executables) with chunked streaming for better memory management. Optimized for large files.",
     "fields": {

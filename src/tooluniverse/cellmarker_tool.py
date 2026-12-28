@@ -46,7 +46,7 @@ from .base_tool import BaseTool
 from .bounded_retry import BoundedRetry
 from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
-from .utils import get_user_cache_dir
+from .utils import get_user_cache_dir, open_to_everybody
 
 
 # CellMarker 3.0 publishes the full marker set as a zipped tab-separated table
@@ -73,14 +73,17 @@ _LOAD_LOCK = threading.Lock()
 def _data_folder() -> str:
     """The folder of the marker file: the user's cache folder, if usable.
 
-    Where that cannot be written (a read-only home folder), a folder of this
-    user in the temporary folder. Anybody can create names there, so one that
+    Where that cannot be written (a read-only home folder), or everybody can replace
+    files in it, a folder of this user in the temporary folder. Anybody can create names there, so one that
     another user made or can write to is refused.
     """
     folder = os.path.join(get_user_cache_dir(), "cellmarker")
     with suppress(OSError):
         os.makedirs(folder, exist_ok=True)
-    if os.access(folder, os.W_OK) or os.path.exists(os.path.join(folder, _INDEX_NAME)):
+    usable = os.access(folder, os.W_OK) or os.path.exists(
+        os.path.join(folder, _INDEX_NAME)
+    )
+    if usable and not open_to_everybody(folder):
         return folder
     uid = os.getuid() if hasattr(os, "getuid") else None
     folder = os.path.join(tempfile.gettempdir(), f"tooluniverse-cellmarker-{uid}")
@@ -323,25 +326,10 @@ def _build_index(lines: Iterable[str], path: str) -> None:
         db.commit()
 
 
-def _earlier_download() -> Optional[str]:
-    """This user's download by an earlier ToolUniverse version, if still there."""
-    path = os.path.join(tempfile.gettempdir(), "tooluniverse_cellmarker_all.zip")
-    try:
-        found = os.lstat(path)
-    except OSError:
-        return None
-    mine = not hasattr(os, "getuid") or found.st_uid == os.getuid()
-    usable = mine and stat.S_ISREG(found.st_mode) and zipfile.is_zipfile(path)
-    return path if usable else None
-
-
 def _make_index(
-    folder: str,
-    timeout: int,
-    source: Optional[str] = None,
-    remember_a_failed_download: bool = False,
+    folder: str, timeout: int, remember_a_failed_download: bool = False
 ) -> None:
-    """Put the SQLite file made from a new download (or ``source``) in ``folder``.
+    """Put the SQLite file made from a new download in ``folder``.
 
     Both are written under names of their own and the result is renamed, so
     another process sees no file or a complete one. Two processes that start
@@ -356,14 +344,13 @@ def _make_index(
     parts = [os.path.join(folder, f"{uuid.uuid4().hex}.part") for _ in range(2)]
     download, built = parts
     try:
-        if source is None:
-            try:
-                _download_marker_table(download, timeout)
-            except Exception as failure:
-                if remember_a_failed_download:
-                    _remember_download_failure(failure)
-                raise
-        with zipfile.ZipFile(source or download) as zf:
+        try:
+            _download_marker_table(download, timeout)
+        except Exception as failure:
+            if remember_a_failed_download:
+                _remember_download_failure(failure)
+            raise
+        with zipfile.ZipFile(download) as zf:
             with zf.open(_ZIP_MEMBER) as member:
                 _build_index(
                     io.TextIOWrapper(member, encoding="utf-8", newline=""), built
@@ -426,13 +413,8 @@ def _open_index(timeout: int = 180) -> sqlite3.Connection:
         folder = _data_folder()
         path = os.path.join(folder, _INDEX_NAME)
         if not os.path.exists(path):
-            earlier = _earlier_download()
-            if earlier:
-                with suppress(Exception):  # unreadable: download it anew below
-                    _make_index(folder, timeout, earlier)
-            if not os.path.exists(path):
-                _raise_if_download_just_failed()
-                _make_index(folder, timeout, remember_a_failed_download=True)
+            _raise_if_download_just_failed()
+            _make_index(folder, timeout, remember_a_failed_download=True)
         elif time.time() - os.path.getmtime(path) > _INDEX_MAX_AGE:
             try:
                 _make_index(folder, timeout=10)

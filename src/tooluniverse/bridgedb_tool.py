@@ -15,6 +15,7 @@ Reference: van Iersel et al., BMC Bioinformatics 2010, 11:5
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .identifier_spelling import without_ensembl_version
 from .tool_registry import register_tool
 
@@ -200,7 +201,10 @@ class BridgeDbTool(BaseTool):
 
         system_code = self._resolve_system_code(source)
         url = "{}/{}/xrefs/{}/{}".format(
-            BRIDGEDB_BASE_URL, organism, system_code, identifier
+            BRIDGEDB_BASE_URL,
+            organism,
+            system_code,
+            quote_value(identifier, slash=True),
         )
 
         params = {}
@@ -246,7 +250,9 @@ class BridgeDbTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        url = "{}/{}/search/{}".format(BRIDGEDB_BASE_URL, organism, query)
+        url = "{}/{}/search/{}".format(
+            BRIDGEDB_BASE_URL, organism, quote_value(query, slash=True)
+        )
 
         response = self.session.get(url, timeout=self.timeout)
         if response.status_code not in (200, 204):
@@ -302,7 +308,10 @@ class BridgeDbTool(BaseTool):
 
         system_code = self._resolve_system_code(source)
         url = "{}/{}/attributes/{}/{}".format(
-            BRIDGEDB_BASE_URL, organism, system_code, identifier
+            BRIDGEDB_BASE_URL,
+            organism,
+            system_code,
+            quote_value(identifier, slash=True),
         )
 
         response = self.session.get(url, timeout=self.timeout)

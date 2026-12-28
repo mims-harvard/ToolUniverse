@@ -46,7 +46,6 @@ def publish(monkeypatch, folder, rows):
     cache = folder / "cache"
     cache.mkdir(exist_ok=True)
     monkeypatch.setattr(cellmarker_tool, "_data_folder", lambda: str(cache))
-    monkeypatch.setattr(cellmarker_tool, "_earlier_download", lambda: None)
     monkeypatch.setattr(
         cellmarker_tool,
         "_download_marker_table",
