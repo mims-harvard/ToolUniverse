@@ -22,6 +22,17 @@ rnacentral
 esm                  # needs the optional `esm` ML package (heavy, not installed)
 semantic_scholar     # anonymous ~1 req/s limit; 429s under the parallel sweep
 semantic_scholar_ext
+# EMBL-EBI will not start a sequence-analysis job without the address of the
+# person running it. The tools take it as `email` on the call and fall back to
+# EBI_EMAIL; the declared examples use the fallback, which CI does not set, and
+# an address must never be invented -- EBI blocks ones that send too many jobs.
+ebi_sequence
+ebi_alignment
+interproscan
+# Needs the euhealth collection installed under the user cache
+# (tu-datastore sync-hf download --collection euhealth). The sweep host has no
+# datastore, so all 21 tools answer "euhealth.db missing".
+euhealth
 
 # --- transient / flaky (passed on re-run); listed to keep noise down ---
 ensembl_phenotype

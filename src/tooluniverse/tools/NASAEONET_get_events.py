@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def NASAEONET_get_events(
-    status: Optional[str] = None,
+    status: Optional[str] = "all",
     category: Optional[str] = None,
     limit: Optional[int] = 10,
     days: Optional[int] = None,
@@ -28,7 +28,7 @@ def NASAEONET_get_events(
     Parameters
     ----------
     status : str
-        Event status: 'open' (ongoing events) or 'closed' (past events). Default: both
+        Event status: 'open' (ongoing events) or 'closed' (past events) or 'all' (bot...
     category : str
         Filter by event category. Values: 'wildfires', 'severeStorms', 'volcanoes', '...
     limit : int
