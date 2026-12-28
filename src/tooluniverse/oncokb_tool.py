@@ -6,6 +6,13 @@ the effects and treatment implications of specific cancer gene alterations.
 
 API Documentation: https://api.oncokb.org/
 Requires API token: https://www.oncokb.org/apiAccess
+
+There used to be a public demo server at demo.oncokb.org, used whenever no token
+was set. On 2026-12-28 that whole host answered HTTP 503 to every request,
+including its home page, so every OncoKB tool returned a bare "HTTP error: 503"
+without a token. www.oncokb.org/api/v1 answers 401 instead, and only its /info
+endpoint answers at all unauthenticated, so there is nothing a token-less caller
+can do: the tools now say a token is needed rather than making a doomed request.
 """
 
 import requests
@@ -15,7 +22,6 @@ from .tool_registry import register_tool
 
 # Base URL for OncoKB API
 ONCOKB_API_URL = "https://www.oncokb.org/api/v1"
-ONCOKB_DEMO_URL = "https://demo.oncokb.org/api/v1"
 
 
 @register_tool("OncoKBTool")
@@ -29,8 +35,8 @@ class OncoKBTool(BaseTool):
     - FDA-approved and investigational treatments
     - Gene-level oncogenic classifications
 
-    Requires API token via ONCOKB_API_TOKEN environment variable.
-    Demo API available for testing (limited to BRAF, TP53, ROS1 genes).
+    Requires API token via ONCOKB_API_TOKEN environment variable; OncoKB
+    answers nothing without one.
     """
 
     def __init__(self, tool_config: Dict[str, Any]):
@@ -43,17 +49,8 @@ class OncoKBTool(BaseTool):
         return self.credential("ONCOKB_API_TOKEN") or ""
 
     @property
-    def use_demo(self) -> bool:
-        return not bool(self.api_token)
-
-    @property
     def base_url(self) -> str:
-        return ONCOKB_DEMO_URL if self.use_demo else ONCOKB_API_URL
-
-    @property
-    def _api_mode(self) -> str:
-        """Return the current API mode label."""
-        return "demo" if self.use_demo else "authenticated"
+        return ONCOKB_API_URL
 
     def _get_headers(self) -> Dict[str, str]:
         """Get request headers with authentication."""
@@ -65,22 +62,21 @@ class OncoKBTool(BaseTool):
             headers["Authorization"] = f"Bearer {self.api_token}"
         return headers
 
-    def _demo_gene_note(self, gene: str) -> str:
-        return (
-            f"Demo mode: {gene} is not in the demo dataset (limited to BRAF, TP53, ROS1). "
-            "Set ONCOKB_API_TOKEN for full coverage. Get a token at https://www.oncokb.org/apiAccess"
-        )
-
-    def _apply_demo_gene_warning(
-        self, data: Dict[str, Any], metadata: Dict[str, Any], gene: str
-    ) -> None:
-        """Mutate data and metadata in-place with demo-mode warning when gene is absent."""
-        note = self._demo_gene_note(gene)
-        metadata["note"] = note
-        data["warning"] = note
-
     def _make_request(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
         """Make a GET request to the OncoKB API with standard error handling."""
+        if not self.api_token:
+            # Measured 2026-12-28: every OncoKB endpoint but /info answers 401
+            # without a token, so the request cannot succeed. Saying which key is
+            # missing and where to get one beats a status code from the attempt.
+            return {
+                "ok": False,
+                "error": (
+                    "OncoKB needs an API token: set ONCOKB_API_TOKEN. Get one at "
+                    "https://www.oncokb.org/apiAccess (free for academic use). "
+                    "CIViC (civic_search_genes, civic_search_variants) answers "
+                    "clinical variant questions without a login."
+                ),
+            }
         try:
             response = requests.get(
                 f"{self.base_url}/{endpoint}",
@@ -171,13 +167,10 @@ class OncoKBTool(BaseTool):
         data = resp["data"]
         metadata: Dict[str, Any] = {
             "source": "OncoKB",
-            "api_mode": self._api_mode,
+            "api_mode": "authenticated",
             "gene": gene,
             "variant": variant,
         }
-        # Demo API silently returns geneExist=False for genes outside its limited set.
-        if self.use_demo and not data.get("geneExist", True):
-            self._apply_demo_gene_warning(data, metadata, gene)
         return {"status": "success", "data": data, "metadata": metadata}
 
     def _get_gene_info(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -189,41 +182,6 @@ class OncoKBTool(BaseTool):
                 "error": "Missing required parameter: gene (or gene_symbol)",
             }
 
-        # Demo API doesn't support /genes/{gene}, use /utils/allCuratedGenes instead
-        if self.use_demo:
-            resp = self._make_request("utils/allCuratedGenes", {})
-            if not resp["ok"]:
-                return {"status": "error", "error": resp["error"]}
-
-            gene_data = next(
-                (
-                    g
-                    for g in resp["data"]
-                    if g.get("hugoSymbol", "").upper() == gene.upper()
-                ),
-                None,
-            )
-            if not gene_data:
-                data: Dict[str, Any] = {}
-                metadata: Dict[str, Any] = {
-                    "source": "OncoKB",
-                    "api_mode": "demo",
-                    "gene": gene,
-                }
-                self._apply_demo_gene_warning(data, metadata, gene)
-                return {"status": "success", "data": data, "metadata": metadata}
-            return {
-                "status": "success",
-                "data": gene_data,
-                "metadata": {
-                    "source": "OncoKB",
-                    "api_mode": "demo",
-                    "gene": gene,
-                    "note": "Demo mode: limited to curated cancer genes",
-                },
-            }
-
-        # Full API supports /genes/{gene}
         resp = self._make_request(f"genes/{gene}", {})
         if not resp["ok"]:
             error_msg = resp["error"]
@@ -250,7 +208,7 @@ class OncoKBTool(BaseTool):
         data = resp["data"]
 
         # Filter to only include cancer genes (oncogene or TSG).
-        # Demo API returns geneType:"ONCOGENE"/"TSG" instead of boolean fields.
+        # Some records carry geneType:"ONCOGENE"/"TSG" instead of boolean fields.
         def _is_cancer_gene(g: dict) -> bool:
             if g.get("oncogene") or g.get("tsg"):
                 return True
@@ -261,14 +219,8 @@ class OncoKBTool(BaseTool):
 
         metadata: Dict[str, Any] = {
             "source": "OncoKB",
-            "api_mode": self._api_mode,
+            "api_mode": "authenticated",
         }
-        if self.use_demo:
-            metadata["note"] = (
-                "Demo mode: results are limited. Set ONCOKB_API_TOKEN "
-                "environment variable for full cancer gene list (700+ genes). "
-                "Get a token at https://www.oncokb.org/apiAccess"
-            )
         return {
             "status": "success",
             "data": {
@@ -290,7 +242,7 @@ class OncoKBTool(BaseTool):
             "data": resp["data"],
             "metadata": {
                 "source": "OncoKB",
-                "api_mode": self._api_mode,
+                "api_mode": "authenticated",
                 "description": "OncoKB evidence levels for therapeutic actionability",
             },
         }
@@ -335,10 +287,8 @@ class OncoKBTool(BaseTool):
         data = resp["data"]
         metadata: Dict[str, Any] = {
             "source": "OncoKB",
-            "api_mode": self._api_mode,
+            "api_mode": "authenticated",
             "gene": gene,
             "copy_number_type": cna_type,
         }
-        if self.use_demo and not data.get("geneExist", True):
-            self._apply_demo_gene_warning(data, metadata, gene)
         return {"status": "success", "data": data, "metadata": metadata}

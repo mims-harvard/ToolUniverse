@@ -14,6 +14,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import not_found_message
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
@@ -103,9 +104,12 @@ class InterProEntryTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else "unknown"
             if code == 404:
+                asked = arguments.get("accession", arguments.get("query", ""))
+                url = e.response.url if e.response is not None else ""
                 return {
                     "status": "error",
-                    "error": f"Not found: {arguments.get('accession', arguments.get('query', ''))}",
+                    "error": not_found_message(url, asked),
+                    "retriable": True,
                 }
             return {"status": "error", "error": f"InterPro API HTTP error: {code}"}
         except Exception as e:

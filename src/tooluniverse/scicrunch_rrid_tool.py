@@ -53,6 +53,62 @@ def _alternate_identifiers(entries: Any) -> List[str]:
     return out
 
 
+def _vendors(entries: Any) -> List[Dict[str, Any]]:
+    """SciCrunch's vendor/catalogue entries for one resolver record.
+
+    A cell line is sold by many repositories, and the resolver carries one
+    record per vendor/catalogue number, each with its own proper citation.
+    An entry with neither a name nor a catalogue number is an empty
+    placeholder (the record whose citation is the bare RRID) and is skipped.
+    """
+    out: List[Dict[str, Any]] = []
+    if not isinstance(entries, list):
+        return out
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("name") or None
+        catalog_number = entry.get("catalogNumber") or None
+        if not name and not catalog_number:
+            continue
+        vendor = {
+            "name": name,
+            "catalog_number": catalog_number,
+            "uri": entry.get("uri") or None,
+        }
+        if vendor not in out:
+            out.append(vendor)
+    return out
+
+
+def _issues(block: Any) -> List[Dict[str, Any]]:
+    """Flatten a resolver record's curation issues.
+
+    ``issues`` holds "direct" problems with this vendor/catalogue entry and
+    "indirect" ones inherited from another entry for the same resource. A
+    "Discontinued" flag lives here and nowhere else, so a caller that never
+    sees it can cite a catalogue number that can no longer be bought.
+    """
+    out: List[Dict[str, Any]] = []
+    if not isinstance(block, dict):
+        return out
+    for kind in ("direct", "indirect"):
+        for entry in block.get(kind) or []:
+            if not isinstance(entry, dict):
+                continue
+            issue = {
+                "issue": entry.get("issue"),
+                "vendor": entry.get("vendor"),
+                "catalog_number": entry.get("catalogNumber"),
+                "comments": entry.get("comments"),
+                "discontinued": bool(entry.get("discontinued")),
+                "direct": kind == "direct",
+            }
+            if issue not in out:
+                out.append(issue)
+    return out
+
+
 def _availability(entries: Any) -> List[str]:
     """SciCrunch availability/licence keywords, e.g. "Restricted", "Available"."""
     if not isinstance(entries, list):
@@ -147,9 +203,69 @@ class SciCrunchRRIDTool(BaseTool):
                 "error": f"No SciCrunch record for '{rrid}'.",
             }
 
+        total = (payload.get("hits") or {}).get("total")
+        if isinstance(total, dict):
+            total = total.get("value")
+        if not isinstance(total, int) or isinstance(total, bool):
+            total = len(hits)
+
+        # One RRID resolves to one record per vendor/catalogue number: HeLa
+        # (RRID:CVCL_0030) has 30, and they are not duplicates -- each carries
+        # its own properCitation ("BCRJ Cat# 0100, ..." vs "ATCC Cat#
+        # CRL-7923, ..."), its own vendor entry and its own curation issues.
+        # Only the first was read, so the caller saw one arbitrary vendor's
+        # citation presented as the citation and never learned that the others,
+        # or a "Discontinued" flag, existed. The scalar fields (name,
+        # description, categories, cross-references) are identical across the
+        # records, so the single-record shape is kept and the per-vendor detail
+        # is collected across all of them.
         source = hits[0].get("_source") or {}
         item = source.get("item") or {}
         rrid_info = source.get("rrid") or {}
+
+        proper_citations: List[str] = []
+        vendors: List[Dict[str, Any]] = []
+        issues: List[Dict[str, Any]] = []
+        issue_status: List[str] = []
+        for hit in hits:
+            hit_source = hit.get("_source") or {}
+            if not isinstance(hit_source, dict):
+                continue
+            hit_rrid = hit_source.get("rrid")
+            citation = (
+                hit_rrid.get("properCitation") if isinstance(hit_rrid, dict) else None
+            )
+            if citation and citation not in proper_citations:
+                proper_citations.append(citation)
+            for vendor in _vendors(hit_source.get("vendors")):
+                if vendor not in vendors:
+                    vendors.append(vendor)
+            issues_block = hit_source.get("issues")
+            for issue in _issues(issues_block):
+                # The same issue is recorded against the vendor entry it
+                # belongs to ("direct") and inherited by the sibling records
+                # ("indirect"). Across the whole RRID it is one issue, so fold
+                # the copies together and keep `direct` if any copy was.
+                match = next(
+                    (
+                        existing
+                        for existing in issues
+                        if all(
+                            existing[key] == issue[key]
+                            for key in ("issue", "vendor", "catalog_number", "comments")
+                        )
+                    ),
+                    None,
+                )
+                if match is None:
+                    issues.append(issue)
+                elif issue["direct"]:
+                    match["direct"] = True
+            if isinstance(issues_block, dict):
+                for status in issues_block.get("status") or []:
+                    if status and status not in issue_status:
+                        issue_status.append(status)
+
         distributions = source.get("distributions") or {}
         current_urls = [
             d.get("uri")
@@ -191,11 +307,36 @@ class SciCrunchRRIDTool(BaseTool):
                 ],
                 "synonyms": _names(item.get("synonyms")),
                 "proper_citation": rrid_info.get("properCitation"),
+                # Every record's citation, deduplicated. The one above is a
+                # single vendor's and is not the one most papers cite.
+                "proper_citations": proper_citations,
+                # Who supplies the resource and under which catalogue number,
+                # across every record for this RRID.
+                "vendors": vendors,
+                # Curation issues, "Discontinued" among them -- the reason a
+                # catalogue number in proper_citations may no longer be
+                # orderable. Never reached the caller before.
+                "issues": issues,
+                "issue_status": issue_status,
+                "discontinued": any(i.get("discontinued") for i in issues),
                 "landing_page_urls": current_urls,
                 "alternate_landing_page_urls": alternate_urls,
             },
             "metadata": {
                 "rrid": rrid,
+                "total_records": total,
+                "returned": len(hits),
+                "records_note": (
+                    f"SciCrunch holds {total} records for this RRID, one per "
+                    "vendor/catalogue number, each with its own proper "
+                    "citation and its own curation issues. The fields above "
+                    "describe the resource itself and are identical across "
+                    "them; proper_citations, vendors, issues and issue_status "
+                    f"are collected across all {len(hits)} records read, while "
+                    "proper_citation is the first record's alone."
+                )
+                if total > 1
+                else "SciCrunch holds one record for this RRID.",
                 "note": "For antibody RRIDs (AB_ prefix), "
                 "AntibodyRegistry_resolve_rrid returns richer "
                 "antibody-specific fields (target, clonality, host).",

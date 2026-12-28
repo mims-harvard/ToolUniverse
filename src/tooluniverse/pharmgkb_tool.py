@@ -200,8 +200,56 @@ class PharmGKBTool(BaseTool):
         result = api_response.get("data", api_response)
         return {"status": "success", "data": result}
 
+    def _page(
+        self,
+        results: list,
+        arguments: Dict[str, Any],
+        default_limit: int = 50,
+        max_limit: int = 500,
+    ) -> tuple[list, Dict[str, Any]]:
+        """Cut a list of records to one page and say what was cut.
+
+        PharmGKB's list endpoints take no server-side paging -- a `limit`
+        query parameter is answered with HTTP 400 "No such property: 'limit'"
+        -- so the whole match set arrives in one response and the page is
+        taken here.
+        """
+        try:
+            limit = int(arguments.get("limit", default_limit))
+        except (TypeError, ValueError):
+            limit = default_limit
+        limit = max(1, min(limit, max_limit))
+        try:
+            offset = max(0, int(arguments.get("offset", 0)))
+        except (TypeError, ValueError):
+            offset = 0
+
+        total = len(results)
+        page = results[offset : offset + limit]
+        has_more = offset + len(page) < total
+        return page, {
+            "total_results": total,
+            "returned": len(page),
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": offset + len(page) if has_more else None,
+        }
+
+    @staticmethod
+    def _gene_filter(gene_symbol: Any, gene_id: Any, prefix: str) -> tuple[str, str]:
+        """Pick the filter property for a gene symbol or a PharmGKB accession.
+
+        Both take the value verbatim: `<prefix>.symbol=CYP2C19` and
+        `<prefix>.accessionId=PA124` each answer 200, so no symbol-to-PA
+        lookup is needed before filtering.
+        """
+        if gene_id:
+            return f"{prefix}.accessionId", str(gene_id)
+        return f"{prefix}.symbol", str(gene_symbol)
+
     def _get_clinical_annotations(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Get clinical annotations. Best retrieved by specific ID or filtered."""
+        """Get clinical annotations by annotation ID or by gene."""
         annotation_id = arguments.get("annotation_id")
         if annotation_id:
             _, api_response, error = self._request_json(
@@ -213,42 +261,71 @@ class PharmGKBTool(BaseTool):
             result = api_response.get("data", api_response)
             return {"status": "success", "data": result}
 
-        # Feature-121A-001: auto-resolve gene symbol to PharmGKB PA ID for a targeted URL.
-        # The API rejects relatedGenes.id filter (HTTP 400); provide a direct page URL instead.
         gene_symbol = arguments.get("gene") or arguments.get("gene_symbol")
         gene_id = arguments.get("gene_id")
 
-        if gene_symbol and not gene_id:
-            _, gene_resp, err = self._request_json(
-                f"{PHARMGKB_BASE_URL}/data/gene",
-                {"symbol": gene_symbol, "view": "min"},
-            )
-            if not err:
-                genes = (
-                    gene_resp.get("data", [])
-                    if isinstance(gene_resp.get("data"), list)
-                    else []
-                )
-                if genes:
-                    gene_id = genes[0].get("id", "")
-
         if gene_symbol or gene_id:
-            target_id = gene_id or gene_symbol
-            url = (
-                f"https://www.pharmgkb.org/gene/{target_id}/clinicalAnnotation"
-                if gene_id
-                else f"https://www.pharmgkb.org/gene?symbol={gene_symbol}"
+            # A gene-only call is answerable. /data/summaryAnnotation filters
+            # on location.genes.symbol (77 annotations for CYP2C19 on
+            # 2026-12-28) and on location.genes.accessionId. What rejects a
+            # gene filter is /data/clinicalAnnotation, whose list form has no
+            # `relatedGenes` property -- an endpoint difference, not an API
+            # limit. The ids this listing returns resolve on the
+            # /data/clinicalAnnotation/<id> path above.
+            param_key, param_value = self._gene_filter(
+                gene_symbol, gene_id, "location.genes"
             )
-            return self._error(
-                f"PharmGKB API does not support listing annotations by gene symbol. "
-                f"Browse {url} to find annotation IDs, then call with annotation_id=<id>. "
-                f"For drug-gene dosing guidelines, use CPIC_list_guidelines instead."
+            status_code, api_response, error = self._request_json(
+                f"{PHARMGKB_BASE_URL}/data/summaryAnnotation",
+                {param_key: param_value, "view": "min"},
             )
+            if self._is_no_results(status_code):
+                return {
+                    "status": "success",
+                    "data": [],
+                    "note": f"No clinical annotations found for {param_key}={param_value}.",
+                }
+            if error:
+                return self._error(error)
+
+            results = api_response.get("data", [])
+            if not isinstance(results, list):
+                results = [results]
+            page, metadata = self._page(results, arguments)
+            metadata["view"] = "min"
+            # The projection is disclosed rather than discovered: `min` keeps
+            # the fields a caller triages on and drops the annotation's prose.
+            metadata["omitted_fields"] = [
+                "allelePhenotypes",
+                "relatedAlleles",
+                "relatedDiseases",
+                "score",
+                "scoreDetails",
+                "pediatric",
+                "history",
+            ]
+            return {
+                "status": "success",
+                "data": page,
+                "metadata": metadata,
+                "note": (
+                    f"Showing {metadata['returned']} of "
+                    f"{metadata['total_results']} clinical annotations for "
+                    f"{param_key}={param_value}, in PharmGKB's 'min' listing "
+                    "view: each entry carries levelOfEvidence, location (with "
+                    "its star alleles), relatedChemicals and types, and omits "
+                    "the fields in metadata.omitted_fields. Call with "
+                    "annotation_id=<id> for the full annotation"
+                    + (
+                        "; continue the listing with metadata.next_offset."
+                        if metadata["has_more"]
+                        else "."
+                    )
+                ),
+            }
 
         return self._error(
-            "annotation_id is required (e.g., '1447954390'). "
-            "Browse https://www.pharmgkb.org/clinicalAnnotation to find annotation IDs, "
-            "or use CPIC_list_guidelines for drug-gene dosing recommendations."
+            "annotation_id (e.g., '1447954390') or gene (e.g., 'CYP2C19') is required."
         )
 
     def _get_dosing_guidelines(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -264,19 +341,73 @@ class PharmGKBTool(BaseTool):
             result = api_response.get("data", api_response)
             return {"status": "success", "data": result}
 
-        # Feature-67A-003: relatedGenes.symbol filter returns HTTP 400 from PharmGKB API.
-        # Return an error directing users to look up the guideline_id first.
-        gene_symbol = arguments.get("gene") or arguments.get("gene_id")
-        if gene_symbol:
-            return self._error(
-                f"PharmGKB does not support gene-based guideline lookup. "
-                f"Use PharmGKB_search_genes to find gene '{gene_symbol}', then use the "
-                f"returned guideline IDs with guideline_id parameter."
+        gene_symbol = arguments.get("gene") or arguments.get("gene_symbol")
+        gene_id = arguments.get("gene_id")
+        if gene_symbol or gene_id:
+            # Gene-based lookup works on /data/guidelineAnnotation, which
+            # filters on relatedGenes.symbol (37 annotations for CYP2C19 on
+            # 2026-12-28, of which 12 are CPIC and 20 DPWG) and on
+            # relatedGenes.accessionId. The HTTP 400 "No such property:
+            # 'relatedGenes'" is from /data/guideline, the single-record
+            # endpoint used above -- that endpoint, not the API.
+            param_key, param_value = self._gene_filter(
+                gene_symbol, gene_id, "relatedGenes"
             )
+            params: Dict[str, Any] = {param_key: param_value}
+            source = arguments.get("source")
+            if source:
+                params["source"] = str(source).strip()
+
+            status_code, api_response, error = self._request_json(
+                f"{PHARMGKB_BASE_URL}/data/guidelineAnnotation",
+                params,
+            )
+            if self._is_no_results(status_code):
+                return {
+                    "status": "success",
+                    "data": [],
+                    "note": f"No dosing guidelines found for {param_key}={param_value}"
+                    + (f", source='{params['source']}'." if source else "."),
+                }
+            if error:
+                return self._error(error)
+
+            results = api_response.get("data", [])
+            if not isinstance(results, list):
+                results = [results]
+            # A guideline annotation is a big record -- 15-28 KB each,
+            # because textMarkdown carries the whole guideline text -- so the
+            # default page is small. Nothing inside a record is trimmed: the
+            # recommendation is what the caller asked for.
+            page, metadata = self._page(
+                results, arguments, default_limit=5, max_limit=50
+            )
+            metadata["source_filter"] = params.get("source")
+            metadata["sources_available"] = sorted(
+                {str(r.get("source")) for r in results if r.get("source")}
+            )
+            return {
+                "status": "success",
+                "data": page,
+                "metadata": metadata,
+                "note": (
+                    f"Showing {metadata['returned']} of "
+                    f"{metadata['total_results']} guideline annotations for "
+                    f"{param_key}={param_value}"
+                    + (f", source='{params['source']}'" if source else "")
+                    + ". Each entry is the full annotation, including its "
+                    "recommendation and textMarkdown"
+                    + (
+                        ". Continue with metadata.next_offset, or narrow with "
+                        "source=CPIC / source=DPWG."
+                        if metadata["has_more"]
+                        else "."
+                    )
+                ),
+            }
 
         return self._error(
-            "guideline_id is required. Use PharmGKB_search_genes or PharmGKB_search_drugs "
-            "to find relevant guideline IDs."
+            "guideline_id (e.g., 'PA166251465') or gene (e.g., 'CYP2C19') is required."
         )
 
     @staticmethod
@@ -317,16 +448,6 @@ class PharmGKBTool(BaseTool):
                 f"Invalid source '{source}'. Use one of: {', '.join(sorted(valid_sources))}."
             )
 
-        try:
-            limit = int(arguments.get("limit", 50))
-        except (TypeError, ValueError):
-            limit = 50
-        limit = max(1, min(limit, 500))
-        try:
-            offset = max(0, int(arguments.get("offset", 0)))
-        except (TypeError, ValueError):
-            offset = 0
-
         # Fix-Round3-004: listing mode had no way to filter by drug —
         # a caller who wanted "the FDA label for imatinib" had to page
         # through up to 500 unlabeled {id, name} entries by hand. The API
@@ -357,20 +478,13 @@ class PharmGKBTool(BaseTool):
             needle = str(drug_name).lower()
             results = [r for r in results if needle in str(r.get("name", "")).lower()]
 
-        total = len(results)
-        page = results[offset : offset + limit]
-        has_more = offset + len(page) < total
+        page, metadata = self._page(results, arguments)
+        total = metadata["total_results"]
+        has_more = metadata["has_more"]
         out: Dict[str, Any] = {
             "status": "success",
             "data": page,
-            "metadata": {
-                "total_results": total,
-                "returned": len(page),
-                "offset": offset,
-                "limit": limit,
-                "has_more": has_more,
-                "next_offset": offset + len(page) if has_more else None,
-            },
+            "metadata": metadata,
         }
         if drug_name and total == 0:
             out["note"] = (
@@ -442,16 +556,6 @@ class PharmGKBTool(BaseTool):
                 "name to its PharmGKB Accession ID."
             )
 
-        try:
-            limit = int(arguments.get("limit", 50))
-        except (TypeError, ValueError):
-            limit = 50
-        limit = max(1, min(limit, 500))
-        try:
-            offset = max(0, int(arguments.get("offset", 0)))
-        except (TypeError, ValueError):
-            offset = 0
-
         status_code, api_response, error = self._request_json(
             f"{PHARMGKB_BASE_URL}/data/variantAnnotation",
             {param_key: param_value, "view": "min"},
@@ -468,24 +572,16 @@ class PharmGKBTool(BaseTool):
         results = api_response.get("data", [])
         if not isinstance(results, list):
             results = [results]
-        total = len(results)
-        page = results[offset : offset + limit]
-        has_more = offset + len(page) < total
+        page, metadata = self._page(results, arguments)
         out: Dict[str, Any] = {
             "status": "success",
             "data": page,
-            "metadata": {
-                "total_results": total,
-                "returned": len(page),
-                "offset": offset,
-                "limit": limit,
-                "has_more": has_more,
-                "next_offset": offset + len(page) if has_more else None,
-            },
+            "metadata": metadata,
         }
-        if has_more:
+        if metadata["has_more"]:
             out["note"] = (
-                f"Showing {len(page)} of {total} variant annotations for "
-                f"{param_key}={param_value}. Continue with metadata.next_offset."
+                f"Showing {metadata['returned']} of {metadata['total_results']} "
+                f"variant annotations for {param_key}={param_value}. "
+                "Continue with metadata.next_offset."
             )
         return out

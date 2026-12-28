@@ -65,3 +65,26 @@ def test_eonet_rejects_filters_upstream_would_silently_ignore():
         assert tool.run({"limit": True})["status"] == "error"
         assert tool.run({"limit": 1001})["status"] == "error"
     request.assert_not_called()
+
+
+def test_open_and_closed_events_come_back_unless_a_status_is_given():
+    """Without a status EONET sends open events only: 188 of 1,071 in July 2026."""
+    tool = BaseRESTTool(_config())
+    for given, sent in (
+        ({}, "all"),
+        ({"status": None}, "all"),
+        ({"status": "open"}, "open"),
+    ):
+        with patch(
+            "tooluniverse.base_rest_tool.request_with_retry", return_value=_response(1)
+        ) as request:
+            tool.run({"category": "wildfires", **given})
+        assert request.call_args.kwargs["params"]["status"] == sent
+
+
+def test_an_answer_without_events_is_an_error_not_zero_events():
+    tool = BaseRESTTool(_config())
+    response = _response(0)
+    response.json.return_value = {"message": "maintenance"}
+    with patch("tooluniverse.base_rest_tool.request_with_retry", return_value=response):
+        assert tool.run({"category": "wildfires"})["status"] == "error"

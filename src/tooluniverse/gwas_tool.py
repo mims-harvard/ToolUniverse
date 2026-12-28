@@ -100,6 +100,60 @@ def _order_ci_bounds(record: Dict[str, Any]) -> Dict[str, Any]:
     return record
 
 
+# The per-row ``_links`` keys that lead back to the row itself, or to the
+# identifier the caller supplied, and are therefore pure repetition.
+#
+# ``self`` returns byte-for-byte the record the row already is, and every list
+# row carries its own identifier (``association_id``, ``accession_id``,
+# ``rs_id``) that ``gwas_get_association_by_id`` / ``gwas_get_study_by_id`` /
+# ``gwas_get_snp_by_id`` take. ``snp`` on an association row is the rs_id the
+# caller asked about, and ``gwas_get_snp_by_id`` takes that too.
+#
+# Measured live 2026-12-28, ``gwas_get_associations_for_snp`` with
+# ``{"rs_id": "rs7903146", "size": 200}`` answered 200,831 characters of which
+# ``_links`` was 56,400 (28.1%): ``snp`` 19,800 (byte-identical in all 200
+# rows), ``self`` 16,200, ``loci`` 17,200. Against a 50,000-character answer cap
+# that was 49 of the 200 records reaching the caller; dropping these two leaves
+# 60.
+#
+# Everything else in ``_links`` STAYS. The sub-resources are reachable through
+# no ToolUniverse tool, so dropping them would lose data rather than repetition:
+# an association's ``loci`` answers the locus ``description``, the
+# ``genome_wide`` and ``limited_list`` flags and ``author_reported_genes``
+# (only ``risk_allele_name`` is already in the row, as ``snp_effect_allele``),
+# a study's ``ancestries`` its sample ancestries, and an SNP's
+# ``genomic_contexts`` its gene context. There is no ``gwas_get_loci_*``,
+# ``*_ancestries`` or ``*_genomic_contexts`` tool among the thirteen.
+_REDUNDANT_ROW_LINKS = ("self", "snp")
+
+_ROW_LINKS_NOTE = (
+    "Each row's _links keeps only the sub-resources no gwas tool returns -- an "
+    "association's 'loci' (locus description, genome_wide and limited_list "
+    "flags, author-reported genes), a study's 'ancestries', an SNP's "
+    "'genomic_contexts' -- and each href is fetched as a plain GET. The 'self' "
+    "link, and an association's 'snp' link, are left out: they repeat the row "
+    "and the identifier that was searched for, which "
+    "gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id "
+    "already take."
+)
+
+
+def _strip_redundant_row_links(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop the ``_links`` entries that only point back at the row itself."""
+    links = record.get("_links")
+    if not isinstance(links, dict):
+        return record
+    kept = {k: v for k, v in links.items() if k not in _REDUNDANT_ROW_LINKS}
+    if len(kept) == len(links):
+        return record
+    out = {**record}
+    if kept:
+        out["_links"] = kept
+    else:
+        del out["_links"]
+    return out
+
+
 # Rate limits by host, applied at the one place every request goes through.
 #
 # The 2026-10-03 sweep ran 10 workers against live APIs and these tools
@@ -663,11 +717,19 @@ class GWASRESTTool(BaseTool):
         result: Dict[str, Any] = {"status": "success", "data": [], "metadata": {}}
         metadata: Dict[str, Any] = {}
 
-        # Extract the main data from _embedded
+        # Extract the main data from _embedded. The link pruning belongs here,
+        # the one seam every gwas list tool shares, and not in any single
+        # handler: the Catalog puts a _links block on every row of every
+        # collection, so the repetition was in all nine of them.
         if "_embedded" in data and data_type in data["_embedded"]:
             result["data"] = [
-                _order_ci_bounds(row) for row in data["_embedded"][data_type]
+                _strip_redundant_row_links(_order_ci_bounds(row))
+                for row in data["_embedded"][data_type]
             ]
+            if any(
+                isinstance(row, dict) and row.get("_links") for row in result["data"]
+            ):
+                metadata["row_links"] = _ROW_LINKS_NOTE
 
         # Extract pagination metadata
         if "page" in data:

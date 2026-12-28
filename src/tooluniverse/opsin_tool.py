@@ -8,8 +8,14 @@ database), OPSIN parses the name itself, so it resolves novel systematic names t
 are not present in any database.
 
 API: https://www.ebi.ac.uk/opsin/ws/{name}.json  (EBI-hosted, public, no auth, MIT-licensed)
-On a parseable name it returns {"status": "SUCCESS", "smiles", "inchi",
-"stdinchi", "stdinchikey", "cml"}; on an unparseable name {"status": "FAILURE", "message"}.
+It answers with one of three statuses:
+- "SUCCESS" (HTTP 200): the name parsed cleanly; the body carries
+  {"smiles", "inchi", "stdinchi", "stdinchikey", "cml"}.
+- "WARNING" (HTTP 200): the name parsed and the body carries the same structure
+  fields, plus {"message", "warnings"} saying what OPSIN had to decide for itself
+  -- most often APPEARS_AMBIGUOUS, e.g. "dichloroethane", which OPSIN reads as
+  ClC(C)Cl. The structure is real; the warning says it is one reading of the name.
+- "FAILURE" (HTTP 404): the name is not parseable; the body carries {"message"}.
 """
 
 from typing import Any, Dict
@@ -56,7 +62,13 @@ class OPSINNameToStructureTool(BaseTool):
         except ValueError:
             return {"status": "error", "error": "OPSIN returned a non-JSON response"}
 
-        if (payload.get("status") or "").upper() != "SUCCESS":
+        # OPSIN has three statuses, and WARNING is a parse: it means OPSIN
+        # resolved the name but had to make a call the name left open (usually
+        # APPEARS_AMBIGUOUS). Reading only SUCCESS threw away a structure the
+        # service had already produced and told the caller the name was not
+        # parseable, so the warning is carried through instead.
+        status = (payload.get("status") or "").upper()
+        if status not in ("SUCCESS", "WARNING"):
             return {
                 "status": "success",
                 "data": {
@@ -75,14 +87,20 @@ class OPSINNameToStructureTool(BaseTool):
                 },
             }
 
-        return {
-            "status": "success",
-            "data": {
-                "name": name,
-                "parsed": True,
-                "smiles": payload.get("smiles"),
-                "inchi": payload.get("stdinchi") or payload.get("inchi"),
-                "inchikey": payload.get("stdinchikey"),
-            },
-            "metadata": {"parsed": True, "source": "OPSIN (EBI)"},
+        data = {
+            "name": name,
+            "parsed": True,
+            "smiles": payload.get("smiles"),
+            "inchi": payload.get("stdinchi") or payload.get("inchi"),
+            "inchikey": payload.get("stdinchikey"),
         }
+        metadata = {"parsed": True, "source": "OPSIN (EBI)"}
+        if status == "WARNING":
+            warnings = [w for w in payload.get("warnings") or [] if isinstance(w, str)]
+            message = payload.get("message")
+            if warnings:
+                data["warnings"] = warnings
+                metadata["warnings"] = warnings
+            if message:
+                metadata["note"] = message
+        return {"status": "success", "data": data, "metadata": metadata}

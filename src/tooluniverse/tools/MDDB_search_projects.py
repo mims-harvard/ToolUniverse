@@ -22,7 +22,7 @@ def MDDB_search_projects(
     Parameters
     ----------
     query : str
-        Protein name or PDB id, e.g. 'kinase', '6M71'.
+        Protein name, protein domain, PDB id or UniProt accession, e.g. 'carbonic anh...
     limit : int
         Max projects to return, 1-100. Default 25.
     stream_callback : Callable, optional
