@@ -21,6 +21,7 @@ from tooluniverse import (
     cellmarker_tool,
     execute_function,
     file_download_tool,
+    output_hook,
     remote_runtime,
     unified_model_datasets,
     utils,
@@ -230,7 +231,8 @@ def test_outputs_of_one_second_are_separate_files(tmp_path):
         assert stat.S_IMODE(first.stat().st_mode) == 0o600
 
 
-def test_an_output_does_not_follow_a_prepared_link(tmp_path):
+def test_an_output_does_not_follow_a_prepared_link(tmp_path, monkeypatch):
+    """Also if somebody has guessed the random part of the name."""
     precious = tmp_path / "precious"
     precious.write_text("keep")
     folder = tmp_path / "out"
@@ -238,8 +240,11 @@ def test_an_output_does_not_follow_a_prepared_link(tmp_path):
     hook.datetime = MagicMock(
         now=lambda: MagicMock(strftime=lambda _: "20260101_000000")
     )
-    (folder / "tool_output_a_tool_20260101_000000.txt").symlink_to(precious)
-    _save(hook)
+    monkeypatch.setattr(output_hook.uuid, "uuid4", lambda: MagicMock(hex="0" * 32))
+    link = folder / "tool_output_a_tool_00000000_20260101_000000.txt"
+    link.symlink_to(precious)
+    out = hook.process("text", "a_tool", {}, {})
+    assert out["status"] == "error" and link.name in out["error"]
     assert precious.read_text() == "keep"
 
 
