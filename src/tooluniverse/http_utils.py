@@ -452,9 +452,21 @@ def request_with_retry(
                     # the per-request timeout, so an oversized value (e.g. a
                     # server returning "Retry-After: 3600") would otherwise make
                     # the tool block far past its own timeout. If the server
-                    # wants a long wait it isn't a "transient" retry — fail fast
+                    # wants a long wait it isn't a "transient" retry -- fail fast
                     # and let the caller retry later.
-                    sleep_s = min(sleep_s, max_retry_after_seconds)
+                    #
+                    # That is what this comment has always said, and until now
+                    # the code did the opposite: it clamped the sleep to
+                    # max_retry_after_seconds and retried anyway, so a retry the
+                    # server had already said was too early was guaranteed to
+                    # fail. Measured for openalex_search_works against
+                    # "Retry-After: 38": three requests, two 30 s sleeps, 60.1 s
+                    # of waiting, then an error. The seconds belong to the
+                    # caller, who can decide whether to wait them.
+                    if sleep_s > max_retry_after_seconds:
+                        return _record_attempts(
+                            resp, attempt + 1, time.monotonic() - started
+                        )
                     sleep_s += random.uniform(0.0, backoff_seconds * 0.25)
                     time.sleep(sleep_s)
                 else:
