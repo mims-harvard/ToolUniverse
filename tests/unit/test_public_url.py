@@ -90,6 +90,9 @@ def test_an_address_on_this_machine_is_not_fetched(name, server, tmp_path):
     assert SECRET not in answer
     assert "not a public internet address" in answer
     assert "Not a valid URL" not in answer
+    # The reason comes first, not the step in which it was found.
+    before = answer.split("127.0.0.1 is not a public")[0]
+    assert "failed" not in before.lower()
 
 
 @pytest.mark.parametrize(

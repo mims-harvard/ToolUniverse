@@ -57,6 +57,8 @@ def test_an_address_on_this_machine_is_not_opened(cls, arguments, local_server):
         except requests.RequestException as error:  # the engine turns it into a value
             answer = {"error": str(error)}
     assert '"error' in json.dumps(answer, default=str)
+    assert "failed" not in str(answer["error"]).lower()
+    assert not answer.get("retryable")
     with pytest.raises(socket.timeout):
         listener.accept()
 
