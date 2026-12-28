@@ -112,7 +112,9 @@ def load(monkeypatch, tmp_path):
     monkeypatch.setattr(HookManager, "_auto_load_hook_tools", lambda self, hooks: None)
 
     def _load(config):
-        text = json.dumps(config).replace('"/tmp/', f'"{tmp_path.as_posix()}/')
+        text = json.dumps(config)
+        for folder in ('"/tmp/', '"~/'):
+            text = text.replace(folder, f'"{tmp_path.as_posix()}/')
         return HookManager(json.loads(text), None)
 
     return _load
