@@ -40,7 +40,7 @@ FILES = {
 def cache_dir() -> Path:
     base = os.environ.get("TOOLUNIVERSE_CACHE_DIR")
     if base:
-        return Path(base) / "neurosynth"
+        return Path(base).expanduser() / "neurosynth"
     return Path.home() / ".cache" / "tooluniverse" / "neurosynth"
 
 

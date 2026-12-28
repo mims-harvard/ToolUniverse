@@ -2,6 +2,7 @@ import re
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
@@ -138,8 +139,8 @@ class ReMapRESTTool(BaseTool):
             limit = min(int(arguments.get("limit", 10)), 50)
 
             url = self.endpoint_template.format(
-                gene_name=gene_name,
-                cell_type=cell_type,
+                gene_name=quote_value(gene_name),
+                cell_type=quote_value(cell_type),
                 limit=limit,
             )
 
@@ -210,7 +211,7 @@ class ReMapRESTTool(BaseTool):
 
         url = (
             f"https://remap.univ-amu.fr/api/v1/datasets/findByTarget/"
-            f"target={target}&taxid={taxid}"
+            f"target={quote_value(target)}&taxid={taxid}"
         )
         try:
             resp = self.session.get(url, timeout=self.timeout)
