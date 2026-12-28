@@ -185,6 +185,90 @@ _CHALLENGE_MARKERS = (
 )
 
 
+# A maintenance notice served where the data was asked for. Measured
+# 2026-12-28 on pharmacodb.ca and synergxdb.ca, which the same lab hosts and
+# which both answer every path -- the site root, /api/..., /graphql -- with a
+# page titled "Under Maintenance" ("We are performing scheduled maintenance").
+# Each tool read it as something else entirely: SYNERGxDB as a JSON parse
+# failure ("Expecting value: line 1 column 1"), PharmacoDB as "HTTP 404",
+# which reads as a wrong path. Both send the caller to check their query.
+_MAINTENANCE_MARKERS = (
+    "under maintenance",
+    "maintenance in progress",
+    "scheduled maintenance",
+    "down for maintenance",
+    "temporarily unavailable for maintenance",
+)
+
+
+def maintenance_page(resp: Any) -> Optional[str]:
+    """Describe a maintenance notice served in place of the answer, else None.
+
+    The status is not a reliable signal: these pages come back as 200, 404 and
+    503 from the same host within one run, so the body is what says it. Only
+    an HTML body is examined, so a JSON answer that happens to contain the
+    word cannot trip it.
+    """
+    if resp is None:
+        return None
+    try:
+        content_type = (getattr(resp, "headers", {}) or {}).get("content-type", "")
+        text = getattr(resp, "text", "") or ""
+    except Exception:  # noqa: BLE001 - never raise from an error path
+        return None
+    if "html" not in str(content_type).lower():
+        return None
+    head = text[:4000].lower()
+    if not any(marker in head for marker in _MAINTENANCE_MARKERS):
+        return None
+    status = getattr(resp, "status_code", None)
+    where = f"HTTP {status}" if status is not None else "its response"
+    return (
+        f"the service answered a maintenance page instead of the data "
+        f"({where}): it is down for scheduled maintenance on its side. The "
+        "query is not wrong and the record is not missing -- nothing can be "
+        "read from it until the service is back"
+    )
+
+
+def fda_abuse_detection(obj: Any) -> Optional[str]:
+    """Describe fda.gov's abuse-detection redirect, or None.
+
+    fda.gov answers a scripted request from an address it has decided is
+    sending too many by redirecting to
+    ``/apology_objects/abuse-detection-apology.html`` -- which does not exist,
+    so what the client finally sees is a 404 for a URL it never asked for.
+    Both FDA scrapers reported exactly that on 2026-12-28
+    ("404 Client Error: Not Found for url:
+    https://www.fda.gov/apology_objects/abuse-detection-apology.html"), while
+    the same requests answered normally from another address minutes later. A
+    404 reads as "the page moved"; this is the opposite -- the page is there
+    and the address is being turned away.
+
+    Takes a response or a requests exception.
+    """
+    if obj is None:
+        return None
+    resp = getattr(obj, "response", None)
+    if resp is None and hasattr(obj, "url"):
+        resp = obj
+    candidates = [getattr(resp, "url", "") or ""]
+    try:
+        candidates.extend(str(getattr(r, "url", "") or "") for r in (resp.history or []))
+    except Exception:  # noqa: BLE001 - never raise from an error path
+        pass
+    candidates.append(str(obj))
+    if not any("abuse-detection" in str(value) for value in candidates):
+        return None
+    return (
+        "fda.gov turned this request away: it redirected to its "
+        "abuse-detection page, which does not itself exist, so the request "
+        "ends in a 404 for a URL that was never asked for. The data is still "
+        "published and the query is not wrong -- fda.gov is refusing this "
+        "client or this address. Retry later or from elsewhere"
+    )
+
+
 def bot_challenge(resp: Any) -> Optional[str]:
     """Describe an anti-bot interstitial, or None when the response is data.
 

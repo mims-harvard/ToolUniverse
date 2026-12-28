@@ -71,9 +71,22 @@ class MeSHTool(BaseTool):
                 "error": f"MeSH API request timed out after {self.timeout} seconds",
             }
         except requests.exceptions.ConnectionError:
+            # "Check network connectivity" sent the reader to look at their own
+            # machine. Measured 2026-12-28 from three independent networks --
+            # the weekly CI runner, this host and a third -- id.nlm.nih.gov
+            # accepted no connection from any of them, while meshb.nlm.nih.gov
+            # on the same domain answered. So the service is what is down, and
+            # there is no second address serving MeSH RDF to fall back to.
             return {
                 "status": "error",
-                "error": "Failed to connect to MeSH API. Check network connectivity.",
+                "error": (
+                    "id.nlm.nih.gov, which serves MeSH RDF, refused the "
+                    "connection. NLM's own MeSH Browser (meshb.nlm.nih.gov) "
+                    "answers, so this is id.nlm.nih.gov rather than the "
+                    "network, and nothing here can be read until it is back. "
+                    "The term may well exist: this says nothing about it."
+                ),
+                "retriable": True,
             }
         except requests.exceptions.HTTPError as e:
             return {

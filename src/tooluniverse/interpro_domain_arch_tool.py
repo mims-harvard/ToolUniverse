@@ -15,6 +15,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import not_found_message
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
@@ -106,13 +107,18 @@ class InterProDomainArchTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else "unknown"
             if code == 404:
+                url = e.response.url if e.response is not None else ""
                 param = arguments.get(
                     "accession",
                     arguments.get(
                         "pfam_accession", arguments.get("clan_accession", "")
                     ),
                 )
-                return {"status": "error", "error": f"Not found in InterPro: {param}"}
+                return {
+                    "status": "error",
+                    "error": not_found_message(url, param),
+                    "retriable": True,
+                }
             # NB: 204 never reaches here -- raise_for_status() only raises for
             # 4xx/5xx. It is handled as an empty result set by _json_or_none().
             return {"status": "error", "error": f"InterPro API HTTP error: {code}"}
