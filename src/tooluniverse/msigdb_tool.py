@@ -7,11 +7,13 @@ API: https://www.gsea-msigdb.org/gsea/msigdb/ (no authentication required)
 """
 
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
@@ -24,13 +26,17 @@ class MSigDBTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any], **kwargs):
         super().__init__(tool_config)
+        self.name_prefix = tool_config.get("fields", {}).get("name_prefix", "")
         self.operation = tool_config.get("fields", {}).get("operation", "get_gene_set")
 
+    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}, "auto"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation", self.operation)
 
         if operation == "get_gene_set":
             return self._get_gene_set(arguments)
+        elif operation == "get_record":
+            return self._get_record(arguments)
         elif operation == "check_gene_in_set":
             return self._check_gene_in_set(arguments)
         elif operation == "search_gene_sets":
@@ -38,26 +44,86 @@ class MSigDBTool(BaseTool):
         else:
             return {"status": "error", "error": f"Unknown operation: {operation}"}
 
-    def _fetch_geneset(self, gene_set_name: str, species: str) -> Dict[str, Any] | None:
+    def _fetch_geneset(
+        self, gene_set_name: str, species: str, not_json: List[str] | None = None
+    ) -> Dict[str, Any] | None:
         """Fetch one gene set from a species-specific MSigDB endpoint.
 
         Returns the parsed ``{name: info}`` payload, or None when that endpoint
-        does not serve the set. MSigDB answers an unknown name with an HTML
-        error page rather than a 404, so a JSON decode failure means "not here"
-        — not a transport error.
+        does not serve the set. MSigDB answers an unknown name with HTTP 400 or an
+        HTML error page, so both mean "not here" -- not a transport error.
+
+        A body that is not JSON is the weaker of the two signals: it is also what
+        an outage or maintenance page looks like. Each species that answered that
+        way is appended to ``not_json``, so a caller whose every endpoint answered
+        with a page can say so instead of reporting a missing gene set.
         """
         url = (
             f"{MSIGDB_BASE}/{species}/download_geneset.jsp"
             f"?geneSetName={urllib.parse.quote(gene_set_name)}&fileType=json"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "ToolUniverse/1.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = resp.read().decode("utf-8", "replace")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):  # redirected to an error page: not here
+                return None
+            raise
         try:
             data = json.loads(body)
         except json.JSONDecodeError:
+            if not_json is not None:
+                not_json.append(species)
             return None
         return data or None
+
+    @staticmethod
+    def _page_instead_of_json(
+        gene_set_name: str, tried: List[str], not_json: List[str]
+    ) -> Dict[str, Any] | None:
+        """The error for 'no endpoint answered with JSON at all', else None.
+
+        Without it an outage was reported as "Gene set X not found in MSigDB",
+        a negative stated as fact about the data rather than about the service.
+        """
+        if not not_json or len(set(not_json)) < len(set(tried)):
+            return None
+        return {
+            "status": "error",
+            "error": (
+                f"MSigDB answered for {gene_set_name!r} with a page that is not "
+                f"JSON from every endpoint asked ({'/'.join(tried)}), so the "
+                "service looks to be failing; whether it has the set is unknown."
+            ),
+        }
+
+    def _get_record(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """MSigDB's own record of a gene set, from the collection of the species."""
+        name = arguments.get("geneSetName") or arguments.get("pathway_name") or ""
+        name = self.name_prefix + str(name).strip().removeprefix(self.name_prefix)
+        species = arguments.get("species") or "auto"
+        tried = ["human", "mouse"] if species == "auto" else [species]
+        not_json: List[str] = []
+        try:
+            for one in tried:
+                data = self._fetch_geneset(name, one, not_json)
+                if data:
+                    return {
+                        "status": "success",
+                        "data": data,
+                        "metadata": {"species": one},
+                        "url": f"{MSIGDB_BASE}/{one}/geneset/{name}.html",
+                    }
+        except Exception as e:
+            return {"status": "error", "error": f"MSigDB: {str(e)[:200]}"}
+        failing = self._page_instead_of_json(name, tried, not_json)
+        if failing:
+            return failing
+        return {
+            "status": "error",
+            "error": f"Gene set {name!r} not found in MSigDB ({'/'.join(tried)})",
+        }
 
     def _get_gene_set(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Fetch a gene set by exact name.
@@ -80,13 +146,17 @@ class MSigDBTool(BaseTool):
         try:
             data = None
             matched = None
+            not_json: List[str] = []
             for sp in order:
-                data = self._fetch_geneset(gene_set_name, sp)
+                data = self._fetch_geneset(gene_set_name, sp, not_json)
                 if data:
                     matched = sp
                     break
 
             if not data:
+                failing = self._page_instead_of_json(gene_set_name, order, not_json)
+                if failing:
+                    return failing
                 tried = "/".join(order)
                 return {
                     "status": "error",
@@ -127,7 +197,7 @@ class MSigDBTool(BaseTool):
         except urllib.error.HTTPError as e:
             return {"status": "error", "error": f"HTTP {e.code}: {gene_set_name}"}
         except Exception as e:
-            return {"status": "error", "error": str(e)[:200]}
+            return {"status": "error", "error": f"MSigDB: {str(e)[:200]}"}
 
     def _check_gene_in_set(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Check if a gene is in a specific gene set."""

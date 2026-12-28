@@ -79,14 +79,14 @@ When a question involves identifying or comparing species:
 Resolve a name to a GBIF `usageKey` once, then navigate the Backbone tree:
 
 ```python
-key = tu.run_tool("GBIF_match_name", {"name": "Panthera leo"})["data"]["usageKey"]  # 5219404
-tu.run_tool("GBIF_get_taxon_parents", {"taxon_key": key})        # Animalia→...→Felidae→Panthera
-tu.run_tool("GBIF_get_taxon_synonyms", {"taxon_key": key})       # Felis leo Linnaeus, 1758, ...
-tu.run_tool("GBIF_get_vernacular_names", {"taxon_key": key, "language": "eng"})  # Lion, African Lion
+key = tu.run({"name": "GBIF_match_name", "arguments": {"name": "Panthera leo"}})["data"]["usageKey"]  # 5219404
+tu.run({"name": "GBIF_get_taxon_parents", "arguments": {"taxon_key": key}})        # Animalia→...→Felidae→Panthera
+tu.run({"name": "GBIF_get_taxon_synonyms", "arguments": {"taxon_key": key}})       # Felis leo Linnaeus, 1758, ...
+tu.run({"name": "GBIF_get_vernacular_names", "arguments": {"taxon_key": key, "language": "eng"}})  # Lion, African Lion
 # Walk down from a genus key (Panthera = 2435194) to its species:
-tu.run_tool("GBIF_get_taxon_children", {"taxon_key": 2435194, "limit": 8})
+tu.run({"name": "GBIF_get_taxon_children", "arguments": {"taxon_key": 2435194, "limit": 8}})
 # Normalize an authored name string without a key:
-tu.run_tool("GBIF_parse_name", {"name": "Quercus robur L."})     # canonicalName 'Quercus robur'
+tu.run({"name": "GBIF_parse_name", "arguments": {"name": "Quercus robur L."}})     # canonicalName 'Quercus robur'
 ```
 
 All five tools hit the public GBIF API with no key. Get the starting `taxon_key`
@@ -121,31 +121,31 @@ answer "what is this species"):
 
 **Example: cross-checking a species across four identity systems** (verified live, real IDs):
 ```python
-tu.run_tool("EOL_search_species", {"query": "Panthera leo"})            # page_id 1270491
-tu.run_tool("ITIS_search_by_scientific_name", {"scientific_name": "Panthera leo"})  # tsn 183803
-tu.run_tool("CoL_search_species", {"q": "Panthera leo"})                # 293 CoL-database matches
-tu.run_tool("OpenTree_match_names", {"names": "Panthera leo,Panthera tigris"})
+tu.run({"name": "EOL_search_species", "arguments": {"query": "Panthera leo"}})            # page_id 1270491
+tu.run({"name": "ITIS_search_by_scientific_name", "arguments": {"scientific_name": "Panthera leo"}})  # tsn 183803
+tu.run({"name": "CoL_search_species", "arguments": {"q": "Panthera leo"}})                # 293 CoL-database matches
+tu.run({"name": "OpenTree_match_names", "arguments": {"names": "Panthera leo,Panthera tigris"}})
 # -> ott_id 563151 (leo), 42314 (tigris); note `names` is a comma-separated
 # STRING, not a JSON array, even though it takes multiple names
 ```
 
 **Example: phylogenetic MRCA and subtree** (verified live):
 ```python
-tu.run_tool("OpenTree_get_mrca", {"ott_ids": "417950,770315"})
+tu.run({"name": "OpenTree_get_mrca", "arguments": {"ott_ids": "417950,770315"}})
 # -> mrca_name "Homininae", mrca_ott_id 312031, num_tips 19
-tu.run_tool("OpenTree_get_induced_subtree", {"ott_ids": "417950,770315,312031"})
+tu.run({"name": "OpenTree_get_induced_subtree", "arguments": {"ott_ids": "417950,770315,312031"}})
 # -> real Newick tree with supporting_studies citations (pg_2741@tree6645, ...)
 ```
 
 **Example: marine species + region** (verified live):
 ```python
-tu.run_tool("OBIS_search_taxa", {"scientificname": "Rhincodon typus"})   # whale shark occurrence-resolved AphiaID
-tu.run_tool("MarineRegions_search_by_name", {"name": "Mediterranean Sea"})  # MRGID 25180
+tu.run({"name": "OBIS_search_taxa", "arguments": {"scientificname": "Rhincodon typus"}})   # whale shark occurrence-resolved AphiaID
+tu.run({"name": "MarineRegions_search_by_name", "arguments": {"name": "Mediterranean Sea"}})  # MRGID 25180
 ```
 
 **Example: citizen-science occurrence density** (verified live):
 ```python
-tu.run_tool("iNaturalist_search_taxa", {"query": "Panthera leo"})
+tu.run({"name": "iNaturalist_search_taxa", "arguments": {"query": "Panthera leo"}})
 # -> genus-level hit "Panthera" (59,036 observations) if the exact binomial
 # isn't the top match — check the returned `rank` before assuming species-level
 ```
@@ -159,15 +159,15 @@ estimators (Chao1/ACE/Fisher) guarded for integer counts.
 
 ```python
 # Alpha diversity of one community (species abundance counts)
-tu.run_tool("Diversity_alpha", {"counts": [150, 80, 42, 30, 12, 8, 5, 3, 2, 1, 1]})
+tu.run({"name": "Diversity_alpha", "arguments": {"counts": [150, 80, 42, 30, 12, 8, 5, 3, 2, 1, 1]}})
 # -> shannon, inverse_simpson, pielou_evenness, chao1, ace, fisher_alpha, ...
 
 # Beta diversity between two sites (vectors aligned to a common species list)
-tu.run_tool("Diversity_beta", {"sample1": [150, 80, 42], "sample2": [10, 200, 5]})
+tu.run({"name": "Diversity_beta", "arguments": {"sample1": [150, 80, 42], "sample2": [10, 200, 5]}})
 # -> dissimilarities: bray_curtis, jaccard, sorensen, morisita_horn, ...
 
 # Rarefaction curve to compare richness at equal sampling effort
-tu.run_tool("Diversity_rarefaction", {"counts": [150, 80, 42, 30, 12, 8, 5], "depths": [50, 100, 200, 300]})
+tu.run({"name": "Diversity_rarefaction", "arguments": {"counts": [150, 80, 42, 30, 12, 8, 5], "depths": [50, 100, 200, 300]}})
 ```
 
 Interpretation: Shannon and inverse-Simpson summarise richness-and-evenness

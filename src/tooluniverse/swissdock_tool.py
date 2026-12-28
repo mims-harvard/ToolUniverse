@@ -219,6 +219,14 @@ class SwissDockTool(AsyncPollingTool):
         (("ERROR", "FAIL"), "ERROR"),
     ]
 
+    @staticmethod
+    def _status_unknown(answer: Dict[str, Any]) -> str:
+        return (
+            "SwissDock did not say what state the docking job is in"
+            f" ({answer['error']}). The job itself may be running or finished;"
+            " ask again later."
+        )
+
     def _check_status_api(self, session_id: str) -> Dict[str, Any]:
         """Check docking job status (returns status dict)."""
         url = f"{SWISSDOCK_BASE_URL}/checkstatus"
@@ -230,7 +238,7 @@ class SwissDockTool(AsyncPollingTool):
             if response.status_code == 404:
                 return {"status": "NOT_FOUND"}
             if response.status_code != 200:
-                return {"status": "ERROR", "error": f"HTTP {response.status_code}"}
+                return {"status": None, "error": f"HTTP {response.status_code}"}
 
             status_text = response.text.strip().upper()
 
@@ -242,7 +250,7 @@ class SwissDockTool(AsyncPollingTool):
             return {"status": "RUNNING"}
 
         except Exception as e:
-            return {"status": "ERROR", "error": str(e)}
+            return {"status": None, "error": str(e)}
 
     def _retrieve_results(self, session_id: str) -> Dict[str, Any]:
         """Retrieve docking results (raises on error)."""
@@ -364,6 +372,9 @@ class SwissDockTool(AsyncPollingTool):
             except Exception as e:
                 return {"done": False, "error": f"Failed to retrieve results: {e}"}
 
+        if job_status is None:
+            return {"done": False, "error": self._status_unknown(status_result)}
+
         if job_status == "ERROR":
             error_msg = status_result.get("error", "Unknown error")
             return {"done": False, "error": f"Docking job failed: {error_msg}"}
@@ -422,6 +433,8 @@ class SwissDockTool(AsyncPollingTool):
 
         status_result = self._check_status_api(session_id)
         job_status = status_result["status"]
+        if job_status is None:
+            return {"status": "error", "error": self._status_unknown(status_result)}
 
         return {
             "status": "success",
@@ -446,6 +459,8 @@ class SwissDockTool(AsyncPollingTool):
         # Check status first
         status_result = self._check_status_api(session_id)
         job_status = status_result["status"]
+        if job_status is None:
+            return {"status": "error", "error": self._status_unknown(status_result)}
 
         if job_status != "FINISHED":
             return {
@@ -460,6 +475,6 @@ class SwissDockTool(AsyncPollingTool):
         # Retrieve results
         try:
             results = self._retrieve_results(session_id)
-            return {"data": results}
+            return {"status": "success", "data": results}
         except Exception as e:
             return {"status": "error", "error": f"Failed to retrieve results: {e}"}

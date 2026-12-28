@@ -32,7 +32,7 @@ When determining whether an adverse event is drug-caused (not just associated), 
 2. **Temporal relationship?** Did the AE appear after drug administration? Onset within expected pharmacokinetic window (1-5 half-lives) = +2. Use `FAERS_stratify_by_demographics` for time-to-onset data.
 3. **Dechallenge?** Did the AE improve when the drug was stopped? Positive dechallenge = +1. Look for rechallenge/dechallenge case reports in literature.
 4. **Rechallenge?** Did the AE reappear when the drug was restarted? Positive rechallenge = +2 (strongest single piece of evidence for causality).
-5. **Alternative causes?** Could the underlying disease, concomitant drugs, or other factors explain the AE? Check `drugbank_get_drug_interactions_by_drug_name_or_id` for interacting drugs.
+5. **Alternative causes?** Could the underlying disease, concomitant drugs, or other factors explain the AE? Check `drugbank_get_drug_interactions_by_drug_name_or_id` for interacting drugs, passing `nested_contains="<the concomitant drug>"`: `interacting_drugs` is a 25-entry window of a list that can hold more than a thousand, so the plain answer does not show whether a particular drug is in it.
 6. **Dose-response?** Did the reaction worsen with higher doses or improve with lower doses? Dose-dependent AEs suggest on-target toxicity.
 7. **Drug level confirmation?** Was the drug detected in body fluids at toxic concentrations?
 - Score: Definite (>=9), Probable (5-8), Possible (1-4), Doubtful (<=0).

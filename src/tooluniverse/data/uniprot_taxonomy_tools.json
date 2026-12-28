@@ -6,8 +6,11 @@
       "type": "object",
       "properties": {
         "taxon_id": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 6239 (C. elegans), 559292 (S. cerevisiae), 562 (E. coli)."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID. Examples: 9606 (human), 10090 (mouse), 7227 (fruit fly), 6239 (C. elegans), 559292 (S. cerevisiae), 562 (E. coli). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

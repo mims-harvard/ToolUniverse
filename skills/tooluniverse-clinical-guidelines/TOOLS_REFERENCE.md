@@ -1,11 +1,10 @@
 # Clinical Guidelines Tools - Quick Reference
 
-Complete parameter reference for all 41 tools across 4 JSON config files.
-All parameters listed are verified by live API testing.
+Parameters and answers of the guideline tools, by JSON config file.
 
 ---
 
-## unified_guideline_tools.json (14 tools)
+## unified_guideline_tools.json
 
 ### WHO_Guidelines_Search
 - **Parameters**: `query` (str, required), `limit` (int, required)
@@ -62,82 +61,58 @@ All parameters listed are verified by live API testing.
 
 ---
 
-## cpic_tools.json (15 tools)
+## cpic_tools.json
 
-All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get('data', {})`.
+All CPIC tools return **dict-wrapped**: under `data`. It is a list, except for `CPIC_get_recommendations`.
 
 ### CPIC_get_gene_info
-- **Parameters**: `genesymbol` (str, required)
-- **Returns**: dict `{data: {symbol, name, locus, ...}}`
-- **Example**: `CPIC_get_gene_info(genesymbol='CYP2D6')`
+- **Parameters**: `gene` (str, required)
+- **Returns**: dict `{data: [{symbol, chr, ensemblid, ncbiid, clinpgxid, ...}]}`
+- **Example**: `CPIC_get_gene_info(gene='CYP2D6')`
 
 ### CPIC_get_gene_drug_pairs
-- **Parameters**: `genesymbol` (str, required), `limit` (int, optional)
-- **Returns**: dict `{data: [{genesymbol, drugid, cpiclevel, pgkbcalevel, usedforrecommendation}, ...]}`
+- **Parameters**: `genesymbol` (str, required)
+- **Returns**: dict `{data: [{genesymbol, drugid, drug: {name}, guidelineid, cpiclevel, clinpgxlevel, pgxtesting, usedforrecommendation}, ...]}`
 - **Note**: `cpiclevel` A/B/C/D — A = strongest evidence
 
 ### CPIC_list_guidelines
-- **Parameters**: `limit` (int, optional)
-- **Returns**: dict `{data: [{name, guidelineId, url, ...}, ...]}`
-- **Use**: Find `guidelineId` for calling `CPIC_get_recommendations`
+- **Parameters**: `gene` (str, optional), `drug` (str, optional)
+- **Returns**: dict `{data: [{id, name, url, genes, clinpgxid, drug}, ...]}`
+- **Use**: Find the `id` (the `guideline_id`) for calling `CPIC_get_recommendations`
 
 ### CPIC_get_recommendations
 - **Parameters**: `guideline_id` (int, required — NOT `genesymbol`), `limit` (int, optional)
-- **Returns**: dict `{data: [{phenotype, recommendation, activity_score, ...}, ...]}`
+- **Returns**: dict `{data: {recommendations: [{drugrecommendation, classification, phenotypes, implications, activityscore, population, drug, ...}], count, total_count, offset}}`
 - **⚠️ CRITICAL**: Parameter is `guideline_id` (integer from CPIC_list_guidelines), NOT gene symbol
 - **Note**: Returns duplicate records per allele combo — deduplicate by phenotype before presenting
 - **Example**: `CPIC_get_recommendations(guideline_id=100416, limit=20)`
 
 ### CPIC_get_alleles
 - **Parameters**: `genesymbol` (str, required), `limit` (int, optional)
-- **Returns**: dict `{data: [{haplotype_name, clinicalfunctionalstatus, ...}, ...]}`
+- **Returns**: dict `{data: [{name, clinicalfunctionalstatus, activityvalue, frequency, ...}, ...]}`
 - **⚠️ Use `clinicalfunctionalstatus`** — not `functionalstatus` (always null)
 
 ### CPIC_get_drug_info
-- **Parameters**: `drugname` (str, required)
-- **Returns**: dict `{data: {name, rxNormId, ...}}`
-- **Example**: `CPIC_get_drug_info(drugname='codeine')`
+- **Parameters**: `name` (str, required)
+- **Returns**: dict `{data: [{name, drugid, rxnormid, drugbankid, atcid, guidelineid, ...}], count}` — a list, also for one drug
+- **Example**: `CPIC_get_drug_info(name='codeine')`
 
 ### CPIC_search_gene_drug_pairs
-- **Parameters**: `genesymbol` (str, required with PostgREST syntax), `limit` (int, optional)
-- **⚠️ CRITICAL**: Use PostgREST filter: `genesymbol='eq.CYP2D6'` (not just `'CYP2D6'`)
-- **Example**: `CPIC_search_gene_drug_pairs(genesymbol='eq.CYP2D6', limit=5)`
+- **Parameters**: `genesymbol` (str, a gene symbol; `'eq.CYP2D6'` works too), `cpiclevel` (str, optional), `limit` (int, optional)
+- **Returns**: dict `{data: [...]}`, rows as in `CPIC_get_gene_drug_pairs`
+- **Example**: `CPIC_search_gene_drug_pairs(genesymbol='CYP2D6', limit=5)`
 
 ### CPIC_list_drugs
-- **Parameters**: `limit` (int, optional)
-- **Returns**: dict `{data: [{name, rxNormId, ...}, ...]}`
+- **Parameters**: `limit` (int, optional), `offset` (int, optional)
+- **Returns**: dict `{data: [{name, guidelineid}, ...]}`
 
-### CPIC_list_genes
-- **Parameters**: `limit` (int, optional)
-- **Returns**: dict `{data: [{symbol, name, ...}, ...]}`
-
-### CPIC_search_drugs
-- **Parameters**: `name` (str, required)
-- **Returns**: dict `{data: [...]}`
-
-### CPIC_get_guideline
-- **Parameters**: `guideline_id` (int, required)
-- **Returns**: dict `{data: {name, url, ...}}`
-
-### CPIC_get_gene_phenotypes
-- **Parameters**: `genesymbol` (str, required)
-- **Returns**: dict `{data: [...]}`
-
-### CPIC_get_publication
-- **Parameters**: `pmid` (str, required)
-- **Returns**: dict `{data: {...}}`
-
-### CPIC_list_publications
-- **Parameters**: `limit` (int, optional)
-- **Returns**: dict `{data: [...]}`
-
-### CPIC_get_frequency_data
-- **Parameters**: `genesymbol` (str, required)
-- **Returns**: dict `{data: [...]}`
+### CPIC_list_pgx_genes
+- **Parameters**: none
+- **Returns**: dict `{data: [{symbol, chr, ensemblid, ncbiid, lookupmethod, ...}, ...], count}`
 
 ---
 
-## ada_aha_nccn_tools.json (18 tools)
+## ada_aha_nccn_tools.json
 
 ### ADA_list_standards_sections
 - **Parameters**: none
@@ -149,12 +124,8 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 - **Note**: Use broad medical terms. Filter: `'[corp] American Diabetes Association'[Author]`
 
 ### ADA_get_standards_section
-- **Parameters**: `section_number` (int, required)
-- **Returns**: dict with abstract (not full PMC text)
-
-### ADA_get_full_standard
-- **Parameters**: `pmid` (str, required)
-- **Returns**: dict with full text content
+- **Parameters**: `pmid` (str, required; from `ADA_list_standards_sections`)
+- **Returns**: dict with abstract; `full_text_snippet` where PMC gives the text, else `full_text_error`
 
 ### AHA_ACC_search_guidelines
 - **Parameters**: `query` (str, required), `limit` (int, required)
@@ -171,15 +142,7 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 
 ### AHA_ACC_get_guideline
 - **Parameters**: `pmid` (str, required)
-- **Returns**: dict with full guideline text from PMC
-
-### AHA_search_statements
-- **Parameters**: `query` (str, required), `limit` (int, required)
-- **Returns**: list
-
-### ACC_search_guidelines
-- **Parameters**: `query` (str, required), `limit` (int, required)
-- **Returns**: list
+- **Returns**: dict with abstract; `full_text_snippet` where the paper is open access (`is_open_access`)
 
 ### NCCN_list_patient_guidelines
 - **Parameters**: `limit` (int, required)
@@ -197,40 +160,31 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 - **⚠️ CRITICAL**: Pass full URL, NOT integer ID
 - **Example**: `NCCN_get_patient_guideline(url='https://www.nccn.org/patientresources/patient-resources/guidelines-for-patients/guidelines-for-patients-details?patientGuidelineId=61')`
 
-### NCI_search_cancer_resources
-- **Parameters**: `q` (str, required — NOT `query`), `size` (int, required — NOT `limit`)
-- **Returns**: dict → `r.get('data', {}).get('results', [])` gives list
-- **⚠️ NOTE**: This is a catalog of bioinformatics tools/datasets, NOT clinical guidelines
+---
 
-### NCI_list_cancer_types
-- **Parameters**: `limit` (int, optional)
-- **Returns**: list
+## clinical_guidelines_tools.json
 
-### NCI_get_cancer_resource
-- **Parameters**: `resource_id` (str, required)
-- **Returns**: dict
+### NCI_get_drug_by_name
+- **Parameters**: `drug_name` (str, required; the full name in the NCI Drug Dictionary, e.g. `'imatinib mesylate'`)
+
+### NCI_expand_drugs_by_letter
+- **Parameters**: `letter` (str, required), `size` (int, optional), `from` (int, optional)
 
 ### MAGICapp_list_guidelines
-- **Parameters**: `limit` (int, required)
+- **Parameters**: `query` (str, optional), `language` (str, optional), `limit` (int, optional), `offset` (int, optional)
 - **Returns**: dict → `r.get('data', [])` gives list of `{name, guidelineId, ...}`
 - **⚠️ Field is `name`**, NOT `title`
 
 ### MAGICapp_get_guideline
-- **Parameters**: `guideline_id` (str, required)
+- **Parameters**: `guideline_id` (int, required; `guidelineId` in the list)
 - **Returns**: dict → `r.get('data', {})` gives guideline details
 
----
-
-## sign_ctfphc_tools.json (15 tools)
-
-*(SIGN and CTFPHC tools listed above in unified_guideline_tools.json section also appear here — same interface)*
-
 ### MAGICapp_get_recommendations
-- **Parameters**: `guideline_id` (str, required)
+- **Parameters**: `guideline_id` (int, required; `guidelineId` in the list)
 - **Returns**: dict → `r.get('data', [])` gives list of recommendations
 
 ### MAGICapp_get_sections
-- **Parameters**: `guideline_id` (str, required)
+- **Parameters**: `guideline_id` (int, required; `guidelineId` in the list)
 - **Returns**: dict → `r.get('data', [])` gives list of sections
 
 ---
@@ -248,4 +202,4 @@ All CPIC tools return **dict-wrapped**: access via `r.get('data', [])` or `r.get
 | Diabetes | ADA_list_standards_sections + ADA_search_standards |
 | Pharmacogenomics | CPIC workflow (gene_info → drug_pairs → list_guidelines → recommendations) |
 | Living/current | MAGICapp_list_guidelines |
-| Research tools/datasets | NCI_search_cancer_resources (not clinical guidelines!) |
+| Cancer drug definitions | NCI_get_drug_by_name (not a guideline) |

@@ -34,7 +34,7 @@ result = tu.tools.MyVariant_query_variants(
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ClinVar_search_variants` | Search by gene, condition, variant ID, or variant name (HGVS/protein change; pair with `gene`) | `gene`, `variant_name`, `variant_id`, `condition` |
-| `ClinVar_get_variant_details` | Get by VCV ID | `variation_id` |
+| `ClinVar_get_variant_details` | Get by VCV ID | `variant_id` |
 
 **Example - Search ClinVar**:
 ```python

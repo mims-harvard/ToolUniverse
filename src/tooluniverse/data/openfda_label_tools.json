@@ -255,7 +255,7 @@
       "properties": {
         "drug_name": {
           "type": "string",
-          "description": "Brand or generic drug name (e.g., 'warfarin', 'Eliquis', 'apixaban', 'atorvastatin', 'metformin')"
+          "description": "Brand or generic drug name (e.g., 'warfarin', 'Eliquis', 'apixaban', 'atorvastatin', 'metformin'). For a name that covers several drugs ('insulin', 'Tylenol') the error lists the labels found; pass the full name of one."
         },
         "max_section_chars": {
           "type": [

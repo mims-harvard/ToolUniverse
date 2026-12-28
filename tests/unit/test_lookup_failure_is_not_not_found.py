@@ -89,8 +89,8 @@ def test_chembl_lookup_records_failures_and_not_misses():
         "tooluniverse.chem_tool.request_with_retry",
         side_effect=requests.ReadTimeout("read timed out"),
     ):
-        assert tool._lookup_chembl_id_by_name("sotorasib", failures) is None
-    # Preferred name (part, whole) and synonym: each one that failed is recorded.
+        assert tool._molecule_named("sotorasib", failures) is None
+    # Preferred name (whole, part) and synonym: each one that failed is recorded.
     assert failures == ["read timed out"] * 3
 
     # One failed lookup among answered ones is still not a miss.
@@ -100,7 +100,7 @@ def test_chembl_lookup_records_failures_and_not_misses():
         effects[position] = requests.ReadTimeout("read timed out")
         failures = []
         with patch("tooluniverse.chem_tool.request_with_retry", side_effect=effects):
-            assert tool._lookup_chembl_id_by_name("Gleevec", failures) is None
+            assert tool._molecule_named("Gleevec", failures) is None
         assert failures == ["read timed out"]
 
     failures = []
@@ -108,7 +108,7 @@ def test_chembl_lookup_records_failures_and_not_misses():
         "tooluniverse.chem_tool.request_with_retry",
         return_value=_resp(200, {"molecules": []}),
     ):
-        assert tool._lookup_chembl_id_by_name("notadrug", failures) is None
+        assert tool._molecule_named("notadrug", failures) is None
     assert failures == []
 
 
@@ -118,7 +118,7 @@ def test_chembl_caller_names_the_outage():
     ).read_text("utf-8")
 
     assert "ChEMBL did not answer" in source
-    assert "self._lookup_chembl_id_by_name(drug_name, failures)" in source
+    assert "self._molecule_named(drug_name, failures)" in source
 
 
 # ---------- BRENDA (UniProt name -> EC) ----------

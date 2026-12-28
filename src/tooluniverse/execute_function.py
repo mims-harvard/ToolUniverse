@@ -43,7 +43,13 @@ from contextlib import nullcontext
 from concurrent.futures import as_completed
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from .utils import read_json_list, evaluate_function_call, extract_function_call_json
+from .utils import (
+    with_failure_status,
+    evaluate_function_call,
+    extract_function_call_json,
+    function_call_problem,
+    read_json_list,
+)
 from .remote_connections import global_env_file
 
 # Shared with mcp_client_tool, which needs the same unwrapping at call time.
@@ -76,7 +82,8 @@ from .logging_config import (
     set_log_level,
 )
 from .cache.result_cache_manager import ResultCacheManager
-from .output_hook import HookManager
+from .output_hook import HookManager, HookProcessingError
+from .catalog_file import CatalogFile
 from .default_config import default_tool_files, get_default_hook_config
 from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (
@@ -319,6 +326,14 @@ class ToolNamespace:
     def eager_load(self, names: Optional[List[str]] = None):
         """Pre-instantiate tools to reduce first-call latency."""
         self.engine.eager_load_tools(names)
+
+
+_read_json_list_as_shipped = read_json_list
+
+
+def _reads_configs_as_shipped() -> bool:
+    """Whether read_json_list here is still the function this package came with."""
+    return read_json_list is _read_json_list_as_shipped
 
 
 def _load_global_dotenv(workspace_dotenv, logger=None):
@@ -694,28 +709,8 @@ class ToolUniverse:
         global tool_type_mappings
         tool_type_mappings = get_tool_registry()
 
-        # Initialize hook system AFTER attributes are initialized
         self.hooks_enabled = hooks_enabled
-        if self.hooks_enabled:
-            # Determine hook configuration
-            if hook_config is not None:
-                # Use provided hook_config (takes precedence)
-                final_hook_config = hook_config
-                self.logger.info("Using provided hook_config")
-            elif hook_type is not None:
-                # Use hook_type to generate simple configuration
-                final_hook_config = self._create_hook_config_from_type(hook_type)
-                self.logger.info(f"Using hook_type: {hook_type}")
-            else:
-                # Use default configuration with SummarizationHook
-                final_hook_config = get_default_hook_config()
-                self.logger.info("Using default hook configuration (SummarizationHook)")
-
-            self.hook_manager = HookManager(final_hook_config, self)
-            self.logger.info("Output hooks enabled")
-        else:
-            self.hook_manager = None
-            self.logger.debug("Output hooks disabled")
+        self.hook_manager = None  # built below, once the workspace .env is read
 
         # Initialize caching configuration
         cache_enabled = (
@@ -785,6 +780,7 @@ class ToolUniverse:
         # APIs that inspect it, but skip all workspace I/O and auto-loading.
         if not self.load_workspace:
             self._workspace_profile_config = None
+            self._start_hooks(hook_config, hook_type)
             return
 
         # Auto-load .env from workspace directory (secrets stay out of profile.yaml).
@@ -802,6 +798,9 @@ class ToolUniverse:
         # Also load ~/.tooluniverse/.env so keys saved there are visible from
         # any workspace (global secrets store). Shell env / workspace .env win.
         _load_global_dotenv(_ws_dotenv, self.logger)
+
+        # A summary hook needs a model key, which may be in one of these files
+        self._start_hooks(hook_config, hook_type)
 
         # Seed workspace with default_profile.yaml on first use (if workspace dir exists
         # but has no profile.yaml). This gives the user a visible, editable starting point.
@@ -854,6 +853,26 @@ class ToolUniverse:
                 )
             except Exception as e:
                 self.logger.warning(f"Failed to auto-load workspace profile.yaml: {e}")
+
+    def _start_hooks(self, hook_config, hook_type):
+        """Build the hook manager the caller asked for, if any."""
+        if not self.hooks_enabled:
+            self.logger.debug("Output hooks disabled")
+            return
+        if hook_config is not None:
+            # Use provided hook_config (takes precedence)
+            self.logger.info("Using provided hook_config")
+        elif hook_type is not None:
+            # Use hook_type to generate simple configuration
+            hook_config = self._create_hook_config_from_type(hook_type)
+            self.logger.info(f"Using hook_type: {hook_type}")
+        else:
+            # Use default configuration with SummarizationHook
+            hook_config = get_default_hook_config()
+            self.logger.info("Using default hook configuration (SummarizationHook)")
+
+        self.hook_manager = HookManager(hook_config, self)
+        self.logger.info("Output hooks enabled")
 
     @staticmethod
     def _resolve_workspace(workspace: Optional[str], use_global: bool = False) -> Path:
@@ -1314,8 +1333,8 @@ class ToolUniverse:
                             "temp_dir": None,
                             "file_prefix": "tool_output",
                             "include_metadata": True,
-                            "auto_cleanup": False,
-                            "cleanup_age_hours": 24,
+                            "auto_cleanup": None,  # on, as temp_dir is not set
+                            "cleanup_age_hours": 168,
                         },
                     }
                 )
@@ -1548,9 +1567,18 @@ class ToolUniverse:
             else None
         )
 
+        # The packaged files are parsed once and kept in one prepared file. An
+        # application that reads the configs in its own way gets exactly that.
+        prepared = CatalogFile(all_tool_files) if _reads_configs_as_shipped() else None
+
         # Load tools from specified categories
         for each in categories_to_load:
-            if each in all_tool_files:
+            ready = prepared.read(each) if prepared else None
+            if ready is not None:
+                self.all_tools += ready
+                self.tool_category_dicts[each] = ready
+                self.logger.debug(f"Loaded {len(ready)} tools from category '{each}'")
+            elif each in all_tool_files:
                 try:
                     loaded_data = read_json_list(all_tool_files[each])
 
@@ -1589,6 +1617,8 @@ class ToolUniverse:
                                 tool["category"] = each
                             add_annotations_to_tool_config(tool)
                     loaded_tool_list = pack_records(loaded_tool_list)
+                    if prepared:
+                        prepared.add(each, loaded_tool_list)
 
                     self.all_tools += loaded_tool_list
                     self.tool_category_dicts[each] = loaded_tool_list
@@ -1614,6 +1644,8 @@ class ToolUniverse:
                 self.logger.warning(
                     f"Tool category '{each}' not found in available tool files"
                 )
+        if prepared:
+            prepared.save()
 
         # Import user Python tools so their @register_tool decorators run,
         # then load all decorator configs (built-in + user) in one pass,
@@ -3278,14 +3310,18 @@ class ToolUniverse:
         jobs: List[_BatchJob] = []
 
         for idx, call in enumerate(function_calls):
-            function_name = call.get("name", "")
-            arguments = call.get("arguments", {})
-            if not isinstance(arguments, dict):
-                arguments = {}
-
-            signature = json.dumps(
-                {"name": function_name, "arguments": arguments}, sort_keys=True
-            )
+            if function_call_problem(call):
+                # run_one_function answers it with an error; nothing to look up or share.
+                function_name, arguments = "", {}
+                signature = f"malformed call {idx}"
+            else:
+                function_name = call.get("name", "")
+                arguments = call.get("arguments", {})
+                if not isinstance(arguments, dict):
+                    arguments = {}
+                signature = json.dumps(
+                    {"name": function_name, "arguments": arguments}, sort_keys=True
+                )
 
             job = signature_to_job.get(signature)
             if job is None:
@@ -3352,6 +3388,8 @@ class ToolUniverse:
                 for job in jobs:
                     if job.cache_key_composed and job.cache_key_composed in cache_hits:
                         cached_value = cache_hits[job.cache_key_composed]
+                        if self._names_a_removed_file(cached_value):
+                            continue
                         for idx in job.indices:
                             results[idx] = cached_value
                         job.skip_execution = True
@@ -3536,8 +3574,11 @@ class ToolUniverse:
             )
 
         # Single execution - check if tool is async
-        function_name = function_call_json.get("name", "")
-        function_name = self._resolve_tool_name(function_name)
+        function_name = (
+            ""
+            if function_call_problem(function_call_json)
+            else self._resolve_tool_name(function_call_json.get("name", ""))
+        )
         tool_instance = (
             self._get_tool_instance(function_name, cache=True)
             if function_name
@@ -3575,7 +3616,8 @@ class ToolUniverse:
         call_results = []
         for idx, call_result in enumerate(batch_results):
             call_id = self.call_id_gen()
-            function_call_json[idx]["call_id"] = call_id
+            if isinstance(function_call_json[idx], dict):
+                function_call_json[idx]["call_id"] = call_id
             call_results.append(
                 {
                     "role": "tool",
@@ -3779,6 +3821,10 @@ class ToolUniverse:
                     validate=validate,
                 )
 
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
+
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
 
@@ -3867,7 +3913,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
                 cache_guard = self.cache_manager.singleflight_guard(composed_cache_key)
@@ -3881,7 +3927,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(
                         f"Cache hit for {function_name} (after singleflight wait)"
                     )
@@ -3980,27 +4026,16 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
-            result = with_identifier_advice(
-                self.all_tool_dict.get(function_name), tool_arguments, result
+            result = with_failure_status(
+                with_identifier_advice(
+                    self.all_tool_dict.get(function_name), tool_arguments, result
+                )
             )
 
             # Apply output hooks if enabled
             if self.hook_manager:
-                context = {
-                    "tool_name": function_name,
-                    "tool_type": (
-                        tool_instance.__class__.__name__
-                        if tool_instance is not None
-                        else "unknown"
-                    ),
-                    "category": self.all_tool_dict.get(function_name, {}).get(
-                        "category"
-                    ),
-                    "execution_time": time.time(),
-                    "arguments": tool_arguments,
-                }
-                result = self.hook_manager.apply_hooks(
-                    result, function_name, tool_arguments, context
+                result = self._apply_output_hooks(
+                    result, function_name, tool_arguments, tool_instance
                 )
 
             # Cache result if enabled
@@ -4051,6 +4086,10 @@ class ToolUniverse:
                     use_cache=use_cache,
                     validate=validate,
                 )
+
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
 
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
@@ -4131,7 +4170,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
             else:
@@ -4236,22 +4275,12 @@ class ToolUniverse:
             tool_arguments,
             result,
         )
+        result = with_failure_status(result)
 
         # Apply output hooks if enabled
         if self.hook_manager:
-            context = {
-                "tool_name": function_name,
-                "tool_type": (
-                    tool_instance.__class__.__name__
-                    if tool_instance is not None
-                    else "unknown"
-                ),
-                "category": self.all_tool_dict.get(function_name, {}).get("category"),
-                "execution_time": time.time(),
-                "arguments": tool_arguments,
-            }
-            result = self.hook_manager.apply_hooks(
-                result, function_name, tool_arguments, context
+            result = self._apply_output_hooks(
+                result, function_name, tool_arguments, tool_instance
             )
 
         # Cache result if enabled
@@ -4399,6 +4428,36 @@ class ToolUniverse:
         # One call, for the reason in the sync twin.
         result = await self._invoke_tool_async(tool_instance, tool_arguments, **kwargs)
         return result, tool_arguments
+
+    def _apply_output_hooks(
+        self, result: Any, function_name: str, arguments: Any, tool_instance: Any
+    ) -> Any:
+        """Pass a result through the hooks; an output they reject is an error result."""
+        context = {
+            "tool_name": function_name,
+            "tool_type": (
+                tool_instance.__class__.__name__
+                if tool_instance is not None
+                else "unknown"
+            ),
+            "category": self.all_tool_dict.get(function_name, {}).get("category"),
+            "execution_time": time.time(),
+            "arguments": arguments,
+        }
+        try:
+            return self.hook_manager.apply_hooks(
+                result, function_name, arguments, context
+            )
+        except HookProcessingError as error:
+            return self._create_dual_format_error(
+                ToolError(
+                    f"The output of '{function_name}' was rejected by a hook: {error}",
+                    next_steps=[
+                        "Check the output against the validation hook's settings",
+                        "Set error_action to 'warn' to get the output anyway",
+                    ],
+                )
+            )
 
     def toggle_hooks(self, enabled: bool):
         """
@@ -4620,6 +4679,24 @@ class ToolUniverse:
                 self.logger.error(f"Failed to auto-load tools: {load_error}")
                 return False
         return True
+
+    @staticmethod
+    def _names_a_removed_file(result: Any) -> bool:
+        """Whether FileSaveHook saved this answer in a file that is gone by now."""
+        return (
+            isinstance(result, dict)
+            and "file_kept_until" in result
+            and isinstance(result.get("file_path"), str)
+            and not os.path.exists(result["file_path"])
+        )
+
+    def _is_usable_cached(self, value: Any) -> bool:
+        """Whether a cached answer can be returned instead of asking again."""
+        return (
+            value is not None
+            and not self._is_error_result(value)
+            and not self._names_a_removed_file(value)
+        )
 
     @staticmethod
     def _is_error_result(result: Any) -> bool:
@@ -5225,6 +5302,8 @@ class ToolUniverse:
         if function_call_json is not None:
             if function_config is not None:
                 return evaluate_function_call(function_config, function_call_json)
+            if not isinstance(function_call_json, dict):
+                return False, function_call_problem(function_call_json)
             function_name = function_call_json.get("name")
             if not isinstance(function_name, str):
                 return False, "Missing or invalid function name."
@@ -5940,28 +6019,19 @@ class ToolUniverse:
             hooks_config: Hooks configuration list
         """
         try:
-            # Convert Profile hooks format to ToolUniverse hook_config format
+            # A Profile calls a hook's settings `config`; HookManager, `hook_config`
             hook_config = {
-                "hooks": hooks_config,
-                "global_settings": {
-                    "default_timeout": 30,
-                    "max_hook_depth": 3,
-                    "enable_hook_caching": True,
-                    "hook_execution_order": "priority_desc",
-                },
+                "hooks": [
+                    {**hook, "hook_config": hook["config"]}
+                    if "config" in hook and "hook_config" not in hook
+                    else hook
+                    for hook in hooks_config
+                ]
             }
 
-            # Enable hooks if not already enabled
-            if not self.hooks_enabled:
-                self.toggle_hooks(True)
-
-            # Update hook manager configuration
-            if self.hook_manager:
-                self.hook_manager.config = hook_config
-                self.hook_manager._load_hooks()
-                print(f"🔗 Hooks configuration applied: {len(hooks_config)} hooks")
-            else:
-                print("⚠️  Hook manager not available")
+            self.hook_manager = HookManager(hook_config, self)
+            self.hooks_enabled = True
+            print(f"🔗 Hooks configuration applied: {len(hooks_config)} hooks")
 
         except Exception as e:
             print(f"⚠️  Failed to apply hooks configuration: {e}")

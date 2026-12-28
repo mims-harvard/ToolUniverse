@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ReactomeContent_search(
     query: str,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     types: Optional[str] = "Pathway",
     rows: Optional[int] = None,
     start: Optional[int] = None,
@@ -28,7 +28,7 @@ def ReactomeContent_search(
     ----------
     query : str
         Search query. Examples: 'apoptosis', 'TP53', 'cell cycle', 'DNA repair', 'ins...
-    species : str
+    species : str | int
         Species name for filtering results. Default: 'Homo sapiens'. Other options: '...
     types : str
         Entity type to search. Options: 'Pathway', 'Reaction', 'Complex', 'Protein', ...

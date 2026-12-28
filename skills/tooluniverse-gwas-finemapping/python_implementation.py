@@ -324,6 +324,23 @@ def _process_gene(
     # Get credible sets from Open Targets
     result = _add_credible_sets_for_gene(gene, max_credible_sets, tu, result)
 
+    # The strongest associations of the trait that map to this gene. The SNPs
+    # below are only the first of hundreds, in the order of the catalog.
+    if disease_trait:
+        trait_result = tu.run_one_function({
+            "name": "gwas_search_associations",
+            "arguments": {
+                "disease_trait": disease_trait,
+                "size": 100,
+                "sort": "p_value",
+                "direction": "asc"
+            }
+        })
+        if isinstance(trait_result.get("data"), list):
+            for assoc in trait_result["data"]:
+                if gene.upper() in assoc.get('mapped_genes', []):
+                    result.associated_traits.extend(assoc.get('reported_trait', []))
+
     # Get associations
     if "data" in snp_result and isinstance(snp_result["data"], list):
         snps = snp_result["data"]

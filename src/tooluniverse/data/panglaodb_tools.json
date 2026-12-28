@@ -13,9 +13,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns markers for all species."
+          "description": "Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns markers for all species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "organ": {
           "type": [
@@ -188,9 +189,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns all species."
+          "description": "Optional species filter: 'human' (Hs) or 'mouse' (Mm). If omitted, returns all species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": [

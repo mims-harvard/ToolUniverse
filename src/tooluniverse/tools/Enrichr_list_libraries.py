@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def Enrichr_list_libraries(
     operation: Optional[str] = "list_libraries",
     category: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,7 +26,7 @@ def Enrichr_list_libraries(
         Operation type (fixed: list_libraries)
     category : str
         Optional keyword to filter libraries (e.g., 'GO', 'KEGG', 'Reactome', 'diseas...
-    species : str
+    species : str | int
         Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), '...
     stream_callback : Callable, optional
         Callback for streaming output

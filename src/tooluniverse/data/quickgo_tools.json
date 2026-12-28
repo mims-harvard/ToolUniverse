@@ -19,9 +19,10 @@
         "taxon_id": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse)."
+          "description": "Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",
@@ -239,9 +240,10 @@
         "taxon_id": {
           "type": [
             "integer",
+            "string",
             "null"
           ],
-          "description": "Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse), 7227 (fly)."
+          "description": "Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse), 7227 (fly). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": "integer",

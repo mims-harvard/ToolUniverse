@@ -21,9 +21,11 @@ def main():
 
     # Example 1: Search catalog
     print("\n1. Search Enamine catalog for pyridine")
-    result = tu.run_tool(
-        "Enamine_search_catalog",
-        {"operation": "search_catalog", "query": "pyridine"},
+    result = tu.run(
+        {
+            "name": "Enamine_search_catalog",
+            "arguments": {"operation": "search_catalog", "query": "pyridine"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -38,9 +40,11 @@ def main():
 
     # Example 2: Get compound by ID
     print("\n2. Get compound by Enamine ID")
-    result = tu.run_tool(
-        "Enamine_get_compound",
-        {"operation": "get_compound", "enamine_id": "EN300-123456"},
+    result = tu.run(
+        {
+            "name": "Enamine_get_compound",
+            "arguments": {"operation": "get_compound", "enamine_id": "EN300-123456"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -52,13 +56,15 @@ def main():
 
     # Example 3: Search by SMILES
     print("\n3. Search for compounds similar to benzene")
-    result = tu.run_tool(
-        "Enamine_search_smiles",
+    result = tu.run(
         {
-            "operation": "search_smiles",
-            "smiles": "c1ccccc1",
-            "search_type": "substructure",
-        },
+            "name": "Enamine_search_smiles",
+            "arguments": {
+                "operation": "search_smiles",
+                "smiles": "c1ccccc1",
+                "search_type": "substructure",
+            },
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -71,9 +77,8 @@ def main():
 
     # Example 4: Get available libraries
     print("\n4. Get available Enamine libraries")
-    result = tu.run_tool(
-        "Enamine_get_libraries",
-        {"operation": "get_libraries"},
+    result = tu.run(
+        {"name": "Enamine_get_libraries", "arguments": {"operation": "get_libraries"}}
     )
     if result.get("status") == "success":
         data = result["data"]

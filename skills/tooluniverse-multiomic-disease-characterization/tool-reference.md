@@ -37,7 +37,7 @@ Detailed tool parameters, inputs/outputs, and per-phase workflows.
 
 **OpenTargets_map_any_disease_id_to_all_other_ids**:
 - **Input**: `inputId` (string, e.g., `OMIM:104300`, `UMLS:C0002395`)
-- **Output**: `{data: {disease: {id, name, dbXRefs: [str], ...}}}`
+- **Output**: `{data: {mapIds: {mappings: [{term, hits: [{id, name, object: {id, name, dbXRefs: [str], obsoleteTerms: [str]}}]}]}}}`
 
 ### Phase 0 Workflow
 1. Search by disease name to get primary ID (OpenTargets)
@@ -95,7 +95,7 @@ After disambiguation, store for downstream queries:
 
 **OpenTargets_search_gwas_studies_by_disease**:
 - **Input**: `diseaseIds` (array of strings), `enableIndirect` (bool, default true), `size` (int, default 10)
-- **Output**: `{data: {studies: {count, rows: [{id, studyType, traitFromSource, publicationFirstAuthor, publicationDate, pubmedId, nSamples, nCases, nControls}]}}}`
+- **Output**: `{data: {studies: {count, rows: [{id, studyType, traitFromSource, publicationFirstAuthor, publicationTitle, publicationDate, pubmedId, nSamples, nCases, nControls, hasSumstats, diseases: [{id, name}]}]}}}`
 
 **ClinVar_search_variants**:
 - **Input**: `condition` (string) or `gene` (string), optional `max_results` (int)
@@ -139,16 +139,16 @@ genomics_genes = {
 - **NOTE**: ALL 3 params required. `source_type` options: 'tissue', 'blood', 'brain', 'cell_line', 'single_cell'
 
 **HPA_get_rna_expression_in_specific_tissues**:
-- **Input**: `gene_name` (string), `tissues` (array of strings)
+- **Input**: `ensembl_id` (string), `tissue_names` (array of strings)
 
 **HPA_get_cancer_prognostics_by_gene**:
-- **Input**: `gene_name` (string) - for cancer context
+- **Input**: `ensembl_id` (string) - for cancer context
 
 **HPA_get_subcellular_location**:
 - **Input**: `gene_name` (string)
 
 **HPA_search_genes_by_query**:
-- **Input**: `query` (string)
+- **Input**: `search_query` (string)
 
 ### Phase 2 Workflow
 1. Search Expression Atlas for differential expression studies
@@ -163,12 +163,12 @@ genomics_genes = {
 ## Phase 3: Proteomics & Interaction Layer Tools
 
 **STRING_get_interaction_partners** (primary PPI):
-- **Input**: `protein_ids` (array of strings), `species` (int, default 9606), `confidence_score` (float, default 0.4), `limit` (int, default 20)
+- **Input**: `identifiers` (string, one protein), `species` (int, default 9606), `required_score` (int 0-1000, 400 = medium), `limit` (int)
 - **Output**: `{status: 'success', data: [{stringId_A, stringId_B, preferredName_A, preferredName_B, ncbiTaxonId, score, nscore, fscore, pscore, ascore, escore, dscore, tscore}]}`
-- **NOTE**: `protein_ids` is an array, NOT string. Gene symbols like `['APOE']` work
+- **NOTE**: `identifiers` is a string, NOT an array. Gene symbols like `'APOE'` work
 
 **STRING_get_network**:
-- **Input**: `protein_ids` (array), `species` (int), `confidence_score` (float)
+- **Input**: `identifiers` (string, several joined with `\r`), `species` (int), `required_score` (int 0-1000)
 
 **STRING_functional_enrichment**:
 - **Input**: `protein_ids` (array), `species` (int)
@@ -221,7 +221,7 @@ genomics_genes = {
 - **NOTE**: rank by `fdr`/`p_value`. `entities_coverage` = found/total. `pathway_size_fraction_of_reactome` (deprecated alias `entities_ratio`) is pathway size over Reactome's entity universe and is independent of the submitted genes — never rank by it
 
 **Reactome_map_uniprot_to_pathways**:
-- **Input**: `id` (string - UniProt accession)
+- **Input**: `uniprot_id` (string - UniProt accession)
 
 **Reactome_get_pathway** / **Reactome_get_pathway_reactions**:
 - **Input**: `stId` (string, e.g., 'R-HSA-73817')
@@ -276,14 +276,15 @@ genomics_genes = {
 ## Phase 6: Therapeutic Landscape Tools
 
 **OpenTargets_get_associated_drugs_by_disease_efoId** (primary):
-- **Input**: `efoId` (string), `size` (int, REQUIRED - use 100)
-- **Output**: `{data: {disease: {knownDrugs: {count, rows: [{drug: {id, name, tradeNames, maximumClinicalTrialPhase, isApproved, hasBeenWithdrawn}, phase, mechanismOfAction, target: {id, approvedSymbol}, disease: {id, name}, urls: [{url, name}]}]}}}}`
+- **Input**: `efoId` (string). Every row comes back in one call; there is no size or page parameter
+- **Output**: `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}`
+- `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one. A stage is development status, not evidence that the drug suits a patient
 
 **OpenTargets_get_target_tractability_by_ensemblID**:
 - **Input**: `ensemblId` (string)
 
 **OpenTargets_get_associated_drugs_by_target_ensemblID**:
-- **Input**: `ensemblId` (string), `size` (int, REQUIRED)
+- **Input**: `ensemblId` (string)
 
 **search_clinical_trials**:
 - **Input**: `query_term` (string, REQUIRED), optional `condition` (string), `intervention` (string), `pageSize` (int, default 10)
@@ -332,12 +333,12 @@ drug_targets = {
 | `humanbase_ppi_analysis` | `gene_list[]`, `tissue`, `max_node`, `interaction`, `string_mode` (ALL REQ) | Tissue PPI |
 | `enrichr_gene_enrichment_analysis` | `gene_list[]`, `libs[]` (BOTH REQUIRED) | Pathway/GO enrichment |
 | `ReactomeAnalysis_pathway_enrichment` | `identifiers` (space-sep string) | Reactome enrichment |
-| `Reactome_map_uniprot_to_pathways` | `id` (UniProt accession) | Protein-pathway mapping |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt accession) | Protein-pathway mapping |
 | `kegg_search_pathway` | `keyword` | KEGG pathway search |
 | `WikiPathways_search` | `query`, `organism` | WikiPathways search |
 | `GO_get_annotations_for_gene` | `gene_id` | GO annotations |
 | `QuickGO_annotations_by_gene` | `gene_product_id` (e.g., 'UniProtKB:P02649') | Detailed GO |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` (REQUIRED) | Disease drugs |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | Disease drugs |
 | `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Druggability |
 | `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `pageSize` | Clinical trials |
 | `PubMed_search_articles` | `query`, `limit` | Literature |

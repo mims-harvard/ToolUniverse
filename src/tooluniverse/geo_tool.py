@@ -11,10 +11,15 @@ import re
 import requests
 from typing import Dict, Any, List
 from .ncbi_eutils_tool import NCBIEUtilsTool
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 # Base of the NCBI GEO FTP-over-HTTPS supplementary file tree.
 GEO_FTP_BASE = "https://ftp.ncbi.nlm.nih.gov/geo"
+
+# GEO numbers its records by type: GSE1000 is 200001000, GPL570 is 100000570.
+_ACCESSION = re.compile(r"(GDS|GPL|GSE|GSM)(\d+)", re.IGNORECASE)
+_UID_OFFSET = {"gds": 0, "gpl": 100_000_000, "gse": 200_000_000, "gsm": 300_000_000}
 
 
 @register_tool("GEORESTTool")
@@ -117,17 +122,43 @@ class GEORESTTool(NCBIEUtilsTool):
         return "gds"
 
     def _accession_to_uid(self, dataset_id: str, db: str) -> Dict[str, Any]:
-        """Convert accession number (e.g. GSE/GDS/GSM) to numeric UID using esearch."""
-        search_params = {
-            "db": db,
-            # Use ACCN field which is the documented field for accessions in GDS
-            # See: https://www.ncbi.nlm.nih.gov/books/NBK25499/#chapter4.ESearch
-            "term": f"{dataset_id}[ACCN]",
-            "retmode": "json",
-            "retmax": 1,
-        }
-        return self._make_request("/esearch.fcgi", search_params)
+        """The numeric UID of an accession (GSE/GDS/GSM/GPL), looked up in GEO.
 
+        ``GSM48681[ACCN]`` finds every record that holds the sample, its series
+        GSE2553 first, and a platform finds the series measured on it. The record
+        asked for is the one of its own type with its own number.
+        """
+        form = _ACCESSION.fullmatch(dataset_id.strip())
+        if not form:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{dataset_id}' is not a GEO accession: pass GDS, GSE, GSM or "
+                    "GPL and a number, e.g. GSE1000."
+                ),
+            }
+        kind = form[1].lower()
+        uid = str(_UID_OFFSET[kind] + int(form[2]))
+        result = self._make_request(
+            "/esearch.fcgi",
+            {
+                "db": db,
+                "term": f"{form[0]}[ACCN] AND {kind}[ETYP]",
+                "retmode": "json",
+                "retmax": 100,
+            },
+        )
+        if result.get("status") != "success":
+            return result
+        found = (result.get("data") or {}).get("esearchresult", {}).get("idlist") or []
+        if uid not in found:
+            return {
+                "status": "error",
+                "error": f"GEO has no record with the accession {form[0].upper()}.",
+            }
+        return {"status": "success", "uid": uid}
+
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters
@@ -424,6 +455,7 @@ class GEOGetDatasetInfo(GEORESTTool):
         # This will be handled in the run method
         return {"db": db, "id": dataset_id, "retmode": "json"}
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters
@@ -454,19 +486,7 @@ class GEOGetDatasetInfo(GEORESTTool):
         if search_result.get("status") != "success":
             return search_result
 
-        search_data = search_result.get("data", {})
-        esearch_result = search_data.get("esearchresult", {})
-        idlist = esearch_result.get("idlist", [])
-
-        if not idlist:
-            return {
-                "status": "error",
-                "error": f"No UID found for accession {dataset_id} in database {db}",
-                "data": search_data,
-            }
-
-        # Use the first UID from the search results
-        uid = idlist[0]
+        uid = search_result["uid"]
 
         # Now use esummary with the UID
         self.endpoint = self.endpoint_template
@@ -499,6 +519,7 @@ class GEOGetSampleInfo(GEORESTTool):
         # This will be handled in the run method
         return {"db": db, "id": dataset_id, "retmode": "json"}
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Validate required parameters
@@ -529,19 +550,7 @@ class GEOGetSampleInfo(GEORESTTool):
         if search_result.get("status") != "success":
             return search_result
 
-        search_data = search_result.get("data", {})
-        esearch_result = search_data.get("esearchresult", {})
-        idlist = esearch_result.get("idlist", [])
-
-        if not idlist:
-            return {
-                "status": "error",
-                "error": f"No UID found for accession {dataset_id} in database {db}",
-                "data": search_data,
-            }
-
-        # Use the first UID from the search results
-        uid = idlist[0]
+        uid = search_result["uid"]
 
         # Now use esummary with the UID
         self.endpoint = self.endpoint_template

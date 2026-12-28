@@ -13,7 +13,7 @@ def OmicsDI_search_datasets(
     start: Optional[int] = None,
     size: Optional[int] = None,
     omics_type: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     tissue: Optional[str] = None,
     sortfield: Optional[str] = None,
     order: Optional[str] = None,
@@ -35,10 +35,10 @@ def OmicsDI_search_datasets(
         Number of results to return (default 10, max 100)
     omics_type : str
         Filter by omics type: 'Transcriptomics', 'Proteomics', 'Metabolomics', 'Genom...
-    organism : str
-        Filter by organism (e.g., 'Homo sapiens', 'Mus musculus')
+    organism : str | int
+        Filter by organism. Common name ('human'), scientific name ('Homo sapiens') o...
     tissue : str
-        Filter by tissue/cell type (e.g., 'brain', 'liver', 'blood')
+        Filter by tissue/cell type (e.g., 'brain', 'liver', 'blood'). Data sets that ...
     sortfield : str
         Sort field: 'publication_date', 'id', 'title', 'views', 'downloads'
     order : str

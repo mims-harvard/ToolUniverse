@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ScientificTextSummarizer(
     text: str,
-    summary_length: str,
+    summary_length: int | str,
     focus_area: str,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,8 +24,8 @@ def ScientificTextSummarizer(
     ----------
     text : str
         The biomedical text, abstract, or paper content to be summarized.
-    summary_length : str
-        Desired length of summary (e.g., '50', '100', '200 words').
+    summary_length : int | str
+        Desired length of the summary in words, e.g. 100. A string is also accepted, ...
     focus_area : str
         What to focus on in the summary (e.g., 'methodology', 'results', 'clinical im...
     stream_callback : Callable, optional

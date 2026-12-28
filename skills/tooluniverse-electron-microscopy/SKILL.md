@@ -96,7 +96,7 @@ Identify from the user's request:
 
 **Tools**:
 - `EMDB_search_structures` -- search EMDB by keyword, organism, resolution
-  - Input: `query` (search term), optional `resolution_min`, `resolution_max`, `method`, `limit`
+  - Input: `query` (search term), optional `rows`, `start`
   - Output: entries with EMDB ID, title, resolution, method, sample
 - `EMDB_get_structure` -- get full details for an EMDB entry
   - Input: `emdb_id` (e.g., "EMD-1234")
@@ -131,7 +131,7 @@ Identify from the user's request:
   - Input: `entry_id` (PDB ID)
   - Output: structure details, resolution, method, citation
 - `RCSBAdvSearch_search_structures` -- advanced PDB search
-  - Input: `query` (search term), optional `experimental_method`, `resolution_max`, `limit`
+  - Input: `query` (search term), optional `experimental_method`, `max_resolution`, `rows`
   - Output: PDB entries matching criteria
 
 **Workflow**:
@@ -151,7 +151,7 @@ Identify from the user's request:
 
 **Tools**:
 - `EMPIAR_search_entries` -- search EMPIAR archive
-  - Input: `query` (search term), optional `limit`
+  - Input: `query` (search term), optional `page_size`
   - Output: entries with EMPIAR ID, title, data type, size
 - `EMPIAR_get_entry` -- get detailed entry information
   - Input: `empiar_id` (e.g., "EMPIAR-10028")
@@ -175,13 +175,13 @@ Identify from the user's request:
 
 **Tools**:
 - `CryoET_list_datasets` -- search CryoET Data Portal
-  - Input: `query` (search term), optional `organism`, `limit`
+  - Input: optional `organism_name`, `tissue_name`, `limit`
   - Output: datasets with ID, title, organism, sample type
 - `CryoET_get_dataset` -- get dataset details
   - Input: `dataset_id`
   - Output: sample details, tilt series parameters, tomogram info
 - `CryoET_list_runs` -- search individual tomography runs
-  - Input: `dataset_id` or `query`, optional `limit`
+  - Input: `dataset_id`, optional `limit`
   - Output: run details, tilt parameters, voxel spacing
 
 **Workflow**:
@@ -276,8 +276,8 @@ Assemble findings into an actionable report:
 IDR (Image Data Resource, https://idr.openmicroscopy.org) is the reference repository for *light* microscopy and high-content screening data — distinct from the EM databases above. Use it to find published imaging studies and images by curated metadata across all ~140 studies at once:
 
 - `IDR_search_studies` — which screens/projects involve a gene/organism/compound/phenotype. Returns containing screens and projects with IDR container IDs.
-  - Example: `tu.run_tool("IDR_search_studies", {"key": "Gene Symbol", "value": "TP53"})` -> 12 studies (idr0043 Human Protein Atlas, idr0135 melanocytes, ...).
-  - Example: `tu.run_tool("IDR_search_studies", {"key": "Phenotype", "value": "spindly"})` -> 4 RhoGTPase screens (idr0028).
+  - Example: `tu.run({"name": "IDR_search_studies", "arguments": {"key": "Gene Symbol", "value": "TP53"}})` -> 12 studies (idr0043 Human Protein Atlas, idr0135 melanocytes, ...).
+  - Example: `tu.run({"name": "IDR_search_studies", "arguments": {"key": "Phenotype", "value": "spindly"}})` -> 4 RhoGTPase screens (idr0028).
 - `IDR_search_images` — individual images matching metadata, each with IDR image ID, webclient URL, and key/value pairs (gene, cell line, antibody, organism).
 - `IDR_list_metadata_keys` — discover the searchable keys (Gene Symbol, Organism, Compound Name, Cell Line, Phenotype, Antibody Name, Pathology, ...).
 - `IDR_list_values_for_key` — enumerate values + image counts for a key, e.g. all organisms or all screened compounds.

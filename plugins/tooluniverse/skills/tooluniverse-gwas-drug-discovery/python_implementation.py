@@ -98,7 +98,7 @@ def discover_drug_targets(
     min_gwas_pvalue: float = 5e-8,
     min_associations: int = 1,
     include_druggability: bool = True,
-    max_targets: int = 20
+    max_targets: int = 20,
 ) -> List[DrugTargetResult]:
     """
     Discover druggable targets for a disease from GWAS data.
@@ -155,12 +155,16 @@ def discover_drug_targets(
         if p_val > min_gwas_pvalue:
             continue
 
-        genes = assoc.get('mapped_genes', [])
-        snps = assoc.get('snp_allele', [])
-        rs_id = snps[0].get('rs_id') if snps else 'unknown'
-        trait = assoc.get('reported_trait', ['unknown'])[0] if assoc.get('reported_trait') else 'unknown'
-        study_id = assoc.get('accession_id', 'unknown')
-        beta = assoc.get('beta')
+        genes = assoc.get("mapped_genes", [])
+        snps = assoc.get("snp_allele", [])
+        rs_id = snps[0].get("rs_id") if snps else "unknown"
+        trait = (
+            assoc.get("reported_trait", ["unknown"])[0]
+            if assoc.get("reported_trait")
+            else "unknown"
+        )
+        study_id = assoc.get("accession_id", "unknown")
+        beta = assoc.get("beta")
         if beta and isinstance(beta, str):
             try:
                 beta = float(beta)
@@ -251,7 +255,7 @@ def assess_druggability(gene: str) -> Optional[DruggabilityProfile]:
         tractability_score=0.5,
         target_class=["Protein"],
         has_small_molecule=False,
-        has_antibody=False
+        has_antibody=False,
     )
 
 
@@ -274,8 +278,7 @@ def find_drugs_for_gene(gene: str) -> List[DrugCandidate]:
     # Search ChEMBL for target
     try:
         result = execute_tool(
-            "ChEMBL_search_targets",
-            {"q": gene, "limit": 1}
+            "ChEMBL_search_targets", {"pref_name__contains": gene, "limit": 1}
         )
 
         if result and 'data' in result:
@@ -297,7 +300,7 @@ def find_drugs_for_gene(gene: str) -> List[DrugCandidate]:
 def calculate_repurposing_score(
     gwas_evidence: List[GWASEvidence],
     druggability: Optional[DruggabilityProfile],
-    existing_drugs: List[DrugCandidate]
+    existing_drugs: List[DrugCandidate],
 ) -> float:
     """
     Calculate repurposing opportunity score.
@@ -342,7 +345,7 @@ def generate_recommendation(
     gwas_evidence: List[GWASEvidence],
     druggability: Optional[DruggabilityProfile],
     existing_drugs: List[DrugCandidate],
-    repurposing_score: float
+    repurposing_score: float,
 ) -> str:
     """
     Generate human-readable recommendation.

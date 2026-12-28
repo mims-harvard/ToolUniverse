@@ -4,13 +4,34 @@ Test script for Metabolomics skill
 Verifies the complete pipeline works correctly
 """
 
-import sys
 import os
+import re
+import sys
+import tempfile
 
 # Add parent directory to path to import python_implementation
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from python_implementation import metabolomics_analysis_pipeline
+
+def run_pipeline(**arguments):
+    """The report of one pipeline run, checked for values that are missing.
+
+    The pipeline writes "N/A" for a field the answer does not have, and the
+    tool's own words for a call that failed. Looking for the labels alone is no
+    test: they are printed either way.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        path = metabolomics_analysis_pipeline(
+            **arguments, output_file=os.path.join(folder, "report.md")
+        )
+        with open(path) as f:
+            content = f.read()
+    for line in content.splitlines():
+        assert "N/A" not in line and "None" not in line, f"No value: {line}"
+        assert not re.match(r"\*(?!\*)", line), f"Failed or empty: {line}"
+    return content
+
 
 def test_metabolite_analysis():
     """Test metabolite identification and annotation"""
@@ -18,54 +39,34 @@ def test_metabolite_analysis():
     print("TEST 1: Metabolite Analysis")
     print("="*80)
 
-    output = metabolomics_analysis_pipeline(
-        metabolite_list=["glucose", "lactate"],
-        output_file="test1_metabolites.md"
-    )
+    content = run_pipeline(metabolite_list=["glucose", "lactate"])
 
-    # Verify output file created
-    assert os.path.exists(output), f"Output file {output} not created"
+    glucose, lactate = content.split("### Metabolite: ")[1:]
+    assert "**PubChem CID**: 5793\n" in glucose, "Wrong CID for glucose"
+    assert "**Formula**: C6H12O6\n" in glucose, "Wrong formula for glucose"
+    assert "**Molecular Weight**: 180.16\n" in glucose, "Wrong weight for glucose"
+    assert re.search(r"\*\*HMDB ID\*\*: HMDB\d+\n", glucose), "No HMDB ID"
+    assert "**KEGG ID**: C00031\n" in glucose, "Wrong KEGG ID for glucose"
+    assert "**SMILES**: " in lactate, "No structure for lactate"
 
-    # Verify report has expected sections
-    with open(output, 'r') as f:
-        content = f.read()
-        assert "Metabolomics Research Analysis Report" in content, "Missing report header"
-        assert "Metabolite Identification" in content or "no data" in content.lower(), "Missing Phase 1"
-        assert "glucose" in content.lower(), "Missing metabolite in report"
-
-        # Validate actual data (not just "N/A" or errors)
-        assert "PubChem CID" in content, "Missing PubChem data"
-        assert "Formula" in content, "Missing chemical formula"
-        assert "Molecular Weight" in content, "Missing molecular weight"
-        assert "Error querying HMDB: 0" not in content, "HMDB parsing error still present"
-
-    print(f"✅ Test 1 PASSED: {output}")
+    print("✅ Test 1 PASSED")
 
 def test_study_retrieval():
-    """Test study retrieval from MetaboLights"""
+    """Test study retrieval from MetaboLights and Metabolomics Workbench"""
     print("\n" + "="*80)
     print("TEST 2: Study Retrieval")
     print("="*80)
 
-    output = metabolomics_analysis_pipeline(
-        study_id="MTBLS1",
-        output_file="test2_study.md"
-    )
+    content = run_pipeline(study_id="MTBLS1")
+    assert "**Study ID**: MTBLS1\n" in content, "Wrong study"
+    assert "**Title**: A metabolomic study of urinary changes" in content, "No title"
+    assert "**Study Status**: Public\n" in content, "Wrong study status"
+    assert "**Release Date**: 2012-02-14\n" in content, "Wrong release date"
 
-    assert os.path.exists(output), f"Output file {output} not created"
+    content = run_pipeline(study_id="ST000001")
+    assert "**Study title**: Fatb Induction Experiment" in content, "No title"
 
-    with open(output, 'r') as f:
-        content = f.read()
-        assert "Study Details" in content or "Study" in content, "Missing study section"
-        assert "MTBLS1" in content, "Missing study ID"
-
-        # Validate actual study data
-        assert "Study Status" in content, "Missing study status field"
-        assert "MetaboLights" in content, "Missing database attribution"
-        # Check we got real data, not all N/A
-        assert content.count("N/A") < 5, "Too many N/A fields - API parsing may be broken"
-
-    print(f"✅ Test 2 PASSED: {output}")
+    print("✅ Test 2 PASSED")
 
 def test_study_search():
     """Test study search functionality"""
@@ -73,18 +74,11 @@ def test_study_search():
     print("TEST 3: Study Search")
     print("="*80)
 
-    output = metabolomics_analysis_pipeline(
-        search_query="glucose",
-        output_file="test3_search.md"
-    )
+    content = run_pipeline(search_query="glucose")
+    assert re.search(r"MetaboLights Studies \(\d+ found, 15 shown\)", content)
+    assert len(re.findall(r"^- MTBLS\d+$", content, re.M)) == 15, "No study ids"
 
-    assert os.path.exists(output), f"Output file {output} not created"
-
-    with open(output, 'r') as f:
-        content = f.read()
-        assert "Study Search" in content or "Search" in content, "Missing search section"
-
-    print(f"✅ Test 3 PASSED: {output}")
+    print("✅ Test 3 PASSED")
 
 def test_comprehensive_analysis():
     """Test comprehensive analysis with multiple inputs"""
@@ -92,41 +86,17 @@ def test_comprehensive_analysis():
     print("TEST 4: Comprehensive Analysis")
     print("="*80)
 
-    output = metabolomics_analysis_pipeline(
+    content = run_pipeline(
         metabolite_list=["glucose", "pyruvate"],
         study_id="MTBLS1",
         search_query="diabetes",
-        output_file="test4_comprehensive.md"
     )
+    for number in range(1, 5):
+        assert f"\n## {number}. " in content, f"Section {number} is missing"
+    assert content.count("### Metabolite:") == 2, "Expected 2 metabolites"
+    assert re.search(r"\*\*MetaboLights\*\*: \d+ public studies", content)
 
-    assert os.path.exists(output), f"Output file {output} not created"
-
-    # Check report contains all expected sections
-    with open(output, 'r') as f:
-        content = f.read()
-
-        # Required sections
-        assert "# Metabolomics Research Analysis Report" in content, "Missing report title"
-        assert "Generated" in content, "Missing timestamp"
-
-        # Multiple phases
-        section_count = content.count("##")
-        assert section_count >= 3, f"Expected at least 3 sections, found {section_count}"
-
-        # Data quality
-        assert len(content) > 500, "Report seems too short"
-
-        # Validate actual data is present (not just errors/N/A)
-        assert "PubChem CID" in content, "Missing metabolite data"
-        assert "Formula" in content, "Missing chemical formulas"
-        assert "Study Status" in content, "Missing study status"
-        assert "Error querying HMDB: 0" not in content, "HMDB parsing bug still present"
-
-        # Check data completeness
-        metabolite_count = content.count("### Metabolite:")
-        assert metabolite_count == 2, f"Expected 2 metabolites, found {metabolite_count}"
-
-    print(f"✅ Test 4 PASSED: {output}")
+    print("✅ Test 4 PASSED")
 
 def main():
     """Run all tests"""

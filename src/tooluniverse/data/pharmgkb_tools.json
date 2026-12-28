@@ -25,6 +25,12 @@
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "query",
+        "drug_name",
+        "name",
+        "drug"
+      ],
       "operation": "search_drugs"
     },
     "type": "PharmGKBTool",
@@ -775,6 +781,10 @@
       "required": []
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name",
+        "drug"
+      ],
       "operation": "drug_label_annotations"
     },
     "type": "PharmGKBTool",

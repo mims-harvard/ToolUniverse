@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def WikiPathways_find_pathways_by_gene(
     gene: str,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     *,
@@ -25,7 +25,7 @@ def WikiPathways_find_pathways_by_gene(
     ----------
     gene : str
         Gene identifier to search. Examples: 'TP53', 'BRCA1', 'EGFR', '7157' (Entrez)...
-    species : str
+    species : str | int
         Species to filter results. Default: 'Homo sapiens'. Other options: 'Mus muscu...
     limit : int
         Number of pathways per page.

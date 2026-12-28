@@ -795,7 +795,7 @@ def get_drugs_for_gene(gene_symbol):
     # Search ChEMBL for target
     targets = execute_tool(
         "ChEMBL_search_targets",
-        {"q": gene_symbol, "limit": 1}
+        {"pref_name__contains": gene_symbol, "limit": 1}
     )
 
     if not targets['data']['targets']:
@@ -806,7 +806,7 @@ def get_drugs_for_gene(gene_symbol):
     # Get activities for target
     activities = execute_tool(
         "ChEMBL_get_target_activities",
-        {"chembl_id": target_id, "limit": 50}
+        {"target_chembl_id": target_id, "limit": 50}
     )
 
     # Extract unique molecules
@@ -901,14 +901,14 @@ def get_all_traits_for_snp(rs_id):
 
 **Solution**:
 ```python
-# Search for correct EFO ID first
+# Search for the current disease ID first (Open Targets now uses MONDO IDs for most diseases)
 result = execute_tool(
     "OpenTargets_get_disease_id_description_by_name",
-    {"query": "type 2 diabetes"}
+    {"diseaseName": "type 2 diabetes"}
 )
 
-# Use returned EFO ID
-efo_id = result['data']['search']['diseases']['hits'][0]['id']
+# Use the returned ID
+efo_id = result['data']['search']['hits'][0]['id']  # MONDO_0005148
 
 # Then query with correct ID
 targets = execute_tool(

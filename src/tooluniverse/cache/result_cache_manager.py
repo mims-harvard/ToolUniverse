@@ -184,7 +184,9 @@ class ResultCacheManager:
         # _CLOSE_FILE).
         # SimpleQueue, because close() may run from a destructor.
         self._queue: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
-        self._writer_lock = threading.Lock()
+        # Reentrant, because the garbage collector can run the destructor of the
+        # ToolUniverse that owned this cache while this thread is inside close().
+        self._writer_lock = threading.RLock()
         self._worker_thread: Optional[threading.Thread] = None  # from the first store
 
     def _forget_other_threads(self) -> None:

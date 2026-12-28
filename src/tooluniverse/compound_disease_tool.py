@@ -301,11 +301,14 @@ class CompoundDiseaseProfileTool(BaseTool):
         if orphanet.get("inheritance"):
             profile["inheritance"] = orphanet["inheritance"]
 
-        omim = sections.get("omim", {})
-        if omim.get("entries"):
-            mim = omim["entries"][0].get("mim_number", "")
-            if mim:
-                profile["identifiers"]["omim"] = mim
+        for entry in sections.get("omim", {}).get("entries") or []:
+            # An OMIM title is "NAME; SYMBOL".
+            titles = str(entry.get("title") or "").split(";")
+            if entry.get("mim_number") and any(
+                _labels_match(disease, title) for title in titles
+            ):
+                profile["identifiers"]["omim"] = entry["mim_number"]
+                break
 
         ot = sections.get("opentargets", {})
         if ot.get("efo_id") and _labels_match(disease, ot.get("name", "")):

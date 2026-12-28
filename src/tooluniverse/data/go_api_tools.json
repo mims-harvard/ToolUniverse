@@ -293,8 +293,11 @@
           "description": "Optional upstream association-row scan budget. Increase and rerun the same offset if metadata.scan_limit_reached is true or complete nested associations are required."
         },
         "taxon": {
-          "type": "string",
-          "description": "Filter by taxon. Format: NCBITaxon:ID. Examples: 'NCBITaxon:9606' (human), 'NCBITaxon:10090' (mouse), 'NCBITaxon:7227' (Drosophila)."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Filter by taxon. Format: NCBITaxon:ID. Examples: 'NCBITaxon:9606' (human), 'NCBITaxon:10090' (mouse), 'NCBITaxon:7227' (Drosophila). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [

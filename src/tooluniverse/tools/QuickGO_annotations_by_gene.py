@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def QuickGO_annotations_by_gene(
     gene_product_id: str,
     aspect: Optional[str] = None,
-    taxon_id: Optional[int] = None,
+    taxon_id: Optional[int | str] = None,
     limit: Optional[int] = 25,
     page: Optional[int] = 1,
     evidence_code: Optional[str] = None,
@@ -29,8 +29,8 @@ def QuickGO_annotations_by_gene(
         Gene product identifier, typically a UniProtKB accession. Format: 'UniProtKB:...
     aspect : str
         Filter by GO aspect: 'biological_process', 'molecular_function', or 'cellular...
-    taxon_id : int
-        Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse).
+    taxon_id : int | str
+        Filter by NCBI taxonomy ID. Example: 9606 (human), 10090 (mouse). Common name...
     limit : int
         Number of annotations per page. Default: 25, max: 100.
     page : int

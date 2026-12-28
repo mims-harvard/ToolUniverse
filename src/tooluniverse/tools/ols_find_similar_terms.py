@@ -1,7 +1,7 @@
 """
 ols_find_similar_terms
 
-Find similar terms using LLM-based similarity
+Find the current terms of one ontology that are nearest in meaning to a given term, using OLS's l...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def ols_find_similar_terms(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Find similar terms using LLM-based similarity
+    Find the current terms of one ontology that are nearest in meaning to a given term, using OLS's l...
 
     Parameters
     ----------
@@ -33,7 +33,7 @@ def ols_find_similar_terms(
     size : int
         Number of similar terms to return (default: 10)
     term_id : str
-        Alias for term_iri. Short-form ontology ID (e.g., GO:0008150) or full IRI.
+        Alias for term_iri. Short-form ontology ID (e.g., GO:0008150, EFO:0000384) or...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

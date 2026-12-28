@@ -274,8 +274,8 @@ def custom_hook_config_example():
                 "output_length": {"operator": ">", "threshold": 5000}
             },
             "hook_config": {
-                "max_tokens": 1000,
-                "summary_style": "concise",
+                "max_summary_length": 1000,
+                "focus_areas": "main_conclusions",
                 "chunk_size": 2000
             }
         }]
@@ -283,8 +283,8 @@ def custom_hook_config_example():
 
     print("Step 1: Configuring custom SummarizationHook...")
     print("   • Trigger threshold: >5000 characters")
-    print("   • Max tokens: 1000")
-    print("   • Style: concise")
+    print("   • Longest summary: 1000 characters")
+    print("   • Focus: main conclusions")
     print("   • Chunk size: 2000 characters")
 
     tu = ToolUniverse(hooks_enabled=True, hook_config=custom_config)

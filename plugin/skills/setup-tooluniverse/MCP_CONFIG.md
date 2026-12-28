@@ -116,6 +116,8 @@ Using development installation:
       "args": [
         "-m",
         "tooluniverse.smcp_server",
+        "--transport",
+        "stdio",
         "--compact-mode"
       ],
       "cwd": "/path/to/ToolUniverse-main"
@@ -452,6 +454,8 @@ For tool development and testing:
       "args": [
         "-m",
         "tooluniverse.smcp_server",
+        "--transport",
+        "stdio",
         "--compact-mode",
         "--verbose"
       ],
@@ -485,15 +489,15 @@ For production with specific tool categories:
 
 ## Advanced Features
 
-### Space Configuration
+### Profile
 
-Load preset tool configurations:
+Load a profile: a file, a URL, or a Hugging Face repository (`hf:user/repo`):
 
 ```json
 "args": [
   "--compact-mode",
   "--load",
-  "community/proteomics-toolkit"
+  "/path/to/my-profile.yaml"
 ]
 ```
 
