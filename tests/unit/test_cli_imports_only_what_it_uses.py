@@ -27,6 +27,8 @@ def _tu(tmp_path, *argv):
         "main()\n"
     )
     env = {k: v for k, v in os.environ.items() if k != "TOOLUNIVERSE_LIGHT_IMPORT"}
+    env["TOOLUNIVERSE_HOME"] = str(tmp_path / "home")
+    (tmp_path / "home").mkdir(exist_ok=True)
     done = subprocess.run(
         [sys.executable, "-c", code, *argv],
         env=env,
@@ -52,6 +54,24 @@ def test_catalogue_commands_import_none_of_them(tmp_path, argv):
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout)["tools"]
     assert [m for m in UNUSED if m in modules] == []
+
+
+def test_a_changed_profile_is_still_checked(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "profile.yaml").write_text("name: mine\nversion: '1.0'\ntools: 5\n")
+    _, modules = _tu(tmp_path, "list", "--raw", "--limit", "3")
+    assert "jsonschema" in modules
+
+
+def test_the_shipped_profile_is_valid_and_loads_the_same():
+    """Its check is skipped at every start, so it is made here."""
+    from tooluniverse.profile import ProfileLoader, loader, validate_with_schema
+
+    text = loader._SHIPPED_DEFAULT.read_text(encoding="utf-8")
+    valid, errors, config = validate_with_schema(text)
+    assert valid, errors
+    assert ProfileLoader().load(str(loader._SHIPPED_DEFAULT)) == config
 
 
 def test_remote_commands_still_know_the_providers(tmp_path):

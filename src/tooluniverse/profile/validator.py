@@ -312,7 +312,7 @@ def fill_defaults(data: Dict[str, Any], schema: Dict[str, Any]) -> Dict[str, Any
 
 
 def validate_with_schema(
-    yaml_content: str, fill_defaults_flag: bool = True
+    yaml_content: str, fill_defaults_flag: bool = True, known_valid: bool = False
 ) -> Tuple[bool, List[str], Dict[str, Any]]:
     """
     Validate YAML content using JSON Schema and optionally fill default values.
@@ -320,11 +320,17 @@ def validate_with_schema(
     Args:
         yaml_content: YAML content string
         fill_defaults_flag: Whether to fill default values
+        known_valid: Skip the schema check, and the import of jsonschema, for
+            content that was checked before
 
     Returns:
         Tuple of (is_valid, list_of_errors, processed_config)
     """
-    errors = []
+    if known_valid:
+        config = yaml.safe_load(yaml_content)
+        if fill_defaults_flag:
+            config = fill_defaults(config, PROFILE_SCHEMA)
+        return True, [], config
 
     import jsonschema
 
