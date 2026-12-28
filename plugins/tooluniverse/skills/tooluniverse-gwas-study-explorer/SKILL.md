@@ -61,12 +61,17 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 
 **Outcome**: Quantitative assessment of effect size consistency with heterogeneity interpretation
 
-> **What `meta_analyze_locus` pools, and what it leaves out.** It pools **odds ratios with a 95% CI that name the same effect allele** (random effects, one association per study). It leaves out, and lists in `skipped` with the reason:
-> - effects given as "0.28 unit increase/decrease": the GWAS Catalog does not say what the unit is (log odds, SD, mg/dl), so they share no scale. For a quantitative trait such as BMI this is nearly every study, and nothing is pooled;
+> **What `meta_analyze_locus` pools, and what it leaves out.** It pools the studies that give **an effect with a 95% CI, for the same allele, on the same scale** (random effects, one association per study). Two scales are recognised and never mixed: log odds ratios, and the change in a **named** unit of a continuous trait ("0.28 mmol/L decrease"). The larger group is the one pooled; `scale` says which it was, and `combined_beta` is on that scale — a log odds ratio, or a change in that unit per copy of `effect_allele`. It leaves out, and lists in `skipped` with the reason:
+> - effects given as "0.28 unit increase/decrease": where the paper named no unit the Catalog writes the word "unit" itself, and log odds, SD and mg/dl all come back that way, so these share no scale with anything. For a quantitative trait this is most studies. Their own numbers are still in `forest_plot_data`, with the per-study `scale`;
+> - studies whose effect is on the other scale than the pooled one;
 > - studies with no CI, or whose effect allele is unknown ("rs123-?");
-> - studies that give the effect for another allele than most do. Pooling those as they are would mix opposite directions.
+> - studies that give the effect for another allele than most do. Pooling those as they are would mix opposite directions;
+> - studies whose effect allele is not an allele of this variant on either strand;
+> - associations the Catalog marks a haplotype or an interaction, where the effect is not this variant's alone.
 >
-> Report the pooled value with `effect_allele` and with "from N of M studies" (`interpretation` has both). Studies left out are not evidence against the effect: compare their direction yourself, turned round when they name the other allele. With fewer than two studies to pool, `method` is `"descriptive"`, `combined_beta` and `heterogeneity_i2` are `None`, and `combined_p_value` is the **smallest reported p, not a pooled p**. Do NOT present that as a meta-analysis or invent an I².
+> **Strand.** Effect alleles are put on the forward strand using the variant's own alleles from `gwas_get_snp_by_id`, so a study that reported the reverse-strand name (G where the variant is C/T) is pooled with the studies that named it forward; `forest_plot_data[i]["note"]` says when that happened. A **C/G or A/T variant reads the same from both strands**, so a study that used the other strand cannot be recognised and would be pooled as though it agreed — `caveats` says so, and `interpretation` repeats it. Read that caveat before quoting the pooled value for such a variant.
+>
+> Report the pooled value with `effect_allele`, `scale` and "from N of M studies" (`interpretation` has all three). Studies left out are not evidence against the effect: compare their direction yourself, turned round when they name the other allele. With fewer than two studies to pool, `method` is `"descriptive"`, `combined_beta` and `heterogeneity_i2` are `None`, and `combined_p_value` is the **smallest reported p, not a pooled p**. Do NOT present that as a meta-analysis or invent an I².
 >
 > It reads the 200 strongest associations of the SNP, so weak or null results may be missing and the pooled effect may be too large. Studies that share a cohort are counted as independent.
 
