@@ -13,6 +13,7 @@ import requests
 
 from .base_rest_tool import BaseRESTTool
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .fda_label_routes import normalise_route, route_clause
 from .openfda_adv_tool import faers_drug_name_clause
 from .openfda_paging import is_no_match, matching_total, past_end_note
@@ -700,7 +701,10 @@ def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
         return {
             "error": {
                 "code": "TRANSPORT_ERROR",
-                "message": f"Could not reach openFDA ({type(exc).__name__}: {exc})",
+                "message": (
+                    f"Could not reach openFDA ({type(exc).__name__}: "
+                    f"{redact_url_secrets(str(exc))})"
+                ),
             }
         }
     _LAST_ANSWER.size = len(getattr(response, "content", None) or b"")
