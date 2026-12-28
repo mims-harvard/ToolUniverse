@@ -67,7 +67,7 @@ def test_region_without_the_chr_prefix_reaches_the_catalog_prefixed():
     """
     tool = _tool()
     resp = MagicMock()
-    resp.json.return_value = {"region": "chr1:1000000-1002000", "size": 2, "peaks": []}
+    resp.json.return_value = {"region": "chr1:1000000-1002000", "size": 0, "peaks": []}
     resp.raise_for_status.return_value = None
     with patch.object(tool.session, "get", return_value=resp) as get:
         result = tool._get_peaks_in_region({"region": "1:1000000-1002000"})
@@ -116,3 +116,15 @@ def test_chromosome_20_is_fine_for_human_but_not_for_mouse():
     assert human["status"] == "success"
     mouse = tool._get_peaks_in_region({"region": "20:1000-2000", "assembly": "mm10"})
     assert mouse["status"] == "error"
+
+
+def test_the_name_goes_out_as_remap_writes_it():
+    """Live 2026-12-28: MT gave 0 peaks where chrM has 25,772; CHR1 gave none."""
+    tool = _tool()
+    resp = MagicMock()
+    resp.json.return_value = {"peaks": []}
+    resp.raise_for_status.return_value = None
+    for given, sent in (("MT", "chrM"), ("chrMT", "chrM"), ("CHR1", "chr1"), ("chrx", "chrX")):
+        with patch.object(tool.session, "get", return_value=resp) as get:
+            tool._get_peaks_in_region({"region": f"{given}:1000-2000"})
+        assert f"/{sent}:1000-2000?" in get.call_args.args[0]

@@ -8,8 +8,11 @@ status OK -- measured live 2026-12-28 for lat 78.22, lng 15.65 on 2026-12-21
     v1  sunrise "1970-01-01T00:00:00+00:00", sunset likewise, status "OK"
     v2  sunrise null, sunset null, sun_status "polar_night", day_length 0
 
-v1 also reads an unknown `tzid` as UTC and a latitude of 140.7 as 0, where v2
-refuses both with HTTP 400 (invalid_tz / invalid_lat).
+v1 also reads an unknown `tzid` as UTC and answers as though no zone had been
+asked for, where v2 refuses it with HTTP 400 invalid_tz. (An out-of-range
+latitude is refused by both: v1 answers 400 {"status": "INVALID_REQUEST"} for
+lat=140.7, checked 2026-12-28, so only the time zone and the epoch times
+differ.)
 """
 
 import json

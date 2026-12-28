@@ -96,3 +96,20 @@ def test_unmodified_termini_are_still_accepted():
     assert params == {"seq": "ACDW", "N_term": "H", "C_term": "OH"}
     assert result["status"] == "success"
     assert "group_names_resolved" not in result["metadata"]
+
+
+@pytest.mark.parametrize("group", ["CH3CH2CO", "HCO", "C6H5CO"])
+def test_a_formula_without_a_name_is_still_answered(group):
+    """Pep-Calc names a few groups only; it counts the atoms of the others."""
+    core = dict(_ACETYL, nString=group, nName=None, formula="C24H32N6O7S")
+    result, _ = _run({"seq": "ACDW", "N_term": group, "C_term": "NH2"}, core)
+    assert result["status"] == "success"
+    assert group in result["metadata"]["note"]
+
+
+def test_a_salt_is_a_group_and_a_bare_metal_is_not():
+    core = dict(_ACETYL, nName="Unmodified", cString="ONa", cName=None)
+    result, _ = _run({"seq": "ACDW", "C_term": "ONa"}, core)
+    assert result["status"] == "success"
+    result, _ = _run({"seq": "ACDW", "C_term": "Na"}, core)
+    assert result["status"] == "error"

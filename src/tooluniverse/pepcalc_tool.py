@@ -22,7 +22,8 @@ No API key required.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+import re
+from typing import Any, Dict, List
 
 import requests
 
@@ -44,8 +45,8 @@ _N_TERM_ALIASES = {
     "me": "CH3",
     "methyl": "CH3",
     "formyl": "HCO",
-    "myristoyl": "CH3(CH2)12CO",
-    "palmitoyl": "CH3(CH2)14CO",
+    "myristoyl": "C13H27CO",
+    "palmitoyl": "C15H31CO",
     "free amine": "H",
     "unmodified": "H",
 }
@@ -60,6 +61,15 @@ _C_TERM_ALIASES = {
 # The groups that mean "this terminus is not modified"; Pep-Calc names them
 # "Unmodified" rather than leaving the name null.
 _UNMODIFIED = {"n": {"H"}, "c": {"OH"}}
+
+
+_ORGANIC = {"H", "B", "C", "N", "O", "F", "Si", "P", "S", "Cl", "Se", "Br", "I"}
+
+
+def _elements_of_no_organic_group(formula: str) -> List[str]:
+    """Elements that say a name was read as chemistry; a salt (ONa) is allowed."""
+    formula = re.sub(r"O(Na|K|Li)(?![a-z])", "O", formula)
+    return [e for e in re.findall(r"[A-Z][a-z]?", formula) if e not in _ORGANIC]
 
 
 def _resolve_group(group: str, aliases: Dict[str, str]):
@@ -127,28 +137,26 @@ class PepCalcTool(BaseTool):
         ext = self._get_json("/peptide/extinction", {"seq": seq})
         ext_value = ext["data"] if ext.get("status") == "success" else None
 
-        # Pep-Calc names a terminal group it recognised (nName "Acetyl",
-        # cName "Amide") and leaves the name null when it only managed to read
-        # the string as chemistry -- which is how "Ac" became actinium and
-        # produced the formula C21H27AcN6O6S for a peptide. A null name on a
-        # terminus the caller modified means the group was not understood as a
-        # modification, so the whole record is about a different molecule.
-        for side, label, group in (
-            ("n", "N_term", n_term),
-            ("c", "C_term", c_term),
-        ):
-            if group not in _UNMODIFIED[side] and core_data.get(f"{side}Name") is None:
+        # Pep-Calc knows a name for a few groups only (nName "Acetyl") and adds up
+        # the atoms of any other formula, which is right for CH3CH2CO and wrong
+        # for a name that happens to be an element, such as Ac.
+        by_atoms = []
+        for side, label, group in (("n", "N_term", n_term), ("c", "C_term", c_term)):
+            if group in _UNMODIFIED[side] or core_data.get(f"{side}Name") is not None:
+                continue
+            metals = _elements_of_no_organic_group(group)
+            if metals:
                 return {
                     "status": "error",
                     "error": (
-                        f"Pep-Calc did not recognise {label}='{group}' as a "
-                        "terminal modification; it read the string as chemical "
-                        f"elements and returned formula "
-                        f"{core_data.get('formula')!r} for a different "
-                        "molecule. Give the group's formula, e.g. 'CH3CO' for "
-                        "N-terminal acetyl or 'NH2' for C-terminal amide."
+                        f"Pep-Calc read {label}='{group}' as the element "
+                        f"{', '.join(metals)}, giving the formula "
+                        f"{core_data.get('formula')!r}, which is another molecule. "
+                        "Give the group's formula, e.g. 'CH3CO' for N-terminal "
+                        "acetyl or 'NH2' for C-terminal amide."
                     ),
                 }
+            by_atoms.append(f"{label}='{group}'")
 
         data = {field: core_data.get(field) for field in self._CORE_FIELDS}
         data["isoelectricPoint"] = pi_value
@@ -170,6 +178,14 @@ class PepCalcTool(BaseTool):
             "metadata": {
                 **({"not_answered": missing} if missing else {}),
                 **({"group_names_resolved": aliases} if aliases else {}),
+                **(
+                    {
+                        "note": f"Pep-Calc has no name for {' and '.join(by_atoms)} "
+                        "and counted its atoms as a formula; check that it is one."
+                    }
+                    if by_atoms
+                    else {}
+                ),
                 "source": "Pep-Calc.com",
                 "endpoint": f"{self.BASE_URL}/peptide",
                 "N_term": n_term,

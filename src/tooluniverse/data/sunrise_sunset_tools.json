@@ -1,7 +1,7 @@
 [
   {
     "name": "SunriseSunset_get_times",
-    "description": "Get sunrise, sunset, solar noon, twilight, golden/blue hour, solar position and moon times for any location on Earth from the Sunrise-Sunset.org API (v2). Times are ISO 8601 with an explicit offset, in UTC unless a `tz` is given. An event that does not occur is null and `sun_status` says why ('polar_night', 'midnight_sun', 'normal'), so a polar day or night is never reported as a time; an unknown time zone or an out-of-range latitude is refused rather than silently read as UTC or 0. Supports historical and future dates. No authentication required. Attribution to sunrise-sunset.org is required when the data are shown. Useful for astronomy, agriculture, photography planning, circadian rhythm research, and solar energy calculations.",
+    "description": "Get sunrise, sunset, solar noon, twilight, golden/blue hour, solar position and moon times for any location on Earth from the Sunrise-Sunset.org API (v2). Times are ISO 8601 with an explicit offset, in UTC unless a `tz` is given. An event that does not occur is null and `sun_status` says why ('polar_night', 'midnight_sun', 'normal'), so a polar day or night is never reported as a time; an unknown time zone is refused (HTTP 400 invalid_tz) rather than silently read as UTC. Supports historical and future dates. No authentication required. Attribution to sunrise-sunset.org is required when the data are shown. Useful for astronomy, agriculture, photography planning, circadian rhythm research, and solar energy calculations.",
     "parameter": {
       "type": "object",
       "properties": {

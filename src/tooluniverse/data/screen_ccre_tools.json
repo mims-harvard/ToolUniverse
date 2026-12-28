@@ -149,7 +149,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The three RefSeq genes nearest the element by distance, nearest first, e.g. ['HBB','HBD','HBG1'] for the beta-globin promoter and enhancer elements. Lying near a gene is not evidence of regulating it. Null -- not an empty list -- when the gene track could not be read, with the reason in metadata.nearby_genes_error."
+            "description": "Up to three RefSeq genes nearest the element, nearest first, searched to 100 kb beyond the requested region (empty when there is none that near), e.g. ['HBB','HBD','HBG1'] for the beta-globin promoter and enhancer elements. Lying near a gene is not evidence of regulating it. Null -- not an empty list -- when the gene track could not be read, with the reason in metadata.nearby_genes_error."
           },
           "element_class": {
             "type": [

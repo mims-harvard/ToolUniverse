@@ -88,8 +88,8 @@ _DDG_DIRECTION = {("mut", ">"): ">", ("mut", "<"): "<", ("wt", ">"): "<", ("wt",
 def _ddg_qualifier(mut_q: Optional[str], wt_q: Optional[str]) -> Optional[str]:
     """Combine the two affinity qualifiers into one for the derived ddG."""
     if mut_q == "~" or wt_q == "~":
-        others = [q for q in (mut_q, wt_q) if q and q != "~"]
-        return others[0] if len(others) == 1 else "~"
+        # An approximate limit is no safe limit, so its direction is not claimed.
+        return "~"
     directions = {
         _DDG_DIRECTION[(side, q)]
         for side, q in (("mut", mut_q), ("wt", wt_q))
@@ -97,8 +97,9 @@ def _ddg_qualifier(mut_q: Optional[str], wt_q: Optional[str]) -> Optional[str]:
     }
     if len(directions) == 1:
         return directions.pop()
-    # No qualifier at all, or two bounds that cancel: ddG is not bounded.
-    return None
+    # Limits on both sides that pull opposite ways ("<" and "<") say nothing
+    # about ddG: 14 rows of the 2026-12-28 download.
+    return "undetermined" if directions else None
 
 
 def _temperature(value: Any) -> float:
@@ -160,7 +161,9 @@ def _parse_row(row: Dict[str, str]) -> Dict[str, Any]:
         ),
         "ddg_qualifier": ddg_qualifier,
         "ddg_bound_kcal_per_mol": (
-            _ddg(kd_wt, kd_mut, temp_k) if ddg_qualifier is not None else None
+            _ddg(kd_wt, kd_mut, temp_k)
+            if ddg_qualifier not in (None, "undetermined")
+            else None
         ),
         "method": (row.get("Method") or "").strip() or None,
         "pubmed_id": (row.get("Reference") or "").strip() or None,
@@ -257,6 +260,7 @@ class SKEMPITool(BaseTool):
             if r["ddg_kcal_per_mol"] is not None
         ]
         bounded = sum(1 for r in rows if r.get("ddg_bound_kcal_per_mol") is not None)
+        undetermined = sum(1 for r in rows if r.get("ddg_qualifier") == "undetermined")
         no_binding = sum(1 for r in rows if r.get("no_binding_detected"))
         extra: Dict[str, Any] = {}
         if bounded:
@@ -267,6 +271,8 @@ class SKEMPITool(BaseTool):
                 "bound in ddg_bound_kcal_per_mol with its direction in "
                 "ddg_qualifier, not a value to average or compare."
             )
+        if undetermined:
+            extra["measurements_with_undetermined_ddg"] = undetermined
         if no_binding:
             extra["measurements_with_no_detectable_binding"] = no_binding
         if not values:

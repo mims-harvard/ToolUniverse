@@ -162,7 +162,7 @@
                   "string",
                   "null"
                 ],
-                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol. 'undetermined' when both affinities are limits that cancel, so nothing is known about ddG and both ddG fields are null."
               },
               "ddg_bound_kcal_per_mol": {
                 "type": [
@@ -372,7 +372,7 @@
                   "string",
                   "null"
                 ],
-                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol. 'undetermined' when both affinities are limits that cancel, so nothing is known about ddG and both ddG fields are null."
               },
               "ddg_bound_kcal_per_mol": {
                 "type": [
@@ -584,7 +584,7 @@
                   "string",
                   "null"
                 ],
-                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol. 'undetermined' when both affinities are limits that cancel, so nothing is known about ddG and both ddG fields are null."
               },
               "ddg_bound_kcal_per_mol": {
                 "type": [

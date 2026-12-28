@@ -115,3 +115,18 @@ def test_an_error_page_is_not_a_dataset_with_no_measurements():
         SKEMPITool._cache = None
     assert result["status"] == "error"
     assert "#Pdb" in result["error"]
+
+
+def test_limits_on_both_sides_that_cancel_give_no_ddg_at_all():
+    row = _parse_row(
+        dict(
+            _EXACT,
+            **{"Affinity_wt (M)": "<1.12E-12", "Affinity_mut (M)": "<5.26E-11"},
+        )
+    )
+    assert row["ddg_qualifier"] == "undetermined"
+    assert row["ddg_kcal_per_mol"] is None
+    assert row["ddg_bound_kcal_per_mol"] is None
+    summary = SKEMPITool._summarize([row])
+    assert summary["measurements_with_ddg"] == 0
+    assert summary["measurements_with_undetermined_ddg"] == 1
