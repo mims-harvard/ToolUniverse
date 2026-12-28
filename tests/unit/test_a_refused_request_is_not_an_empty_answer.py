@@ -243,3 +243,46 @@ def test_the_hits_are_read_from_where_the_search_tool_puts_them(monkeypatch):
     found, failed = tool._search_pypi_via_web("read a PDB file")
     assert failed is None
     assert [p["name"] for p in found] == ["biopython"]
+
+
+def test_code_that_was_never_run_is_not_a_plain_success():
+    """A caller who reads `status` must see that the code did not run.
+
+    The executor returns its own answer when a dependency needs installing,
+    and it used to carry only ``success: False``. The engine adds a status
+    where there is an ``error`` to go with it, and this answer had none, so
+    nothing anywhere said the request failed.
+    """
+    from tooluniverse.python_executor_tool import PythonCodeExecutor
+
+    tool = PythonCodeExecutor(
+        {
+            "name": "python_code_executor",
+            "fields": {"allowed_imports": ["numpy"]},
+        }
+    )
+    answer = tool.run(
+        {
+            "code": "result = 1",
+            "dependencies": ["definitely-not-installed-xyz"],
+            "require_confirmation": True,
+        }
+    )
+    assert answer["status"] == "error", answer
+    assert "was not run" in answer["error"]
+    assert "definitely-not-installed-xyz" in answer["error"]
+    assert "pip install" in answer["error"]
+    # The payload the old answer carried is still there for anyone reading it.
+    assert answer["data"]["requires_confirmation"] is True
+    assert answer["data"]["missing_packages"] == ["definitely-not-installed-xyz"]
+
+
+def test_code_that_did_run_is_still_a_success():
+    """The guard above must not turn a working call into a failure."""
+    from tooluniverse.python_executor_tool import PythonCodeExecutor
+
+    tool = PythonCodeExecutor(
+        {"name": "python_code_executor", "fields": {"allowed_imports": []}}
+    )
+    answer = tool.run({"code": "result = 6 * 7", "return_variable": "result"})
+    assert answer.get("status") != "error", answer
