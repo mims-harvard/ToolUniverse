@@ -12,6 +12,7 @@ Authentication: None required (free public API).
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
@@ -309,7 +310,7 @@ class ProteomicsDBTool(BaseTool):
             }
 
         # OData string literals escape a single quote by doubling it.
-        escaped_query = str(query).replace("'", "''")
+        escaped_query = quote_value(str(query).replace("'", "''"))
 
         # Try gene name first, then UniProt ID, then protein name
         # Use OData substringof for flexible matching

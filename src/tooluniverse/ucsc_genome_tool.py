@@ -15,6 +15,7 @@ import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .tool_registry import register_tool
 
 UCSC_BASE_URL = "https://api.genome.ucsc.edu"
@@ -259,7 +260,9 @@ class UCSCGenomeTool(BaseTool):
         except (TypeError, ValueError):
             offset = 0
 
-        url = f"{UCSC_BASE_URL}/search?search={search_term};genome={genome}"
+        url = (
+            f"{UCSC_BASE_URL}/search?search={quote_value(search_term)};genome={genome}"
+        )
         response = requests.get(url, timeout=self.timeout)
         response.raise_for_status()
         raw = response.json()
