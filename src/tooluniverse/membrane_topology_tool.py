@@ -20,6 +20,7 @@ APIs: https://opm-back.cc.lehigh.edu/opm-backend
 No authentication required.
 """
 
+import re
 from typing import Dict, Any, List
 
 import requests
@@ -29,6 +30,7 @@ from .tool_registry import register_tool
 
 OPM_BASE_URL = "https://opm-back.cc.lehigh.edu/opm-backend"
 TOPDB_BASE_URL = "https://topdb.unitmp.org/api/v1"
+_PDB_ID = re.compile(r"[0-9][A-Za-z0-9]{3}$")
 
 
 def _as_list(value: Any) -> List[Any]:
@@ -109,6 +111,28 @@ class OPMTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Error querying OPM: {str(e)}"}
 
+    def _own_pdb_id(self, record: Dict[str, Any]) -> str:
+        """The PDB code whose values a search hit carries.
+
+        OPM computes one placement per group of structures. A search for another
+        structure of the group returns that record with its code replaced by the
+        one searched for: '1pcr' came back with the 1.87 A of 2j8c, not its own
+        2.65. The record itself names its own structure.
+        """
+        response = requests.get(
+            f"{OPM_BASE_URL}/primary_structures/{record.get('id')}",
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        detail = response.json()
+        if (
+            not isinstance(detail, dict)
+            or detail.get("id") != record.get("id")
+            or not detail.get("pdbid")
+        ):
+            raise ValueError("no record")
+        return str(detail["pdbid"]).lower()
+
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search OPM by protein name or PDB identifier."""
         query = (arguments.get("query") or "").strip()
@@ -132,10 +156,27 @@ class OPMTool(BaseTool):
         response.raise_for_status()
         payload = response.json()
 
-        objects = payload.get("objects") or []
+        objects = payload.get("objects") if isinstance(payload, dict) else None
+        if not isinstance(objects, list):
+            return {
+                "status": "error",
+                "error": "OPM did not answer with a list of structures, so this says "
+                "nothing about which structures it holds. Try again later.",
+            }
+        matched_pdb_id, matched_note = None, ""
+        if len(objects) == 1 and _PDB_ID.match(query):
+            own = self._own_pdb_id(objects[0])
+            if own != query.lower():
+                matched_pdb_id = query.lower()
+                matched_note = (
+                    f" OPM has no values for {matched_pdb_id}: it files it under "
+                    f"{own}, and every value here is that of {own}."
+                )
+                objects = [{**objects[0], "pdbid": own}]
         rows = [
             {
                 "pdb_id": o.get("pdbid"),
+                "matched_pdb_id": matched_pdb_id,
                 # OPM's own primary key, and the only safe way back to the
                 # full record: /primary_structures/<id> answers HTTP 200 for
                 # a PDB id too, by coercing it to an integer, so asking for
@@ -208,7 +249,7 @@ class OPMTool(BaseTool):
                 "total_matching": payload.get("total_objects"),
                 "returned": len(rows),
                 "note": "Transfer energy is negative for favourable membrane "
-                "insertion; thickness is the hydrophobic bilayer span.",
+                "insertion; thickness is the hydrophobic bilayer span." + matched_note,
                 "source": "OPM (Orientations of Proteins in Membranes)",
             },
         }
