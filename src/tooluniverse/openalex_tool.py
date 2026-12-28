@@ -2,7 +2,7 @@ import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
-from .http_utils import redact_url_secrets, request_with_retry
+from .http_utils import quote_value, redact_url_secrets, request_with_retry
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
@@ -504,7 +504,7 @@ class OpenAlexRESTTool(BaseTool):
                 "work_id",
             }:
                 v = self._normalize_openalex_id(v)
-            path = path.replace(f"{{{k}}}", str(v))
+            path = path.replace(f"{{{k}}}", quote_value(v))
 
         url = f"{self.base_url}{path}"
 

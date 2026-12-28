@@ -12,6 +12,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .tool_registry import register_tool
 
 MUTALYZER_BASE = "https://mutalyzer.nl/api"
@@ -76,7 +77,7 @@ class MutalyzerTool(BaseTool):
         if not variant:
             return {"status": "error", "error": "variant parameter is required"}
 
-        url = f"{MUTALYZER_BASE}/normalize/{variant}"
+        url = f"{MUTALYZER_BASE}/normalize/{quote_value(variant)}"
         resp = requests.get(url, timeout=self.timeout)
 
         # Mutalyzer answers an invalid or non-retrievable description with
@@ -159,7 +160,7 @@ class MutalyzerTool(BaseTool):
         if not variant:
             return {"status": "error", "error": "variant parameter is required"}
 
-        url = f"{MUTALYZER_BASE}/back_translate/{variant}"
+        url = f"{MUTALYZER_BASE}/back_translate/{quote_value(variant)}"
         resp = requests.get(url, timeout=self.timeout)
         resp.raise_for_status()
         data = resp.json()
@@ -187,7 +188,7 @@ class MutalyzerTool(BaseTool):
         if not variant:
             return {"status": "error", "error": "variant parameter is required"}
 
-        url = f"{MUTALYZER_BASE}/description_to_model/{variant}"
+        url = f"{MUTALYZER_BASE}/description_to_model/{quote_value(variant)}"
         resp = requests.get(url, timeout=self.timeout)
         resp.raise_for_status()
         data = resp.json()
