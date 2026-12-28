@@ -702,14 +702,13 @@
                     "type": "string"
                   },
                   "implications": {
-                    "type": "object",
-                    "properties": {
-                      "CYP2D6": {
-                        "type": "string"
-                      },
-                      "HLA-B": {
-                        "type": "string"
-                      }
+                    "type": [
+                      "object",
+                      "string"
+                    ],
+                    "description": "What the genotype means for this drug. CPIC answers a map keyed by gene symbol for most recommendations (1,529 of 2,000 measured) and a single sentence with no gene key for the rest (471, including the whole HLA-B/abacavir guideline), so both shapes reach the caller.",
+                    "additionalProperties": {
+                      "type": "string"
                     }
                   },
                   "drugrecommendation": {
