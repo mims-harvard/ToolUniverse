@@ -18,6 +18,15 @@ from tooluniverse.answer_status import with_success_status
 pytestmark = pytest.mark.unit
 
 WITHOUT_STATUS = [
+    # Data that uses these words for its own purposes. A rule that read them
+    # inside the payload would make `status` appear and disappear with the
+    # data, so the same tool would answer with one for one query and without
+    # one for the next.
+    {"rows": [{"id": 1}]},
+    {"rows": [{"id": 1, "error": 0.03}]},  # a measurement error
+    {"summary": {"passed": 97, "failed": 3}},  # a QC report
+    {"experiments": [{"acc": "E1", "success": False}]},  # the source's own field
+    {"records": [{"id": 1, "errors": ["none-detected"]}]},
     # A disclosed partial result is still a success: the disclosure is the
     # contract, and there is no third word for it.
     {"results": [1], "note": "one of three label sections was absent"},
@@ -41,14 +50,7 @@ LEFT_ALONE = [
     {"status": "COMPLETED", "job_id": "7"},
     {"status": "loading", "error": "retry shortly"},
     {"error": "no key"},
-    {"errors": ["one source refused"], "data": []},
-    {"failed": 3, "data": []},
     {"success": False, "missing_tools": ["x"]},
-    # An envelope holding another tool's failed answer is not a success.
-    {"step": {"status": "error", "error": "down"}, "other": {"data": [1]}},
-    {"step": {"error": "no gene name available"}},
-    {"step": {"success": False}},
-    {"steps": [{"data": [1]}, {"status": "error", "error": "down"}]},
     [],
     [{"accession": "SRR1"}],
     "text",
@@ -112,12 +114,6 @@ SEAMS = [
         "_fetch",
         lambda *a, **k: ([{"rsId": "rs123"}], 1),
         {"gene_name": "TP53"},
-    ),
-    (
-        "ToolMetadataGenerationPipeline",
-        "_execute_from_file",
-        lambda *a, **k: {"result": [{"name": "ExampleXMLTool", "tags": ["xml"]}]},
-        {"tool_configs": []},
     ),
     (
         "ols_get_term_info",
@@ -314,24 +310,6 @@ def test_listing_the_tools_says_success(engine):
     result = tool.run({"mode": "names", "limit": 3})
     assert result["status"] == "success", result
     assert result["total_tools"] > 0, result
-
-
-def test_a_pipeline_with_a_failed_step_is_not_called_a_success(engine, monkeypatch):
-    """Measured on BiomarkerDiscoveryWorkflow and ComprehensiveDrugDiscoveryPipeline:
-    three of their steps answer with their own `error`, and the envelope must not
-    say the whole run succeeded."""
-    tool = engine._get_tool_instance("BiomarkerDiscoveryWorkflow", cache=False)
-    monkeypatch.setattr(
-        tool,
-        "_execute_from_file",
-        lambda *a, **k: {
-            "protein_information": {"error": "No gene name or Ensembl ID available"},
-            "expression_data": {"status": "success", "data": [1]},
-        },
-    )
-    result = tool.run({"disease": "melanoma"})
-    assert "status" not in result, result
-    assert result["protein_information"]["error"], result
 
 
 def test_grepping_the_tools_says_success(engine):

@@ -11,7 +11,6 @@ import importlib.util
 import re
 from datetime import datetime
 from typing import Set
-from .answer_status import with_success_status
 from .base_tool import BaseTool, null_result_error
 from .tool_registry import register_tool
 
@@ -314,9 +313,7 @@ class ComposeTool(BaseTool):
                 # Execute inline code (existing behavior)
                 result = self._execute_inline_code(arguments, stream_callback)
 
-            return with_success_status(
-                self._annotate_missing_tools(result, self._missing_during_run)
-            )
+            return self._annotate_missing_tools(result, self._missing_during_run)
 
         except Exception as e:
             error_msg = f"Error in ComposeTool '{self.name}': {str(e)}"
