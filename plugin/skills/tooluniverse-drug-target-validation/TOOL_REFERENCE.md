@@ -41,7 +41,7 @@ Verified tool parameters, known corrections, fallback chains, and modality-speci
 | `STRING_get_protein_interactions` | `protein_ids`, `species` | protein_ids is array; species=9606 |
 | `Reactome_map_uniprot_to_pathways` | `uniprot_id` | NOT id |
 | `ChEMBL_get_target_activities` | `target_chembl_id__exact` | Note double underscore |
-| `search_clinical_trials` | `query_term` | REQUIRED parameter |
+| `search_clinical_trials` | `query_term` | optional, like every other parameter of this tool |
 | `gnomad_get_gene_constraints` | `gene_symbol` | NOT gene_id |
 | `DepMap_get_gene_dependencies` | `gene_symbol` | NOT gene_id |
 | `BindingDB_get_ligands_by_uniprot` | `uniprot_id`, `affinity_cutoff` | affinity in nM |

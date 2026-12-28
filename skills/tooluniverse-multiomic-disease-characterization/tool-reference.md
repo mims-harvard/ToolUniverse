@@ -287,8 +287,8 @@ genomics_genes = {
 - **Input**: `ensemblId` (string)
 
 **search_clinical_trials**:
-- **Input**: `query_term` (string, REQUIRED), optional `condition` (string), `intervention` (string), `pageSize` (int, default 10)
-- **NOTE**: `query_term` is REQUIRED even if `condition` is provided
+- **Input**: optional `query_term` (string), `condition` (string), `intervention` (string), `pageSize` (int, default 10)
+- **NOTE**: nothing is required; `condition` alone is a valid disease-only search
 
 **OpenTargets_get_drug_mechanisms_of_action_by_chemblId**:
 - **Input**: `chemblId` (string)
@@ -340,7 +340,7 @@ drug_targets = {
 | `QuickGO_annotations_by_gene` | `gene_product_id` (e.g., 'UniProtKB:P02649') | Detailed GO |
 | `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | Disease drugs |
 | `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Druggability |
-| `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `pageSize` | Clinical trials |
+| `search_clinical_trials` | `query_term`, `condition`, `pageSize` (none required) | Clinical trials |
 | `PubMed_search_articles` | `query`, `limit` | Literature |
 | `ensembl_lookup_gene` | `gene_id`, `species` ('homo_sapiens' REQUIRED) | Gene lookup |
 | `MyGene_query_genes` | `query`, `species`, `fields`, `size` | Gene info |

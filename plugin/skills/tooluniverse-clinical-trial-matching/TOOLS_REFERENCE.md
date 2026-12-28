@@ -10,7 +10,7 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 
 | Tool | Purpose | Key Parameters | Response |
 |------|---------|---------------|----------|
-| `search_clinical_trials` | Main trial search | `query_term` (REQ), `condition`, `intervention`, `pageSize` | `{studies, nextPageToken, total_count}` |
+| `search_clinical_trials` | Main trial search | `query_term`, `condition`, `intervention`, `pageSize` (none required) | `{studies, nextPageToken, total_count}` |
 | `ClinicalTrials_search_studies` | Alternative search | `condition`, `intervention`, `page_size` | `{total_count, studies}` |
 | `ClinicalTrials_get_study` | Full trial details | `nct_id` (REQ) | Full study object |
 | `get_clinical_trial_eligibility_criteria` | Eligibility text | `nct_ids` (REQ array), `eligibility_criteria` (REQ) | `[{NCT ID, eligibility_criteria}]` |
@@ -93,7 +93,7 @@ This skill uses **40+ ToolUniverse tools** across 10 categories to perform compr
 ## Critical Parameter Notes
 
 1. **DrugBank tools**: only `query` is required; `case_sensitive`, `exact_match` and `limit` are optional
-2. **`search_clinical_trials`**: `query_term` is REQUIRED even for disease-only searches
+2. **`search_clinical_trials`**: nothing is required. `condition` alone is enough for a disease-only search; it maps to the API's `query.cond` on its own
 3. **`ClinicalTrials_search_studies`**: `query_cond`, `query_intr` and `query_term`; an `action` parameter is refused
 4. **`ClinicalTrials_get_study`**: `nct_id` is the only parameter you need
 5. **CIViC `civic_search_variants`**: Does NOT filter by query - returns alphabetically

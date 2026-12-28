@@ -2,20 +2,20 @@
 
 ## Cancer-Specific ICI Context
 
-| Cancer Type | EFO ID | Baseline ICI ORR | Key Biomarkers | FDA-Approved ICIs |
+| Cancer Type | Open Targets disease ID | Baseline ICI ORR | Key Biomarkers | FDA-Approved ICIs |
 |-------------|--------|-------------------|----------------|-------------------|
-| Melanoma | EFO_0000756 | 30-45% | TMB, PD-L1 | pembro, nivo, ipi, nivo+ipi, nivo+rela |
-| NSCLC | EFO_0003060 | 15-50% (PD-L1 dependent) | PD-L1, TMB, STK11 | pembro, nivo, atezo, durva, cemiplimab |
-| Bladder/UC | EFO_0000292 | 15-25% | PD-L1, TMB | pembro, nivo, atezo, avelumab, durva |
-| RCC | EFO_0000681 | 25-40% | PD-L1 | nivo, pembro, nivo+ipi, nivo+cabo, pembro+axitinib |
-| HNSCC | EFO_0000181 | 15-20% | PD-L1 CPS | pembro, nivo |
+| Melanoma | MONDO_0005105 | 30-45% | TMB, PD-L1 | pembro, nivo, ipi, nivo+ipi, nivo+rela |
+| NSCLC | MONDO_0005233 | 15-50% (PD-L1 dependent) | PD-L1, TMB, STK11 | pembro, nivo, atezo, durva, cemiplimab |
+| Bladder/UC | MONDO_0004986 | 15-25% | PD-L1, TMB | pembro, nivo, atezo, avelumab, durva |
+| RCC | MONDO_0005086 | 25-40% | PD-L1 | nivo, pembro, nivo+ipi, nivo+cabo, pembro+axitinib |
+| HNSCC | MONDO_0010150 | 15-20% | PD-L1 CPS | pembro, nivo |
 | MSI-H (any) | N/A | 30-50% | MSI, dMMR | pembro (tissue-agnostic) |
 | TMB-H (any) | N/A | 20-30% | TMB >=10 | pembro (tissue-agnostic) |
-| CRC (MSI-H) | EFO_0000365 | 30-50% | MSI, dMMR | pembro, nivo, nivo+ipi |
-| CRC (MSS) | EFO_0000365 | <5% | Generally poor | Generally not recommended |
-| HCC | EFO_0000182 | 15-20% | PD-L1 | atezo+bev, durva+treme, nivo+ipi |
-| TNBC | EFO_0005537 | 10-20% | PD-L1 CPS | pembro+chemo |
-| Gastric/GEJ | EFO_0000178 | 10-20% | PD-L1 CPS, MSI | pembro, nivo |
+| CRC (MSI-H) | MONDO_0005008 | 30-50% | MSI, dMMR | pembro, nivo, nivo+ipi |
+| CRC (MSS) | MONDO_0005008 | <5% | Generally poor | Generally not recommended |
+| HCC | MONDO_0007256 | 15-20% | PD-L1 | atezo+bev, durva+treme, nivo+ipi |
+| TNBC | MONDO_0005494 | 10-20% | PD-L1 CPS | pembro+chemo |
+| Gastric/GEJ | MONDO_0004950 | 10-20% | PD-L1 CPS, MSI | pembro, nivo |
 
 ## TMB Classification & Scoring
 

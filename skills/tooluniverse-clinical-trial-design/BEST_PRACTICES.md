@@ -76,7 +76,7 @@ If combined Phase 1/2:
 OpenTargets returned:
 {
   "data": {
-    "id": "EFO_0003060",
+    "id": "MONDO_0005233",
     "name": "non-small cell lung carcinoma"
   }
 }

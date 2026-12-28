@@ -319,7 +319,7 @@ Use python_implementation for standard stats (Ti/Tv, type distributions, per-sam
 1. **Identify affected genes** (from VCF annotation or coordinate overlap)
 2. **Query ClinGen dosage sensitivity**:
    ```python
-   clingen = ClinGen_dosage_by_gene(gene_symbol="BRCA1")
+   clingen = ClinGen_dosage_by_gene(gene="BRCA1")
    # Returns: haploinsufficiency_score, triplosensitivity_score
    ```
 3. **Check population frequency**:

@@ -143,14 +143,14 @@ Key pathway IDs — Reactome: R-HSA-168256 (Immune System), R-HSA-168249 (Innate
 | BioGRID gene param | `gene_name="CD274"` | `gene_names=["CD274"]` (list) |
 | FAERS drug name | brand name `"Keytruda"` | generic `"pembrolizumab"` |
 | SAbDab search | expect JSON | `SAbDab_search_structures` returns URL only; use `SAbDab_get_structure` with PDB ID |
-| TheraSAbDab by target | `search_by_target` for common names | Use `search_therapeutics(query=drug_name)` instead; target requires exact registry string |
+| TheraSAbDab by target | `search_by_target` for common names | Use `TheraSAbDab_search_therapeutics(query=drug_name)` instead; target requires exact registry string |
 | KEGG disease ID | `"lupus"` | `"H00080"` |
 
 ---
 
 ## Workflows
 
-**Antibody target research**: `TheraSAbDab_search_by_target` or `search_therapeutics` → `SAbDab_get_structure` for PDB data → `iedb_search_epitopes` / `iedb_search_tcell_assays` → `intact_get_interaction_network` (UniProt ID) + `BioGRID_get_interactions` → `FAERS_calculate_disproportionality` + `search_clinical_trials`.
+**Antibody target research**: `TheraSAbDab_search_by_target` or `TheraSAbDab_search_therapeutics` → `SAbDab_get_structure` for PDB data → `iedb_search_epitopes` / `iedb_search_tcell_assays` → `intact_get_interaction_network` (UniProt ID) + `BioGRID_get_interactions` → `FAERS_calculate_disproportionality` + `search_clinical_trials`.
 
 **Autoimmune disease genetics**: `Orphanet_search_diseases` → `Orphanet_get_genes` + `Orphanet_get_phenotypes` → `gwas_search_associations` + `gwas_get_snps_for_gene` for candidate genes → `KEGG_get_disease` + `KEGG_get_pathway_genes` → `ReactomeAnalysis_pathway_enrichment` on disease genes.
 

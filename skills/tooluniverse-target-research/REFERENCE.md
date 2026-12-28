@@ -430,7 +430,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 | `HPA_get_protein_interactions_by_gene` | `gene_name` | HPA interactions |
 | `humanbase_ppi_analysis` | `genes`, `tissue` | HumanBase PPI |
 | `Reactome_get_interactor` | `stId` | Reactome interactors |
-| `pc_get_interactions` | `source`, `target` | Pathway Commons |
+| `PathwayCommons_get_neighborhood` | `gene` | Pathway Commons interaction neighbourhood |
 
 ## 7. Functional Annotations
 
@@ -498,7 +498,7 @@ actives = tu.tools.PubChem_get_assay_active_compounds(aid=504526)
 
 | Tool | Parameters | Returns |
 |------|------------|---------|
-| `pc_search_pathways` | `query` | Pathway search |
+| `PathwayCommons_search` | `query` | Pathway search |
 
 ## 9. Gene Expression
 

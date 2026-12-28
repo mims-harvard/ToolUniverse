@@ -59,7 +59,7 @@ Parse the gene symbol and variant separately. For fusions, use the kinase partne
 | `OpenTargets_get_drug_chembId_by_generic_name` | `genericName` | `drugName` |
 | `OpenTargets_target_disease_evidence` | `ensemblID` | `ensemblId` + `efoId` |
 | `MyGene_query_genes` | `q` | `query` |
-| `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (required) |
+| `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (neither is required) |
 | `civic_get_variants_by_gene` | `gene_symbol` | `gene_id` (CIViC numeric ID) |
 | `drugbank_*` | any 3 params | ALL 4 required: `query`, `case_sensitive`, `exact_match`, `limit` |
 | `ChEMBL_get_drug_mechanisms` | `drug_chembl_id__exact` | `drug_chembl_id` |
@@ -194,7 +194,7 @@ Form your clinical hypothesis FIRST based on gene function and mutation type, TH
 
 | Tool | Key Parameters | Response Key Fields |
 |------|---------------|-------------------|
-| `search_clinical_trials` | `query_term` (required), `condition` | `studies[]` |
+| `search_clinical_trials` | `query_term`, `condition` (neither is required) | `studies[]` |
 | `PubMed_search_articles` | `query`, `limit`, `include_abstract` | Returns **list** of dicts (NOT wrapped) |
 | `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt accession) | Pathway mappings |
 | `GTEx_get_median_gene_expression` | `gencode_id`, `operation="median"` | Expression by tissue |
