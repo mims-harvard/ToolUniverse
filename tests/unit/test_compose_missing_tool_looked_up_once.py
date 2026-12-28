@@ -89,6 +89,7 @@ def test_repeated_calls_read_the_catalogue_once(universe, reads, capsys):
     assert result == {
         "answers": [NOT_FOUND.format("KeyGated")] * 5,
         "missing_tools": ["KeyGated"],
+        "status": "success",
     }
     assert len(reads) == len(universe.tool_files)
     assert universe.loads == [["agents"]]
@@ -104,6 +105,7 @@ def test_a_tool_the_check_before_the_run_missed_is_not_looked_up_again(universe,
     assert result == {
         "answer": NOT_FOUND.format("NoSuchTool"),
         "missing_tools": ["NoSuchTool"],
+        "status": "success",
     }
     assert len(reads) == len(universe.tool_files)
 
@@ -125,7 +127,7 @@ def test_the_next_run_tries_again(universe):
 
     universe.key = True
 
-    assert tool.run({}) == {"answers": [{"ran": "KeyGated"}] * 5}
+    assert tool.run({}) == {"answers": [{"ran": "KeyGated"}] * 5, "status": "success"}
 
 
 def test_a_tool_loaded_later_in_the_same_run_is_used(universe):
@@ -155,9 +157,14 @@ def test_a_nested_composition_keeps_its_own_record(universe, reads):
     text = NOT_FOUND.format("KeyGated")
     assert outer.run({}) == {
         "first": text,
-        "nested": {"answers": [text] * 5, "missing_tools": ["KeyGated"]},
+        "nested": {
+            "answers": [text] * 5,
+            "missing_tools": ["KeyGated"],
+            "status": "success",
+        },
         "last": text,
         "missing_tools": ["KeyGated"],
+        "status": "success",
     }
     # Once for the outer run, once for the inner one.
     assert len(reads) == 2 * len(universe.tool_files)

@@ -444,6 +444,7 @@ def test_the_excluded_excipient_match_is_reported_under_the_existing_note_key():
         "note",
         "dedup_note",
         "section_note",
+        "status",
     }
 
 

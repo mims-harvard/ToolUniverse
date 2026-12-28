@@ -5,6 +5,7 @@ from copy import deepcopy
 
 import pandas as pd
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .utils import download_from_hf
 from .tool_registry import register_tool
@@ -140,10 +141,10 @@ class DatasetTool(BaseTool):
         # Determine operation based on arguments - completely separate functions
         if "field" in query_params:
             # Use dedicated filter function
-            return self._drugbank_filter(query_params)
+            return with_success_status(self._drugbank_filter(query_params))
         elif "query" in query_params:
             # Use dedicated search function
-            return self._drugbank_search(query_params)
+            return with_success_status(self._drugbank_search(query_params))
         else:
             return {
                 "status": "error",

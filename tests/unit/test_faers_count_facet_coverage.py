@@ -308,7 +308,8 @@ def test_a_failed_denominator_yields_null_and_a_note_not_an_error():
     assert result["total_reports_matching_query"] is None
     assert result["stratified_report_count"] == OUTCOME_SUM
     assert result["result_count"] == 6  # the rows still came back
-    assert "status" not in result
+    # A soft denominator failure is still a success, not an error.
+    assert result["status"] == "success"
     note = result["coverage_note"]
     assert "could not be retrieved" in note
     assert "may exceed the number of matching reports" in note

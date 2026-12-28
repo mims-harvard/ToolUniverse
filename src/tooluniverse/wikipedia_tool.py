@@ -6,6 +6,7 @@ extraction using the public MediaWiki API. No API key is required.
 """
 
 import requests
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -101,22 +102,24 @@ class WikipediaSearchTool(BaseTool):
             next_offset = data.get("continue", {}).get("sroffset")
             has_more = next_offset is not None
 
-            return {
-                "query": query,
-                "language": language,
-                "offset": offset,
-                # Kept as the per-page count it has always documented.
-                "total_results": len(results),
-                "returned": len(results),
-                # The true number of articles matching the query.
-                "total_hits": total_hits,
-                "suggestion": search_info.get("suggestion"),
-                "has_more": has_more,
-                "next_offset": next_offset,
-                "truncated": has_more or offset > 0,
-                "result_set_complete": offset == 0 and not has_more,
-                "results": results,
-            }
+            return with_success_status(
+                {
+                    "query": query,
+                    "language": language,
+                    "offset": offset,
+                    # Kept as the per-page count it has always documented.
+                    "total_results": len(results),
+                    "returned": len(results),
+                    # The true number of articles matching the query.
+                    "total_hits": total_hits,
+                    "suggestion": search_info.get("suggestion"),
+                    "has_more": has_more,
+                    "next_offset": next_offset,
+                    "truncated": has_more or offset > 0,
+                    "result_set_complete": offset == 0 and not has_more,
+                    "results": results,
+                }
+            )
 
         except requests.RequestException as e:
             return {
@@ -246,7 +249,7 @@ class WikipediaContentTool(BaseTool):
             result["links_has_more"] = bool(next_links_continue)
             result["next_links_continue"] = next_links_continue
 
-            return result
+            return with_success_status(result)
 
         except requests.RequestException as e:
             return {

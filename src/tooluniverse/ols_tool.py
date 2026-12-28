@@ -21,6 +21,7 @@ from pydantic import (
     field_validator,
 )
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -468,7 +469,7 @@ class OLSTool(BaseTool):
 
         handler = getattr(self, handler_name)
         try:
-            return handler(arguments)
+            return with_success_status(handler(arguments))
         except requests.RequestException as exc:
             return {"status": "error", "error": str(exc)}
         except ValidationError as exc:

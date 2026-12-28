@@ -1,6 +1,7 @@
 import re
 import requests
 from typing import Dict, Any, List, Optional
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
@@ -628,7 +629,9 @@ class GWASRESTTool(BaseTool):
         associations carry confidence bounds today; the repair is keyed on the
         field pair, so it is a no-op for studies and SNPs.
         """
-        return _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}"))
+        return with_success_status(
+            _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}"))
+        )
 
     def _extract_embedded_data(
         self, data: Dict[str, Any], data_type: str
