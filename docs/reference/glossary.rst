@@ -25,7 +25,7 @@ Technical terms and concepts used throughout ToolUniverse documentation.
 
    EFO
    EFO ID
-      Experimental Factor Ontology - A standardized disease classification system used in biomedical research. EFO IDs are identifiers like "EFO_0000537" for hypertension.
+      Experimental Factor Ontology - A standardized classification system used in biomedical research, with identifiers of the form "EFO_0004847" (age at onset). EFO handed its disease branch over to MONDO, so a disease is now named by a MONDO id such as "MONDO_0005044" (hypertension); the old "EFO_0000537" for the same disease is marked obsolete in EFO and no longer resolves in Open Targets.
 
    Embedding
    Embedding Search

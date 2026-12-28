@@ -109,7 +109,7 @@ Characterize biological processes, molecular functions, and cellular components.
 ### Phase 6: Therapeutic Landscape
 Map approved drugs, druggable targets, repurposing opportunities, and clinical trials.
 - `DGIdb_get_drug_gene_interactions` — drug interactions by gene (param: `genes` as array). Often more comprehensive than OpenTargets for drug-gene data.
-- OpenTargets drugs/tractability (use **EFO IDs** like `EFO_0000384` for Crohn's, not MONDO — MONDO IDs may return null for drug queries)
+- OpenTargets drugs/tractability (use **MONDO IDs** like `MONDO_0005011` for Crohn's. Open Targets moved its disease graph to MONDO: the old `EFO_*` disease ids return null)
 - `search_clinical_trials` — nothing is required; `condition` alone works
 
 ### Phase 7: Multi-Omics Integration
