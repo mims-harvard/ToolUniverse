@@ -80,8 +80,8 @@ Phase 4: Interpretation & Report
 ### Phase 0: Lipid Identity Resolution
 
 ```
-LipidMaps_search_by_name(query="ceramide")  → LMSP ID, exact mass, classification
-HMDB_search(compound_name="ceramide")       → HMDB ID, disease links
+LipidMaps_search_by_name(input_value="ceramide")  → LMSP ID, exact mass, classification
+HMDB_search(query="ceramide")                     → HMDB ID, disease links
 PubChem_get_CID_by_compound_name(name="ceramide") → CID, SMILES
 ```
 

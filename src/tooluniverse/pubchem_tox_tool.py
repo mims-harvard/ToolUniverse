@@ -612,9 +612,30 @@ class PubChemToxTool(BaseTool):
             ("Exposure Routes", "Exposure Routes"),
         ]
 
+        # Three headings are read. A 404 means PubChem has nothing under that
+        # one, which is an answer; anything else means the heading was never
+        # read. All three used to be wrapped in `except Exception: continue`,
+        # so a service that answered HTTP 500 to all three produced
+        # "total_acute_effects": 0 with status success -- a compound reported
+        # to have no known acute toxicity because nothing was asked.
+        answered = 0
+        unread: Dict[str, str] = {}
+
         for heading, label in headings_to_try:
             try:
                 data = self._get_pugview_data(cid, heading)
+            except requests.exceptions.HTTPError as e:
+                code = e.response.status_code if e.response is not None else None
+                if code == 404:
+                    answered += 1  # PubChem holds nothing under this heading
+                else:
+                    unread[label] = f"HTTP {code}"
+                continue
+            except requests.exceptions.RequestException as e:
+                unread[label] = f"{type(e).__name__}: {e}"
+                continue
+            answered += 1
+            try:
                 record = data.get("Record", {})
                 if not title:
                     title = record.get("RecordTitle", "")
@@ -641,10 +662,40 @@ class PubChemToxTool(BaseTool):
                             "reference": reference or None,
                         }
                     )
-            except Exception:
+            except Exception as e:
+                unread[label] = f"the answer could not be read: {e}"
                 continue
 
+        if not answered:
+            reasons = "; ".join(f"{label} ({why})" for label, why in unread.items())
+            return {
+                "status": "error",
+                "error": (
+                    f"None of the acute-effect headings could be read for CID "
+                    f"{cid}: {reasons}. Whether this compound has known acute "
+                    "effects is not known from this answer."
+                ),
+                "error_details": {
+                    "type": "UpstreamFailure",
+                    "cid": cid,
+                    "headings_not_read": unread,
+                    "retriable": True,
+                },
+            }
+
         page, pagination = self._paginate(arguments, effects, 20)
+        metadata = {
+            "source": "PubChem PUG View (Acute Effects / Signs and Symptoms)",
+            "cid": cid,
+            **pagination,
+        }
+        if unread:
+            metadata["headings_not_read"] = unread
+            metadata["warning"] = (
+                "INCOMPLETE: "
+                + "; ".join(f"{label} ({why})" for label, why in unread.items())
+                + ". Effects recorded only under those headings are missing."
+            )
         return {
             "status": "success",
             "data": {
@@ -654,11 +705,7 @@ class PubChemToxTool(BaseTool):
                 "total_acute_effects": len(effects),
                 "acute_effects": page,
             },
-            "metadata": {
-                "source": "PubChem PUG View (Acute Effects / Signs and Symptoms)",
-                "cid": cid,
-                **pagination,
-            },
+            "metadata": metadata,
         }
 
     def _get_toxicity_summary(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

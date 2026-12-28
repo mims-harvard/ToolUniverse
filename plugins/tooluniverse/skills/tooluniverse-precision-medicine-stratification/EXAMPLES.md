@@ -8,7 +8,7 @@ Stratify this breast cancer patient: BRCA1 pathogenic variant (c.68_69delAG), ER
 ```
 
 **Expected Analysis Flow**:
-1. Disease: Breast carcinoma (EFO_0000305), Category: CANCER
+1. Disease: Breast carcinoma (MONDO_0004989), Category: CANCER
 2. BRCA1 c.68_69delAG -> ClinVar pathogenic (185del AG, founder mutation)
 3. Molecular subtype: Luminal B, BRCA1+
 4. Cancer risk: Stage IIA moderate, BRCA1 high penetrance
@@ -39,7 +39,7 @@ Precision medicine stratification: Type 2 diabetes, HbA1c 8.5%, CYP2C19 *2/*2 po
 ```
 
 **Expected Analysis Flow**:
-1. Disease: T2D (EFO_0001360) + CAD comorbidity, Category: METABOLIC
+1. Disease: T2D (MONDO_0005148) + CAD comorbidity, Category: METABOLIC
 2. Genetic risk: Check T2D GWAS variants (TCF7L2, etc.)
 3. Clinical risk: HbA1c 8.5% = high, CKD stage 2, obesity
 4. CRITICAL PGx: CYP2C19 *2/*2 = poor metabolizer -> clopidogrel INEFFECTIVE
@@ -69,7 +69,7 @@ NSCLC adenocarcinoma patient: EGFR L858R mutation, TMB 25 mut/Mb, PD-L1 TPS 80%,
 ```
 
 **Expected Analysis Flow**:
-1. Disease: NSCLC (EFO_0003060), Category: CANCER, Stage IV
+1. Disease: NSCLC (MONDO_0005233), Category: CANCER, Stage IV
 2. EGFR L858R: Actionable driver mutation -> EGFR TKI eligible
 3. TMB 25: TMB-high -> pembrolizumab eligible (tissue-agnostic)
 4. PD-L1 80%: High PD-L1 -> ICI eligible
@@ -100,7 +100,7 @@ Cardiovascular risk stratification: LDL 190 mg/dL, total cholesterol 280, HDL 42
 ```
 
 **Expected Analysis Flow**:
-1. Disease: CAD/FH evaluation (EFO_0001645), Category: CVD
+1. Disease: CAD/FH evaluation (MONDO_0005010), Category: CVD
 2. Genetic: Check LDLR, APOB, PCSK9 for familial hypercholesterolemia
 3. LDL 190 + family hx: Possible FH (Dutch Lipid Clinic Score)
 4. ASCVD risk: Calculate based on age, sex, BP, lipids, family hx

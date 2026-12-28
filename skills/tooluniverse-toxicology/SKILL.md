@@ -345,8 +345,8 @@ Key finding summary (2-3 sentences)
 
 | Tool | WRONG | CORRECT |
 |------|-------|---------|
-| `FAERS_count_reactions_by_drug_event` | `drug` | `drug_name` |
-| `AOPWiki_list_aops` | `query` | `keyword` |
+| `FAERS_count_reactions_by_drug_event` | `drug_name` | `medicinalproduct` |
+| `AOPWiki_list_aops` | `keyword` | `search` |
 | `CTD_get_chemical_gene_interactions` | `chemical` | `input_terms` |
 | `CTD_get_chemical_diseases` | `chemical` | `input_terms` |
 

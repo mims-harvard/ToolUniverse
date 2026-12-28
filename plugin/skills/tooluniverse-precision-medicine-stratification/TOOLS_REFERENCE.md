@@ -98,7 +98,7 @@
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
 | `ClinicalTrials_search_studies` | `condition`, `intervention`, `page_size` | `{total_count, studies}` | Trial search |
-| `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `intervention`, `pageSize` | `{studies, total_count}` | Alternative trial search |
+| `search_clinical_trials` | `query_term`, `condition`, `intervention`, `pageSize` (none required) | `{studies, total_count}` | Alternative trial search |
 | `ClinicalTrials_get_study` | `nct_id` | Full study | Trial details |
 | `get_clinical_trial_eligibility_criteria` | `nct_ids` (array), `eligibility_criteria='all'` | Eligibility criteria | Biomarker eligibility |
 

@@ -248,7 +248,7 @@ For each tool call:
 
 ### Pattern 1: Targeted Therapy Matching (Most Common)
 **Input**: "NSCLC patient with EGFR L858R, failed platinum chemotherapy"
-1. Resolve: NSCLC -> EFO_0003060, EGFR -> ENSG00000146648
+1. Resolve: NSCLC -> MONDO_0005233, EGFR -> ENSG00000146648
 2. Search: "non-small cell lung cancer" + "EGFR mutation" + "EGFR L858R"
 3. Filter: Recruiting trials with EGFR molecular requirements
 4. Match: Score trials by EGFR L858R specificity
@@ -258,7 +258,7 @@ For each tool call:
 
 ### Pattern 2: Immunotherapy Selection
 **Input**: "Melanoma, TMB-high, PD-L1 positive, failed ipilimumab"
-1. Resolve: Melanoma -> EFO_0000756
+1. Resolve: Melanoma -> MONDO_0005105
 2. Search: "melanoma" + "TMB" + "PD-L1" + "immunotherapy"
 3. Filter: Trials requiring PD-L1 or TMB testing
 4. Match: Score by TMB/PD-L1 requirements
@@ -278,7 +278,7 @@ For each tool call:
 
 ### Pattern 4: Post-Progression Options
 **Input**: "Breast cancer, failed CDK4/6 inhibitors, ESR1 mutation"
-1. Resolve: Breast cancer -> EFO_0000305, ESR1 -> ENSG00000091831
+1. Resolve: Breast cancer -> MONDO_0004989, ESR1 -> ENSG00000091831
 2. Search: "breast cancer" + "ESR1" + "CDK4/6 resistance"
 3. Filter: Trials for post-CDK4/6 setting
 4. Match: Score by ESR1 mutation and prior treatment requirements

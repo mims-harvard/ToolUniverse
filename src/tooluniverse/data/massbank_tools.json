@@ -548,7 +548,7 @@
     "fields": {
       "endpoint": "https://massbank.eu/MassBank-api/records/{accession}"
     },
-    "type": "BaseRESTTool",
+    "type": "MassBankTool",
     "test_examples": [
       {
         "accession": "MSBNK-Athens_Univ-AU276601"

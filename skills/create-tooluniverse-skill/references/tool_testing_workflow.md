@@ -147,7 +147,7 @@ Document response formats:
 ```markdown
 **Response Format Notes**:
 - **Reactome_list_top_pathways**: Returns list directly (not wrapped)
-- **pc_search_pathways**: Returns dict with `total_hits` and `pathways`
+- **PathwayCommons_search**: Returns a list of entities, each with `uri`, `name`, `biopax_class` and `data_source`
 - **enrichr_gene_enrichment**: Standard `{status, data}` format
 ```
 

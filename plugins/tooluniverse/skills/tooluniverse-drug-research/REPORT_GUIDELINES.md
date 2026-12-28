@@ -217,7 +217,10 @@ Multiple trials completed. Approved for diabetes.
 1. `PharmGKB_search_drugs(query)` -> PharmGKB drug ID
 2. `PharmGKB_get_drug_details(drug_id)` -> Cross-references, related genes
 3. `PharmGKB_get_clinical_annotations(gene_id)` for each gene -> Variant-drug associations
-4. `PharmGKB_get_dosing_guidelines(gene=gene_symbol)` -> CPIC/DPWG recommendations
+4. `PharmGKB_search_genes(query=gene_symbol)` -> PharmGKB gene record, then
+   `PharmGKB_get_dosing_guidelines(guideline_id=...)` for each guideline it
+   lists -> CPIC/DPWG recommendations. `guideline_id` is required; a gene
+   symbol alone is not enough.
 
 **Fallback Chain**:
 5. `FDA_get_pharmacogenomics_info_by_drug_name(drug_name=...)`, `FDA_get_clinical_pharmacology_by_drug_name(drug_name=...)` [T1]

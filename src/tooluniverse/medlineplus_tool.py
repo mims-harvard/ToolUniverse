@@ -221,7 +221,18 @@ class MedlinePlusRESTTool(BaseTool):
                 {
                     "title": site.get("@title", ""),
                     "url": site.get("@url", ""),
-                    "organization": site.get("organization", ""),
+                    # A linked page can be published by more than one body,
+                    # and MedlinePlus then repeats <organization>, which the
+                    # XML reader turns into a list -- 5 of the 624 sites in
+                    # one "diabetes" answer, e.g. RSNA with the American
+                    # College of Radiology. Passed through, the field was a
+                    # string on most rows and a list on those, which is the
+                    # one shape a caller cannot read. Always a list.
+                    "organization": [
+                        org
+                        for org in cls._as_list(site.get("organization"))
+                        if isinstance(org, str) and org
+                    ],
                     "categories": [c for c in categories if c],
                 }
             )

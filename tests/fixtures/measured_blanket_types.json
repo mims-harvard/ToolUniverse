@@ -2680,9 +2680,10 @@
     "additionalProperties"
    ],
    "observations": {
-    "integer": 24
+    "integer": 52,
+    "object": 13
    },
-   "total_observations": 24,
+   "total_observations": 65,
    "declared_before": [
     "array",
     "boolean",
@@ -2692,12 +2693,16 @@
     "string"
    ],
    "measured_types": [
-    "integer"
+    "integer",
+    "object"
    ],
    "declared_after": [
     "null",
-    "number"
-   ]
+    "number",
+    "object"
+   ],
+   "remeasured_on": "2026-12-28",
+   "remeasured_because": "A per-code map now carries a nested map as well as a count; the 2026-11-27 sweep saw only counts."
   },
   {
    "config": "opennih_tools.json",
@@ -2947,110 +2952,11 @@
     "additionalProperties"
    ],
    "observations": {
-    "string": 25,
-    "null": 1
-   },
-   "total_observations": 26,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "measured_types": [
-    "null",
-    "string"
-   ],
-   "declared_after": [
-    "null",
-    "string"
-   ]
-  },
-  {
-   "config": "opennih_tools.json",
-   "tool": "OpenNIH_funding_growth",
-   "path": [
-    "return_schema",
-    "oneOf",
-    0,
-    "properties",
-    "provenance",
-    "additionalProperties"
-   ],
-   "observations": {
-    "string": 25,
-    "null": 1
-   },
-   "total_observations": 26,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "measured_types": [
-    "null",
-    "string"
-   ],
-   "declared_after": [
-    "null",
-    "string"
-   ]
-  },
-  {
-   "config": "opennih_tools.json",
-   "tool": "OpenNIH_funding_trend",
-   "path": [
-    "return_schema",
-    "oneOf",
-    0,
-    "properties",
-    "provenance",
-    "additionalProperties"
-   ],
-   "observations": {
-    "string": 25,
-    "null": 1
-   },
-   "total_observations": 26,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "measured_types": [
-    "null",
-    "string"
-   ],
-   "declared_after": [
-    "null",
-    "string"
-   ]
-  },
-  {
-   "config": "opennih_tools.json",
-   "tool": "OpenNIH_fetch",
-   "path": [
-    "return_schema",
-    "oneOf",
-    0,
-    "properties",
-    "metadata",
-    "additionalProperties"
-   ],
-   "observations": {
-    "string": 11,
-    "integer": 4,
+    "string": 16,
+    "integer": 1,
     "boolean": 1
    },
-   "total_observations": 16,
+   "total_observations": 18,
    "declared_before": [
     "array",
     "boolean",
@@ -3066,10 +2972,136 @@
    ],
    "declared_after": [
     "boolean",
+    "integer",
+    "null",
+    "string"
+   ],
+   "remeasured_on": "2026-12-28",
+   "remeasured_because": "Provenance gained a count and a flag beside its strings; null stands from the 2026-11-27 sweep."
+  },
+  {
+   "config": "opennih_tools.json",
+   "tool": "OpenNIH_funding_growth",
+   "path": [
+    "return_schema",
+    "oneOf",
+    0,
+    "properties",
+    "provenance",
+    "additionalProperties"
+   ],
+   "observations": {
+    "string": 18,
+    "integer": 1,
+    "boolean": 1
+   },
+   "total_observations": 20,
+   "declared_before": [
+    "array",
+    "boolean",
     "null",
     "number",
+    "object",
     "string"
-   ]
+   ],
+   "measured_types": [
+    "boolean",
+    "integer",
+    "string"
+   ],
+   "declared_after": [
+    "boolean",
+    "integer",
+    "null",
+    "string"
+   ],
+   "remeasured_on": "2026-12-28",
+   "remeasured_because": "Provenance gained a count and a flag beside its strings; null stands from the 2026-11-27 sweep."
+  },
+  {
+   "config": "opennih_tools.json",
+   "tool": "OpenNIH_funding_trend",
+   "path": [
+    "return_schema",
+    "oneOf",
+    0,
+    "properties",
+    "provenance",
+    "additionalProperties"
+   ],
+   "observations": {
+    "string": 16,
+    "null": 1,
+    "integer": 1,
+    "boolean": 1
+   },
+   "total_observations": 19,
+   "declared_before": [
+    "array",
+    "boolean",
+    "null",
+    "number",
+    "object",
+    "string"
+   ],
+   "measured_types": [
+    "boolean",
+    "integer",
+    "null",
+    "string"
+   ],
+   "declared_after": [
+    "boolean",
+    "integer",
+    "null",
+    "string"
+   ],
+   "remeasured_on": "2026-12-28",
+   "remeasured_because": "Provenance gained a count and a flag beside its strings."
+  },
+  {
+   "config": "opennih_tools.json",
+   "tool": "OpenNIH_fetch",
+   "path": [
+    "return_schema",
+    "oneOf",
+    0,
+    "properties",
+    "metadata",
+    "additionalProperties"
+   ],
+   "observations": {
+    "string": 14,
+    "boolean": 2,
+    "integer": 4,
+    "null": 3,
+    "object": 5
+   },
+   "total_observations": 28,
+   "declared_before": [
+    "array",
+    "boolean",
+    "null",
+    "number",
+    "object",
+    "string"
+   ],
+   "measured_types": [
+    "boolean",
+    "integer",
+    "null",
+    "object",
+    "string"
+   ],
+   "declared_after": [
+    "boolean",
+    "null",
+    "number",
+    "object",
+    "string"
+   ],
+   "remeasured_on": "2026-12-28",
+   "remeasured_because": "A fetched record's metadata now holds nested records, not only scalars."
   },
   {
    "config": "orcid_tools.json",
@@ -24377,5 +24409,8 @@
   }
  ],
  "what_blocked_the_rest": "402 of the 864 positions could not be typed because the tool's examples did not answer, and 393 of those are five OpenAlex tools that this host is rate-limited by (HTTP 429, still 429 after 30/60/90/120s backoff) plus MassBank, whose host answers its portal but times out on the REST path these tools call. A rate limit is not something to push through, so those positions are recorded unmeasured rather than narrowed on a guess.",
- "removed_since_the_sweep": "iDigBio_get_record's two positions are gone: the sweep found all four iDigBio tools returning HTTP 410 from a retired API, and #914 moved them to GBIF, which replaced that sub-schema. A row pointing at a position that no longer exists is a measurement pointing at nothing, so they were dropped rather than left to skip."
+ "removed_since_the_sweep": "iDigBio_get_record's two positions are gone: the sweep found all four iDigBio tools returning HTTP 410 from a retired API, and #914 moved them to GBIF, which replaced that sub-schema. A row pointing at a position that no longer exists is a measurement pointing at nothing, so they were dropped rather than left to skip.",
+ "remeasured": {
+  "2026-12-28": "Five OpenNIH positions were re-measured after the weekly health check of 2026-12-28 reported the family as schema_error: each had gained a type the 2026-11-27 sweep did not see. Every other row in this file is untouched."
+ }
 }
