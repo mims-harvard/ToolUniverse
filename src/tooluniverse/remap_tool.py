@@ -10,7 +10,20 @@ from .tool_registry import register_tool
 # Real ReMap REST API (region-based TR-binding peak retrieval).
 REMAP_REST_BASE = "https://remap-rest.univ-amu.fr/api/V1"
 # Match "chr1:1000000-1100000" (chrom may be e.g. chrX / chr1 / 1).
-_REGION_RE = re.compile(r"^(?:chr)?\w+:(\d+)-(\d+)$", re.IGNORECASE)
+_REGION_RE = re.compile(r"^(chr)?(\w+):(\d+)-(\d+)$", re.IGNORECASE)
+
+
+# ReMap answers HTTP 200 with an empty peak list for a chromosome name it does
+# not hold, which is indistinguishable from a region that genuinely has no
+# peaks: "chrZZ:1000-2000" reports size 0 exactly as a real empty interval
+# would. The primary chromosomes of the assemblies the catalog covers, so a
+# name that cannot exist is refused instead of answered with zero peaks.
+_PRIMARY_CHROMS = {
+    "hg38": {str(i) for i in range(1, 23)} | {"X", "Y", "M", "MT"},
+    "hg19": {str(i) for i in range(1, 23)} | {"X", "Y", "M", "MT"},
+    "mm10": {str(i) for i in range(1, 20)} | {"X", "Y", "M", "MT"},
+    "mm39": {str(i) for i in range(1, 20)} | {"X", "Y", "M", "MT"},
+}
 
 
 @register_tool("ReMapRESTTool")
@@ -55,14 +68,39 @@ class ReMapRESTTool(BaseTool):
                     "status": "error",
                     "error": f"Invalid region format: '{region}'. Use chrom:start-end (e.g. chr1:1000000-1100000).",
                 }
-            if int(region_match.group(1)) >= int(region_match.group(2)):
+            if int(region_match.group(3)) >= int(region_match.group(4)):
                 return {
                     "status": "error",
                     "error": f"Invalid region '{region}': start must be less than end.",
                 }
+            # ReMap's catalog is keyed on UCSC-style chromosome names, and it
+            # answers HTTP 200 with an empty peak list for a name it does not
+            # hold -- so "1:1000000-1002000" came back as a success with zero
+            # peaks where "chr1:1000000-1002000" has 5,214. Supply the prefix
+            # the catalog uses rather than report an absence that is really a
+            # name mismatch.
+            requested_region = region
+            if not region_match.group(1):
+                region = f"chr{region_match.group(2)}:{region_match.group(3)}-{region_match.group(4)}"
 
             version = str(arguments.get("version", "2022"))
             assembly = str(arguments.get("assembly", "hg38"))
+            known = _PRIMARY_CHROMS.get(assembly)
+            chrom_name = region_match.group(2)
+            if (
+                known is not None
+                and "_" not in chrom_name
+                and chrom_name.upper() not in known
+            ):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Unknown chromosome '{chrom_name}' for assembly "
+                        f"'{assembly}'. ReMap answers with an empty peak list "
+                        "for a name it does not hold, which would read as "
+                        "'nothing binds here'."
+                    ),
+                }
             datatype = str(arguments.get("datatype", "all"))
             limit = arguments.get("limit")
 
@@ -110,6 +148,7 @@ class ReMapRESTTool(BaseTool):
                 "status": "success",
                 "data": {
                     "region": resp_data.get("region", region),
+                    "requested_region": requested_region,
                     "assembly": resp_data.get("assembly", assembly),
                     "version": resp_data.get("version", version),
                     "datatype": resp_data.get("datatype", datatype),
