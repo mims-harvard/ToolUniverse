@@ -440,3 +440,27 @@ def test_medlineplus_site_organization_is_always_a_list():
     schema = _schema("medlineplus_tools.json", "MedlinePlus_search_topics_by_keyword")
     site_schema = schema["properties"]["topics"]["items"]["properties"]["sites"]
     jsonschema.validate(two["sites"], site_schema)
+
+
+def test_the_oxo_payload_branch_cannot_also_be_an_error():
+    """Describing the payload instead of the envelope is only half of it.
+
+    The envelope schema these two carried had nothing `required`, so lifting
+    its `properties.data` out as the payload branch produced a branch that
+    `{"status": "error", "error": ...}` satisfied as well -- `oneOf` then
+    matches twice and rejects the error the tool actually sends. Measured on
+    DOID:9352 and HP:0001250 (2026-12-28), the payload always carries these
+    keys, so declaring them is both true and what separates the branches.
+    """
+    for name, keys in (
+        ("OxO_get_ontology_mappings", {"query_id", "total_mappings", "mappings"}),
+        ("OxO_search_ontology_mappings", {"queries", "results"}),
+    ):
+        schema = _schema("oxo_tools.json", name)
+        payload, failure = schema["oneOf"][0], schema["oneOf"][1]
+        assert keys <= set(payload["required"])
+        envelope = {"status": "error", "error": "upstream said no"}
+        assert jsonschema.Draft7Validator(payload).iter_errors(envelope), (
+            f"{name}: an error envelope still satisfies the payload branch"
+        )
+        assert not list(jsonschema.Draft7Validator(failure).iter_errors(envelope))

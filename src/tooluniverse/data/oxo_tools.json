@@ -91,7 +91,12 @@
                             }
                         }
                     },
-                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository."
+                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+                    "required": [
+                        "query_id",
+                        "total_mappings",
+                        "mappings"
+                    ]
                 },
                 {
                     "type": "object",
@@ -207,7 +212,11 @@
                             }
                         }
                     },
-                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository."
+                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+                    "required": [
+                        "queries",
+                        "results"
+                    ]
                 },
                 {
                     "type": "object",

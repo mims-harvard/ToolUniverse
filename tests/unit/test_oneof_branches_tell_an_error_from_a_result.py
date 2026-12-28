@@ -70,10 +70,24 @@ def _schemas():
                     yield path.name, entry["name"], schema
 
 
-def _matching(branches, instance):
+def _matching(branches, instance, defs=None):
+    """Which branches accept *instance*, each checked on its own.
+
+    A branch is lifted out of its schema to be checked, which leaves any
+    `$ref` into the schema's root `$defs` pointing at nothing -- 106 branches
+    in the corpus carry one. Those `$ref`s sit on a property the envelopes
+    here do not have, so they were never followed and the walk looked
+    healthy; a `$ref` at a branch's own root is followed every time and the
+    validator raises PointerToNowhere instead of answering. Carrying `$defs`
+    across with the branch is what makes the question answerable at all.
+    """
+    schemas = [
+        dict(branch, **{"$defs": defs}) if defs and "$defs" not in branch else branch
+        for branch in branches
+    ]
     return [
         i
-        for i, branch in enumerate(branches)
+        for i, branch in enumerate(schemas)
         if not list(Draft7Validator(branch).iter_errors(instance))
     ]
 
@@ -93,7 +107,7 @@ def test_no_oneof_accepts_an_error_envelope_on_two_branches():
     offenders = []
     for filename, tool, schema in ALL:
         for envelope in ENVELOPES:
-            hits = _matching(schema["oneOf"], envelope)
+            hits = _matching(schema["oneOf"], envelope, schema.get("$defs"))
             if len(hits) > 1:
                 offenders.append((filename, tool, sorted(envelope), hits))
                 break
@@ -130,7 +144,7 @@ def test_every_schema_this_fixed_still_validates_an_error_result():
     unreachable = [
         (f, t)
         for f, t, schema in fixed
-        if not any(len(_matching(schema["oneOf"], e)) == 1 for e in ENVELOPES)
+        if not any(len(_matching(schema["oneOf"], e, schema.get("$defs"))) == 1 for e in ENVELOPES)
     ]
     assert not unreachable, (
         "%d of the fixed schemas no envelope validates against: %s"
