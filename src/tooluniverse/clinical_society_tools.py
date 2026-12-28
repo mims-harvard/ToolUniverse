@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 
 from .base_tool import BaseTool
 from .credentials import get_credential
+from .http_utils import redact_url_secrets
 from .jats_text import article_passages, render, search_words, select
 from .ncbi_eutils_tool import wait_for_ncbi
 from .tool_registry import register_tool
@@ -240,7 +241,7 @@ def _pmc_full_text(pmc_id, max_chars, query=None):
             if e.find("front") is not None
         ]
     except Exception as exc:  # network, time-out, or an error as the answer
-        return None, 0, f"PMC full text could not be fetched: {exc}", 0
+        return None, 0, f"PMC full text could not be fetched: {redact_url_secrets(str(exc))}", 0
     passages = article_passages(articles[0]) if articles else []
     if not passages:
         if b"does not allow downloading" in content:
@@ -339,9 +340,9 @@ class ADAStandardsTool(BaseTool):
                 return self._get_section(arguments)
             return {"status": "error", "error": f"Unknown operation: {op}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": f"Request failed: {redact_url_secrets(str(e))}"}
         except Exception as e:
-            return {"status": "error", "error": f"Error: {e}"}
+            return {"status": "error", "error": f"Error: {redact_url_secrets(str(e))}"}
 
     def _list_sections(self, arguments):
         """List all sections of the current ADA Standards of Care via PubMed."""
@@ -485,9 +486,9 @@ class AHAACCGuidelineTool(BaseTool):
                 return self._get_guideline(arguments)
             return {"status": "error", "error": f"Unknown operation: {op}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": f"Request failed: {redact_url_secrets(str(e))}"}
         except Exception as e:
-            return {"status": "error", "error": f"Error: {e}"}
+            return {"status": "error", "error": f"Error: {redact_url_secrets(str(e))}"}
 
     def _search(self, arguments):
         """Search AHA/ACC guidelines by topic."""
@@ -624,9 +625,9 @@ class NCCNGuidelineTool(BaseTool):
                 return self._get_patient_guideline(arguments)
             return {"status": "error", "error": f"Unknown operation: {op}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": f"Request failed: {redact_url_secrets(str(e))}"}
         except Exception as e:
-            return {"status": "error", "error": f"Error: {e}"}
+            return {"status": "error", "error": f"Error: {redact_url_secrets(str(e))}"}
 
     def _list_patient_guidelines(self, arguments):
         """List all NCCN Guidelines for Patients from nccn.org."""
@@ -937,9 +938,9 @@ class IDSAGuidelineTool(BaseTool):
                 return self._get_guideline(arguments)
             return {"status": "error", "error": f"Unknown operation: {self.operation}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"IDSA request failed: {e}"}
+            return {"status": "error", "error": f"IDSA request failed: {redact_url_secrets(str(e))}"}
         except Exception as e:
-            return {"status": "error", "error": f"Error: {e}"}
+            return {"status": "error", "error": f"Error: {redact_url_secrets(str(e))}"}
 
     def _search(self, arguments):
         query = str(arguments.get("query") or "").strip()
