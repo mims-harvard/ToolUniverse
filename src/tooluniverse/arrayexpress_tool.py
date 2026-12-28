@@ -10,10 +10,79 @@ accesses the ArrayExpress collection, maintaining the original ArrayExpress
 interface and data structure.
 """
 
+import re
 import requests
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence, Tuple
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, find_species, species_params
 from .tool_registry import register_tool
+
+
+# EBI's own taxonomy service, which holds the former names of a renamed species.
+ENA_TAXONOMY_URL = "https://www.ebi.ac.uk/ena/taxonomy/rest/any-name"
+
+# A study keeps the organism name of its own submission, so a species renamed
+# since is filed under both. These are the species of ToolUniverse's own table
+# that have a former name with studies of its own; measured in the arrayexpress
+# collection on 2026-12-27, the other 25 names have none. Species outside the
+# table are looked up in ENA taxonomy instead, which is why this stays short.
+_ALSO_FILED_AS = {
+    "Canis lupus familiaris": ("Canis familiaris",),  # 184 and 25
+    "Xenopus tropicalis": ("Silurana tropicalis",),  # 19 and 36
+}
+
+
+def _clean(text: Any) -> str:
+    """One line of plain words: the query language reads quotes and backslashes."""
+    return " ".join(str(text).replace('"', " ").replace("\\", " ").split())
+
+
+def _all_words(text: Any) -> str:
+    """BioStudies joins plain words with OR; this asks for all of them."""
+    words = _clean(text).split()
+    return "({})".format(" AND ".join(f'"{word}"' for word in words))
+
+
+def _bracketed(name: str) -> Tuple[str, ...]:
+    """``'[Candida] auris'``, the spelling NCBI writes for a moved genus.
+
+    Two of the studies of Candidozyma auris are filed under it; EBI's taxonomy
+    service lists the plain 'Candida auris' only. It is written for a species
+    known to have been renamed, so the query of one that never was is unchanged.
+    """
+    genus, _, rest = name.partition(" ")
+    return (f"[{genus}] {rest}",) if rest else ()
+
+
+def _spellings(name: str) -> Tuple[str, ...]:
+    """A name of a renamed species and its bracketed form."""
+    return (name, *_bracketed(name))
+
+
+def _filed_under(species: Any, also: Sequence[str] = ()) -> str:
+    """The query for experiments whose organism is ``species``."""
+    names, seen = [], set()
+    for name in [_clean(species), *(_clean(one) for one in also)]:
+        if name and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return "({})".format(" OR ".join(f'organism:"{n}"' for n in names))
+
+
+def _leading_name(text: str) -> Optional[str]:
+    """``'Clostridium difficile'`` from ``'Clostridium difficile (Hall ...) 1938'``.
+
+    A taxonomy name carries its authority, and sometimes a rank below species.
+    Only the leading run of a capitalised genus and lowercase words is a name a
+    study can be filed under; everything from the first other word is dropped.
+    """
+    words = []
+    for word in text.replace('"', " ").split():
+        pattern = r"[A-Z][a-z-]+" if not words else r"[a-z-]+"
+        if not re.fullmatch(pattern, word):
+            break
+        words.append(word)
+    return " ".join(words) if len(words) > 1 else None
 
 
 @register_tool("ArrayExpressRESTTool")
@@ -69,26 +138,98 @@ class ArrayExpressRESTTool(BaseTool):
 
         return f"{self.base_url}/search"
 
-    def _build_params(self, args: Dict[str, Any]) -> Dict[str, Any]:
+    def _also_filed_as(self, species: Any) -> Tuple[Tuple[str, ...], Optional[str]]:
+        """The former names of ``species``, and what to tell the caller.
+
+        BioStudies expands no synonym of its own: ``expandedSynonyms`` came back
+        empty for every renamed species measured, so asking for one name alone
+        loses the studies filed under the others. For a species of our own table
+        the former names are known (``_ALSO_FILED_AS``) and no request is made.
+        For any other, EBI's own taxonomy service is asked. Only names ending in
+        the epithet asked for are taken, so a renamed genus is followed while a
+        different species that shares a nomenclatural history is not, and a
+        common name ('axolotl'), which names no epithet, adds nothing.
+        """
+        name = _clean(species)
+        if find_species(name) is not None:
+            known = _ALSO_FILED_AS.get(name, ())
+            return tuple(s for one in known for s in _spellings(one)), None
+        outside = f"species={species!r} is outside ToolUniverse's own species table. "
+        try:
+            response = self.session.get(
+                f"{ENA_TAXONOMY_URL}/{requests.utils.quote(name)}",
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+            records = response.json()
+            if not isinstance(records, list):
+                raise ValueError("not a list of taxa")
+        except Exception as exc:  # the search itself must still be answered
+            return (), (
+                outside + "EBI's taxonomy service, which holds the former names "
+                f"of a renamed species, did not answer ({str(exc)[:120]}), so the "
+                f"organism filter asked for {name!r} alone and any study filed "
+                "under a former name of it is missing from this count."
+            )
+        epithet = name.split()[-1].lower()
+        also = []
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            for other in [
+                record.get("scientificName") or "",
+                *(record.get("otherNames") or []),
+            ]:
+                candidate = _leading_name(re.sub(r":[a-z ]+$", "", str(other)))
+                if (
+                    candidate
+                    and candidate.split()[-1].lower() == epithet
+                    and candidate.lower() != name.lower()
+                    and candidate not in also
+                ):
+                    also.append(candidate)
+        if not also:
+            return (), (
+                outside + "EBI's taxonomy service gives it no former name, so the "
+                f"organism filter asked for {name!r} alone; a study filed under a "
+                "spelling neither service lists is missing from this count."
+            )
+        listed = ", ".join(repr(one) for one in also)
+        # The name asked for may itself be the former one, so it is bracketed too.
+        spelt = (*_bracketed(name), *(s for one in also for s in _spellings(one)))
+        return spelt, (
+            outside + "It has been renamed, and BioStudies keeps the name each "
+            f"study was submitted under, so the organism filter asked for {name!r} "
+            f"and for {listed} as well, each also in the bracketed form NCBI writes "
+            "for a moved genus. A study filed under a spelling neither service "
+            "lists is still missing from this count."
+        )
+
+    @staticmethod
+    def _search_query(args: Dict[str, Any], species_query) -> str:
+        """Keywords, species and array platform, all of which must match."""
+        parts = []
+        if args.get("keywords"):
+            parts.append(args["keywords"])
+        if args.get("species"):
+            parts.append(species_query(args["species"]))
+        if args.get("array"):
+            parts.append(_all_words(args["array"]))
+        return parts[0] if len(parts) == 1 else " AND ".join(f"({p})" for p in parts)
+
+    def _build_params(
+        self, args: Dict[str, Any], also: Sequence[str] = ()
+    ) -> Dict[str, Any]:
         """Build query parameters for BioStudies API"""
         params = {}
         tool_name = self.tool_config.get("name", "")
 
         if tool_name == "arrayexpress_search_experiments":
-            # Build search query for BioStudies
-            query_parts = []
-
-            if "keywords" in args:
-                query_parts.append(args["keywords"])
-            if "species" in args:
-                query_parts.append(args["species"])
-            if "array" in args:
-                query_parts.append(args["array"])
-
-            if query_parts:
-                params["query"] = " ".join(query_parts)
-            else:
-                params["query"] = "*"  # Default to all
+            query = self._search_query(
+                args, lambda species: _filed_under(species, also)
+            )
+            if query:  # '*' finds nothing, no query finds everything
+                params["query"] = query
 
             # CRITICAL: Always filter to ArrayExpress collection
             # This ensures we query the ORIGINAL ArrayExpress database only,
@@ -108,6 +249,7 @@ class ArrayExpressRESTTool(BaseTool):
 
         return params
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the BioStudies API call for ArrayExpress data"""
         try:
@@ -134,8 +276,13 @@ class ArrayExpressRESTTool(BaseTool):
                         "error": "offset must be a non-negative integer",
                     }
 
+            species = arguments.get("species")
+            also, species_note = (), None
+            if tool_name == "arrayexpress_search_experiments" and species:
+                also, species_note = self._also_filed_as(species)
+
             url = self._build_url(arguments)
-            params = self._build_params(arguments)
+            params = self._build_params(arguments, also)
 
             response = self.session.get(url, params=params, timeout=self.timeout)
             response.raise_for_status()
@@ -150,6 +297,34 @@ class ArrayExpressRESTTool(BaseTool):
                 }
 
             data = response.json()
+
+            # A name such as 'axolotl' is no organism there, but may be a word.
+            as_word = False
+            if (
+                tool_name == "arrayexpress_search_experiments"
+                and species
+                and not data.get("totalHits")
+                and find_species(species) is None
+            ):
+                word_params = dict(
+                    params, query=self._search_query(arguments, _all_words)
+                )
+                response = self.session.get(
+                    url, params=word_params, timeout=self.timeout
+                )
+                response.raise_for_status()
+                # The same check the first request makes: an outage page served
+                # with HTTP 200 is not an answer about this species.
+                content_type = response.headers.get("content-type", "")
+                if "json" not in content_type.lower():
+                    return {
+                        "status": "error",
+                        "error": f"API returned non-JSON content: {content_type}",
+                        "url": response.url,
+                    }
+                data = response.json()
+                if data.get("totalHits"):
+                    params, as_word = word_params, True
 
             # Transform BioStudies response to match expected ArrayExpress format
             if tool_name == "arrayexpress_search_experiments":
@@ -222,12 +397,24 @@ class ArrayExpressRESTTool(BaseTool):
                         "lower bound that can increase on later pages. Continue "
                         "with next_offset while has_more is true."
                     )
-                return {
+                found = {
                     "status": "success",
                     "data": transformed_data,
                     "count": len(selected_hits),
                     "url": response.url,
                 }
+                if as_word:
+                    species_note = (
+                        f"No experiment is filed under the organism {species!r}. "
+                        "These only mention the word and may be of other species; "
+                        "a scientific name ('Mus musculus') filters by organism. "
+                        + (species_note or "")
+                    ).strip()
+                # An answer for a species outside the table says so even when it
+                # holds studies: the organism filter may not have reached all.
+                if species_note:
+                    found["species_note"] = species_note
+                return found
 
             elif tool_name == "arrayexpress_get_experiment":
                 # BioStudies study response

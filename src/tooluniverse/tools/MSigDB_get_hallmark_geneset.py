@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def MSigDB_get_hallmark_geneset(
     pathway_name: str,
-    species: Optional[str] = "auto",
+    species: Optional[str | int] = "auto",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,7 +23,7 @@ def MSigDB_get_hallmark_geneset(
     ----------
     pathway_name : str
         Hallmark pathway name without the 'HALLMARK_' prefix (will be auto-prepended)...
-    species : str
+    species : str | int
         MSigDB collection to query. 'auto' (default) tries human then mouse. Use 'mou...
     stream_callback : Callable, optional
         Callback for streaming output

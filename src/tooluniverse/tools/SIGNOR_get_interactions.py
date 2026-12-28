@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def SIGNOR_get_interactions(
     entity_id: Optional[str] = None,
-    organism: Optional[int] = 9606,
+    organism: Optional[int | str] = 9606,
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
     protein: Optional[str] = None,
@@ -26,14 +26,14 @@ def SIGNOR_get_interactions(
     ----------
     entity_id : str
         Entity identifier - typically a UniProt accession (e.g., 'P04637' for TP53, '...
-    organism : int
-        NCBI taxonomy ID. 9606 for human, 10090 for mouse.
+    organism : int | str
+        NCBI taxonomy ID. 9606 for human, 10090 for mouse. Common name ('human'), sci...
     limit : int
         Maximum number of interactions to return.
     offset : int
         Zero-based interaction offset. Continue with metadata.next_offset.
     protein : str
-        Gene symbol or protein name (alias for entity_id; prefer UniProt accession li...
+        Gene symbol (alias for entity_id; prefer UniProt accession like P04637 for TP...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

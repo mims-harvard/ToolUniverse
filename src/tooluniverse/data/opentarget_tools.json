@@ -2602,9 +2602,6 @@
                           "id": {
                             "type": "string"
                           },
-                          "name": {
-                            "type": "string"
-                          },
                           "label": {
                             "type": [
                               "string",
@@ -4299,117 +4296,6 @@
                 "name": {
                   "type": "string"
                 },
-                "drugAndClinicalCandidates": {
-                  "type": "object",
-                  "properties": {
-                    "uniqueDrugs": {
-                      "type": "integer"
-                    },
-                    "uniqueDiseases": {
-                      "type": "integer"
-                    },
-                    "uniqueTargets": {
-                      "type": "integer"
-                    },
-                    "count": {
-                      "type": "integer"
-                    },
-                    "cursor": {
-                      "type": "string"
-                    },
-                    "rows": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "approvedSymbol": {
-                            "type": "string"
-                          },
-                          "approvedName": {
-                            "type": "string"
-                          },
-                          "label": {
-                            "type": "string"
-                          },
-                          "prefName": {
-                            "type": "string"
-                          },
-                          "drugType": {
-                            "type": "string"
-                          },
-                          "targetId": {
-                            "type": "string"
-                          },
-                          "diseaseId": {
-                            "type": "string"
-                          },
-                          "drugId": {
-                            "type": "string"
-                          },
-                          "maxClinicalStage": {
-                            "type": "integer"
-                          },
-                          "mechanismOfAction": {
-                            "type": "string"
-                          },
-                          "targetClass": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          "urls": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "url": {
-                                  "type": "string"
-                                },
-                                "name": {
-                                  "type": "string"
-                                }
-                              }
-                            }
-                          },
-                          "disease": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "target": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "approvedSymbol": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          "drug": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
                 "drugType": {
                   "type": [
                     "string",
@@ -4562,12 +4448,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "approvedIndications": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
                 },
                 "indications": {
                   "type": [
@@ -4944,9 +4824,6 @@
                 "name": {
                   "type": "string"
                 },
-                "isApproved": {
-                  "type": "boolean"
-                },
                 "drugType": {
                   "type": [
                     "string",
@@ -4959,7 +4836,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "The furthest stage reached, e.g. 'APPROVAL'. The approval status this tool exists to report, and it was declared nowhere."
+                  "description": "The furthest stage the drug has reached for any disease. 'APPROVAL' means approved for at least one disease; it does not say which. OpenTargets_get_approved_indications_by_drug_chemblId lists them."
                 }
               }
             }
@@ -5252,7 +5129,7 @@
   },
   {
     "name": "OpenTargets_get_associated_drugs_by_target_ensemblID",
-    "description": "Get known drugs and information (e.g. id, name, MoA) associated with a specific target ensemblID, including clinical trial phase and mechanism of action of the drugs.",
+    "description": "Get known drugs and information (e.g. id, name, MoA) associated with a specific target ensemblID, including clinical trial phase and mechanism of action of the drugs. drug.maximumClinicalStage is the furthest stage the drug has reached for any disease; 'APPROVAL' there means approved for at least one. The row's own maxClinicalStage covers only the records that link the drug to this target, so an approved drug can read PHASE_4 (osimertinib on EGFR).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -5580,31 +5457,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "linkedTargets": {
-                  "type": "object",
-                  "properties": {
-                    "count": {
-                      "type": "integer"
-                    },
-                    "rows": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "approvedSymbol": {
-                            "type": "string"
-                          },
-                          "approvedName": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
                 },
                 "mechanismsOfAction": {
                   "type": [

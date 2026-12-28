@@ -164,7 +164,6 @@ def demo_search_parameters():
     result = tu.run_one_function({
         'name': 'BioModels_search_parameters',
         'arguments': {
-            'query_type': 'parameter',
             'query': 'glucose'
         }
     })

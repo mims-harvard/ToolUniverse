@@ -76,11 +76,6 @@ msgstr "当同时提供 `hook_type` 和 `hook_config` 时，以 `hook_config` �
 msgid "Configuration Structure"
 msgstr "配置结构"
 
-#: ../../guide/hooks/hook_configuration.rst:56
-#: 61bc58560e0f4af49bb6b362b8958c5c
-msgid "**Global Settings**"
-msgstr "**全局设置**"
-
 #: ../../guide/hooks/hook_configuration.rst:69
 #: d8433480c4a349dd8dfc6ec2f78b8a90
 msgid "**Hook Type Defaults**"
@@ -120,11 +115,6 @@ msgstr "适用于特定工具："
 #: acf51dbdb4d64e46b0e2da03fd0214ac
 msgid "**Category-Specific Hooks**"
 msgstr "**类别特定钩子**"
-
-#: ../../guide/hooks/hook_configuration.rst:169
-#: 835160911512432ba1b5bcd0cc6151fb
-msgid "Apply to tool categories:"
-msgstr "适用于工具类别："
 
 #: ../../guide/hooks/hook_configuration.rst:196
 #: c826c342d4f6408e8f416e21b489261a
@@ -186,16 +176,6 @@ msgstr "**适当的阈值**"
 msgid "Set thresholds to avoid unnecessary processing:"
 msgstr "设置阈值以避免不必要的处理："
 
-#: ../../guide/hooks/hook_configuration.rst:291
-#: 72f25148365f4459a9ba2f6b48a288b6
-msgid "**Caching Configuration**"
-msgstr "**缓存配置**"
-
-#: ../../guide/hooks/hook_configuration.rst:293
-#: b89a87b097ea4d65848b7822044a3ed7
-msgid "Enable caching for better performance:"
-msgstr "启用缓存以提升性能："
-
 #: ../../guide/hooks/hook_configuration.rst:303
 #: c74748c5b4624ed2bb66fc8e1686a91b
 msgid "**Auto-Cleanup**"
@@ -250,11 +230,6 @@ msgstr "**使用特定工具的挂钩**\\ ：比全局挂钩更高效"
 #: dba2d7b6bcc0433da05c6070521db0c7
 msgid "**Set Appropriate Thresholds**: Avoid unnecessary processing"
 msgstr "**设置适当的阈值**\\ ：避免不必要的处理"
-
-#: ../../guide/hooks/hook_configuration.rst:330
-#: e996df5f2416470e88fc116157339fac
-msgid "**Enable Caching**: Reduce redundant operations"
-msgstr "**启用缓存**\\ ：减少冗余操作"
 
 #: ../../guide/hooks/hook_configuration.rst:331
 #: 49dfb0b4606344e9b28a590ccc57b947
@@ -338,13 +313,6 @@ msgid ""
 "- Confirm tool name matching - Review condition parameters"
 msgstr "**钩子未触发** - 检查阈值设置 - 确认钩子已启用 - 核实工具名称匹配 - 审查条件参数"
 
-#: ../../guide/hooks/hook_configuration.rst:384
-#: 53efe36cfbdb4126b5787c6249c5ffee
-msgid ""
-"**Performance Problems** - Use tool-specific hooks - Set appropriate "
-"thresholds - Enable caching - Monitor resource usage"
-msgstr "**性能问题** - 使用特定工具的钩子 - 设置适当的阈值 - 启用缓存 - 监控资源使用情况"
-
 #: ../../guide/hooks/hook_configuration.rst:390
 #: f64b1fcc16b2414ab97aa5e076c59dc9
 msgid ""
@@ -403,3 +371,126 @@ msgstr "**最佳实践** → :doc:`../best_practices` - 性能优化建议"
 #: fb5793886e8e45b3a914a62e857cb3ea
 msgid "**Examples** → :doc:`../examples` - More usage examples"
 msgstr "**示例** → :doc:`../examples` - 更多使用示例"
+
+#: ../../guide/hooks/hook_configuration.rst:51
+msgid "**Configuration File**"
+msgstr "**配置文件**"
+
+#: ../../guide/hooks/hook_configuration.rst:53
+msgid ""
+"`config_path` names a JSON file with a configuration. Settings given next "
+"to it win over those in the file:"
+msgstr "`config_path` 指定包含配置的 JSON 文件。与它一同给出的设置优先于文件中的设置："
+
+#: ../../guide/hooks/hook_configuration.rst:63
+msgid ""
+"A file that cannot be used raises an error, and a reload then leaves the "
+"hooks as they were."
+msgstr "无法使用的文件会报错；如果这发生在重新加载时，钩子保持原样。"
+
+#: ../../guide/hooks/hook_configuration.rst:70
+msgid ""
+"Use `exclude_tools` to prevent specific tools from being processed by "
+"hooks. An entry is the name of a tool, the type of a tool (its class, which"
+" covers every tool of that type), or a name pattern ending in `*`."
+msgstr ""
+"使用 `exclude_tools` 可防止特定工具被钩子处理。每一项可以是工具名称、工具类型（即其类，涵盖该类型的所有工具），或以 `*` "
+"结尾的名称模式。"
+
+#: ../../guide/hooks/hook_configuration.rst:72
+msgid "**Tools That Are Always Excluded**"
+msgstr "**始终排除的工具**"
+
+#: ../../guide/hooks/hook_configuration.rst:74
+msgid "No hook touches these tools, whatever `exclude_tools` says:"
+msgstr "无论 `exclude_tools` 如何设置，钩子都不会处理以下工具："
+
+#: ../../guide/hooks/hook_configuration.rst:76
+msgid ""
+"The tool finders: `Tool_RAG`, `Tool_Finder`, `Tool_Finder_LLM`, "
+"`Tool_Finder_Keyword`, `Tool_Finder_Jev`. A summary of their answer would "
+"lose some of the tools they found."
+msgstr ""
+"工具查找器： `Tool_RAG` 、 `Tool_Finder` 、 `Tool_Finder_LLM` 、 "
+"`Tool_Finder_Keyword` 、 `Tool_Finder_Jev` 。对它们的结果进行总结会丢失部分已找到的工具。"
+
+#: ../../guide/hooks/hook_configuration.rst:77
+msgid "The hook tools: `ToolOutputSummarizer`, `OutputSummarizationComposer`"
+msgstr "钩子工具： `ToolOutputSummarizer` 、 `OutputSummarizationComposer`"
+
+#: ../../guide/hooks/hook_configuration.rst:81
+msgid ""
+"Your list adds to them. A configuration without any hooks of its own, such "
+"as this one, keeps the default hooks:"
+msgstr "您的列表会在此基础上增加排除项。没有定义任何钩子的配置（如下例）会保留默认钩子："
+
+#: ../../guide/hooks/hook_configuration.rst:94
+msgid ""
+"A pattern ending in `*` excludes every tool whose name starts with the "
+"rest. This excludes the tools starting with `PubTator3_` and those starting"
+" with `CustomTool_`:"
+msgstr ""
+"以 `*` 结尾的模式会排除名称以其前面部分开头的所有工具。下例排除以 `PubTator3_` 和 `CustomTool_` 开头的工具："
+
+#: ../../guide/hooks/hook_configuration.rst:134
+msgid "Used for the settings that a hook of this type leaves out:"
+msgstr "用于该类型的钩子未指定的设置："
+
+#: ../../guide/hooks/hook_configuration.rst:181
+msgid ""
+"Hooks run in the order of their `priority`, the lowest number first "
+"(default: 1), and each one gets the output of the one before. Give the hook"
+" for one tool a lower number than a hook for all tools, so that it runs "
+"first. An output is summarized at most once and saved to a file at most "
+"once, and the notice about a saved file is never summarized."
+msgstr ""
+"钩子按 `priority` "
+"的顺序运行，数字最小的最先运行（默认值：1），每个钩子接收前一个钩子的输出。请为单个工具的钩子设置比全局钩子更小的数字，使其先运行。每个输出最多被总结一次、最多保存到文件一次，关于已保存文件的提示不会被总结。"
+
+#: ../../guide/hooks/hook_configuration.rst:235
+msgid ""
+"Apply to all tools of a category. The names are those that `load_tools` "
+"takes, such as `uniprot` or `ChEMBL`:"
+msgstr "应用于某一类别的所有工具。类别名称与 `load_tools` 接受的名称相同，例如 `uniprot` 或 `ChEMBL` ："
+
+#: ../../guide/hooks/hook_configuration.rst:287
+msgid ""
+"`tool_name` and `tool_type` take a name, or an object with the operator "
+"`==` or `!=`:"
+msgstr "`tool_name` 和 `tool_type` 接受一个名称，或带有运算符 `==` 或 `!=` 的对象："
+
+#: ../../guide/hooks/hook_configuration.rst:300
+msgid "**Content Type Conditions**"
+msgstr "**内容类型条件**"
+
+#: ../../guide/hooks/hook_configuration.rst:302
+msgid ""
+"`json` is met by objects, lists and text that holds either; `text` is met "
+"by any text:"
+msgstr "对象、列表以及内容为对象或列表的文本均满足 `json` ；任何文本均满足 `text` ："
+
+#: ../../guide/hooks/hook_configuration.rst:314
+msgid ""
+"A hook runs when all of its conditions are met. A condition that cannot be "
+"checked, such as one with an unknown operator, is left out, and a warning "
+"in the log names it. An empty value (`null`) for a condition is refused "
+"when the hooks start, because it would turn into \"every output\"."
+msgstr ""
+"只有满足全部条件时，钩子才会运行。无法检查的条件（例如使用了未知运算符）会被忽略，日志中的警告会指出该条件。条件的值为空（ `null` "
+"）时，钩子启动时会报错，因为这会变成“处理所有输出”。"
+
+#: ../../guide/hooks/hook_configuration.rst:375
+msgid "Exclude tools whose output you always need in full:"
+msgstr "排除始终需要完整输出的工具："
+
+#: ../../guide/hooks/hook_configuration.rst:413
+msgid ""
+"**Exclude Unnecessary Tools**: Use `exclude_tools` for tools whose output "
+"you need in full"
+msgstr "**排除不需要处理的工具**：对需要完整输出的工具使用 `exclude_tools`"
+
+#: ../../guide/hooks/hook_configuration.rst:468
+msgid ""
+"**Performance Problems** - Use tool-specific hooks - Set appropriate "
+"thresholds - Monitor resource usage"
+msgstr "**性能问题** - 使用特定工具的钩子 - 设置适当的阈值 - 监控资源使用情况"

@@ -19,6 +19,7 @@ from itertools import accumulate
 from typing import Dict, Iterable, Iterator, List, Optional
 from ._term_postings import TermPostings
 from .base_tool import BaseTool
+from .tool_record import peek
 from .tool_registry import register_tool
 
 # A whole run of word characters. ``_Stems`` drops those that are no index words, once
@@ -70,9 +71,18 @@ class _JoinedTexts:
 class _ToolIndex(dict):
     """Tool name -> its index entry, and what a search needs of all entries at once.
 
-    That is worked out on first use and kept here, so every finder that shares the
-    index shares it too.
+    That is kept here, so every finder that shares the index shares it too.
     """
+
+    def prepare(self) -> None:
+        """Work out now what depends only on the names and descriptions.
+
+        Not ``lengths``: whoever extends the finder can still set the word counts of
+        the entries after the build, and any first search works them out.
+        """
+        self.names
+        self.joined_names  # makes name_forms too
+        self.joined_descriptions
 
     @cached_property
     def names(self) -> List[str]:
@@ -431,7 +441,7 @@ class ToolFinderKeyword(BaseTool):
                     tool.get("type", ""),
                     tool.get("category", ""),
                     # Include parameter names and descriptions
-                    " ".join(self._extract_parameter_text(tool.get("parameter", {}))),
+                    " ".join(self._extract_parameter_text(peek(tool, "parameter", {}))),
                 ]
             )
 
@@ -462,6 +472,10 @@ class ToolFinderKeyword(BaseTool):
             self._total_documents += 1
 
         self._postings.freeze()
+
+        # Not left to the first query that needs them: in a server that forks after a
+        # first search, every process then made and kept its own.
+        self._tool_index.prepare()
 
         # Compute average raw token count across all indexed documents.
         # Used as the normalization baseline in BM25-style scoring.
@@ -1050,7 +1064,7 @@ class ToolFinderKeyword(BaseTool):
                     "description": tool.get("description", ""),
                     "type": tool.get("type", ""),
                     "category": tool.get("category", "unknown"),
-                    "parameters": tool.get("parameter", {}),
+                    "parameters": peek(tool, "parameter", {}),
                     # Feature-R12B-03/R13B-04: removed top-level "required" field —
                     # it was always [] (the real list lives inside parameters.required).
                     "relevance_score": relevance_score,

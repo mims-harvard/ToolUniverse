@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""ProteinsPlus tools -- protein-ligand docking and binding site analysis examples."""
+"""ProteinsPlus tools -- binding sites, structure quality, protonation, diagrams.
+
+Every ProteinsPlus tool hands back the URLs of the result files the service
+wrote, not parsed numbers: the pocket table, the quality CSVs, the protonated
+PDB, the diagram images. Download a file to read the values out of it.
+ProteinsPlus does not dock; for docking see SwissDock_dock_ligand or
+NvidiaNIM_diffdock.
+"""
 
 from tooluniverse import ToolUniverse
 
@@ -14,22 +21,18 @@ def example_binding_site_prediction():
     tu.load_tools()
 
     # Predict binding sites in hemoglobin (4HHB)
-    result = tu.tools.ProteinsPlus_predict_binding_sites(
-        pdb_id="4HHB",
-        chain="A"
-    )
+    result = tu.tools.ProteinsPlus_predict_binding_sites(pdb_id="4HHB", chain="A")
 
-    if "error" in result:
+    if result.get("status") == "error":
         print(f"Error: {result['error']}")
-        print(f"Detail: {result.get('detail', 'N/A')}")
     else:
-        print(f"Found {len(result['data'].get('pockets', []))} binding pockets")
-        for pocket in result['data'].get('pockets', [])[:3]:
-            print(f"\nPocket {pocket.get('pocket_id')}:")
-            print(f"  Druggability Score: {pocket.get('druggability_score', 'N/A'):.3f}")
-            print(f"  Volume: {pocket.get('volume', 'N/A'):.1f} Å³")
-            print(f"  Surface Area: {pocket.get('surface_area', 'N/A'):.1f} Å²")
-            print(f"  Residues: {', '.join(pocket.get('residues', [])[:5])}...")
+        data = result["data"]
+        # result_table is the pocket description table (volume, surface, drug
+        # score per pocket); residues holds one PDB file per pocket.
+        print(f"Pocket table: {data.get('result_table', 'N/A')}")
+        print(f"Pocket residue files: {len(data.get('residues', []))}")
+        for url in data.get("residues", [])[:3]:
+            print(f"  - {url.rsplit('/', 1)[-1]}")
 
     tu.close()
 
@@ -37,183 +40,132 @@ def example_binding_site_prediction():
 def example_structure_validation():
     """Example 2: Check structure quality before docking."""
     print("\n" + "=" * 80)
-    print("Example 2: Structure Quality Check")
+    print("Example 2: Structure Quality Check (StructureProfiler)")
     print("=" * 80)
 
     tu = ToolUniverse()
     tu.load_tools()
 
-    # Check structure quality
-    result = tu.tools.ProteinsPlus_check_structure(
-        pdb_id="1A2B"
+    result = tu.tools.ProteinsPlus_profile_structure_quality(
+        pdb_id="1A2B", setting="combined"
     )
 
-    if "error" in result:
+    if result.get("status") == "error":
         print(f"Error: {result['error']}")
     else:
-        data = result.get('data', {})
-        print(f"Quality Score: {data.get('quality_score', 'N/A')}/100")
-
-        stats = data.get('statistics', {})
-        print(f"\nStructure Statistics:")
-        print(f"  Atoms: {stats.get('num_atoms', 'N/A')}")
-        print(f"  Residues: {stats.get('num_residues', 'N/A')}")
-        print(f"  Chains: {stats.get('num_chains', 'N/A')}")
-        print(f"  Missing Atoms: {stats.get('missing_atoms', 0)}")
-        print(f"  Steric Clashes: {stats.get('steric_clashes', 0)}")
-
-        issues = data.get('issues', [])
-        if issues:
-            print(f"\nIssues Found: {len(issues)}")
-            for issue in issues[:5]:
-                print(f"  [{issue.get('type', 'N/A').upper()}] {issue.get('message', 'N/A')}")
+        data = result["data"]
+        # One CSV per level: the complex, its active sites, its ligands.
+        print(f"Complex report:     {data.get('complex', 'N/A')}")
+        print(f"Active site report: {data.get('activesite', 'N/A')}")
+        print(f"Ligand report:      {data.get('ligands', 'N/A')}")
+        print("The geometry, clash and stereochemistry checks are in the CSVs.")
 
     tu.close()
 
 
-def example_ligand_docking():
-    """Example 3: Dock a small molecule ligand into a protein."""
+def example_protonation():
+    """Example 3: Add hydrogens before docking or scoring."""
     print("\n" + "=" * 80)
-    print("Example 3: Protein-Ligand Docking (JAMDA)")
+    print("Example 3: Protonation (ProtoSS)")
     print("=" * 80)
 
     tu = ToolUniverse()
     tu.load_tools()
 
-    # Dock aspirin into a protein structure
-    aspirin_smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"
+    result = tu.tools.ProteinsPlus_protonate_structure(pdb_id="1A2B")
 
-    result = tu.tools.ProteinsPlus_dock_ligand(
-        pdb_id="1A2B",
-        ligand_smiles=aspirin_smiles,
-        num_poses=5
-    )
-
-    if "error" in result:
+    if result.get("status") == "error":
         print(f"Error: {result['error']}")
-        print(f"Detail: {result.get('detail', 'N/A')}")
     else:
-        print(f"Ligand: Aspirin (SMILES: {aspirin_smiles})")
-        poses = result['data'].get('poses', [])
-        print(f"Generated {len(poses)} docking poses")
-
-        if poses:
-            best_pose = poses[0]
-            print(f"\nBest Pose:")
-            print(f"  Score: {best_pose.get('score', 'N/A'):.2f}")
-            print(f"  RMSD: {best_pose.get('rmsd', 'N/A'):.2f} Å")
-            print(f"  Overall Best Score: {result['data'].get('best_score', 'N/A'):.2f}")
+        data = result["data"]
+        print(f"Protonated protein: {data.get('protein', 'N/A')}")
+        print(f"Protonated ligands: {data.get('ligands', 'N/A')}")
+        print(f"ProtoSS log:        {data.get('log', 'N/A')}")
 
     tu.close()
 
 
-def example_interaction_analysis():
-    """Example 4: Analyze protein-ligand interactions."""
+def example_interaction_diagram():
+    """Example 4: Draw the protein-ligand interactions of a complex."""
     print("\n" + "=" * 80)
-    print("Example 4: Interaction Analysis (PLIP)")
+    print("Example 4: Interaction Diagram (PoseView)")
     print("=" * 80)
 
     tu = ToolUniverse()
     tu.load_tools()
 
-    # Analyze interactions in hemoglobin with heme
-    result = tu.tools.ProteinsPlus_analyze_interactions(
-        pdb_id="4HHB",
-        ligand_id="HEM",
-        chain="A"
+    # The ligand is named residue_chain_number, as it appears in the structure:
+    # HEM_A_142 is the heme of chain A in 4HHB. A bare HET code is refused.
+    result = tu.tools.ProteinsPlus_generate_interaction_diagram(
+        pdb_id="4HHB", ligand="HEM_A_142"
     )
 
-    if "error" in result:
+    if result.get("status") == "error":
         print(f"Error: {result['error']}")
+        print("Check the ligand name against the structure's HET records.")
     else:
-        interactions = result['data'].get('interactions', {})
-
-        hbonds = interactions.get('hydrogen_bonds', [])
-        hydrophobic = interactions.get('hydrophobic_contacts', [])
-        salt_bridges = interactions.get('salt_bridges', [])
-        pi_stacking = interactions.get('pi_stacking', [])
-
-        print(f"Interaction Summary:")
-        print(f"  Hydrogen Bonds: {len(hbonds)}")
-        print(f"  Hydrophobic Contacts: {len(hydrophobic)}")
-        print(f"  Salt Bridges: {len(salt_bridges)}")
-        print(f"  Pi-Stacking: {len(pi_stacking)}")
-
-        if hbonds:
-            print(f"\nTop Hydrogen Bonds:")
-            for hb in hbonds[:3]:
-                print(f"  {hb.get('donor', 'N/A')} ↔ {hb.get('acceptor', 'N/A')}")
-                print(f"    Distance: {hb.get('distance', 'N/A'):.2f} Å")
-
-        binding_site = result['data'].get('binding_site_residues', [])
-        if binding_site:
-            print(f"\nBinding Site Residues ({len(binding_site)}):")
-            print(f"  {', '.join(binding_site[:10])}...")
+        data = result["data"]
+        # The hydrogen bonds, hydrophobic contacts and pi-stacking are drawn in
+        # the picture; the service returns no machine-readable interaction list.
+        print(f"PNG: {data.get('result_png_picture', 'N/A')}")
+        print(f"PDF: {data.get('result_pdf_picture', 'N/A')}")
+        print(f"SVG: {data.get('result_svg_picture', 'N/A')}")
 
     tu.close()
 
 
 def example_drug_discovery_workflow():
-    """Example 5: Complete drug discovery workflow."""
+    """Example 5: Preparing a structure for docking."""
     print("\n" + "=" * 80)
-    print("Example 5: Complete Drug Discovery Workflow")
+    print("Example 5: Preparing a structure for docking")
     print("=" * 80)
 
-    tu = ToolUniverse(use_cache=True)
+    # use_cache is a per-call argument of tu.run, not a constructor one.
+    tu = ToolUniverse()
     tu.load_tools()
 
     pdb_id = "1A2B"
     ligand_smiles = "CC(C)Cc1ccc(cc1)C(C)C(O)=O"  # Ibuprofen
 
     print(f"Target: PDB {pdb_id}")
-    print(f"Ligand: Ibuprofen")
+    print("Ligand: Ibuprofen")
 
     # Step 1: Check structure quality
     print("\n[Step 1] Checking structure quality...")
-    quality = tu.tools.ProteinsPlus_check_structure(pdb_id=pdb_id)
-    if "error" not in quality:
-        score = quality['data'].get('quality_score', 0)
-        print(f"  Quality Score: {score}/100")
-        if score < 70:
-            print("  Warning: Low quality structure")
+    quality = tu.tools.ProteinsPlus_profile_structure_quality(pdb_id=pdb_id)
+    if quality.get("status") != "error":
+        print(f"  Report: {quality['data'].get('complex', 'N/A')}")
 
     # Step 2: Predict binding sites
     print("\n[Step 2] Predicting binding sites...")
     sites = tu.tools.ProteinsPlus_predict_binding_sites(pdb_id=pdb_id)
-    if "error" not in sites:
-        pockets = sites['data'].get('pockets', [])
-        print(f"  Found {len(pockets)} druggable pockets")
-        if pockets:
-            best_pocket = max(pockets, key=lambda p: p.get('druggability_score', 0))
-            print(f"  Best pocket: #{best_pocket.get('pocket_id')} "
-                  f"(score: {best_pocket.get('druggability_score', 0):.3f})")
+    if sites.get("status") != "error":
+        pockets = sites["data"].get("residues", [])
+        print(f"  {len(pockets)} pocket files; the scores are in the table:")
+        print(f"  {sites['data'].get('result_table', 'N/A')}")
+    else:
+        print(f"  No answer: {sites.get('error')}")
 
-    # Step 3: Dock ligand
-    print("\n[Step 3] Docking ligand...")
-    docking = tu.tools.ProteinsPlus_dock_ligand(
-        pdb_id=pdb_id,
-        ligand_smiles=ligand_smiles,
-        num_poses=10
-    )
-    if "error" not in docking:
-        poses = docking['data'].get('poses', [])
-        print(f"  Generated {len(poses)} poses")
-        if poses:
-            best_score = docking['data'].get('best_score', 0)
-            print(f"  Best binding score: {best_score:.2f}")
+    # Step 3: Add hydrogens
+    print("\n[Step 3] Protonating...")
+    protonated = tu.tools.ProteinsPlus_protonate_structure(pdb_id=pdb_id)
+    if protonated.get("status") != "error":
+        print(f"  Prepared structure: {protonated['data'].get('protein', 'N/A')}")
 
-    # Step 4: Predict ADMET properties (if ligand docked successfully)
-    if "error" not in docking and docking['data'].get('poses'):
-        print("\n[Step 4] Predicting ADMET properties...")
-        try:
-            admet = tu.tools.ADMETAI_predict_admet(smiles=ligand_smiles)
-            if "error" not in admet:
-                props = admet.get('properties', {})
-                print(f"  Lipophilicity: {props.get('lipophilicity', 'N/A')}")
-                print(f"  Solubility: {props.get('solubility', 'N/A')}")
-                print(f"  CYP Inhibition: {props.get('cyp_inhibition', 'N/A')}")
-        except Exception as e:
-            print(f"  ADMET prediction not available: {e}")
+    # Step 4: Docking is a different tool
+    print("\n[Step 4] Docking happens elsewhere:")
+    print("  SwissDock_dock_ligand(pdb_id=..., ligand_smiles=...) runs as a task,")
+    print("  and NvidiaNIM_diffdock(protein=..., ligand=...) takes file content.")
+
+    # Step 5: ADMET properties of the ligand
+    print("\n[Step 5] ADMET properties of the ligand...")
+    admet = tu.tools.ADMETAI_predict_physicochemical_properties(smiles=ligand_smiles)
+    if admet.get("status") == "error":
+        # The ADMET models ship in the ml extra: pip install tooluniverse[ml]
+        print(f"  Not available: {admet['error']}")
+    else:
+        for name, value in list((admet.get("data") or {}).items())[:5]:
+            print(f"  {name}: {value}")
 
     print("\n[Workflow Complete]")
     tu.close()
@@ -227,14 +179,15 @@ if __name__ == "__main__":
     try:
         example_binding_site_prediction()
         example_structure_validation()
-        example_ligand_docking()
-        example_interaction_analysis()
+        example_protonation()
+        example_interaction_diagram()
         example_drug_discovery_workflow()
     except KeyboardInterrupt:
         print("\n\nInterrupted by user")
     except Exception as e:
         print(f"\n\nError: {e}")
         import traceback
+
         traceback.print_exc()
 
     print("\n" + "=" * 80)

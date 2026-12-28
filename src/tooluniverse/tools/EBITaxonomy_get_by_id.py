@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def EBITaxonomy_get_by_id(
-    tax_id: str,
+    tax_id: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,7 +20,7 @@ def EBITaxonomy_get_by_id(
 
     Parameters
     ----------
-    tax_id : str
+    tax_id : str | int
         NCBI Taxonomy ID (numeric). Examples: '9606' (human), '10090' (mouse), '562' ...
     stream_callback : Callable, optional
         Callback for streaming output

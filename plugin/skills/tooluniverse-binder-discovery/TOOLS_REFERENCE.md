@@ -932,7 +932,7 @@ calls = [
 ]
 
 # Execute in parallel
-results = tu.run_batch(calls)
+results = tu.run(calls)
 
 # Process results
 for result in results:

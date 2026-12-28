@@ -48,7 +48,7 @@ def test_allen_query_failure_is_error():
     with patch("tooluniverse.allen_cell_types_tool.requests.get",
                return_value=_resp(200, {"success": False, "msg": "bad criteria"})):
         out = AllenCellTypesSpecimensTool(
-            _cfg("AllenCellTypes_search_specimens", "AllenCellTypesSpecimensTool")).run({"species": "X"})
+            _cfg("AllenCellTypes_search_specimens", "AllenCellTypesSpecimensTool")).run({"species": "mouse"})
     assert out["status"] == "error"
     assert "query error" in out["error"]
 

@@ -374,7 +374,7 @@ async def docking_pipeline(protein_id, ligand_smiles):
 
     # Step 3: Run docking (10-30 minutes, runs as task)
     docking_results = await tu.tools.SwissDock_dock_ligand(
-        target_pdb_id=protein_id,
+        pdb_id=protein_id,
         ligand_smiles=ligand_smiles
     )
 
@@ -399,7 +399,7 @@ async def screen_multiple_targets(ligand_smiles, target_ids):
     # Submit all docking jobs in parallel
     tasks = [
         tu.tools.SwissDock_dock_ligand(
-            target_pdb_id=target_id,
+            pdb_id=target_id,
             ligand_smiles=ligand_smiles
         )
         for target_id in target_ids

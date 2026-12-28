@@ -55,7 +55,7 @@ accessions = tu.tools.NCBI_fetch_accessions(
 genbank = tu.tools.NCBI_get_sequence(
     operation="fetch_sequence",
     accession=accessions["data"][0],
-    format="genbank"
+    format="gb"
 )
 ```
 
@@ -126,7 +126,7 @@ fasta = tu.tools.NCBI_get_sequence(
 genbank = tu.tools.NCBI_get_sequence(
     operation="fetch_sequence",
     accession=accession,
-    format="genbank"
+    format="gb"
 )
 
 # EMBL format

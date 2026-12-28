@@ -13,7 +13,7 @@ def Enrichr_enrich(
     operation: Optional[str] = "enrich",
     library: Optional[str] = "GO_Biological_Process_2023",
     top_n: Optional[int] = 10,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -32,7 +32,7 @@ def Enrichr_enrich(
         Enrichr library name (default: GO_Biological_Process_2023). Common: GO_Biolog...
     top_n : int
         Number of top enriched terms to return (default: 10)
-    species : str
+    species : str | int
         Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), '...
     stream_callback : Callable, optional
         Callback for streaming output

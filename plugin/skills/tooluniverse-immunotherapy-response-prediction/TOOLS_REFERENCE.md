@@ -18,7 +18,7 @@
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
 | `UniProt_get_function_by_accession` | `accession` | List of strings | Protein function for neoantigen assessment |
-| `iedb_search_epitopes` | `organism_name`, `source_antigen_name` | `{status, data, count}` | Known epitopes |
+| `iedb_search_epitopes` | `filters` (`{"source_organism_names": "cs.{\"Homo sapiens\"}"}`), `sequence_contains`, `limit` | `{status, data, count}` | Known epitopes |
 | `EnsemblVEP_annotate_rsid` | `variant_id` | VEP annotation with SIFT/PolyPhen | Variant impact |
 
 ### Phase 4: MSI/MMR Status
@@ -29,13 +29,13 @@
 ### Phase 5: PD-L1 Expression
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `HPA_get_cancer_prognostics_by_gene` | `gene_name='CD274'` | Cancer prognostic data | PD-L1 prognostic context |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Cancer prognostic data | PD-L1 prognostic context |
 | `HPA_get_rna_expression_by_source` | `gene_name`, `source_type`, `source_name` (ALL 3 required) | Expression data | Baseline expression |
 
 ### Phase 6: Immune Microenvironment
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `HPA_get_cancer_prognostics_by_gene` | `gene_name` | Cancer prognostics | Immune gene prognostics |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Cancer prognostics | Immune gene prognostics |
 | `enrichr_gene_enrichment_analysis` | `gene_list` (array), `libs` (array, REQUIRED) | Enrichment results | Immune pathway analysis |
 
 ### Phase 7: Mutation-Based Predictors
@@ -50,7 +50,7 @@
 | `FDA_get_mechanism_of_action_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Drug mechanism |
 | `FDA_get_clinical_studies_info_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Clinical study data |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | `{data: {drug: {mechanismsOfAction: {rows}}}}` | Drug MOA |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` | `{data: {disease: {knownDrugs: {count, rows}}}}` | Drugs for cancer |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}` | Drugs for cancer. `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one |
 | `OpenTargets_get_approved_indications_by_drug_chemblId` | `chemblId` | Approved indications | Drug approvals |
 | `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug info | Drug details |
 | `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug targets | ICI targets |

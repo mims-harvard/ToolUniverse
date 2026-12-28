@@ -8,6 +8,12 @@ from tooluniverse import ToolUniverse
 from datetime import datetime
 import json
 
+
+def _error(result):
+    """What a tool says when it fails: an error is a value, not an exception."""
+    return result.get('error') if isinstance(result, dict) else result
+
+
 def metabolomics_analysis_pipeline(
     metabolite_list=None,
     study_id=None,
@@ -66,54 +72,44 @@ def metabolomics_analysis_pipeline(
         for metabolite in metabolite_list[:10]:  # Limit to 10 for report length
             report.append(f"\n### Metabolite: {metabolite}\n")
 
-            # HMDB Search
+            # HMDB_search looks the name up in PubChem.
             try:
                 result = tu.tools.HMDB_search(
-                    operation="search",  # SOAP tool - CRITICAL
+                    operation="search",
                     query=metabolite
                 )
 
                 if isinstance(result, dict) and result.get('status') == 'success':
-                    data = result.get('data', {})  # FIX: data is dict, not list
-                    results = data.get('results', [])  # FIX: results are nested
+                    results = (result.get('data') or {}).get('results') or []
 
-                    if results and len(results) > 0:
-                        hmdb_entry = results[0]  # FIX: Access results array
+                    if results:
+                        compound = results[0]
+                        source = (result.get('metadata') or {}).get('source', 'N/A')
+                        report.append(f"**PubChem CID**: {compound.get('pubchem_cid', 'N/A')}\n")
+                        report.append(f"**Name**: {compound.get('name', 'N/A')}\n")
+                        report.append(f"**Formula**: {compound.get('formula', 'N/A')}\n")
+                        report.append(f"**Molecular Weight**: {compound.get('molecular_weight', 'N/A')}\n")
+                        report.append(f"**SMILES**: {compound.get('smiles', 'N/A')}\n")
+                        report.append(f"**Source**: {source}\n")
 
-                        # Use correct field names from actual API
-                        report.append(f"**PubChem CID**: {hmdb_entry.get('cid', 'N/A')}\n")
-                        report.append(f"**Name**: {hmdb_entry.get('name', 'N/A')}\n")
-                        report.append(f"**Formula**: {hmdb_entry.get('formula', 'N/A')}\n")
-                        report.append(f"**Molecular Weight**: {hmdb_entry.get('mw', 'N/A')}\n")
-
-                        # Add HMDB search URL if available
-                        hmdb_url = data.get('hmdb_search_url', '')
-                        if hmdb_url:
-                            report.append(f"**HMDB Search URL**: {hmdb_url}\n")
+                        # PubChem gives no HMDB accession; Metabolomics Workbench does.
+                        ids = tu.tools.MetabolomicsWorkbench_get_compound_by_pubchem_cid(
+                            input_value=str(compound.get('pubchem_cid')), output_item="all"
+                        )
+                        if isinstance(ids, dict) and ids.get('status') == 'success':
+                            entry = ids.get('data') or {}
+                            for key, label in (('hmdb_id', 'HMDB ID'), ('kegg_id', 'KEGG ID')):
+                                found = entry.get(key) or 'not in Metabolomics Workbench'
+                                report.append(f"**{label}**: {found}\n")
+                        else:
+                            report.append(f"*No HMDB or KEGG ID: {_error(ids)}*\n")
                     else:
                         report.append(f"*No results found for {metabolite}*\n")
                 else:
-                    report.append("*HMDB search unavailable.*\n")
+                    report.append(f"*Metabolite search failed: {_error(result)}*\n")
 
             except Exception as e:
-                report.append(f"*Error querying HMDB: {str(e)[:100]}*\n")
-
-            # PubChem search (fallback)
-            try:
-                result = tu.tools.PubChem_get_CID_by_compound_name(name=metabolite)  # FIX: parameter is 'name', not 'compound_name'
-                if isinstance(result, dict) and result.get('status') == 'success':
-                    data = result.get('data', {})
-                    cid = data.get('cid', 'N/A')
-                    if cid != 'N/A':
-                        report.append(f"**PubChem CID**: {cid}\n")
-
-                        # Get properties
-                        props = tu.tools.PubChem_get_compound_properties_by_CID(cid=cid)
-                        if isinstance(props, dict) and props.get('status') == 'success':
-                            prop_data = props.get('data', {})
-                            report.append(f"**SMILES**: {prop_data.get('CanonicalSMILES', 'N/A')}\n")
-            except Exception as e:
-                pass  # PubChem fallback, don't report errors
+                report.append(f"*Error searching for {metabolite}: {str(e)[:100]}*\n")
 
     # Phase 2: Study Retrieval
     if study_id:
@@ -125,17 +121,19 @@ def metabolomics_analysis_pipeline(
                 result = tu.tools.metabolights_get_study(study_id=study_id)
                 if isinstance(result, dict) and result.get('status') == 'success':
                     data = result.get('data', {})
-                    study = data.get('mtblsStudy', {})  # FIX: Extract nested study object
+                    # The record of the study, and what its authors submitted.
+                    study = data.get('mtblsStudy', {})
+                    submitted = data.get('isaInvestigation', {})
 
                     report.append(f"**Database**: MetaboLights\n")
-                    # Use actual field names from API
+                    report.append(f"**Study ID**: {submitted.get('identifier', 'N/A')}\n")
+                    report.append(f"**Title**: {submitted.get('title', 'N/A')}\n")
                     report.append(f"**Study Status**: {study.get('studyStatus', 'N/A')}\n")
-                    report.append(f"**Study ID**: {study.get('accession', 'N/A')}\n")
-                    report.append(f"**Release Date**: {study.get('releaseDate', 'N/A')}\n")
+                    report.append(f"**Release Date**: {submitted.get('publicReleaseDate', 'N/A')}\n")
                     report.append(f"**Modified Time**: {study.get('modifiedTime', 'N/A')}\n")
                     report.append(f"**HTTP URL**: {study.get('studyHttpUrl', 'N/A')}\n")
                 else:
-                    report.append("*Study details unavailable from MetaboLights.*\n")
+                    report.append(f"*MetaboLights gave no study: {_error(result)}*\n")
             except Exception as e:
                 report.append(f"*Error retrieving MetaboLights study: {str(e)[:100]}*\n")
 
@@ -147,20 +145,11 @@ def metabolomics_analysis_pipeline(
                     output_item="summary"
                 )
                 if isinstance(result, dict) and result.get('status') == 'success':
-                    data = result.get('data', {})
-                    # Parse the text response
-                    if isinstance(data, str):
-                        lines = data.strip().split('\n')
-                        report.append(f"**Database**: Metabolomics Workbench\n")
-                        for line in lines:
-                            if '\t' in line:
-                                key, value = line.split('\t', 1)
-                                report.append(f"**{key}**: {value}\n")
-                    else:
-                        report.append(f"**Database**: Metabolomics Workbench\n")
-                        report.append(f"**Data**: {data}\n")
+                    report.append(f"**Database**: Metabolomics Workbench\n")
+                    for key, value in result.get('data', {}).items():
+                        report.append(f"**{key.replace('_', ' ').capitalize()}**: {value}\n")
                 else:
-                    report.append("*Study details unavailable from Metabolomics Workbench.*\n")
+                    report.append(f"*Metabolomics Workbench gave no study: {_error(result)}*\n")
             except Exception as e:
                 report.append(f"*Error retrieving Workbench study: {str(e)[:100]}*\n")
 
@@ -172,20 +161,20 @@ def metabolomics_analysis_pipeline(
         try:
             result = tu.tools.metabolights_search_studies(query=search_query)
             if isinstance(result, dict) and result.get('status') == 'success':
+                # The answer is a list of study ids; ask metabolights_get_study
+                # for the title of one.
                 data = result.get('data', [])
                 if data:
-                    report.append(f"\n### MetaboLights Studies ({len(data)} results)\n")
-                    report.append("\n| Study ID | Preview |\n")
-                    report.append("|----------|----------|\n")
-                    for study in data[:15]:  # Limit to 15
-                        if isinstance(study, str):
-                            report.append(f"| {study} | - |\n")
-                        elif isinstance(study, dict):
-                            sid = study.get('accession', study.get('id', 'N/A'))
-                            title = study.get('title', '')[:50]
-                            report.append(f"| {sid} | {title} |\n")
+                    shown = data[:15]
+                    report.append(
+                        f"\n### MetaboLights Studies ({result.get('total_hits')} found,"
+                        f" {len(shown)} shown)\n\n"
+                    )
+                    report.extend(f"- {study}\n" for study in shown)
                 else:
                     report.append("\n*No MetaboLights studies found.*\n")
+            else:
+                report.append(f"\n*MetaboLights search failed: {_error(result)}*\n")
         except Exception as e:
             report.append(f"\n*Error searching MetaboLights: {str(e)[:100]}*\n")
 
@@ -196,16 +185,17 @@ def metabolomics_analysis_pipeline(
         result = tu.tools.metabolights_list_studies(size=10)
         if isinstance(result, dict) and result.get('status') == 'success':
             data = result.get('data', [])
-            report.append(f"\n**MetaboLights**: {len(data)} studies available (sample)\n")
-            report.append(f"**Recent studies**: {', '.join([s if isinstance(s, str) else s.get('accession', '') for s in data[:5]])}\n")
-    except Exception:
-        report.append("\n**MetaboLights**: Database available\n")
+            report.append(f"\n**MetaboLights**: {result.get('total_count')} public studies\n")
+            report.append(f"**First studies in the list**: {', '.join(data[:5])}\n")
+        else:
+            report.append(f"\n*MetaboLights gave no list: {_error(result)}*\n")
+    except Exception as e:
+        report.append(f"\n*Error listing MetaboLights studies: {str(e)[:100]}*\n")
 
-    report.append("\n**Databases integrated**:\n")
-    report.append("- HMDB (Human Metabolome Database): 220,000+ metabolites\n")
-    report.append("- MetaboLights: Public metabolomics repository\n")
-    report.append("- Metabolomics Workbench: NIH metabolomics data\n")
-    report.append("- PubChem: Chemical properties and bioactivity\n")
+    report.append("\n**Databases this report can use**:\n")
+    report.append("- PubChem, through HMDB_search: names, formulas, structures\n")
+    report.append("- MetaboLights: public metabolomics repository\n")
+    report.append("- Metabolomics Workbench: NIH metabolomics data, HMDB and KEGG IDs\n")
 
     # Write report to file
     report_content = ''.join(report)

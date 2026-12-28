@@ -51,7 +51,7 @@ def resolve_gene(tu, gene_symbol):
     normalized = alias_map.get(gene_symbol.upper(), gene_symbol)
 
     result = tu.tools.MyGene_query_genes(query=normalized, species='human')
-    hits = result.get('hits', [])
+    hits = result.get('data', {}).get('hits', [])
 
     gene_hit = None
     for hit in hits:
@@ -276,7 +276,7 @@ def get_literature_evidence(tu, gene, alteration, drug_name, disease_name):
     """Search PubMed for evidence of drug efficacy for this biomarker."""
     query = f'{gene} {alteration} {drug_name} {disease_name} clinical trial'
     result = tu.tools.PubMed_search_articles(query=query, max_results=5)
-    articles = result if isinstance(result, list) else result.get('articles', [])
+    articles = result.get('data', [])
     return articles
 ```
 

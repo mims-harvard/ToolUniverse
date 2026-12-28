@@ -15,8 +15,9 @@ No authentication required.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List, Optional
 from .base_tool import BaseTool
+from .generic_drug_name import _is_same_drug
 from .tool_registry import register_tool
 
 RXNORM_BASE = "https://rxnav.nlm.nih.gov/REST"
@@ -40,6 +41,20 @@ TTY_LABELS = {
     "MIN": "Multiple Ingredients",
     "DF": "Dose Form",
 }
+
+
+def _primary(drug_name: str, matches: List[Dict[str, Any]]) -> Optional[str]:
+    """The concept called ``drug_name``, or the ingredient the others are salts of."""
+    asked = drug_name.strip().casefold()
+    named = [m for m in matches if str(m["name"]).casefold() == asked]
+    if len(named) == 1:
+        return named[0]["rxcui"]
+    ingredients = [m for m in matches if m["tty"] == "IN"]
+    if len(ingredients) == 1 and all(
+        _is_same_drug(str(m["name"]), ingredients[0]["name"]) for m in matches
+    ):
+        return ingredients[0]["rxcui"]
+    return None
 
 
 @register_tool("RxNormExtendedTool")
@@ -148,7 +163,7 @@ class RxNormExtendedTool(BaseTool):
                 },
             }
 
-        return {
+        result = {
             "status": "success",
             "data": {
                 "drug_name": drug_name,
@@ -158,11 +173,35 @@ class RxNormExtendedTool(BaseTool):
             },
             "metadata": {"source": "NLM RxNorm API"},
         }
+        if len(rxcuis) > 1:
+            # RxNorm's order says nothing: for "heparin" it is porcine heparin first.
+            try:
+                matches = [self._concept(rxcui) for rxcui in rxcuis]
+            except (requests.exceptions.RequestException, ValueError):
+                matches = []
+            result["data"]["matches"] = matches
+            primary = _primary(drug_name, matches)
+            result["data"]["primary_rxcui"] = primary
+            if primary is None:
+                result["metadata"]["note"] = (
+                    "RxNorm has several concepts for this name and none is chosen "
+                    + ("; see matches." if matches else "(their names did not load).")
+                )
+        return result
+
+    def _concept(self, rxcui: str) -> Dict[str, Any]:
+        """The id, name and term type of one concept."""
+        resp = requests.get(
+            f"{RXNORM_BASE}/rxcui/{rxcui}/properties.json", timeout=self.timeout
+        )
+        resp.raise_for_status()
+        concept = resp.json().get("properties") or {}
+        return {"rxcui": rxcui, "name": concept.get("name"), "tty": concept.get("tty")}
 
     def _get_exact_concepts(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Look a name up exactly and report every concept it matches.
 
-        ``find_rxcui`` searches with normalization and offers the first hit as
+        ``find_rxcui`` searches with normalization and gives a single hit as
         ``primary_rxcui`` without its term type, so a misspelling resolves to a
         different string's concept ('ceftriaxon' -> ceftriaxone) and a brand
         name is indistinguishable from an ingredient ('Tylenol' is a BN).

@@ -165,7 +165,7 @@ test_queries = [
             "cs": "2.16.840.1.113883.6.90",
             "c": "E11.9",
             "language": "en",
-            "format": "json",
+            "format": "application/json",
         },
     },
     {
@@ -175,7 +175,7 @@ test_queries = [
             "c": "637188",
             "dn": "Chantix 0.5 MG Oral Tablet",
             "language": "en",
-            "format": "xml",
+            "format": "text/xml",
         },
     },
     # Genetics information
@@ -199,7 +199,7 @@ test_queries = [
             "cs": "INVALID_CS",
             "c": "INVALID_CODE",
             "language": "en",
-            "format": "json",
+            "format": "application/json",
         },
     },
 ]

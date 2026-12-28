@@ -144,12 +144,23 @@ def test_without_a_usable_cache_folder_the_process_has_its_own(
         os.chmod(shared, 0o700)
 
 
-def test_an_unreachable_provider_is_asked_once_and_reported(monkeypatch, tmp_path):
+def test_a_refusal_that_passes_is_asked_again(monkeypatch, tmp_path):
+    provider = publish(monkeypatch, tmp_path, TABLE)
+    provider.refusals = 2
+    assert _genes(_table()) == ["TP53", "BRCA2"]
+    assert len(provider.requests) == 3
+
+    provider.refusals = 3
+    with pytest.raises(requests.HTTPError):
+        _genes(_table(name="another"))
+
+
+def test_an_unreachable_provider_is_reported(monkeypatch, tmp_path):
     provider = publish(monkeypatch, tmp_path, TABLE)
     provider.error = requests.ConnectionError("no route")
     with pytest.raises(requests.ConnectionError):
         _genes(_table())
-    assert len(provider.requests) == 1
+    assert len(provider.requests) == 3  # and not again for another folder
 
 
 def test_what_a_killed_process_left_is_removed_later(monkeypatch, tmp_path):

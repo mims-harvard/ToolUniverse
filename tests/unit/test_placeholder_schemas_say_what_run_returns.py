@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+from tooluniverse.utils import with_failure_status
+
 jsonschema = pytest.importorskip("jsonschema")
 
 REPO = Path(__file__).resolve().parents[2]
@@ -123,11 +125,13 @@ def test_every_schema_is_a_union_because_every_tool_has_a_failure_return(name):
 @pytest.mark.parametrize("name,index,case", REACHABLE, ids=_ids(REACHABLE))
 def test_a_reachable_return_validates_against_exactly_one_branch(name, index, case):
     schema = CONFIGS[name]["return_schema"]
-    jsonschema.validate(case["payload"], schema)
+    # What run() returns, as the engine hands it to the caller.
+    payload = with_failure_status(case["payload"])
+    jsonschema.validate(payload, schema)
     matched = [
         position
         for position, document in enumerate(_branch_documents(schema))
-        if jsonschema.Draft202012Validator(document).is_valid(case["payload"])
+        if jsonschema.Draft202012Validator(document).is_valid(payload)
     ]
     assert len(matched) == 1, (
         f"{name}: {len(matched)} branches matched the {case.get('branch')} "
@@ -144,15 +148,13 @@ def test_a_return_the_tool_cannot_make_is_rejected(name, index, case):
 
 
 @pytest.mark.parametrize("name", [n for n in NAMES if n.startswith("embedding_")])
-def test_an_embedding_error_carries_no_status_which_is_what_separates_it(name):
-    """These handlers return a bare {"error": ...}; the success branch is the
-    only one with `status`, and that is the whole discriminator."""
+def test_the_status_separates_an_embedding_error_from_a_result(name):
+    """These handlers return a bare {"error": ...}; the engine adds the status."""
     branches = CONFIGS[name]["return_schema"]["oneOf"]
-    success = [b for b in branches if "status" in (b.get("properties") or {})]
-    failure = [b for b in branches if "error" in (b.get("required") or [])]
-    assert len(success) == 1 and len(failure) == 1, name
-    assert success[0]["properties"]["status"].get("const") == "success", name
-    assert "status" not in (failure[0].get("properties") or {}), name
+    status = [b["properties"]["status"].get("const") for b in branches]
+    assert sorted(status) == ["error", "success"], name
+    failure = branches[status.index("error")]
+    assert {"status", "error"} <= set(failure["required"]), name
 
 
 @pytest.mark.parametrize("name", ["Tool_RAG", "Tool_Finder", "Tool_Finder_LLM"])

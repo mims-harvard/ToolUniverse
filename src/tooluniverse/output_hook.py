@@ -17,7 +17,13 @@ leveraging AgenticTool and ComposeTool for intelligent output processing.
 
 import copy
 import json
+import operator
+import os
+import re
+import stat
 import threading
+import time
+import uuid
 from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
@@ -31,13 +37,243 @@ class HookProcessingError(RuntimeError):
     """A deliberate hook failure that must propagate to the caller."""
 
 
+_OPERATORS = {
+    ">": operator.gt,
+    ">=": operator.ge,
+    "<": operator.lt,
+    "<=": operator.le,
+    "==": operator.eq,
+    "!=": operator.ne,
+}
+
+
+_DEFAULT_CONFIG_PATH = "template/hook_config.json"
+_CONFIG_KEYS = (
+    "hooks",
+    "tool_specific_hooks",
+    "category_hooks",
+    "hook_type_defaults",
+    "exclude_tools",
+    "config_path",
+)
+
+
+# The tool finders, by name or type. A summary of their answer would lose some of the
+# tools they found, so no hook touches these, whatever exclude_tools says.
+_TOOL_FINDERS = (
+    "Tool_RAG",
+    "ToolFinderEmbedding",
+    "ToolFinderLLM",
+    "ToolFinderKeyword",
+    "ToolFinderJev",
+)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def _is_text_or_null(value: Any) -> bool:
+    return value is None or isinstance(value, str)
+
+
+def _is_path_or_empty(value: Any) -> bool:
+    return not value or isinstance(value, (str, os.PathLike))
+
+
+def _is_list_of_text(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+# The settings of each hook type that its hook cannot do without: what they must be,
+# and how to check it. Settings that fall back to a default are not listed.
+_SETTINGS = {
+    "SummarizationHook": {
+        "composer_tool": ("the name of a tool", _is_text_or_null),
+    },
+    "FileSaveHook": {
+        "temp_dir": ("the path of a folder", _is_path_or_empty),
+        "file_prefix": ("text", _is_text_or_null),
+    },
+    "FilteringHook": {
+        "filter_patterns": ("a list of regular expressions", _is_list_of_text),
+        "replacement_text": ("text", _is_text),
+    },
+    "FormattingHook": {
+        "max_line_length": ("a number", _is_number),
+    },
+    "ValidationHook": {
+        "error_action": (
+            '"warn", "fix" or "fail"',
+            lambda value: value in ("warn", "fix", "fail"),
+        ),
+        "strict_mode": ("true or false", lambda value: isinstance(value, bool)),
+        "required_fields": (
+            "a list of field names",
+            lambda value: _is_list_of_text(value) and all(value),
+        ),
+        "validation_schema": (
+            "a JSON schema",
+            lambda value: value is None or isinstance(value, dict),
+        ),
+    },
+    "LoggingHook": {
+        "log_file": ("the path of a file", _is_path_or_empty),
+        "max_log_size": (
+            "a whole number",
+            lambda value: value is None or isinstance(value, int),
+        ),
+    },
+}
+
+
+def _setting_faults(
+    where: str, hook_type: str, settings: Dict[str, Any], prefix: str = ""
+) -> List[str]:
+    """Describe the settings of a hook that have a wrong type."""
+    return [
+        f"{prefix + key!r} of {where} must be {expected}"
+        for key, (expected, fits) in _SETTINGS.get(hook_type, {}).items()
+        if prefix + key in settings and not fits(settings[prefix + key])
+    ]
+
+
+def _hook_faults(where: str, hook: Any) -> List[str]:
+    """Describe what is wrong with the definition of one hook."""
+    if not isinstance(hook, dict):
+        return [f"{where} must be an object"]
+    faults = []
+    hook_type = hook.get("type", "SummarizationHook")
+    if not isinstance(hook_type, str):
+        faults.append(f"'type' of {where} must be the name of a hook type")
+        hook_type = ""
+    if not _is_number(hook.get("priority", 1)):
+        faults.append(f"'priority' of {where} must be a number")
+    if not isinstance(hook.get("hook_config", {}), dict):
+        faults.append(f"'hook_config' of {where} must be an object")
+    else:
+        faults += _setting_faults(where, hook_type, hook.get("hook_config", {}))
+    conditions = hook.get("conditions", {})
+    if not isinstance(conditions, dict):
+        # null included: it must not turn into "every output"
+        return [*faults, f"'conditions' of {where} must be an object"]
+    if "output_length" in conditions:
+        length = conditions["output_length"]
+        if (
+            not isinstance(length, dict)
+            or not _is_number(length.get("threshold", 0))
+            or not isinstance(length.get("operator", ">"), str)
+        ):
+            faults.append(
+                f"'output_length' of {where} must have the form "
+                '{"operator": ">", "threshold": 5000}'
+            )
+    for key in ("tool_name", "tool_type"):
+        if key in conditions:
+            name, operator = conditions[key], "=="
+            if isinstance(name, dict):
+                name, operator = name.get("value"), name.get("operator", "==")
+            if not isinstance(name, str) or not isinstance(operator, str):
+                faults.append(
+                    f"{key!r} of {where} must be a name or have the form "
+                    '{"operator": "==", "value": "name"}'
+                )
+    if not isinstance(conditions.get("content_type", ""), str):
+        faults.append(f'\'content_type\' of {where} must be "json" or "text"')
+    return faults
+
+
+def _label(number: int, hook: Any) -> str:
+    """Name a hook for a message."""
+    name = hook.get("name") if isinstance(hook, dict) else None
+    return f"hook {name!r}" if name else f"hook {number}"
+
+
+def _is_off(hook: Any) -> bool:
+    return isinstance(hook, dict) and not hook.get("enabled", True)
+
+
+def hook_config_faults(config: Any) -> List[str]:
+    """
+    Describe everything in a hook configuration that HookManager cannot use.
+
+    A hook that is switched off cannot keep the others from starting, so it is not
+    looked at here; HookManager leaves it out if it has a fault.
+
+    Args:
+        config (Any): Hook configuration
+
+    Returns
+        List[str]: One sentence for each fault; empty if the configuration is usable
+    """
+    if not isinstance(config, dict):
+        return ["the configuration must be an object"]
+    faults = []
+    groups = [("hooks", config.get("hooks", []))]
+    for section in ("tool_specific_hooks", "category_hooks"):
+        members = config.get(section, {})
+        if not isinstance(members, dict):
+            faults.append(f"{section!r} must be an object")
+            continue
+        for name, group in members.items():
+            where = f"{section}[{name!r}]"
+            if isinstance(group, dict) and isinstance(group.get("hooks", []), list):
+                if group.get("enabled", True):
+                    groups.append((where, group.get("hooks", [])))
+            else:
+                faults.append(
+                    f'{where} must have the form {{"enabled": true, "hooks": [...]}}'
+                )
+    used_types = set()
+    for where, hooks in groups:
+        if not isinstance(hooks, list):
+            faults.append(f"{where!r} must be a list of hooks")
+            continue
+        for number, hook in enumerate(hooks, 1):
+            if _is_off(hook):
+                continue
+            faults += _hook_faults(f"{_label(number, hook)} in {where}", hook)
+            if isinstance(hook, dict):
+                used_types.add(str(hook.get("type", "SummarizationHook")))
+
+    excluded = config.get("exclude_tools") or []
+    if not isinstance(excluded, str) and not (
+        isinstance(excluded, list) and all(isinstance(name, str) for name in excluded)
+    ):
+        faults.append("'exclude_tools' must be a list of names")
+    defaults = config.get("hook_type_defaults", {})
+    if not isinstance(defaults, dict) or not all(
+        isinstance(value, dict) for value in defaults.values()
+    ):
+        faults.append("'hook_type_defaults' must be an object of objects")
+    else:
+        for hook_type in sorted(used_types & set(defaults)):
+            faults += _setting_faults(
+                f"hook_type_defaults[{hook_type!r}]",
+                hook_type,
+                defaults[hook_type],
+                prefix="default_",
+            )
+    return faults
+
+
 class HookRule:
     """
     Defines rules for when hooks should be triggered.
 
-    This class evaluates various conditions to determine if a hook should
-    be applied to a tool's output. Supports multiple condition types including
-    output length, content type, and tool-specific criteria.
+    A hook runs when all of its conditions are met; without conditions it always
+    runs. The conditions are:
+
+    - output_length: {"operator": ">", "threshold": 5000}, with any of
+      > >= < <= == !=
+    - tool_name, tool_type: a name, or {"operator": "==" or "!=", "value": name}
+    - content_type: "json" (objects, lists and text holding either) or "text"
+
+    A condition this class cannot check is left out, and a warning names it.
 
     Args:
         conditions (Dict[str, Any]): Dictionary containing condition specifications
@@ -55,6 +291,24 @@ class HookRule:
                 output_length, content_type, tool_type, etc.
         """
         self.conditions = conditions
+        for problem in self._unchecked():
+            _logger.warning("Hook condition not checked: %s", problem)
+
+    def _unchecked(self) -> List[str]:
+        """Describe the conditions that evaluate() cannot check."""
+        problems = []
+        for key, condition in self.conditions.items():
+            if key not in ("output_length", "tool_name", "tool_type", "content_type"):
+                problems.append(f"unknown condition {key!r}")
+            elif key == "content_type":
+                if condition not in ("json", "text"):
+                    problems.append(f"content_type {condition!r} (json or text)")
+            elif isinstance(condition, dict):
+                known = list(_OPERATORS) if key == "output_length" else ["==", "!="]
+                used = condition.get("operator", known[0])
+                if used not in known:
+                    problems.append(f"{key} operator {used!r} (one of {known})")
+        return problems
 
     def evaluate(
         self,
@@ -64,7 +318,7 @@ class HookRule:
         context: Dict[str, Any],
     ) -> bool:
         """
-        Evaluate whether the rule conditions are met.
+        Evaluate whether all conditions are met.
 
         Args:
             result (Any): The tool output to evaluate
@@ -73,43 +327,42 @@ class HookRule:
             context (Dict[str, Any]): Additional context information
 
         Returns
-            bool: True if conditions are met, False otherwise
+            bool: True if every condition is met, False otherwise
         """
-        # Evaluate output length conditions
-        if "output_length" in self.conditions:
-            result_str = str(result)
-            length_condition = self.conditions["output_length"]
-            threshold = length_condition.get("threshold", 5000)
-            operator = length_condition.get("operator", ">")
+        length = self.conditions.get("output_length")
+        if length is not None:
+            compare = _OPERATORS.get(length.get("operator", ">"))
+            if compare and not compare(len(str(result)), length.get("threshold", 5000)):
+                return False
 
-            if operator == ">":
-                return len(result_str) > threshold
-            elif operator == ">=":
-                return len(result_str) >= threshold
-            elif operator == "<":
-                return len(result_str) < threshold
-            elif operator == "<=":
-                return len(result_str) <= threshold
+        for key, actual in (
+            ("tool_name", tool_name),
+            ("tool_type", context.get("tool_type", "")),
+        ):
+            if key in self.conditions and not self._name_matches(
+                actual, self.conditions[key]
+            ):
+                return False
 
-        # Evaluate content type conditions
-        if "content_type" in self.conditions:
-            content_type = self.conditions["content_type"]
-            if content_type == "json" and isinstance(result, dict):
-                return True
-            elif content_type == "text" and isinstance(result, str):
-                return True
-
-        # Evaluate tool type conditions
-        if "tool_type" in self.conditions:
-            tool_type = context.get("tool_type", "")
-            return tool_type == self.conditions["tool_type"]
-
-        # Evaluate tool name conditions
-        if "tool_name" in self.conditions:
-            return tool_name == self.conditions["tool_name"]
-
-        # If no specific conditions are met, return True for general rules
+        is_text = isinstance(result, str)
+        content_type = self.conditions.get("content_type")
+        if content_type == "text":
+            return is_text
+        if content_type == "json":
+            return isinstance(result, (dict, list)) or (
+                is_text and result.lstrip()[:1] in ("{", "[")
+            )
         return True
+
+    @staticmethod
+    def _name_matches(actual: str, condition: Any) -> bool:
+        """Compare a name with a plain name or an {"operator", "value"} object."""
+        if not isinstance(condition, dict):
+            return actual == condition
+        compare = {"==": operator.eq, "!=": operator.ne}.get(
+            condition.get("operator", "==")
+        )
+        return compare is None or compare(actual, condition.get("value"))
 
 
 class OutputHook:
@@ -466,55 +719,58 @@ class HookManager:
             config (Dict[str, Any]): Configuration for hook manager
             tooluniverse: ToolUniverse instance for executing tools
         """
+        if not isinstance(config, dict):
+            raise ValueError("Hook config: the configuration must be an object")
         self.config = config
         self.tooluniverse = tooluniverse
         self.hooks: List[OutputHook] = []
         self.enabled = True
         # Alias for tests that expect hooks_enabled flag
         self.hooks_enabled = self.enabled
-        self.config_path = config.get("config_path", "template/hook_config.json")
+        self.config_path = config.get("config_path") or _DEFAULT_CONFIG_PATH
+        if not isinstance(self.config_path, (str, Path)):
+            raise ValueError("Hook config: 'config_path' must be the path of a file")
         self._pending_tools_to_load: List[str] = []
         # Cache excluded patterns for performance
         self._excluded_patterns_cache = None
+        self._allow_unavailable_llm_hooks = False
+        self._waits_for_llm = False
         self._load_hook_config()
+        self._refuse_faults()
+        self._start()
+
+    def _refuse_faults(self):
+        """Refuse a configuration that would fail on every tool call."""
+        faults = hook_config_faults(self.config)
+        if faults:
+            raise ValueError(f"Hook config: {'; '.join(faults)}")
+
+    def _start(self):
+        """Create the hooks of the current configuration."""
+        unused = [
+            key
+            for key in self.config
+            if key not in _CONFIG_KEYS and not key.startswith("_")
+        ]
+        if unused:
+            _logger.warning("Hook config settings that have no effect: %s", unused)
 
         # Only summarization hooks require an LLM. Local hooks remain useful in
         # environments without model credentials.
-        self._allow_unavailable_llm_hooks = False
         self._llm_hooks_available = self._validate_llm_api_keys()
-        if not self._llm_hooks_available and not self._has_local_hooks():
+        local = self._has_local_hooks()
+        self._waits_for_llm = (
+            not self._llm_hooks_available
+            and not local
+            and not self._allow_unavailable_llm_hooks
+        )
+        if self._waits_for_llm:
             _logger.warning("LLM API keys not available. LLM hooks will be disabled.")
             _logger.info(
                 "To enable hooks, please set LLM API keys environment variable."
             )
-            # Disable hook processing but still ensure required tools are available
-            # Tests expect hook-related tools (e.g., ToolOutputSummarizer) to be registered
-            # in ToolUniverse.callable_functions even when hooks are disabled.
-            self.enabled = False
-
-            try:
-                # Proactively load tools required by summarization hooks so they are discoverable
-                all_hook_configs = []
-                global_hooks = (
-                    self.config.get("hooks", [])
-                    if isinstance(self.config, dict)
-                    else []
-                )
-                for hook_cfg in global_hooks:
-                    all_hook_configs.append(hook_cfg)
-
-                # Attempt auto-load based on config; if config is empty, fall back to ensuring summarization tools
-                self._auto_load_hook_tools(all_hook_configs)
-                # Ensure tools are pre-instantiated into callable_functions if possible
-                self._ensure_hook_tools_loaded()
-            except Exception as _e:
-                # Non-fatal: we still proceed with disabled hooks
-                _logger.warning("Failed to preload hook tools without API keys: %s", _e)
-
-            # Do not proceed to create hook instances when every configured hook
-            # requires an unavailable LLM.
-            # Keep hooks list empty and reflect flags
-            self.hooks_enabled = self.enabled
+            self.hooks = []
+            self.enabled = self.hooks_enabled = False
             return
 
         if not self._llm_hooks_available:
@@ -555,19 +811,29 @@ class HookManager:
         if not self.enabled:
             return result
 
-        # Load pending tools if ToolUniverse is now ready
-        self._load_pending_tools()
-
-        # Prevent recursive hook processing
-        if self._is_hook_tool(tool_name):
+        context = context or {}
+        try:
+            # Prevent recursive hook processing
+            if self._is_hook_tool(tool_name, context.get("tool_type")):
+                return result
+            # Sort hooks by priority (lower numbers execute first)
+            sorted_hooks = sorted(self.hooks, key=lambda h: h.priority)
+        except Exception:
+            # The configuration was changed after it was checked. A tool call still
+            # gets its answer.
+            _logger.exception("Hooks failed for tool %s; result unchanged", tool_name)
             return result
 
-        # Sort hooks by priority (lower numbers execute first)
-        sorted_hooks = sorted(self.hooks, key=lambda h: h.priority)
-
+        summarized = saved = False
         for hook in sorted_hooks:
             try:
                 if not hook.enabled:
+                    continue
+                # One summary and one file for each output. After that, what is left
+                # is a summary, or a notice that must keep the path of its file.
+                if isinstance(hook, SummarizationHook) and (summarized or saved):
+                    continue
+                if isinstance(hook, FileSaveHook) and saved:
                     continue
 
                 # Check if hook is applicable to current tool
@@ -576,7 +842,12 @@ class HookManager:
                         _logger.debug(
                             "Applying hook: %s for tool: %s", hook.name, tool_name
                         )
+                        if isinstance(hook, SummarizationHook):
+                            # Only now: checking the key of its model is a model call
+                            self._load_pending_tools()
+                            summarized = True
                         result = hook.process(result, tool_name, arguments, context)
+                        saved = saved or isinstance(hook, FileSaveHook)
             except HookProcessingError:
                 raise
             except Exception:
@@ -640,18 +911,21 @@ class HookManager:
         Args:
             enabled (bool): True to enable all hooks, False to disable
         """
+        waited, self._waits_for_llm = self._waits_for_llm, False
         self.enabled = enabled
         self.hooks_enabled = enabled
+        if enabled and waited:  # a model key may have been set since
+            self._start()
         status = "enabled" if enabled else "disabled"
         _logger.info("Hooks %s", status)
 
     # Backward-compat: tests reference enable_hooks/disable_hooks APIs
     def enable_hooks(self):
         """Enable hooks and (re)load configurations and required tools."""
-        self.toggle_hooks(True)
         # This explicit API preserves the historical opt-in behavior: callers
         # may configure the credential after constructing the manager.
         self._allow_unavailable_llm_hooks = True
+        self.toggle_hooks(True)
         self._load_hooks()
         if any(isinstance(hook, SummarizationHook) for hook in self.hooks):
             self._ensure_hook_tools_loaded()
@@ -666,15 +940,28 @@ class HookManager:
         """
         Reload hook configuration from file.
 
+        A file that cannot be used raises, and the hooks stay as they are.
+
         Args:
             config_path (Optional[str]): Path to configuration file.
-                If None, uses the current config_path
+                If None, reads the current config_path again. A configuration that
+                was given as a dict, without a path, is kept.
         """
-        if config_path:
-            self.config_path = config_path
-        self._excluded_patterns_cache = None  # Clear cache on reload
-        self._load_hook_config()
-        self._load_hooks()
+        before = dict(vars(self))
+        try:
+            if config_path:
+                self.config_path = str(config_path)
+            if self.config_path != _DEFAULT_CONFIG_PATH:
+                self.config = {}
+            self._load_hook_config()
+            self._refuse_faults()
+            self._excluded_patterns_cache = None  # Clear cache on reload
+            if self._waits_for_llm:  # off for want of a model, not by the user
+                self.enabled = True
+            self._start()
+        except Exception:
+            vars(self).update(before)
+            raise
         _logger.info("Reloaded hook configuration")
 
     def get_hook(self, hook_name: str) -> Optional[OutputHook]:
@@ -696,15 +983,23 @@ class HookManager:
         """
         Load hook configuration from file.
 
-        This method attempts to load the hook configuration from the specified
-        file path, handling both package resources and file system paths.
-        If the config is already provided and not empty, it uses that instead.
+        A `config_path` in the configuration, or given to reload_config(), names a
+        JSON file; settings given next to it win over those in the file. A
+        configuration without any hooks, such as only exclude_tools, changes the
+        default configuration.
+
+        Raises:
+            OSError, ValueError: If the file at config_path cannot be used
         """
-        # If config is already provided and not empty, use it
-        if self.config and (
-            ("hooks" in self.config)
-            or ("tool_specific_hooks" in self.config)
-            or ("category_hooks" in self.config)
+        if self.config_path != _DEFAULT_CONFIG_PATH:
+            content = json.loads(Path(self.config_path).read_text(encoding="utf-8"))
+            if not isinstance(content, dict):
+                raise ValueError(f"Hook config {self.config_path} must be an object")
+            self.config = {**content, **self.config}
+
+        if any(
+            section in self.config
+            for section in ("hooks", "tool_specific_hooks", "category_hooks")
         ):
             return
 
@@ -715,16 +1010,13 @@ class HookManager:
                 if hasattr(config_file, "read_text")
                 else Path(config_file).read_text(encoding="utf-8")
             )
-            self.config = json.loads(content)
-            self._excluded_patterns_cache = None  # Clear cache on reload
+            self.config = {**json.loads(content), **self.config}
         except Exception as e:
             print(f"Warning: Could not load hook config: {e}")
-            if not self.config:
-                self.config = {}
 
     def _get_config_file_path(self):
         """
-        Get the path to the hook configuration file.
+        Get the path to the default hook configuration file.
 
         Returns
             Path: Path to the configuration file
@@ -755,7 +1047,13 @@ class HookManager:
         self.hooks = []
 
         # Work on copies because hook metadata and defaults are added while loading.
-        all_hook_configs = self._collect_hook_configs()
+        all_hook_configs = []
+        for hook_config in self._collect_hook_configs():
+            faults = _is_off(hook_config) and _hook_faults("the hook", hook_config)
+            if faults:
+                self._leave_out(hook_config, "; ".join(faults))
+            else:
+                all_hook_configs.append(hook_config)
 
         # Do not initialize LLM-backed tools when only local hooks can run.
         loadable_hook_configs = all_hook_configs
@@ -771,32 +1069,42 @@ class HookManager:
         # This is handled in the _load_pending_tools method
 
         # Create hook instances
-        for hook_config in all_hook_configs:
-            hook = self._create_hook_instance(hook_config)
+        for number, hook_config in enumerate(all_hook_configs, 1):
+            try:
+                hook = self._create_hook_instance(hook_config)
+            except Exception as error:
+                if _is_off(hook_config):
+                    self._leave_out(hook_config, str(error))
+                    continue
+                raise ValueError(
+                    f"Hook config: {_label(number, hook_config)} cannot start: {error}"
+                ) from error
             if hook:
                 self.hooks.append(hook)
+
+    @staticmethod
+    def _leave_out(hook_config: Dict[str, Any], fault: str):
+        """Say that a hook that is switched off cannot be switched on later."""
+        _logger.warning(
+            "Hook %r is switched off and left out, because it cannot be used: %s",
+            hook_config.get("name", "unnamed_hook"),
+            fault,
+        )
 
     def _collect_hook_configs(self) -> List[Dict[str, Any]]:
         """Collect enabled hook definitions without mutating user configuration."""
         all_hook_configs = copy.deepcopy(self.config.get("hooks", []))
 
-        for tool_name, tool_config in self.config.get(
-            "tool_specific_hooks", {}
-        ).items():
-            if not tool_config.get("enabled", True):
-                continue
-            for hook_config in copy.deepcopy(tool_config.get("hooks", [])):
-                hook_config["tool_name"] = tool_name
-                all_hook_configs.append(hook_config)
-
-        for category_name, category_config in self.config.get(
-            "category_hooks", {}
-        ).items():
-            if not category_config.get("enabled", True):
-                continue
-            for hook_config in copy.deepcopy(category_config.get("hooks", [])):
-                hook_config["category"] = category_name
-                all_hook_configs.append(hook_config)
+        for section, target in (
+            ("tool_specific_hooks", "tool_name"),
+            ("category_hooks", "category"),
+        ):
+            for name, group in self.config.get(section, {}).items():
+                if not group.get("enabled", True):
+                    continue
+                for hook_config in copy.deepcopy(group.get("hooks", [])):
+                    hook_config[target] = name
+                    all_hook_configs.append(hook_config)
 
         return all_hook_configs
 
@@ -862,8 +1170,9 @@ class HookManager:
 
                     register_external_tool("ComposeTool", ComposeTool)
 
-                    # Check if ToolUniverse is fully initialized
-                    if hasattr(self.tooluniverse, "all_tools"):
+                    # A ToolUniverse without tools loads all of them on its first
+                    # call; the hook's own tools must not make it look filled
+                    if getattr(self.tooluniverse, "all_tools", None):
                         # Load the tools and verify they were loaded.
                         # `tools_to_load` is a list of CATEGORIES, so this used
                         # to bind to `categories=` with no `include_tools`, and
@@ -1052,9 +1361,8 @@ class HookManager:
         """
         Load any pending tools that were queued during initialization.
 
-        This method is called when hooks are applied to ensure that any tools
-        that couldn't be loaded during HookManager initialization are loaded
-        once the ToolUniverse is fully ready.
+        This method is called before the first summary, so that a session without
+        long outputs neither loads the summary tools nor asks a model anything.
         """
         if self._pending_tools_to_load and hasattr(self.tooluniverse, "all_tools"):
             try:
@@ -1070,12 +1378,9 @@ class HookManager:
             except Exception as e:
                 _logger.warning("Could not load pending hook tools: %s", e)
 
-        # Local hooks require no ToolUniverse tools. Avoid loading LLM-backed
-        # summarizers unless one is active.
-        if any(isinstance(hook, SummarizationHook) for hook in self.hooks):
-            self._ensure_hook_tools_loaded()
+        self._ensure_hook_tools_loaded()
 
-    def _is_hook_tool(self, tool_name: str) -> bool:
+    def _is_hook_tool(self, tool_name: str, tool_type: Optional[str] = None) -> bool:
         """
         Check if a tool is a hook-related tool that should not be processed by hooks.
 
@@ -1084,25 +1389,29 @@ class HookManager:
 
         Args:
             tool_name (str): Name of the tool to check
+            tool_type (Optional[str]): Its type; exclude_tools may name either
 
         Returns
             bool: True if the tool is a hook tool and should be excluded from hook processing
         """
         # Cache excluded patterns for performance
         if self._excluded_patterns_cache is None:
-            hook_tool_names = [
+            excluded = self.config.get("exclude_tools") or []
+            if isinstance(excluded, str):
+                excluded = [excluded]
+            self._excluded_patterns_cache = [
                 "ToolOutputSummarizer",
                 "OutputSummarizationComposer",
+                *_TOOL_FINDERS,
+                *excluded,
             ]
-            exclude_tools = self.config.get("exclude_tools", [])
-            self._excluded_patterns_cache = hook_tool_names + exclude_tools
 
         # Check for exact match or wildcard pattern match
         for pattern in self._excluded_patterns_cache:
             if pattern.endswith("*"):
                 if tool_name.startswith(pattern[:-1]):
                     return True
-            elif tool_name == pattern:
+            elif pattern in (tool_name, tool_type):
                 return True
 
         return False
@@ -1209,9 +1518,9 @@ class HookManager:
                 "include_metadata": hook_type_defaults.get(
                     "default_include_metadata", True
                 ),
-                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup", False),
+                "auto_cleanup": hook_type_defaults.get("default_auto_cleanup"),
                 "cleanup_age_hours": hook_type_defaults.get(
-                    "default_cleanup_age_hours", 24
+                    "default_cleanup_age_hours", 168
                 ),
             }
         else:
@@ -1263,8 +1572,11 @@ class FileSaveHook(OutputHook):
     - temp_dir: Directory to save temporary files (default: system temp)
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
-    - auto_cleanup: Whether to automatically clean up old files (default: False)
-    - cleanup_age_hours: Age in hours for auto cleanup (default: 24)
+    - auto_cleanup: Whether to remove this hook's old files. Default (None): yes in
+      the system temp directory, no in a temp_dir of your own. False: never.
+    - cleanup_age_hours: Hours to keep a file for (default: 168, a week). The file's
+      name carries them, so another process never removes it earlier. Zero or less:
+      files are kept.
     """
 
     def __init__(self, config: Dict[str, Any]):
@@ -1286,18 +1598,32 @@ class FileSaveHook(OutputHook):
         self.temp_dir = config.get("temp_dir", None)
         self.file_prefix = config.get("file_prefix", "tool_output")
         self.include_metadata = config.get("include_metadata", True)
-        self.auto_cleanup = config.get("auto_cleanup", False)
-        self.cleanup_age_hours = config.get("cleanup_age_hours", 24)
+        self.auto_cleanup = config.get("auto_cleanup")
+        if self.auto_cleanup is None:
+            # Nobody else tidies up the system temp directory of a running
+            # server; a directory the user chose is theirs to manage.
+            self.auto_cleanup = not self.temp_dir
+        self.cleanup_age_hours = config.get("cleanup_age_hours", 168)
+        try:
+            age = float(self.cleanup_age_hours)
+        except (TypeError, ValueError):
+            age = 0.0
+        if 0.001 <= age < 1_000_000:
+            self.cleanup_age_hours = age
+        else:  # no usable age: keep the files
+            self.auto_cleanup = False
+        self._next_cleanup = 0.0  # time.monotonic() of the next look at old files
 
         # Import required modules
         import tempfile
         import os
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
 
         self.tempfile = tempfile
         self.os = os
         self.datetime = datetime
         self.timedelta = timedelta
+        self.timezone = timezone
 
         # Create temp directory if specified
         if self.temp_dir:
@@ -1326,6 +1652,7 @@ class FileSaveHook(OutputHook):
                 - data_structure: Structure information about the data
                 - file_size: Size of the file in bytes
                 - created_at: Timestamp when file was created
+                - file_kept_until: When the file may be removed (only if it will be)
                 - metadata: Additional metadata (if include_metadata is True)
         """
         try:
@@ -1334,11 +1661,26 @@ class FileSaveHook(OutputHook):
 
             # Generate filename
             timestamp = self.datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"{self.file_prefix}_{tool_name}_{timestamp}.{data_format}"
+            # The name tells every process that cleans up how long to keep the file
+            kept = ""
+            if self.auto_cleanup:
+                hours = f"{self.cleanup_age_hours:.3f}".rstrip("0").rstrip(".")
+                kept = f"_kept_{hours}h"
+            # Two answers of one tool within a second must not share a file
+            unique = uuid.uuid4().hex[:8]
+            filename = f"{self.file_prefix}_{tool_name}_{unique}_{timestamp}{kept}.{data_format}"
 
             # Save to temporary file
             if self.temp_dir:
                 file_path = self.os.path.join(self.temp_dir, filename)
+                # For its owner only, as in the system temp directory
+                self.os.close(
+                    self.os.open(
+                        file_path,
+                        self.os.O_CREAT | self.os.O_EXCL | self.os.O_WRONLY,
+                        0o600,
+                    )
+                )
             else:
                 # Use system temp directory
                 temp_fd, file_path = self.tempfile.mkstemp(
@@ -1362,6 +1704,14 @@ class FileSaveHook(OutputHook):
                 "tool_name": tool_name,
                 "original_arguments": arguments,
             }
+
+            if self.auto_cleanup:
+                ends = self.datetime.now(self.timezone.utc) + self.timedelta(
+                    hours=self.cleanup_age_hours
+                )
+                response["file_kept_until"] = ends.astimezone().isoformat(
+                    timespec="minutes"
+                )
 
             # Add metadata if requested
             if self.include_metadata:
@@ -1436,25 +1786,45 @@ class FileSaveHook(OutputHook):
 
     def _cleanup_old_files(self) -> None:
         """
-        Clean up old files based on the cleanup_age_hours setting.
+        Remove files of this hook that have reached the age in their own name.
+
+        Files without an age in their name are kept, whoever wrote them. Links are
+        neither removed nor followed. The directory is listed at most once an hour
+        (more often when cleanup_age_hours is short), so nearly every call returns
+        at once.
         """
-        if not self.temp_dir:
+        now = time.monotonic()
+        if now < self._next_cleanup:
             return
+        self._next_cleanup = now + min(3600.0, self.cleanup_age_hours * 360)
 
         try:
-            current_time = self.datetime.now()
-            cutoff_time = current_time - self.timedelta(hours=self.cleanup_age_hours)
+            name_with_age = re.compile(
+                re.escape(self.file_prefix)
+                + r".+_[0-9]{8}_[0-9]{6}_kept_([0-9]+(?:\.[0-9]+)?)h\.(?:json|txt|bin)"
+            )
+            # The system temp directory may hold files of other users' servers,
+            # which root would be able to remove
+            only_uid = (
+                None if self.temp_dir else getattr(self.os, "geteuid", lambda: None)()
+            )
 
-            for filename in self.os.listdir(self.temp_dir):
-                if filename.startswith(self.file_prefix):
-                    file_path = self.os.path.join(self.temp_dir, filename)
-                    file_time = self.datetime.fromtimestamp(
-                        self.os.path.getmtime(file_path)
-                    )
-
-                    if file_time < cutoff_time:
-                        self.os.remove(file_path)
+            with self.os.scandir(self.temp_dir or self.tempfile.gettempdir()) as files:
+                for entry in files:
+                    match = name_with_age.fullmatch(entry.name)
+                    if not match:
+                        continue
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        if only_uid is not None and info.st_uid != only_uid:
+                            continue
+                        ends = info.st_mtime + float(match[1]) * 3600
+                        if stat.S_ISREG(info.st_mode) and ends < time.time():
+                            self.os.remove(entry.path)
+                    except OSError as e:
+                        # Already gone, or another user's file in a shared directory
+                        _logger.debug("Could not remove %s: %s", entry.path, e)
 
         except Exception as e:
             # Log error but don't fail the hook
-            print(f"Warning: Failed to cleanup old files: {e}")
+            _logger.warning("Failed to clean up old output files: %s", e)

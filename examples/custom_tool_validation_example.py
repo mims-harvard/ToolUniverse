@@ -17,13 +17,13 @@ def demo():
     print(result)
     print()
     
-    # Test 2: Wrong parameter type - limit should be int, not string
+    # Test 2: Wrong parameter type - limit should be int, not string  # noqa: skill-call
     result = ArXiv_search_papers(query="AI", limit="three")  # Wrong type
     print("✗ Wrong type (string):")
     print(result)
     print()
     
-    # Test 3: Missing required parameter - query is required
+    # Test 3: Missing required parameter - query is required  # noqa: skill-call
     try:
         result = ArXiv_search_papers()  # Missing query
         print("✗ Missing required parameter:")
@@ -33,7 +33,7 @@ def demo():
         print(f"Python error: {e}")
     print()
     
-    # Test 4: Invalid parameter name
+    # Test 4: Invalid parameter name  # noqa: skill-call
     try:
         result = ArXiv_search_papers(query="AI", invalid_param="test")
         print("✗ Invalid parameter name:")
@@ -43,7 +43,7 @@ def demo():
         print(f"Python error: {e}")
     print()
     
-    # Test 5: Validation disabled - errors won't be caught
+    # Test 5: Validation disabled - errors won't be caught  # noqa: skill-call
     try:
         result = ArXiv_search_papers(query="AI", limit="three", validate=False)
         print("✓ Validation disabled:")

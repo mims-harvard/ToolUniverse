@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def CellAtlasApprox_marker_genes(
-    organism: str,
+    organism: str | int,
     organ: str,
     celltype: str,
     number: Optional[int] = None,
@@ -24,8 +24,8 @@ def CellAtlasApprox_marker_genes(
 
     Parameters
     ----------
-    organism : str
-        Organism short code, e.g. 'h_sapiens'.
+    organism : str | int
+        Organism short code, e.g. 'h_sapiens'. Also a common name ('human'), scientif...
     organ : str
         Organ name, e.g. 'lung'.
     celltype : str

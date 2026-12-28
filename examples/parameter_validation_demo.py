@@ -41,7 +41,9 @@ def report(label, result):
 # Syntax: tu.tools.ToolName() - missing required parameter
 # -> error_details["type"] == "ToolValidationError"
 #    "Parameter validation failed for 'root': 'accession' is a required property"
-report("missing required", tu.tools.UniProt_get_entry_by_accession())
+report(  # noqa: skill-call -- the point of the demonstration
+    "missing required", tu.tools.UniProt_get_entry_by_accession()
+)
 
 # =============================================================================
 # Method 2: Wrong Parameter Type
@@ -50,9 +52,9 @@ report("missing required", tu.tools.UniProt_get_entry_by_accession())
 # -> "Parameter validation failed for 'max_results': 'ten' is not of type 'integer'"
 report(
     "wrong type",
-    tu.tools.openalex_literature_search(
+    tu.tools.openalex_literature_search(  # noqa: skill-call
         search_keywords="AI",
-        max_results="ten",  # schema says integer
+        max_results="ten",  # noqa: skill-call -- schema says integer
     ),
 )
 

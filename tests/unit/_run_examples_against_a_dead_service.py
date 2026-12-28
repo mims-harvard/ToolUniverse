@@ -3,7 +3,8 @@
 Not a test: ``test_a_dead_service_is_never_an_empty_answer.py`` starts it in its
 own process, because tools keep downloads in module-level caches and a fake
 answer must not reach other tests. Writes a JSON report: tool name -> the start
-of the answer, for tools that sent a request and still reported success.
+of the answer, for tools that sent a request and still reported success
+(``silent``) and for those whose failure has no ``status: error`` (``unmarked``).
 
 ``refused``  every request is answered HTTP 500
 ``web_page`` every request is answered HTTP 200 with an HTML page (what a
@@ -110,6 +111,19 @@ except ImportError:
 from tooluniverse import ToolUniverse  # noqa: E402
 
 
+def _is_an_unmarked_failure(answer):
+    """The shapes a tool builds by hand: {"error": ...} and [{"error": ...}]."""
+    if isinstance(answer, dict):
+        failed = bool(answer.get("error")) or answer.get("success") is False
+        return failed and answer.get("status") is None
+    return (
+        isinstance(answer, list)
+        and len(answer) == 1
+        and isinstance(answer[0], dict)
+        and bool(answer[0].get("error"))
+    )
+
+
 def _reports_failure(answer):
     return isinstance(answer, dict) and bool(
         answer.get("error")
@@ -131,6 +145,7 @@ def main():
     time.monotonic = lambda: real_monotonic() + slept[0]
 
     silent = {}
+    unmarked = {}
     checked = 0
     for name, config in list(tu.all_tool_dict.items()):
         examples = config.get("test_examples") or []
@@ -150,12 +165,14 @@ def main():
             continue
         checked += 1
         text = json.dumps(answer, default=str)
+        if _is_an_unmarked_failure(answer):
+            unmarked[name] = text[:200]
         if not _reports_failure(answer) and not DISCLOSES.search(
             text.replace('"status": "success"', "")
         ):
             silent[name] = text[:200]
     with open(REPORT, "w", encoding="utf-8") as handle:
-        json.dump({"checked": checked, "silent": silent}, handle)
+        json.dump({"checked": checked, "silent": silent, "unmarked": unmarked}, handle)
     os._exit(0)  # do not wait for threads a tool left behind
 
 

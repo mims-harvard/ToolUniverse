@@ -20,7 +20,12 @@ moa = tu.tools.OpenTargets_get_drug_mechanisms_of_action_by_chemblId(chemblId=ch
 
 # Step 3: Get blackbox warning status
 blackbox = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId=chembl_id)
-# Response: {data: {drug: {name: "ATORVASTATIN", hasBeenWithdrawn: false, blackBoxWarning: false}}}
+# Response: {data: {drug: {id: "CHEMBL122", name: "ROFECOXIB", drugWarnings: [{warningType: "Black Box Warning"}, {warningType: "Withdrawn", toxicityClass: "cardiotoxicity"}]}}}
+# drugWarnings is left out when Open Targets lists none (atorvastatin). "Withdrawn" can be one country only:
+# OpenTargets_get_drug_warnings_by_chemblId gives country and year.
+warning_types = {w["warningType"] for w in blackbox["data"]["drug"].get("drugWarnings") or []}
+has_blackbox = "Black Box Warning" in warning_types
+was_withdrawn = "Withdrawn" in warning_types
 
 # Step 4: Get DrugBank info (safety, toxicity)
 drugbank = tu.tools.drugbank_get_safety_by_drug_name_or_drugbank_id(

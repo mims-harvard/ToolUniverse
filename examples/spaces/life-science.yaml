@@ -96,7 +96,6 @@ tools:
     - "encode"
     - "gtex"
     - "gtex_v2"
-    - "eqtl"
     - "regulomedb"
     - "jaspar"
     - "screen"
@@ -171,7 +170,7 @@ tools:
     - "cod_crystal"
 
     # ── Metabolomics ──────────────────────────────────────────────────────
-    - "hmdb"
+    - "metabolite"
     - "lipidmaps"
     - "metabolights"
     - "metabolomics_workbench"
@@ -195,7 +194,7 @@ tools:
     - "kegg_brite"
     - "wikipathways"
     - "wikipathways_ext"
-    - "pathway_commons_tools"
+    - "pathwaycommons"
     - "go"
     - "go_api"
     - "quickgo"
@@ -312,7 +311,7 @@ tools:
     - "erddap"
     - "opentree"
     - "ebi_taxonomy"
-    - "osdr"
+    - "nasa_osdr"
     - "dataone"
 
     # ── Literature & Data ─────────────────────────────────────────────────

@@ -1573,5 +1573,219 @@
         "pmid": "32226684"
       }
     ]
+  },
+  {
+    "name": "PMC_search_fulltext",
+    "type": "PMCFullTextSearchTool",
+    "description": "Finds what published articles say on a clinical question: dosing and dosing intervals in a patient group (neonates and preterm infants, children, pregnancy, older adults, kidney or liver impairment), treatment choice and alternatives, interactions, monitoring and adverse effects. Searches the full text, including tables, of open-access articles in PubMed Central (guidelines, reviews and primary studies such as dosing and pharmacokinetic studies) and returns the best-matching sentences and tables (as printed), best first, each with its article (PMCID, title, year, type). The text of methods sections is not searched. Write the query as a few words: the medicine, the patient group and what you need, e.g. 'gentamicin preterm neonate dosing interval' or 'levofloxacin renal impairment dose'. Several medicines in one query are searched together, for their interaction or combined use, and separately when little is found on them together; numbers are not needed.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A few words: the medicine (generic or brand name), the patient group or condition and what you need, e.g. 'vancomycin neonates dosing' or 'first-line treatment community-acquired pneumonia penicillin allergy'."
+        },
+        "max_articles": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How many articles to read in full (1-10; default 6, or 3 per medicine when the query names several; up to 10 when little is found on them together)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "test_examples": [
+      {
+        "query": "gentamicin preterm neonate dosing interval"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "no_match",
+            "error"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "medicines_searched": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Medicines recognised in the query; searched together, and each separately when little is found"
+        },
+        "topic_words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aspect_words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "searched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "search": {
+                "type": "string"
+              },
+              "articles_found": {
+                "type": "integer"
+              },
+              "error": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The PubMed Central searches made; 'error' where one failed"
+        },
+        "articles_read": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pmcid": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "journal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "articles_skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pmcid": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Articles whose full text could not be read, and why"
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rank": {
+                "type": "integer"
+              },
+              "pmcid": {
+                "type": "string"
+              },
+              "article": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "article_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "table"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "description": "A sentence, or a table as printed: one line for a row, cells separated by |, a merged cell repeated wherever it reaches, the heading rows on top and '[…]' where something is left out. The tool does not say which heading a value belongs to. ^ marks a superscript, [n] a reference number, [note a] a footnote mark"
+              },
+              "before": {
+                "type": "string",
+                "description": "The sentence before"
+              },
+              "after": {
+                "type": "string",
+                "description": "The sentence after"
+              },
+              "table_note": {
+                "type": "string",
+                "description": "The table's footnotes"
+              },
+              "medicine": {
+                "type": "string",
+                "description": "The medicine of the query that the passage or its neighbouring sentences name; 'A + B' for several"
+              },
+              "matched_terms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Best first"
+        },
+        "passages_matching": {
+          "type": "integer",
+          "description": "How many sentences, small tables and rows of larger tables of the articles read match the query, shown or not"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   }
 ]

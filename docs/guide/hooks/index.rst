@@ -24,7 +24,7 @@ Quick Start
 
    from tooluniverse import ToolUniverse
    
-   # Enable default SummarizationHook
+   # Enable default SummarizationHook: long outputs go to a language model, on your key
    tu = ToolUniverse(hooks_enabled=True)
    tu.load_tools()
    
@@ -33,6 +33,8 @@ Quick Start
        "name": "OpenTargets_get_target_gene_ontology_by_ensemblID",
        "arguments": {"ensemblId": "ENSG00000012048"}
    })
+
+See :doc:`summarization_hook` for the model it uses, the number of calls, and how to switch it off.
 
 **Choose different hook types:**
 
@@ -65,7 +67,7 @@ When to Use Hooks
 - Working with literature search results
 - Processing large scientific datasets
 
-**Note:** Some tools (like Tool_RAG, ToolFinderEmbedding) are automatically excluded from hook processing to prevent information missing. You can customize excluded tools using the `exclude_tools` configuration option.
+**Note:** The tool finders (such as Tool_RAG and Tool_Finder) are always excluded from hook processing, so that no found tool is lost from their answers. `exclude_tools` in the configuration excludes more tools.
 
 **Use FileSaveHook when:**
 - Outputs exceed memory limits

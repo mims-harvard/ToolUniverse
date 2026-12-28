@@ -7,6 +7,14 @@ from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
 from .http_utils import redact_url_secrets, request_with_retry
 from .medical_spelling import british_spelling
+from .openfda_paging import (
+    MAX_SKIP,
+    PAGING_LIMIT_NOTE,
+    is_no_match,
+    past_end_note,
+    read_answer,
+    total_if_past_end,
+)
 from .tool_registry import register_tool
 
 
@@ -344,6 +352,10 @@ def faers_detail_envelope(reports, total, limit, skip):
             f"FAERS_count_* tools if you need aggregate counts rather than "
             f"individual case narratives."
         )
+        if skip + count > MAX_SKIP:
+            envelope["truncation_note"] += " " + PAGING_LIMIT_NOTE
+    elif total and skip >= total:
+        envelope["past_end_note"] = past_end_note("skip", skip, total, "reports")
     return envelope
 
 
@@ -514,11 +526,13 @@ HUMAN_TO_FDA_MAP = {
         "Unknown": "6",
     },
     "serious": {"Yes": "1", "No": "2"},
-    "seriousnessdeath": {"Yes": "1"},
-    "seriousnesshospitalization": {"Yes": "1"},
-    "seriousnessdisabling": {"Yes": "1"},
-    "seriousnesslifethreatening": {"Yes": "1"},
-    "seriousnessother": {"Yes": "1"},
+    # 2 is "reported as not met"; a report that states neither carries no such
+    # field at all, which is why "No" is not the complement of "Yes".
+    "seriousnessdeath": {"Yes": "1", "No": "2"},
+    "seriousnesshospitalization": {"Yes": "1", "No": "2"},
+    "seriousnessdisabling": {"Yes": "1", "No": "2"},
+    "seriousnesslifethreatening": {"Yes": "1", "No": "2"},
+    "seriousnessother": {"Yes": "1", "No": "2"},
     "primarysource.qualification": {
         "Physician": "1",
         "Pharmacist": "2",
@@ -1306,14 +1320,21 @@ class FDADrugAdverseEventTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 
@@ -1506,6 +1527,11 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             }
         if not isinstance(skip, int) or skip < 0:
             return {"status": "error", "error": "skip must be a non-negative integer"}
+        if skip > MAX_SKIP:
+            return {
+                "status": "error",
+                "error": f"skip must be {MAX_SKIP} or less. {PAGING_LIMIT_NOTE}",
+            }
 
         error, search_query = self._build_search_query(arguments)
         if error:
@@ -1513,33 +1539,23 @@ class FDADrugAdverseEventDetailTool(BaseTool):
         search_encoded = urllib.parse.quote(search_query, safe='+:"')
 
         # Build URL with limit and skip (not count)
-        if self.api_key:
+        def ask(limit, skip):
+            key = f"api_key={self.api_key}&" if self.api_key else ""
             url = (
-                f"{self.endpoint_url}?api_key={self.api_key}"
-                f"&search={search_encoded}&limit={limit}&skip={skip}"
+                f"{self.endpoint_url}?{key}search={search_encoded}"
+                f"&limit={limit}&skip={skip}"
             )
-        else:
-            url = (
-                f"{self.endpoint_url}?search={search_encoded}&limit={limit}&skip={skip}"
-            )
+            return read_answer(requests.get(url, timeout=30))
 
         # API request
         try:
-            response = requests.get(url, timeout=30)
-            # 404 is openFDA's "no matches found", not a server error. It is a
-            # real, complete answer -- zero reports matched -- so it reports a
-            # total of 0 rather than the "not reported" None.
-            if response.status_code == 404:
-                try:
-                    error_data = response.json()
-                    if "error" in error_data and "No matches found" in str(
-                        error_data.get("error", {})
-                    ):
-                        return faers_detail_envelope([], 0, limit, skip)
-                except (ValueError, KeyError):
-                    pass
-            response.raise_for_status()
-            response_data = response.json()
+            response_data = ask(limit, skip)
+            # openFDA's "no matches found" is not a server error. It is a real,
+            # complete answer: zero reports matched, or none this far down, so
+            # it reports that total rather than the "not reported" None.
+            if is_no_match(response_data):
+                total = total_if_past_end(skip, lambda: ask(1, 0))
+                return faers_detail_envelope([], total or 0, limit, skip)
             results = response_data.get("results", [])
             total = faers_meta_total(response_data)
 
@@ -1769,14 +1785,21 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 

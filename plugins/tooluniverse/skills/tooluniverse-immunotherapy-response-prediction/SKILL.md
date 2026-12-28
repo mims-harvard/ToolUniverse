@@ -109,7 +109,7 @@ Phase 11: Clinical Recommendations
 
 1. Classify PD-L1: High (>=50%), Positive (1-49%), Negative (<1%)
 2. Apply cancer-specific PD-L1 thresholds and scoring methods (TPS vs CPS)
-3. Get baseline expression via `HPA_get_cancer_prognostics_by_gene(gene_name='CD274')`
+3. Get RNA expression against healthy tissue via `HPA_get_disease_expression_by_gene_tissue_disease(gene_name='CD274', tissue_type='lung', disease_name='lung cancer')`; prognostic value via `HPA_get_cancer_prognostics_by_gene(ensembl_id='ENSG00000120217')`
 
 ## Phase 6: Immune Microenvironment Profiling
 

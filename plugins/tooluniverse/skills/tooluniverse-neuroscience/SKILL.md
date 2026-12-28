@@ -153,18 +153,18 @@ Brain region functions, boundaries, and connectivity are precise anatomical fact
 |------|---------|---------------|
 | `PubMed_search_articles` | Neuroanatomy facts, clinical neurology, circuit studies | `query`, `limit` |
 | `EuropePMC_search_articles` | Broader literature including preprints | `query`, `limit` |
-| `WormBase_get_gene` | C. elegans neurons, connectome, gene expression | `query` |
+| `WormBase_get_gene` | C. elegans neurons, connectome, gene expression | `gene_id` (WBGene ID) |
 | `DANDI_search_datasets`/`DANDI_get_dataset`/`DANDI_list_assets` | Published neurophysiology data (NWB format): spikes, LFP, imaging, behavior | `query`; `dandiset_id` |
-| `AllenCellTypes_search_specimens` | Single-neuron electrophysiology + morphology specimens (firing rate, input resistance, tau, reconstructions); filter by species/brain region | `species` (e.g. `"Homo Sapiens"`, `"Mus musculus"`), `brain_structure`, `limit` |
+| `AllenCellTypes_search_specimens` | Single-neuron electrophysiology + morphology specimens (firing rate, input resistance, tau, reconstructions); filter by species/brain region | `species` (e.g. `"Homo Sapiens"`, `"Mus musculus"`), `structure`, `limit` |
 | `Alliance_search_genes` | Cross-species gene search (mouse, fly, fish, worm) | `query` |
 | `UniProt_search` | Neural proteins (ion channels, receptors, disease genes) | `query`, `organism` |
 | `proteins_api_search` | Protein features, domains, variants | `query` |
-| `NCBIGene_search` | Gene info, orthologs, expression | `query` |
+| `NCBIGene_search` | Gene info, orthologs, expression | `term` |
 | `ClinVar_search_variants` | Neurological disease variants | `gene`, `condition` |
 | `gwas_search_associations` | Neurological trait associations | `query` |
 | `Orphanet_search_diseases` | Rare neurological diseases | `query` |
 | `kegg_get_pathway_info` | Neural signaling pathways | `pathway_id` |
-| `OpenTargets_multi_entity_search_by_query_string` | Drug targets in neurological diseases | `query` |
+| `OpenTargets_multi_entity_search_by_query_string` | Drug targets in neurological diseases | `queryString` |
 
 ### Tool Selection Strategy
 1. **Neuroanatomy question**: PubMed first — search "[structure] [function/connectivity]"

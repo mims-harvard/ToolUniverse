@@ -410,7 +410,18 @@
       "properties": {
         "download_url": {
           "type": "string",
-          "description": "URL to download the model file"
+          "description": "URL to download the model file, after BioModels' redirects"
+        },
+        "requested_url": {
+          "type": "string",
+          "description": "The BioModels URL that leads to download_url"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Size of the file; null when BioModels does not state it"
         },
         "filename": {
           "type": "string",

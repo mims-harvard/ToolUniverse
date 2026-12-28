@@ -177,7 +177,16 @@ def test_mechanisms_say_which_molecule_the_name_led_to():
 
     def answer(params):
         if "molecule_synonyms__molecule_synonym__iexact" in params:
-            return {"molecules": [{"molecule_chembl_id": "CHEMBL941"}]}
+            return {
+                "molecules": [
+                    {
+                        "molecule_chembl_id": "CHEMBL1642",
+                        "pref_name": "IMATINIB MESYLATE",
+                        "molecule_hierarchy": {"parent_chembl_id": "CHEMBL941"},
+                        "molecule_synonyms": [{"molecule_synonym": "Gleevec"}],
+                    }
+                ]
+            }
         if "pref_name__icontains" in params or "pref_name__iexact" in params:
             return {"molecules": []}
         return {"mechanisms": [{"mec_id": 304}], "page_meta": {"total_count": 1}}
@@ -187,6 +196,7 @@ def test_mechanisms_say_which_molecule_the_name_led_to():
     assert result["metadata"]["resolved_molecule"] == {
         "drug_name": "Gleevec",
         "used": "CHEMBL941",
+        "matched_molecule": "IMATINIB MESYLATE (CHEMBL1642)",
     }
 
 

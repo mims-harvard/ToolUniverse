@@ -109,7 +109,7 @@ Input -> Phase 1: Gene ID resolution -> Phase 2: Nucleotide retrieval
 - ensembl_get_sequence with gene ID (ENSG) + type != "genomic" requires `multiple_sequences=true`. Use transcript IDs (ENST) for specific sequences.
 
 ### Recipe: Get mRNA for a human gene
-1. `NCBI_search_nucleotide(organism="Homo sapiens", gene="BRCA1", seq_type="mRNA", limit=5)`
+1. `NCBI_search_nucleotide(organism="Homo sapiens", gene="BRCA1", seq_type="mrna", limit=5)`
 2. `NCBI_fetch_accessions(uids=[first_uid])` -> accession
 3. `NCBI_get_sequence(accession="NM_007294", format="fasta")`
 

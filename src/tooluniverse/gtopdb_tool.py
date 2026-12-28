@@ -1,220 +1,69 @@
-"""Guide to Pharmacology (GtoPdb) tools, backed by the open bulk downloads.
+"""Guide to Pharmacology (GtoPdb) tools, answered from PubChem's copy.
 
-GtoPdb's REST web services closed. Every path under /services now answers 401:
+Since December 2026 GtoPdb itself answers registered users only: every
+/services path returns 401 and every /DATA download redirects to a login page.
+GtoPdb deposits its data in PubChem, which serves it openly (ODbL / CC BY-SA
+4.0) under GtoPdb's own target and ligand IDs. Measured 2026-12-25:
 
-    {"message":"API key is missing. In order to use the GtoPdb Web Services
-     you must register and request an API Key."}
+    interactions   PubChem table "consolidatedcompoundtarget"   24,621 rows
+    ligands        Entrez pcsubstance, by source name           14,091 records
+    structures     PUG REST compound properties, by CID
 
-Their published web-services page does not document how to send a key, and
-seven ways of sending one -- ?apiKey=, ?api_key=, ?key=, X-API-Key, apiKey and
-Authorization headers, bare and Bearer -- all come back with that same "key is
-missing" body, so there is no mechanism to implement even for a registered
-user. See data/broken_apis/gtopdb_rest.json.
-
-The bulk CSVs under /DATA are still open and carry the same records, so that is
-where these tools read from now. Measured 2026-10-03:
-
-    targets_and_families.csv        1.81 MB   2.3 s    3392 targets
-    ligands.csv                     6.54 MB   3.0 s   13991 ligands
-    interactions.csv                7.20 MB   3.2 s   24936 interactions
-    ligand_physchem_properties.csv  0.80 MB   2.0 s   11266 ligands
-
-Each file is parsed once per process and kept, so only the first call in a
-session pays the download. The two disease tools are gone: GtoPdb publishes no
-open disease file, so there is nothing to read them from.
-
-Filtering was always client-side here. The old REST service ignored ?type= when
-?name= was present and ignored ?approved= entirely, so this module already
-matched types and flags against the records itself; the bulk files just make
-that the whole story instead of a workaround.
+PubChem does not carry GtoPdb's target classification, selectivity, primary
+target flag or labelled flag. Those fields are null, and filters on them are
+refused: null is not "no".
 """
 
 from __future__ import annotations
 
-import csv
-import io
+import json
 import re
-import threading
 from typing import Any, Dict, List, Optional
 
 import requests
 
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
+from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
 
-GTOPDB_BULK_BASE = "https://www.guidetopharmacology.org/DATA"
-
-TARGETS_FILE = "targets_and_families.csv"
-LIGANDS_FILE = "ligands.csv"
-INTERACTIONS_FILE = "interactions.csv"
-PHYSCHEM_FILE = "ligand_physchem_properties.csv"
+SDQ_URL = "https://pubchem.ncbi.nlm.nih.gov/sdq/sphinxql.cgi"
+PUG_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug"
+EUTILS_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+SOURCE_NAME = "IUPHAR/BPS Guide to PHARMACOLOGY"
+SOURCE = "Guide to PHARMACOLOGY (GtoPdb), as deposited in PubChem"
+LICENSE = "GtoPdb: ODbL, contents CC BY-SA 4.0"
 
 DEFAULT_LIMIT = 25
 MAX_LIMIT = 200
+MAX_ROWS = 10000  # PubChem's own limit for one table query
+MAX_RANKED = 300  # ligand records read at once to put exact names first
 
-# GtoPdb writes names with markup -- "5-HT<sub>1A</sub> receptor",
-# "&alpha;<sub>1A</sub>" -- in both the CSVs and the old JSON. Searching for
-# "5-HT1A" has to reach that record, so matching runs on the stripped text and
-# the original is returned alongside it.
-_TAG_RE = re.compile(r"<[^>]+>")
-_ENTITY_RE = re.compile(r"&[a-zA-Z]+;|&#\d+;")
-
-def _norm_type(value: Any) -> str:
-    """Case-, space- and underscore-insensitive type token.
-
-    Collapses the query vocabulary ("CatalyticReceptor"), the record
-    vocabulary ("catalytic_receptor") and human spellings ("Catalytic
-    receptor") onto one key.
-    """
-    if value is None:
-        return ""
-    return re.sub(r"[\s_\-]+", " ", str(value).strip().lower())
-
-
-class _TypeSpec:
-    """One accepted `type` value.
-
-    canonical      display spelling used in messages
-    record_types   record `type` values that satisfy the filter, or None when
-                   the filter is a boolean record field instead
-    flag           record boolean field that satisfies the filter, e.g.
-                   'approved'
-
-    Carried over from the REST implementation unchanged apart from dropping
-    server_value: there is no upstream query to push a value into any more.
-    The vocabulary itself is verified knowledge and worth keeping -- notably
-    AccessoryProtein, whose records carry an empty `type`, and the Ion channel
-    umbrella, which GtoPdb has no single value for.
-    """
-
-    __slots__ = ("canonical", "flag", "record_types")
-
-    def __init__(self, canonical, record_types=None, flag=None):
-        self.canonical = canonical
-        self.record_types = (
-            frozenset(_norm_type(item) for item in record_types)
-            if record_types is not None
-            else None
-        )
-        self.flag = flag
-
-    def matches(self, record: Any) -> bool:
-        if not isinstance(record, dict):
-            return False
-        if self.flag is not None:
-            return record.get(self.flag) is True
-        return _norm_type(record.get("type")) in self.record_types
-
-
-def _build_specs(entries) -> dict:
-    table = {}
-    for aliases, spec in entries:
-        for alias in aliases:
-            table[_norm_type(alias)] = spec
-    return table
-
-
-_LIGAND_TYPE_SPECS = _build_specs(
-    [
-        (("Synthetic organic",), _TypeSpec("Synthetic organic", ["Synthetic organic"])),
-        (("Peptide",), _TypeSpec("Peptide", ["Peptide"])),
-        (("Natural product",), _TypeSpec("Natural product", ["Natural product"])),
-        (("Metabolite",), _TypeSpec("Metabolite", ["Metabolite"])),
-        (("Antibody",), _TypeSpec("Antibody", ["Antibody"])),
-        (("Nucleic acid",), _TypeSpec("Nucleic acid", ["Nucleic acid"])),
-        (("Inorganic",), _TypeSpec("Inorganic", ["Inorganic"])),
-        # Boolean fields on every ligand record, which GtoPdb also accepted
-        # through ?type=.
-        (("Approved",), _TypeSpec("Approved", None, "approved")),
-        (("Withdrawn",), _TypeSpec("Withdrawn", None, "withdrawn")),
-        (("Labelled", "Labeled"), _TypeSpec("Labelled", None, "labelled")),
-    ]
-)
-
-_TARGET_TYPE_SPECS = _build_specs(
-    [
-        # The spelled-out forms are added here, not carried over: _norm_type
-        # collapses case, spaces, hyphens and underscores, so they resolve to
-        # the same spec and only widen what a caller may type.
-        (
-            ("GPCR", "G protein coupled receptor", "G protein-coupled receptor"),
-            _TypeSpec("GPCR", ["gpcr"]),
-        ),
-        (
-            ("NHR", "Nuclear receptor", "Nuclear hormone receptor"),
-            _TypeSpec("NHR", ["nhr"]),
-        ),
-        (
-            ("LGIC", "Ligand-gated ion channel"),
-            _TypeSpec("LGIC", ["lgic"]),
-        ),
-        (
-            ("VGIC", "Voltage-gated ion channel"),
-            _TypeSpec("VGIC", ["vgic"]),
-        ),
-        (("OtherIC", "Other ion channel"), _TypeSpec("OtherIC", ["other_ic"])),
-        (("Enzyme",), _TypeSpec("Enzyme", ["enzyme"])),
-        (
-            ("CatalyticReceptor", "Catalytic receptor"),
-            _TypeSpec("CatalyticReceptor", ["catalytic_receptor"]),
-        ),
-        (("Transporter",), _TypeSpec("Transporter", ["transporter"])),
-        (
-            ("OtherProtein", "Other protein"),
-            _TypeSpec("OtherProtein", ["other_protein"]),
-        ),
-        # These records carry an empty `type`.
-        (
-            ("AccessoryProtein", "Accessory protein"),
-            _TypeSpec("AccessoryProtein", [""]),
-        ),
-        # GtoPdb splits ion channels into three record types with no single
-        # value covering them.
-        (
-            ("Ion channel", "Ion channels"),
-            _TypeSpec("Ion channel", ["lgic", "vgic", "other_ic"]),
-        ),
-    ]
-)
-
-# Values GtoPdb's own documentation lists that match no record.
-_LIGAND_TYPE_DEAD_VALUES = {
-    "endogenous peptide": "Peptide",
-    "inn": "Approved",
+_SPECIES = {
+    "human": "homo sapiens",
+    "mouse": "mus musculus",
+    "rat": "rattus norvegicus",
 }
+# UniProt and GtoPdb both name these targets by the chemical name.
+_TARGET_WORDS = {"serotonin": "5-hydroxytryptamine", "adrenoceptor": "adrenergic"}
+# GtoPdb writes the subtype as one word with a Greek letter: "beta-adrenoceptor"
+# matches nothing, "β2-adrenoceptor" is a whole word in PubChem's index.
+_GREEK = re.compile(r"^(alpha|beta|gamma|delta|epsilon|kappa|mu|sigma)\d*$")
+
+# The tags GtoPdb puts on its ligand records in PubChem.
+_LIGAND_TYPES = {
+    "synthetic organic": ("gtopdb_synthetic_organic", "Synthetic organic"),
+    "peptide": ("gtopdb_peptide", "Peptide"),
+    "natural product": ("gtopdb_natural_product", "Natural product"),
+    "metabolite": ("gtopdb_metabolite", "Metabolite"),
+    "antibody": ("gtopdb_antibody", "Antibody"),
+    "nucleic acid": ("gtopdb_nucleic_acid", "Nucleic acid"),
+}
+_APPROVED_TAG = "gtopdb_approved"
 
 
-def _type_validation_error(raw_value: Any, specs: dict, dead: dict, kind: str) -> dict:
-    """Reject an unrecognised `type` rather than returning everything."""
-    valid = sorted({spec.canonical for spec in specs.values()})
-    message = (
-        f"Invalid {kind} type={raw_value!r}. GtoPdb does not use this value, so "
-        f"filtering on it would return every record unfiltered. "
-        f"Valid values: {', '.join(valid)}."
-    )
-    hint = dead.get(_norm_type(raw_value))
-    if hint:
-        message += (
-            f" Note: {raw_value!r} appears in GtoPdb's web-service documentation "
-            f"but matches no record in the database -- use {hint!r} instead."
-        )
-    return {"status": "error", "error": message, "valid_types": valid}
-
-
-_BULK_CACHE: Dict[str, List[Dict[str, str]]] = {}
-_BULK_LOCK = threading.Lock()
-
-
-def _plain(value: Any) -> str:
-    """Markup-free text for matching and for display."""
-    text = str(value or "")
-    text = _TAG_RE.sub("", text)
-    return _ENTITY_RE.sub("", text).strip()
-
-
-def _norm(value: Any) -> str:
-    return _plain(value).lower()
+class _Unanswered(RuntimeError):
+    """A question that could not be answered, with the reason for the caller."""
 
 
 def _as_int(value: Any) -> Optional[int]:
@@ -224,59 +73,31 @@ def _as_int(value: Any) -> Optional[int]:
         return None
 
 
-def _as_bool(value: Any) -> bool:
-    """True for every spelling GtoPdb uses across the bulk files.
-
-    The files disagree: ligands.csv writes "yes" or an empty cell, while
-    interactions.csv writes "true"/"false" for both Approved and Primary
-    Target. Reading either one with the other's vocabulary makes the field
-    silently always False, which is what the retired REST implementation did
-    with its interaction `approved` check.
-    """
-    return str(value or "").strip().lower() in {"yes", "true", "t", "1", "y"}
-
-
 def _as_number(value: Any) -> Any:
-    """GtoPdb's REST service returned these as numbers; the CSV has strings.
-
-    Kept numeric so anything built against the old /molecularProperties shape
-    still gets 180.0422588 rather than "180.0422588".
-    """
-    text = str(value or "").strip()
-    if not text:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
         return None
-    try:
-        return int(text)
-    except ValueError:
-        pass
-    try:
-        return float(text)
-    except ValueError:
-        return text
+    return int(number) if number.is_integer() else number
 
 
-def _limit(arguments: Dict[str, Any]) -> int:
-    requested = _as_int(arguments.get("limit") or arguments.get("max_results"))
-    if requested is None or requested <= 0:
-        return DEFAULT_LIMIT
-    return min(requested, MAX_LIMIT)
+def _norm(value: Any) -> str:
+    return re.sub(r"[\s_\-]+", " ", str(value or "")).strip().lower()
 
 
-def _page(arguments: Dict[str, Any], matches: List[Any], key: str) -> Dict[str, Any]:
-    """Slice *matches* by limit/offset and say how to reach the rest.
+def _paging(arguments: Dict[str, Any]) -> tuple:
+    limit = _as_int(arguments.get("limit") or arguments.get("max_results"))
+    limit = min(limit, MAX_LIMIT) if limit and limit > 0 else DEFAULT_LIMIT
+    return limit, max(_as_int(arguments.get("offset")) or 0, 0)
 
-    The bulk file is already fully in hand, so every record past the first
-    page is reachable by offset rather than lost to the limit.
-    """
-    limit = _limit(arguments)
-    offset = _as_int(arguments.get("offset"))
-    if offset is None or offset < 0:
-        offset = 0
-    page = matches[offset : offset + limit]
+
+def _page(key: str, page: List[Any], total: int, limit: int, offset: int) -> Dict:
     next_offset = offset + len(page)
-    has_more = next_offset < len(matches)
+    has_more = bool(page) and next_offset < total
     return {
-        "total_matches": len(matches),
+        "source": SOURCE,
+        "license": LICENSE,
+        "total_matches": total,
         "returned": len(page),
         "offset": offset,
         "limit": limit,
@@ -287,460 +108,600 @@ def _page(arguments: Dict[str, Any], matches: List[Any], key: str) -> Dict[str, 
     }
 
 
-def load_bulk(file_name: str, timeout: int = 60) -> List[Dict[str, str]]:
-    """Download and parse one GtoPdb bulk CSV, once per process.
-
-    The first line is a version banner -- "# GtoPdb Version: 2026.3 -
-    published: 2026-09-16" -- quoted as a single CSV field, so it is dropped
-    before the header is read.
-    """
-    cached = _BULK_CACHE.get(file_name)
-    if cached is not None:
-        return cached
-
-    with _BULK_LOCK:
-        cached = _BULK_CACHE.get(file_name)
-        if cached is not None:
-            return cached
-
-        session = requests.Session()
-        try:
-            response = request_with_retry(
-                session,
-                "GET",
-                f"{GTOPDB_BULK_BASE}/{file_name}",
-                timeout=timeout,
-                max_attempts=3,
-            )
-        finally:
-            session.close()
-        if response.status_code != 200:
-            raise RuntimeError(
-                f"GtoPdb bulk download {file_name} returned HTTP "
-                f"{response.status_code}"
-            )
-
-        text = response.text
-        first, newline, rest = text.partition("\n")
-        if first.lstrip('"').startswith("#"):
-            text = rest if newline else ""
-        rows = list(csv.DictReader(io.StringIO(text)))
-        _BULK_CACHE[file_name] = rows
-        return rows
+def _rank(needle: str, *names: Any) -> tuple:
+    """An exact name before one that starts with it, before the rest."""
+    best = (3, 0)
+    for name in filter(None, map(_norm, names)):
+        if name == needle:
+            return (0, 0)
+        if name.startswith(needle):
+            best = min(best, (1, len(name)))
+        elif needle in name:
+            best = min(best, (2, len(name)))
+    return best
 
 
-def clear_bulk_cache() -> None:
-    """Drop the parsed files. For tests; a process otherwise keeps them."""
-    with _BULK_LOCK:
-        _BULK_CACHE.clear()
+def _species_name(taxname: Any) -> Optional[str]:
+    """GtoPdb's word for the three usual species, PubChem's name for others."""
+    for word, latin in _SPECIES.items():
+        if str(taxname or "").lower().startswith(latin):
+            return word.capitalize()
+    return taxname or None
 
 
-def _relevance(record: Dict[str, Any], needle: str, *fields: str) -> tuple:
-    """Rank an exact hit above a prefix hit above a substring hit.
-
-    Searching targets for "EGFR" matched PKR1 and PKR2 first, because GtoPdb
-    lists EGFR in their synonyms, and buried `epidermal growth factor receptor`
-    in third place. Searching ligands for "morphine" led with apomorphine.
-    Both results were right and both read as wrong.
-    """
-    for rank, field in enumerate(fields):
-        value = _norm(record.get(field))
-        if not value:
-            continue
-        if value == needle:
-            return (0, rank, len(value))
-        if value.startswith(needle):
-            return (1, rank, len(value))
-        if needle in value:
-            return (2, rank, len(value))
-    return (3, len(fields), 0)
+def _is_species(taxname: Any, wanted: str) -> bool:
+    wanted, name = wanted.strip().lower(), str(taxname or "").lower()
+    if wanted in _SPECIES:
+        return name.startswith(_SPECIES[wanted])
+    return bool(name) and wanted in name
 
 
-def _target_record(row: Dict[str, str]) -> Dict[str, Any]:
+def _affinity(value: Any) -> Dict[str, Optional[str]]:
+    """'7.9' is one value; '8.4 - 9.4' is the lowest and highest reported."""
+    text = str(value or "").strip()
+    low, dash, high = (part.strip() for part in text.partition(" - "))
     return {
-        "targetId": _as_int(row.get("Target id")),
-        "name": _plain(row.get("Target name")),
-        "rawName": (row.get("Target name") or "").strip(),
-        "abbreviation": _plain(row.get("Target abbreviated name")),
-        "systematicName": _plain(row.get("Target systematic name")),
-        "type": (row.get("Type") or "").strip(),
-        "familyId": _as_int(row.get("Family id")),
-        "familyName": _plain(row.get("Family name")),
-        "geneSymbol": (row.get("HGNC symbol") or "").strip(),
-        "hgncId": (row.get("HGNC id") or "").strip(),
-        "synonyms": _plain(row.get("synonyms")),
+        "affinity": text or None,
+        "affinityHigh": high if dash else None,
+        "affinityMedian": None if dash else (text or None),
+        "affinityLow": low if dash else None,
     }
 
 
-def _ligand_record(row: Dict[str, str]) -> Dict[str, Any]:
+def _interaction(row: Dict[str, Any]) -> Dict[str, Any]:
     return {
-        "ligandId": _as_int(row.get("Ligand ID")),
-        "name": _plain(row.get("Name")),
-        "rawName": (row.get("Name") or "").strip(),
-        "type": (row.get("Type") or "").strip(),
-        "approved": _as_bool(row.get("Approved")),
-        "withdrawn": _as_bool(row.get("Withdrawn")),
-        "labelled": _as_bool(row.get("Labelled")),
-        "species": (row.get("Species") or "").strip(),
-        "pubchemCid": (row.get("PubChem CID") or "").strip(),
-        "chemblId": (row.get("ChEMBL ID") or "").strip(),
-        "uniprotId": (row.get("UniProt ID") or "").strip(),
-        # The retired /structure endpoint returned these four, and ligands.csv
-        # carries them with the same values -- checked against the recorded
-        # aspirin (4139) fixture: CC(=O)Oc1ccccc1C(=O)O and
-        # BSYNRYMUTXBXSQ-UHFFFAOYSA-N match exactly.
-        "iupacName": (row.get("IUPAC name") or "").strip(),
-        "inn": (row.get("INN") or "").strip(),
-        "smiles": (row.get("SMILES") or "").strip(),
-        "inchi": (row.get("InChI") or "").strip(),
-        "inchiKey": (row.get("InChIKey") or "").strip(),
-        "synonyms": _plain(row.get("Synonyms")),
+        "targetId": _as_int(row.get("srctarget")),
+        "targetName": str(row.get("srctargetname") or "").strip(),
+        "targetGeneSymbol": row.get("genename"),
+        "targetUniprotId": row.get("protacxn"),
+        "targetSpecies": _species_name(row.get("taxname")),
+        "ligandId": _as_int(row.get("srccmpd")),
+        "ligandName": row.get("synonym") or row.get("cmpdname"),
+        "ligandPubchemCid": row.get("cid"),
+        "action": row.get("action"),
+        "affinityUnits": row.get("actname"),
+        **_affinity(row.get("actvalue")),
+        "pubmedIds": [p for p in str(row.get("pmids") or "").split("|") if p],
+        # Filled from the ligand records by _add_ligand_status.
+        "ligandType": None,
+        "approvedLigand": None,
+        # Not in PubChem's copy.
+        "type": None,
+        "selectivity": None,
+        "primaryTarget": None,
     }
 
 
-def _interaction_record(row: Dict[str, str]) -> Dict[str, Any]:
+# What makes two rows one interaction.
+_SAME = ("srccmpd", "srctarget", "taxname", "action", "actname", "actvalue", "pmids")
+
+
+def _join_halves(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """One row per interaction.
+
+    For many rat and mouse targets PubChem lists an interaction twice, once with
+    the gene and no protein, once with the protein and no gene. The subunits of a
+    complex are also rows without a gene; they stay apart.
+    """
+    halves: Dict[tuple, tuple] = {}
+    for row in rows:
+        if bool(row.get("genename")) != bool(row.get("protacxn")):
+            same = tuple(row.get(column) for column in _SAME)
+            genes, proteins = halves.setdefault(same, ([], []))
+            (genes if row.get("genename") else proteins).append(row)
+    dropped = set()
+    for genes, proteins in halves.values():
+        if (
+            len({row["genename"] for row in genes}) == 1
+            and len({row["protacxn"] for row in proteins}) == 1
+        ):
+            for gene, protein in zip(genes, proteins):
+                gene.update({k: v for k, v in protein.items() if v and not gene.get(k)})
+                dropped.add(id(protein))
+    return [row for row in rows if id(row) not in dropped]
+
+
+def _ligand(record: Dict[str, Any]) -> Dict[str, Any]:
+    comments = record.get("commentlist") or []
+    tags = {c.split(" ")[0].rstrip(":") for c in comments if c.startswith("gtopdb_")}
+    names = [
+        s
+        for s in record.get("synonymlist") or []
+        if not re.fullmatch(r"GTPL\d+", str(s))
+    ]
+    about = "IUPHAR/BPS Guide to Pharmacology (GtoPdb) Comment:"
+    cids = record.get("compoundidlist") or []
     return {
-        "targetId": _as_int(row.get("Target ID")),
-        "targetName": _plain(row.get("Target")),
-        "targetGeneSymbol": (row.get("Target Gene Symbol") or "").strip(),
-        "targetUniprotId": (row.get("Target UniProt ID") or "").strip(),
-        "targetSpecies": (row.get("Target Species") or "").strip(),
-        "ligandId": _as_int(row.get("Ligand ID")),
-        "ligandName": _plain(row.get("Ligand")),
-        "ligandType": (row.get("Ligand Type") or "").strip(),
-        "approvedLigand": _as_bool(row.get("Approved")),
-        "type": (row.get("Type") or "").strip(),
-        "action": (row.get("Action") or "").strip(),
-        "affinityUnits": (row.get("Affinity Units") or "").strip(),
-        "affinityHigh": (row.get("Affinity High") or "").strip(),
-        "affinityMedian": (row.get("Affinity Median") or "").strip(),
-        "affinityLow": (row.get("Affinity Low") or "").strip(),
-        "selectivity": (row.get("Selectivity") or "").strip(),
-        "primaryTarget": _as_bool(row.get("Primary Target")),
+        "ligandId": _as_int(record.get("sourceid")),
+        "name": names[0] if names else None,
+        "rawName": names[0] if names else None,
+        "synonyms": "|".join(names[1:]),
+        "type": next((n for t, n in _LIGAND_TYPES.values() if t in tags), None),
+        "approved": _APPROVED_TAG in tags,
+        "whoEssential": "gtopdb_who" in tags,
+        "comment": next(
+            (c[len(about) :].strip() for c in comments if c.startswith(about)), None
+        ),
+        "clinicalUse": next(
+            (
+                c.partition(":")[2].strip()
+                for c in comments
+                if c.startswith("gtopdb_clinical_use:")
+            ),
+            None,
+        ),
+        "pubchemCid": str(cids[0]) if cids else None,
+        "pubchemSid": str(record.get("sid") or "") or None,
+        "smiles": None,
+        "inchi": None,
+        "inchiKey": None,
+        "iupacName": None,
+        # Not in PubChem's copy, or for a few ligands only.
+        "withdrawn": True if "gtopdb_withdrawn" in tags else None,
+        "labelled": None,
+        "species": None,
+        "chemblId": None,
+        "uniprotId": None,
+        "inn": None,
     }
 
 
 @register_tool("GtoPdbRESTTool")
 class GtoPdbRESTTool(BaseTool):
-    """One GtoPdb lookup, served from the open bulk files.
+    """One GtoPdb lookup, answered from PubChem's copy of GtoPdb.
 
-    The class name is kept because the tool configs and the static lazy
-    registry name it; the transport is no longer REST.
+    The class name is older than the transport; configs and the registry use it.
     """
 
     def __init__(self, tool_config: Dict):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 60)
-        endpoint = (tool_config.get("fields") or {}).get("endpoint", "") or ""
-        self.operation = self._operation_for(endpoint, tool_config.get("name") or "")
-
-    @staticmethod
-    def _operation_for(endpoint: str, name: str) -> str:
-        path = endpoint.rstrip("/")
-        if path.endswith("/ligandProperties") or "ligand_properties" in name.lower():
-            return "ligand_properties"
-        if path.endswith("/interactions") or "interactions" in name.lower():
-            return "interactions"
-        if path.endswith("/ligands") or "ligand" in name.lower():
-            return "search_ligands"
-        return "search_targets"
+        self.operation = (tool_config.get("fields") or {}).get(
+            "operation", "search_targets"
+        )
 
     def run(self, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Never raises; returns {status, data} or {status, error}."""
         arguments = dict(arguments or {})
         try:
-            if self.operation == "search_targets":
-                return self._search_targets(arguments)
-            if self.operation == "search_ligands":
-                return self._search_ligands(arguments)
-            if self.operation == "interactions":
-                return self._interactions(arguments)
-            return self._ligand_properties(arguments)
-        except requests.exceptions.Timeout:
+            handler = {
+                "search_targets": self._search_targets,
+                "search_ligands": self._search_ligands,
+                "interactions": self._interactions,
+                "ligand_properties": self._ligand_properties,
+            }[self.operation]
+            return {"status": "success", "data": handler(arguments)}
+        except _Unanswered as error:
+            return {"status": "error", "error": str(error)}
+        except requests.exceptions.RequestException as error:
             return {
                 "status": "error",
-                "error": (
-                    f"GtoPdb bulk download timed out after {self.timeout}s. The "
-                    "files are a few MB each and are fetched once per session."
-                ),
+                "error": f"Failed to reach PubChem's copy of GtoPdb: {error}",
             }
-        except requests.exceptions.RequestException as exc:
-            return {
-                "status": "error",
-                "error": f"Failed to reach the GtoPdb bulk downloads: {exc}",
-            }
-        except Exception as exc:  # noqa: BLE001 - run() must never raise
-            return {"status": "error", "error": f"Unexpected GtoPdb error: {exc}"}
+        except Exception as error:  # noqa: BLE001 - run() must never raise
+            return {"status": "error", "error": f"Unexpected GtoPdb error: {error}"}
 
-    # ----------------------------------------------------------------- #
-    # Targets
-    # ----------------------------------------------------------------- #
+    # Requests ---------------------------------------------------------- #
+    def _json(self, method: str, url: str, what: str, **kwargs) -> Dict[str, Any]:
+        response = request_with_retry(
+            requests, method, url, timeout=self.timeout, max_attempts=3, **kwargs
+        )
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        if response.status_code != 200 or not isinstance(payload, dict):
+            raise _Unanswered(
+                f"PubChem's {what} answered HTTP {response.status_code} without "
+                "usable data, so nothing was looked up. This says nothing about "
+                "what GtoPdb holds; try again later."
+            )
+        return payload
+
+    def _rows(self, columns: str, *filters: Dict[str, str], any_of=()) -> List[Dict]:
+        """All GtoPdb rows of PubChem's compound-target table that match."""
+        where: Dict[str, Any] = {"ands": [{"dsn": "IUPHAR"}, *filters]}
+        if any_of:
+            where["ors"] = list(any_of)
+        query = {
+            "select": ",".join(dict.fromkeys(["dsn", *columns.split(","), *_SAME])),
+            "collection": "consolidatedcompoundtarget",
+            "where": where,
+            "start": 1,
+            "limit": MAX_ROWS,
+        }
+        payload = self._json(
+            "GET",
+            SDQ_URL,
+            "compound-target table",
+            params={"infmt": "json", "outfmt": "json", "query": json.dumps(query)},
+        )
+        answer = (payload.get("SDQOutputSet") or [{}])[0]
+        status = answer.get("status") or {}
+        if status.get("code") != 0:
+            raise _Unanswered(
+                "PubChem's compound-target table refused the query, so nothing was "
+                f"looked up: {status.get('error') or 'no reason given'}"
+            )
+        if answer.get("totalCount", 0) > MAX_ROWS:
+            raise _Unanswered(
+                f"{answer['totalCount']} rows match, more than PubChem returns at "
+                "once. Ask for something narrower."
+            )
+        # PubChem matches words, so check the source as well.
+        return _join_halves(
+            [r for r in answer.get("rows") or [] if r.get("dsn") == SOURCE_NAME]
+        )
+
+    def _entrez(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        key = self.credential("NCBI_API_KEY") or ""
+        enforce_provider_rate_limit("ncbi", key, 10.0 if key else 3.0)
+        data = {"db": "pcsubstance", "retmode": "json", **params}
+        if key:
+            data["api_key"] = key
+        payload = self._json(
+            "POST", f"{EUTILS_URL}/{endpoint}.fcgi", "substance search", data=data
+        )
+        if payload.get("error"):
+            raise _Unanswered(f"NCBI could not answer: {payload['error']}")
+        return payload
+
+    def _ligand_ids(self, term: str, start: int, count: int) -> tuple:
+        """(total, PubChem substance IDs) of the GtoPdb ligands matching a term."""
+        result = self._entrez(
+            "esearch",
+            {
+                "term": f'"{SOURCE_NAME}"[SourceName] AND {term}',
+                "retstart": start,
+                "retmax": count,
+                "sort": "relevance",
+            },
+        ).get("esearchresult")
+        if not isinstance(result, dict) or "count" not in result:
+            raise _Unanswered("NCBI's substance search gave no usable answer.")
+        return int(result["count"]), result.get("idlist") or []
+
+    def _ligand_records(self, ids: List[str]) -> List[Dict[str, Any]]:
+        if not ids:
+            return []
+        result = self._entrez("esummary", {"id": ",".join(ids)}).get("result") or {}
+        records = [_ligand(result[i]) for i in ids if i in result]
+        if len(records) != len(ids):
+            raise _Unanswered("NCBI left out some of the ligand records asked for.")
+        return records
+
+    def _add_structures(self, ligands: List[Dict[str, Any]]) -> Dict[str, Dict]:
+        """Fill in the structures; returns PubChem's properties by CID."""
+        cids = sorted({x["pubchemCid"] for x in ligands if x["pubchemCid"]})
+        if not cids:
+            return {}
+        payload = self._json(
+            "POST",
+            f"{PUG_URL}/compound/cid/property/SMILES,InChI,InChIKey,IUPACName,"
+            "MolecularWeight,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,"
+            "RotatableBondCount/JSON",
+            "compound properties",
+            data={"cid": ",".join(cids)},
+        )
+        rows = (payload.get("PropertyTable") or {}).get("Properties") or []
+        found = {str(row.get("CID")): row for row in rows}
+        for ligand in ligands:
+            row = found.get(ligand["pubchemCid"] or "", {})
+            ligand["smiles"] = row.get("SMILES")
+            ligand["inchi"] = row.get("InChI")
+            ligand["inchiKey"] = row.get("InChIKey")
+            ligand["iupacName"] = row.get("IUPACName")
+        return found
+
+    def _add_ligand_status(self, interactions: List[Dict[str, Any]]) -> bool:
+        """Fill in ligandType and approvedLigand; False when that failed."""
+        ids = sorted({x["ligandId"] for x in interactions if x["ligandId"]})
+        if not ids:
+            return True
+        term = " OR ".join(f"{i}[SourceID]" for i in ids)
+        try:
+            _, found = self._ligand_ids(f"({term})", 0, len(ids) * 2)
+            records = {x["ligandId"]: x for x in self._ligand_records(found)}
+        except (_Unanswered, requests.exceptions.RequestException):
+            return False
+        for item in interactions:
+            record = records.get(item["ligandId"])
+            if record:
+                item["ligandType"] = record["type"]
+                item["approvedLigand"] = record["approved"]
+        return True
+
+    # Targets ------------------------------------------------------------ #
     def _search_targets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        query = arguments.get("name") or arguments.get("query")
-        gene_symbol = arguments.get("gene_symbol")
-        wanted_type = arguments.get("type")
-
-        if not query and not gene_symbol and wanted_type in (None, ""):
-            return {
-                "status": "error",
-                "error": (
-                    "Give at least one of name, gene_symbol or type. GtoPdb has "
-                    "3392 targets and returning all of them is not a search."
-                ),
-            }
-
-        spec = None
-        if wanted_type not in (None, ""):
-            spec = _TARGET_TYPE_SPECS.get(_norm_type(wanted_type))
-            if spec is None:
-                return _type_validation_error(
-                    wanted_type, _TARGET_TYPE_SPECS, {}, "target"
-                )
-
-        needle = _norm(query) if query else None
-        gene = _norm(gene_symbol) if gene_symbol else None
-        matches = []
-        for row in load_bulk(TARGETS_FILE, self.timeout):
-            record = _target_record(row)
-            if spec is not None and not spec.matches(record):
-                continue
-            if gene and _norm(record["geneSymbol"]) != gene:
-                continue
-            if needle and not any(
-                needle in _norm(record[field])
-                for field in ("name", "abbreviation", "systematicName", "synonyms")
-            ):
-                continue
-            matches.append(record)
-
-        if needle:
-            matches.sort(
-                key=lambda record: _relevance(
-                    record,
-                    needle,
-                    "geneSymbol",
-                    "abbreviation",
-                    "name",
-                    "systematicName",
-                    "synonyms",
-                )
+        query = str(arguments.get("name") or arguments.get("query") or "").strip()
+        gene = str(arguments.get("gene_symbol") or "").strip()
+        notes: list = []
+        if arguments.get("type"):
+            raise _Unanswered(
+                "Filtering by target type is not possible: GtoPdb's target "
+                "classification is behind its login and is not in the copy these "
+                "tools read. Search by name or gene_symbol without type."
             )
+        if not query and not gene:
+            raise _Unanswered("Give a target name or a gene_symbol.")
 
-        payload = {
-            "source": f"{GTOPDB_BULK_BASE}/{TARGETS_FILE}",
-            **_page(arguments, matches, "targets"),
-        }
-        if spec is not None and not matches and spec.canonical == "AccessoryProtein":
-            payload["note"] = (
-                "targets_and_families.csv carries no accessory proteins: every "
-                "one of its 3392 rows has a Type, and accessory proteins were "
-                "the records whose type was empty. The retired REST service "
-                "returned 10 of them, so this is the one gap the bulk files "
-                "leave in target search."
+        filters, any_of = [], []
+        if gene:
+            filters.append({"genename": gene})
+        words = [_TARGET_WORDS.get(w, w) for w in query.lower().split()]
+        if words:
+            text = " ".join(words)
+            any_of = [
+                {column: value}
+                for column in ("srctargetname", "protname", "genename")
+                for value in dict.fromkeys((query, text))
+            ]
+        columns = "srctarget,srctargetname,protname,protacxn,genename,taxname"
+        rows = self._rows(columns, *filters, any_of=any_of)
+        # "beta-adrenoceptor" is one word; its parts are searched separately.
+        parts = [part for word in words for part in word.split("-") if part]
+        dropped = [part for part in parts if _GREEK.match(part)]
+        if not rows and dropped and len(dropped) < len(parts):
+            kept = [part for part in parts if part not in dropped]
+            rows = self._rows(
+                columns,
+                *filters,
+                any_of=[
+                    {column: value}
+                    for column in ("srctargetname", "protname", "genename")
+                    for value in (" ".join(kept),)
+                ],
             )
-        return {"status": "success", "data": payload}
+            if rows:
+                notes.append(
+                    f"Nothing matches '{query}'. GtoPdb writes the subtype with a "
+                    f"Greek letter, so {', '.join(dropped)} was dropped and these "
+                    f"match '{' '.join(kept)}'."
+                )
+        targets: Dict[Any, Dict[str, Any]] = {}
+        for row in rows:
+            if gene and _norm(row.get("genename")) != _norm(gene):
+                continue
+            target_id = _as_int(row.get("srctarget"))
+            target = targets.setdefault(
+                target_id,
+                {
+                    "targetId": target_id,
+                    "name": str(row.get("srctargetname") or "").strip(),
+                    "rawName": str(row.get("srctargetname") or "").strip(),
+                    "proteinName": row.get("protname"),
+                    "geneSymbol": row.get("genename"),
+                    "uniprotId": row.get("protacxn"),
+                    "species": [],
+                    "interactionCount": 0,
+                    # Not in PubChem's copy.
+                    "type": None,
+                    "familyId": None,
+                    "familyName": None,
+                    "abbreviation": None,
+                    "systematicName": None,
+                    "hgncId": None,
+                    "synonyms": None,
+                },
+            )
+            target["interactionCount"] += 1
+            species = _species_name(row.get("taxname"))
+            if species and species not in target["species"]:
+                target["species"].append(species)
+                if species == "Human":  # symbols differ in case between species
+                    for field, column in (
+                        ("proteinName", "protname"),
+                        ("geneSymbol", "genename"),
+                        ("uniprotId", "protacxn"),
+                    ):
+                        if row.get(column):
+                            target[field] = row[column]
+        notes.append(
+            "Only targets with at least one ligand interaction are in this copy "
+            "(2,083 of GtoPdb's about 3,400), found by GtoPdb name, UniProt protein "
+            "name or gene symbol; GtoPdb's own synonyms, types and families are not."
+        )
+        needle = _norm(query or gene)
+        found = sorted(
+            targets.values(),
+            key=lambda t: (
+                _rank(needle, t["geneSymbol"], t["name"], t["proteinName"]),
+                -t["interactionCount"],
+                t["targetId"] or 0,
+            ),
+        )
+        limit, offset = _paging(arguments)
+        data = _page(
+            "targets", found[offset : offset + limit], len(found), limit, offset
+        )
+        data["note"] = " ".join(notes)
+        return data
 
-    # ----------------------------------------------------------------- #
-    # Ligands
-    # ----------------------------------------------------------------- #
+    # Ligands ------------------------------------------------------------ #
     def _search_ligands(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        query = arguments.get("name") or arguments.get("query")
-        wanted_type = arguments.get("type")
-        approved = arguments.get("approved")
-        if approved is None:
-            approved = arguments.get("approved_only")
+        query = str(arguments.get("name") or arguments.get("query") or "").strip()
+        wanted = _norm(arguments.get("type"))
+        approved = arguments.get("approved") or arguments.get("approved_only")
+        if wanted == "approved":
+            wanted, approved = "", True
+        if wanted and wanted not in _LIGAND_TYPES:
+            valid = [name for _, name in _LIGAND_TYPES.values()] + ["Approved"]
+            raise _Unanswered(
+                f"Cannot filter ligands by type={arguments['type']!r}. "
+                f"Valid values: {', '.join(valid)}. GtoPdb's labelled and inorganic "
+                "flags are not in the copy these tools read, and its withdrawn flag is "
+                "there for 4 drugs only."
+            )
+        words = re.findall(r"[^\W_][\w.\-']*", query)
+        if query and not words:
+            raise _Unanswered(f"'{query}' holds no letters or digits to search for.")
+        if not words and not wanted and not approved:
+            raise _Unanswered("Give at least one of name, type or approved.")
 
-        if not query and wanted_type in (None, "") and not approved:
-            return {
-                "status": "error",
-                "error": (
-                    "Give at least one of name, type or approved. GtoPdb has "
-                    "13991 ligands and returning all of them is not a search."
-                ),
-            }
+        tags = [f"{_LIGAND_TYPES[wanted][0]}[Comment]"] if wanted else []
+        if approved:
+            tags.append(f"{_APPROVED_TAG}[Comment]")
+        term = " AND ".join([f'"{word}"[Synonym]' for word in words] + tags)
 
-        spec = None
-        if wanted_type not in (None, ""):
-            spec = _LIGAND_TYPE_SPECS.get(_norm_type(wanted_type))
-            if spec is None:
-                return _type_validation_error(
-                    wanted_type, _LIGAND_TYPE_SPECS, _LIGAND_TYPE_DEAD_VALUES, "ligand"
+        limit, offset = _paging(arguments)
+        notes = []
+        total, ids = self._ligand_ids(term, 0, MAX_RANKED)
+        if not total and words and all(len(word) > 2 for word in words):
+            term = " AND ".join([f"{word}*[Synonym]" for word in words] + tags)
+            total, ids = self._ligand_ids(term, 0, MAX_RANKED)
+            if total:
+                notes.append("No ligand has that whole word; these begin with it.")
+        if words and total <= MAX_RANKED:
+            needle = _norm(query)
+            ligands = self._ligand_records(ids)
+            ligands.sort(
+                key=lambda x: (
+                    _rank(needle, x["name"]),
+                    _rank(needle, *x["synonyms"].split("|")),
+                    x["ligandId"] or 0,
                 )
-
-        # approved is documented as "approved drugs only (true) or all ligands
-        # (false/omit)", so false is not a filter for unapproved ligands.
-        approved_only = bool(approved) is True
-
-        needle = _norm(query) if query else None
-        matches = []
-        for row in load_bulk(LIGANDS_FILE, self.timeout):
-            record = _ligand_record(row)
-            if needle and needle not in _norm(record["name"]):
-                continue
-            if spec is not None and not spec.matches(record):
-                continue
-            if approved_only and not record["approved"]:
-                continue
-            matches.append(record)
-
-        if needle:
-            matches.sort(key=lambda record: _relevance(record, needle, "name"))
-
-        payload = {
-            "source": f"{GTOPDB_BULK_BASE}/{LIGANDS_FILE}",
-            **_page(arguments, matches, "ligands"),
-        }
-        if spec is not None and not matches:
-            seen = {
-                _plain(row.get("Type"))
-                for row in load_bulk(LIGANDS_FILE, self.timeout)
-                if (row.get("Type") or "").strip()
-            }
-            payload["note"] = (
-                f"No ligand of type {wanted_type!r}. GtoPdb uses: "
-                + ", ".join(sorted(seen))
             )
-        return {"status": "success", "data": payload}
+            page = ligands[offset : offset + limit]
+        else:
+            if offset + limit > len(ids):
+                total, ids = self._ligand_ids(term, offset, limit)
+            else:
+                ids = ids[offset : offset + limit]
+            page = self._ligand_records(ids)
+            if words:
+                notes.append(
+                    f"{total} ligands match, too many to put exact names first; they "
+                    "are in NCBI's order. Give a fuller name."
+                )
+        self._add_structures(page)
+        data = _page("ligands", page, total, limit, offset)
+        if wanted:
+            notes.append(
+                "About a quarter of the ligands carry no type in this copy, so a "
+                "type filter misses them."
+            )
+        if notes:
+            data["note"] = " ".join(notes)
+        return data
 
-    # ----------------------------------------------------------------- #
-    # Interactions
-    # ----------------------------------------------------------------- #
+    # Interactions ------------------------------------------------------- #
     def _interactions(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        target_id = _as_int(arguments.get("targetId") or arguments.get("target_id"))
-        ligand_id = _as_int(arguments.get("ligandId") or arguments.get("ligand_id"))
-        gene_symbol = arguments.get("gene_symbol")
-        species = arguments.get("species")
-
-        if target_id is None and ligand_id is None and not gene_symbol:
-            return {
-                "status": "error",
-                "error": (
-                    "Give one of targetId, ligandId or gene_symbol. GtoPdb has "
-                    "24936 interactions and returning all of them is not a query."
-                ),
-            }
-
-        # GtoPdb spells species "Human", "Mouse", "Rat", "SARS-CoV-2".
-        species_needle = _norm(species) if species else None
-        gene = _norm(gene_symbol) if gene_symbol else None
-
-        matches = []
-        for row in load_bulk(INTERACTIONS_FILE, self.timeout):
-            record = _interaction_record(row)
-            if target_id is not None and record["targetId"] != target_id:
+        gene = str(arguments.get("gene_symbol") or "").strip()
+        species = str(arguments.get("species") or "").strip()
+        filters, checks = [], []
+        for column, keys in (
+            ("srctarget", ("targetId", "target_id")),
+            ("srccmpd", ("ligandId", "ligand_id")),
+        ):
+            value = next((arguments[k] for k in keys if arguments.get(k)), None)
+            if value is None:
                 continue
-            if ligand_id is not None and record["ligandId"] != ligand_id:
-                continue
-            if gene and _norm(record["targetGeneSymbol"]) != gene:
-                continue
-            if species_needle and _norm(record["targetSpecies"]) != species_needle:
-                continue
-            matches.append(record)
+            number = _as_int(value)
+            if number is None:
+                raise _Unanswered(f"{keys[0]} must be a number, not {value!r}.")
+            filters.append({column: str(number)})
+            checks.append((column, str(number)))
+        if gene:
+            filters.append({"genename": gene})
+        if not filters:
+            raise _Unanswered("Give one of targetId, ligandId or gene_symbol.")
 
-        payload = {
-            "source": f"{GTOPDB_BULK_BASE}/{INTERACTIONS_FILE}",
-            **_page(arguments, matches, "interactions"),
-        }
-        if ligand_id is not None and not matches:
-            payload["note"] = (
-                f"GtoPdb records no interaction for ligand {ligand_id}. The bulk "
-                "interactions file covers 11278 of the 13991 ligands -- an "
-                "approved drug can be absent from it, oxycodone (7093) among "
-                "them -- so this is 'nothing published here', not 'no such "
-                "ligand'. GtoPdb_search_ligands confirms the ligand exists. Two "
-                "things to try: GtoPdb sometimes files a drug's pharmacology "
-                "under a related research-compound record, so check the ligand's "
-                "activeDrugIds and prodrugIds and query those; and GtoPdb indexes "
-                "interactions by target, so searching by targetId finds data that "
-                "a ligand lookup misses."
+        rows = [
+            row
+            for row in self._rows(
+                "cid,cmpdname,srccmpd,synonym,srctarget,srctargetname,protacxn,"
+                "genename,taxname,action,actname,actvalue,pmids",
+                *filters,
             )
-        if gene and not matches:
-            payload["note"] = (
-                f"No interaction lists {gene_symbol!r} as its target gene symbol. "
-                "GtoPdb records interactions against curated targets, so a gene "
-                "with no ligand in the database has none here. For approved drugs "
-                "and clinical compounds, run "
-                f"ChEMBL_search_targets(pref_name__contains='{gene_symbol}') to "
-                "get a target_chembl_id, then "
-                "ChEMBL_search_activities(target_chembl_id=...)."
+            if all(str(row.get(column)) == value for column, value in checks)
+            and (not gene or _norm(row.get("genename")) == _norm(gene))
+        ]
+        kept = [
+            r for r in rows if not species or _is_species(r.get("taxname"), species)
+        ]
+        kept.sort(
+            key=lambda r: (
+                _as_int(r.get("srctarget")) or 0,
+                _as_int(r.get("srccmpd")) or 0,
+                str(r.get("taxname")),
+                str(r.get("actname")),
+                str(r.get("actvalue")),
             )
-        elif matches and not any(item["approvedLigand"] for item in matches):
-            # The retired implementation emitted this caveat on every non-empty
-            # result, because the field it wanted to test was not on an
-            # interaction object. interactions.csv carries Approved, so it can
-            # be said only when it is true: 4576 of the 24936 rows involve an
-            # approved ligand.
-            target = gene_symbol or f"target {target_id}"
-            payload["note"] = (
-                "Every interaction here involves a research compound rather than "
-                "an approved drug. For approved drugs and clinical compounds, run "
-                f"ChEMBL_search_targets(pref_name__contains='{target}') to get a "
+        )
+        limit, offset = _paging(arguments)
+        page = [_interaction(row) for row in kept[offset : offset + limit]]
+        data = _page("interactions", page, len(kept), limit, offset)
+        if rows and not kept:
+            names = sorted({str(_species_name(r.get("taxname"))) for r in rows})
+            data["note"] = (
+                f"No interaction for species '{species}'. The {len(rows)} there are "
+                f"for: {', '.join(names)}."
+            )
+        elif not rows:
+            data["note"] = (
+                "GtoPdb lists no interaction here. It curates selected targets and "
+                "ligands, so this is not evidence that there is none: approved drugs "
+                "can be absent too. For more, run "
+                "ChEMBL_search_targets(pref_name__contains=...) to get a "
                 "target_chembl_id, then "
                 "ChEMBL_search_activities(target_chembl_id=...)."
             )
-        return {"status": "success", "data": payload}
+        else:
+            data["note"] = (
+                "selectivity, primaryTarget and type are not in this copy and are null."
+            )
+            if not self._add_ligand_status(page):
+                data["note"] += (
+                    " ligandType and approvedLigand are null because looking them up "
+                    "failed; that does not mean 'not approved'."
+                )
+        return data
 
-    # ----------------------------------------------------------------- #
-    # Ligand properties
-    # ----------------------------------------------------------------- #
+    # Ligand properties --------------------------------------------------- #
     def _ligand_properties(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         ligand_id = _as_int(arguments.get("ligand_id") or arguments.get("ligandId"))
         if ligand_id is None:
-            return {
-                "status": "error",
-                "error": "ligand_id is required (GtoPdb ligand ID, e.g. 4139).",
-            }
-
-        properties = None
-        for row in load_bulk(PHYSCHEM_FILE, self.timeout):
-            if _as_int(row.get("Ligand ID")) == ligand_id:
-                # Names and numeric types follow the retired
-                # /molecularProperties response, not the CSV column headings,
-                # so callers written against the REST shape keep working.
-                properties = {
-                    "hydrogenBondAcceptors": _as_number(row.get("HBond Acceptors")),
-                    "hydrogenBondDonors": _as_number(row.get("HBond Donors")),
-                    "rotatableBonds": _as_number(row.get("Rotatable Bonds")),
-                    "topologicalPolarSurfaceArea": _as_number(row.get("TPSA")),
-                    "molecularWeight": _as_number(row.get("Mol Weight")),
-                    "logP": _as_number(row.get("XLogP")),
-                    "lipinskisRuleOfFive": _as_number(row.get("LipinskiRO5")),
-                }
-                break
-
-        identity = None
-        for row in load_bulk(LIGANDS_FILE, self.timeout):
-            if _as_int(row.get("Ligand ID")) == ligand_id:
-                identity = _ligand_record(row)
-                break
-
-        if properties is None and identity is None:
-            return {
-                "status": "error",
-                "error": f"GtoPdb has no ligand {ligand_id}.",
-            }
-        if properties is None:
-            return {
-                "status": "success",
-                "data": {
-                    "source": f"{GTOPDB_BULK_BASE}/{PHYSCHEM_FILE}",
-                    "ligandId": ligand_id,
-                    "ligand": identity,
-                    "properties": None,
-                    "note": (
-                        "GtoPdb lists this ligand but publishes no "
-                        "physicochemical properties for it. Of 13991 ligands, "
-                        "11266 have a row in the properties file -- peptides "
-                        "and antibodies mostly do not."
-                    ),
-                },
-            }
-        return {
-            "status": "success",
-            "data": {
-                "source": f"{GTOPDB_BULK_BASE}/{PHYSCHEM_FILE}",
-                "ligandId": ligand_id,
-                "ligand": identity,
-                "properties": properties,
-            },
+            raise _Unanswered("ligand_id is required (GtoPdb ligand ID, e.g. 4139).")
+        _, ids = self._ligand_ids(f"{ligand_id}[SourceID]", 0, 5)
+        ligand = next(
+            (x for x in self._ligand_records(ids) if x["ligandId"] == ligand_id), None
+        )
+        if ligand is None:
+            raise _Unanswered(
+                f"GtoPdb has no ligand {ligand_id} among those it deposited in "
+                "PubChem. GtoPdb_search_ligands finds IDs by name."
+            )
+        row = self._add_structures([ligand]).get(ligand["pubchemCid"] or "")
+        data = {
+            "source": SOURCE,
+            "license": LICENSE,
+            "ligandId": ligand_id,
+            "ligand": ligand,
+            "properties": None,
         }
+        if not row:
+            data["note"] = (
+                "PubChem has no compound structure for this ligand, so there are no "
+                "properties. Peptides and antibodies mostly have none."
+            )
+            return data
+        weight, logp = _as_number(row.get("MolecularWeight")), row.get("XLogP")
+        donors, acceptors = row.get("HBondDonorCount"), row.get("HBondAcceptorCount")
+        rules = [(weight, 500), (logp, 5), (donors, 5), (acceptors, 10)]
+        data["properties"] = {
+            "hydrogenBondAcceptors": acceptors,
+            "hydrogenBondDonors": donors,
+            "rotatableBonds": row.get("RotatableBondCount"),
+            "topologicalPolarSurfaceArea": row.get("TPSA"),
+            "molecularWeight": weight,
+            "logP": logp,
+            "lipinskisRuleOfFive": None
+            if any(value is None for value, _ in rules)
+            else sum(value > most for value, most in rules),
+        }
+        data["note"] = (
+            "Computed by PubChem, whose methods differ from GtoPdb's: aspirin has 4 "
+            "hydrogen bond acceptors here and 3 in GtoPdb. molecularWeight is the "
+            "average weight; lipinskisRuleOfFive counts violations."
+        )
+        return data

@@ -17,7 +17,7 @@ Quick Start
    cat > .tooluniverse/profile.yaml << 'EOF'
    name: my-profile
    tools:
-     categories: [literature, drug]
+     categories: [EuropePMC, ChEMBL]
    EOF
 
    tooluniverse   # profile.yaml loads automatically
@@ -40,7 +40,7 @@ profile.yaml Reference
    description: "..."
 
    tools:
-     categories: [literature, drug, gwas]
+     categories: [EuropePMC, ChEMBL, gwas]
      include_tools: [UniProt_search]
      exclude_tools: [slow_tool]
 
@@ -60,10 +60,10 @@ profile.yaml Reference
        enabled: true
 
    sources:
-     - hf:community/genomics-tools
+     - hf:user/my-tools
      - ./my-local-tools/
 
-   extends: hf:community/base-bio-tools
+   extends: hf:user/my-base-profile
 
    log_level: WARNING
    required_env:

@@ -18,6 +18,33 @@ import time
 import signal
 import traceback
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # ============================================================
 # Test Infrastructure
 # ============================================================
@@ -72,6 +99,7 @@ def load_tu():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
     return tu
 
 
@@ -229,7 +257,9 @@ def test_phase1_genomics(tu):
 
     # Test 13: GWAS associations
     try:
-        r = tu.tools.gwas_search_associations(disease_trait="Alzheimer", size=10)
+        r = tu.tools.gwas_search_associations(
+            disease_trait="Alzheimer disease", size=10
+        )
         assert isinstance(r, dict), "Expected dict"
         assert "data" in r, "Missing data"
         assert isinstance(r["data"], list), "data should be list"
@@ -327,13 +357,9 @@ def test_phase2_transcriptomics(tu):
     try:
         r = safe_call(tu.tools.expression_atlas_disease_target_score, efoId="MONDO_0004975", pageSize=5)
         assert r is not None, "No response"
-        # Tool may return error due to OT API timeout - that's OK, tool still works
-        if isinstance(r, dict) and r.get("status") == "error" and "timed out" in str(r.get("error", "")):
-            record("Phase2: Expression Atlas disease score (Alzheimer)", "PASS", "OT API slow, tool handles gracefully")
-        else:
-            record("Phase2: Expression Atlas disease score (Alzheimer)", "PASS")
+        record("Phase2: Expression Atlas disease score (Alzheimer)", "PASS")
     except ToolTimeout:
-        record("Phase2: Expression Atlas disease score (Alzheimer)", "PASS", "API slow, timeout handled")
+        record("Phase2: Expression Atlas disease score (Alzheimer)", "SKIP", "no answer within 45 seconds")
     except Exception as e:
         record("Phase2: Expression Atlas disease score (Alzheimer)", "FAIL", str(e))
 
@@ -341,12 +367,9 @@ def test_phase2_transcriptomics(tu):
     try:
         r = safe_call(tu.tools.europepmc_disease_target_score, efoId="MONDO_0004975", pageSize=5)
         assert r is not None, "No response"
-        if isinstance(r, dict) and r.get("status") == "error" and "timed out" in str(r.get("error", "")):
-            record("Phase2: EuropePMC disease score (Alzheimer)", "PASS", "OT API slow, tool handles gracefully")
-        else:
-            record("Phase2: EuropePMC disease score (Alzheimer)", "PASS")
+        record("Phase2: EuropePMC disease score (Alzheimer)", "PASS")
     except ToolTimeout:
-        record("Phase2: EuropePMC disease score (Alzheimer)", "PASS", "API slow, timeout handled")
+        record("Phase2: EuropePMC disease score (Alzheimer)", "SKIP", "no answer within 45 seconds")
     except Exception as e:
         record("Phase2: EuropePMC disease score (Alzheimer)", "FAIL", str(e))
 
@@ -363,7 +386,10 @@ def test_phase2_transcriptomics(tu):
 
     # Test 24: HPA expression in specific tissues
     try:
-        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(gene_name="APOE", tissues=["brain", "liver"])
+        r = tu.tools.HPA_get_rna_expression_in_specific_tissues(
+            ensembl_id="ENSG00000130203",  # APOE
+            tissue_names=["brain", "liver"],
+        )
         assert r is not None
         record("Phase2: HPA expression specific tissues (APOE)", "PASS")
     except Exception as e:
@@ -379,7 +405,9 @@ def test_phase2_transcriptomics(tu):
 
     # Test 26: HPA cancer prognostics (for cancer use case)
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name="BRCA1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(
+            ensembl_id="ENSG00000012048"  # BRCA1
+        )
         assert r is not None
         record("Phase2: HPA cancer prognostics (BRCA1)", "PASS")
     except Exception as e:
@@ -396,7 +424,7 @@ def test_phase3_proteomics(tu):
 
     # Test 27: STRING interaction partners
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["APOE"], species=9606, limit=10)
+        r = tu.tools.STRING_get_interaction_partners(identifiers="APOE", species=9606, limit=10)
         assert r["status"] == "success", f"Status: {r.get('status')}"
         assert isinstance(r["data"], list), "data should be list"
         assert len(r["data"]) > 0, "No interactions found"
@@ -410,7 +438,9 @@ def test_phase3_proteomics(tu):
 
     # Test 28: STRING network
     try:
-        r = tu.tools.STRING_get_network(protein_ids=["APOE", "PSEN1", "APP", "MAPT"], species=9606)
+        r = tu.tools.STRING_get_network(
+            identifiers="APOE\rPSEN1\rAPP\rMAPT", species=9606
+        )
         assert r is not None
         record("Phase3: STRING network (AD genes)", "PASS")
     except Exception as e:
@@ -446,7 +476,7 @@ def test_phase3_proteomics(tu):
             gene_list=["APOE", "PSEN1", "APP"],
             tissue="brain",
             max_node=20,
-            interaction="coexpression_and_interaction",
+            interaction="co-expression",
             string_mode=True
         )
         assert r is not None
@@ -456,7 +486,9 @@ def test_phase3_proteomics(tu):
 
     # Test 33: STRING for T2D genes
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["INS", "TCF7L2", "PPARG"], species=9606, limit=5)
+        r = tu.tools.STRING_get_interaction_partners(
+            identifiers="INS", species=9606, limit=5
+        )
         assert r is not None
         record("Phase3: STRING interaction partners (T2D genes)", "PASS")
     except Exception as e:
@@ -509,18 +541,15 @@ def test_phase4_pathways(tu):
             has_pvalue = "p_value" in pathway or "entities_pvalue" in pathway or "fdr" in pathway
             assert has_pvalue, "Missing statistical significance field (p_value/entities_pvalue/fdr)"
             record("Phase4: ReactomeAnalysis enrichment (AD genes)", "PASS")
-        elif isinstance(data, dict) and "status" in data and data.get("status") == "error":
-            record("Phase4: ReactomeAnalysis enrichment (AD genes)", "PASS", "API error handled gracefully")
         else:
-            # Response returned but structure varies - tool works
-            record("Phase4: ReactomeAnalysis enrichment (AD genes)", "PASS", "Response received (structure varies)")
+            record("Phase4: ReactomeAnalysis enrichment (AD genes)", "FAIL", f"no pathways: {str(r)[:100]}")
     except Exception as e:
         record("Phase4: ReactomeAnalysis enrichment (AD genes)", "FAIL", str(e))
 
     # Test 37: Reactome protein-pathway mapping
     try:
-        r = tu.tools.Reactome_map_uniprot_to_pathways(id="P02649")  # APOE
-        assert isinstance(r, list), "Expected list response"
+        r = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P02649")  # APOE
+        r = r["data"]
         assert len(r) > 0, "No pathways for APOE"
         pathway = r[0]
         assert "stId" in pathway, "Missing stId"
@@ -568,7 +597,7 @@ def test_phase5_gene_ontology(tu):
     # Test 41: GO annotations for gene
     try:
         r = tu.tools.GO_get_annotations_for_gene(gene_id="APOE")
-        assert isinstance(r, list), "Expected list"
+        r = r["data"]
         assert len(r) > 0, "No GO annotations for APOE"
         ann = r[0]
         assert "annotation_class" in ann, "Missing annotation_class"
@@ -638,13 +667,14 @@ def test_phase6_therapeutics(tu):
 
     # Test 47: OT drugs for Alzheimer
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0004975", size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0004975")
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs found"
         assert len(kd["rows"]) > 0, "No drug rows"
         drug = kd["rows"][0]
         assert "drug" in drug, "Missing drug"
-        assert "mechanismOfAction" in drug, "Missing mechanismOfAction"
+        assert drug["maxClinicalStage"], "Missing the stage for this disease"
+        assert drug["drug"]["maximumClinicalStage"], "Missing the stage for any disease"
         record("Phase6: OT drugs (Alzheimer)", "PASS")
     except Exception as e:
         record("Phase6: OT drugs (Alzheimer)", "FAIL", str(e))
@@ -670,8 +700,8 @@ def test_phase6_therapeutics(tu):
         # First get T2D ID
         r1 = tu.tools.OpenTargets_get_disease_id_description_by_name(diseaseName="type 2 diabetes")
         t2d_id = r1["data"]["search"]["hits"][0]["id"]
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=t2d_id, size=10)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=t2d_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for T2D"
         record("Phase6: OT drugs (T2D)", "PASS")
     except Exception as e:
@@ -688,8 +718,7 @@ def test_phase6_therapeutics(tu):
     # Test 52: Drugs by target
     try:
         r = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId="ENSG00000087085",  # ACHE
-            size=10
+            ensemblId="ENSG00000087085"  # ACHE
         )
         assert isinstance(r, dict)
         record("Phase6: OT drugs by target (ACHE)", "PASS")
@@ -788,8 +817,7 @@ def test_phase7_integration(tu):
     # Test 56: Literature evidence
     try:
         r = tu.tools.PubMed_search_articles(query="Alzheimer disease multi-omics", limit=5)
-        assert isinstance(r, list), "PubMed returns list"
-        assert len(r) > 0, "No articles found"
+        assert len(r["data"]) > 0, "No articles found"
         record("Phase7: PubMed literature (Alzheimer multi-omics)", "PASS")
     except Exception as e:
         record("Phase7: PubMed literature (Alzheimer multi-omics)", "FAIL", str(e))
@@ -836,8 +864,8 @@ def test_disease_specific_cystic_fibrosis(tu):
 
     # Test 60: CF drugs
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=cf_id, size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=cf_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for CF"
         # Should find ivacaftor, lumacaftor, etc.
         record("DS-CF: Drugs for CF", "PASS")
@@ -885,8 +913,8 @@ def test_disease_specific_rheumatoid_arthritis(tu):
 
     # Test 64: RA drugs
     try:
-        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=ra_id, size=20)
-        kd = r["data"]["disease"]["knownDrugs"]
+        r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=ra_id)
+        kd = r["data"]["disease"]["drugAndClinicalCandidates"]
         assert kd["count"] > 0, "No drugs for RA"
         record("DS-RA: Drugs for RA", "PASS")
     except Exception as e:
@@ -923,7 +951,9 @@ def test_disease_specific_breast_cancer(tu):
 
     # Test 67: BC cancer prognostics
     try:
-        r = tu.tools.HPA_get_cancer_prognostics_by_gene(gene_name="ESR1")
+        r = tu.tools.HPA_get_cancer_prognostics_by_gene(
+            ensembl_id="ENSG00000091831"  # ESR1
+        )
         assert r is not None
         record("DS-BC: Cancer prognostics (ESR1)", "PASS")
     except Exception as e:
@@ -955,26 +985,29 @@ def test_edge_cases(tu):
     except Exception as e:
         record("Edge: Rare disease disambiguation", "FAIL", str(e))
 
-    # Test 70: Empty GWAS result handling
+    # Test 70: a trait GWAS Catalog does not know is refused, not answered with nothing
     try:
-        r = tu.tools.gwas_search_associations(disease_trait="xylazine_nonexistent_disease_12345", size=5)
-        assert isinstance(r, dict)
-        # Should return empty data, not error
-        record("Edge: Empty GWAS result", "PASS")
+        tu.tools.gwas_search_associations(
+            disease_trait="xylazine_nonexistent_disease_12345", size=5
+        )
+        record("Edge: Unknown GWAS trait", "FAIL", "expected an error")
     except Exception as e:
-        record("Edge: Empty GWAS result", "FAIL", str(e))
+        refused = "Could not resolve trait" in str(e)
+        record("Edge: Unknown GWAS trait", "PASS" if refused else "FAIL", str(e))
 
-    # Test 71: Gene with no HPA data
+    # Test 71: a gene that does not exist is refused, not answered with nothing
     try:
-        r = tu.tools.HPA_get_rna_expression_by_source(gene_name="FAKEGENE123", source_type="tissue", source_name="brain")
-        # Should handle gracefully
-        record("Edge: Invalid gene HPA lookup", "PASS")
+        tu.tools.HPA_get_rna_expression_by_source(
+            gene_name="FAKEGENE123", source_type="tissue", source_name="brain"
+        )
+        record("Edge: Invalid gene HPA lookup", "FAIL", "expected an error")
     except Exception as e:
-        record("Edge: Invalid gene HPA lookup", "FAIL", str(e))
+        refused = "has no gene" in str(e)
+        record("Edge: Invalid gene HPA lookup", "PASS" if refused else "FAIL", str(e))
 
     # Test 72: STRING with single gene
     try:
-        r = tu.tools.STRING_get_interaction_partners(protein_ids=["CFTR"], species=9606, limit=5)
+        r = tu.tools.STRING_get_interaction_partners(identifiers="CFTR", species=9606, limit=5)
         assert r is not None
         record("Edge: STRING single gene (CFTR)", "PASS")
     except Exception as e:

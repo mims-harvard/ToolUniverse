@@ -135,7 +135,7 @@ PROFILE_SCHEMA = {
                     "type": {
                         "type": "string",
                         "description": "Hook type - identifies the hook implementation "
-                        '(e.g., "output_summarization", "file_save")',
+                        '(e.g., "SummarizationHook", "FileSaveHook")',
                     },
                     "enabled": {
                         "type": "boolean",

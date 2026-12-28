@@ -74,18 +74,18 @@ def example_get_sequence():
     result = tu.run({
         "name": "ensembl_get_sequence",
         "arguments": {
-            "sequence_id": "ENSG00000139618",
+            "id": "ENSG00000139618",
             "type": "genomic"
         }
     })
     
     print(f"Status: {result.get('status')}")
     if result.get('status') == 'success':
-        data = result.get('data', [])
-        if data:
-            seq_info = data[0]
+        # One sequence comes back as a dictionary, several as a list.
+        seq_info = result.get('data')
+        if seq_info:
             print(f"Sequence ID: {seq_info.get('id')}")
-            print(f"Length: {seq_info.get('length')} bp")
+            print(f"Length: {len(seq_info.get('seq', ''))} bp")
             print(f"Description: {seq_info.get('desc')}")
             print(f"Sequence preview: {seq_info.get('seq', '')[:50]}...")
     else:
@@ -103,19 +103,20 @@ def example_get_protein_sequence():
     result = tu.run({
         "name": "ensembl_get_sequence",
         "arguments": {
-            "sequence_id": "ENSG00000139618",
+            "id": "ENSG00000139618",
             "type": "protein"
         }
     })
     
     print(f"Status: {result.get('status')}")
     if result.get('status') == 'success':
-        data = result.get('data', [])
+        # A gene has one protein sequence per transcript, so this is a list.
+        data = result.get('data')
         if data:
-            seq_info = data[0]
-            print(f"Sequence ID: {seq_info.get('id')}")
-            print(f"Length: {seq_info.get('length')} aa")
-            print(f"Description: {seq_info.get('desc')}")
+            print(f"Protein sequences: {len(data)}")
+            seq_info = max(data, key=lambda entry: len(entry.get('seq', '')))
+            print(f"Longest: {seq_info.get('id')}")
+            print(f"Length: {len(seq_info.get('seq', ''))} aa")
             print(f"Protein sequence preview: {seq_info.get('seq', '')[:50]}...")
     else:
         print(f"Error: {result.get('error')}")
@@ -132,7 +133,7 @@ def example_get_variants():
     result = tu.run({
         "name": "ensembl_get_variants",
         "arguments": {
-            "region": "17:41196312..41196312"  # BRCA2 region
+            "region": "13:32338000-32338050"  # Inside BRCA2 (GRCh38)
         }
     })
     
@@ -141,7 +142,7 @@ def example_get_variants():
         data = result.get('data', [])
         print(f"Found {len(data)} variants in region")
         for i, variant in enumerate(data[:5]):  # Show first 5
-            print(f"  {i+1}. {variant.get('id')}: {variant.get('allele_string')} ({variant.get('consequence_type')})")
+            print(f"  {i+1}. {variant.get('id')}: {'/'.join(variant.get('alleles', []))} ({variant.get('consequence_type')})")
     else:
         print(f"Error: {result.get('error')}")
     
