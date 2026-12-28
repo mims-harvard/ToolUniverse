@@ -437,25 +437,33 @@
   },
   {
     "name": "PharmGKB_get_clinical_annotations",
-    "description": "Get clinical annotations showing gene-drug-phenotype relationships. Returns variant-level clinical significance data. Always provide annotation_id — gene_id lookup is not supported by the API and returns an error with guidance.",
+    "description": "Get clinical annotations showing gene-drug-phenotype relationships, by annotation_id for one full annotation or by gene for every annotation on that gene (77 for CYP2C19 on 2026-12-28). The gene listing is PharmGKB's compact 'min' view -- level of evidence, star alleles, drugs and phenotype categories; metadata.omitted_fields names what it leaves out, and annotation_id=<id> from the listing returns the full annotation.",
     "parameter": {
       "type": "object",
       "properties": {
         "annotation_id": {
           "type": "string",
-          "description": "PharmGKB clinical annotation ID (e.g., '1447954390'). Required for reliable results."
+          "description": "PharmGKB clinical annotation ID (e.g., '1447954390'). Returns one full annotation."
         },
         "gene_id": {
           "type": "string",
-          "description": "PharmGKB Gene Accession ID (e.g., \"PA128\"). NOTE: Gene-based lookup is not supported — will return an error with instructions to use annotation_id instead."
+          "description": "PharmGKB Gene Accession ID (e.g., 'PA128'). Lists every clinical annotation on that gene."
         },
         "gene": {
           "type": "string",
-          "description": "NOT SUPPORTED: PharmGKB API requires a specific annotation_id (e.g. \"1447954390\"), not a gene symbol. Browse https://www.pharmgkb.org/clinicalAnnotation to find annotation IDs. For gene-drug dosing use CPIC_list_guidelines instead."
+          "description": "Gene symbol (e.g., 'CYP2C19'). Lists every clinical annotation on that gene."
         },
         "gene_symbol": {
           "type": "string",
-          "description": "Alias for gene — NOT SUPPORTED. See gene parameter."
+          "description": "Alias for gene."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "For a gene listing: how many annotations to return, 1-500. Default 50. The whole match set arrives in one PharmGKB response, so paging is applied here."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "For a gene listing: how many annotations to skip. Default 0. Use metadata.next_offset to continue."
         }
       },
       "required": []
@@ -467,96 +475,203 @@
     "test_examples": [
       {
         "annotation_id": "1183618159"
+      },
+      {
+        "gene": "CYP2C19",
+        "limit": 3
       }
     ],
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "integer"
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "A gene listing (gene or gene_id, no annotation_id): one entry per clinical annotation on that gene, in PharmGKB's 'min' view. Narrower than the annotation_id form - allelePhenotypes, relatedAlleles, relatedDiseases, score, scoreDetails, pediatric and history are not in this view, which is what metadata.omitted_fields says. Pass an entry's id back as annotation_id for the full record. Also what a gene with no annotations returns: an empty array, not an error.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "accessionId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "The annotation rendered as a line: alleles, drugs, phenotype and level, e.g. 'CYP2C19*1, CYP2C19*2, CYP2C19*3; sulfonamides, urea derivatives; Diabetes Mellitus, Type 2 (level 3 Efficacy)'. The disease is in here even though relatedDiseases is not in this view."
+              },
+              "levelOfEvidence": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "PharmGKB's level of evidence as a controlled term, e.g. term '3'. Level 1A/1B is what is acted on."
+              },
+              "location": {
+                "description": "The variant or haplotype the annotation is about, with its genes, genomic position and - for a haplotype - its star alleles under haplotypes."
+              },
+              "relatedChemicals": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "relatedChemicalsLogic": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How the related chemicals combine, 'Or' or 'And'."
+              },
+              "relatedGuidelines": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "relatedLabels": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Phenotype categories, e.g. 'Efficacy', 'Toxicity', 'Dosage'."
+              }
+            },
+            "additionalProperties": true
+          }
         },
-        "accessionId": {
-          "type": "string"
-        },
-        "objCls": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "levelOfEvidence": {
+        {
           "type": "object",
+          "description": "One full clinical annotation, returned when annotation_id names one. PharmGKB answers this as a SummaryAnnotation.",
+          "not": {
+            "required": [
+              "error"
+            ]
+          },
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "accessionId": {
+              "type": "string"
+            },
+            "objCls": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "levelOfEvidence": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "score": {
+              "type": "number"
+            },
+            "relatedChemicals": {
+              "type": "array"
+            },
+            "relatedDiseases": {
+              "type": "array"
+            },
+            "relatedGuidelines": {
+              "type": "array"
+            },
+            "types": {
+              "type": "array"
+            },
+            "allelePhenotypes": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Per allele, the phenotype PharmGKB records and whether the evidence for it is limited - each with allele, phenotype and limitedEvidence. This is the annotation's actual content: which genotype means what."
+            },
+            "relatedAlleles": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "The star alleles the annotation covers, each as a StarAllele with its PharmGKB id and symbol, e.g. 'CYP2D6*1'."
+            },
+            "relatedChemicalsLogic": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "How the related chemicals combine, 'Or' or 'And'. Whether the annotation applies to any one of the drugs or to the combination."
+            },
+            "location": {
+              "description": "The variant or haplotype the annotation is about, with its genes, genomic position and haplotype detail."
+            },
+            "overrideLevel": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when a curator set the level of evidence by hand rather than letting the score decide."
+            },
+            "scoreDetails": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The scoring that produced levelOfEvidence, as a JSON string PharmGKB embeds - the per-step scores behind the level. It is a string, not an object: parse it before reading it."
+            },
+            "pediatric": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the annotation is specific to paediatric patients."
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "PharmGKB's change history for the annotation, each entry with a date and description."
+            },
+            "relatedLabels": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Drug-label annotations PharmGKB links to this clinical annotation, each with its id and name."
+            },
+            "conflictingVariantAnnotationIds": {
+              "type": "array",
+              "description": "Variant annotations whose finding contradicts this one. A non-empty list means the evidence behind the level is not unanimous."
+            }
+          },
           "additionalProperties": true
         },
-        "score": {
-          "type": "number"
-        },
-        "relatedChemicals": {
-          "type": "array"
-        },
-        "relatedDiseases": {
-          "type": "array"
-        },
-        "relatedGuidelines": {
-          "type": "array"
-        },
-        "types": {
-          "type": "array"
-        },
-        "allelePhenotypes": {
-          "type": "array",
-          "items": {
-            "type": "object"
+        {
+          "type": "object",
+          "description": "Error result: the request was rejected or PharmGKB did not answer.",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "error_details": {
+              "type": [
+                "object",
+                "string",
+                "null"
+              ]
+            }
           },
-          "description": "Per allele, the phenotype PharmGKB records and whether the evidence for it is limited - each with allele, phenotype and limitedEvidence. This is the annotation's actual content: which genotype means what."
-        },
-        "relatedAlleles": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          },
-          "description": "The star alleles the annotation covers, each as a StarAllele with its PharmGKB id and symbol, e.g. 'CYP2D6*1'."
-        },
-        "relatedChemicalsLogic": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "How the related chemicals combine, 'Or' or 'And'. Whether the annotation applies to any one of the drugs or to the combination."
-        },
-        "location": {
-          "description": "The variant or haplotype the annotation is about, with its genes, genomic position and haplotype detail."
-        },
-        "overrideLevel": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "True when a curator set the level of evidence by hand rather than letting the score decide."
-        },
-        "scoreDetails": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The scoring that produced levelOfEvidence, as a JSON string PharmGKB embeds - the per-step scores behind the level. It is a string, not an object: parse it before reading it."
-        },
-        "pediatric": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "True when the annotation is specific to paediatric patients."
-        },
-        "history": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          },
-          "description": "PharmGKB's change history for the annotation, each entry with a date and description."
+          "required": [
+            "error"
+          ]
         }
-      },
-      "additionalProperties": true
+      ]
     }
   },
   {
@@ -641,7 +756,7 @@
   },
   {
     "name": "PharmGKB_get_dosing_guidelines",
-    "description": "Get pharmacogenetic dosing guidelines (CPIC/DPWG) from PharmGKB by guideline_id. IMPORTANT: use the 'clinpgxid' field from CPIC_list_guidelines (e.g., 'PA166251454'), NOT the 'pharmgkbid' field — old-format pharmgkbid values (e.g., 'PA166104996') return HTTP 404. The test example PA166251465 is for the warfarin guideline.",
+    "description": "Get pharmacogenetic dosing guidelines (CPIC, DPWG, AHA, AusNZ, RNPGx) from PharmGKB, either by guideline_id for one guideline or by gene for every guideline covering that gene (37 for CYP2C19 on 2026-12-28: 12 CPIC, 20 DPWG). The two forms return different records -- guideline_id answers a Guideline with its evidence level and literature, gene answers full GuidelineAnnotations with the recommendation text -- and their ids do not interchange. For guideline_id use the 'clinpgxid' field from CPIC_list_guidelines (e.g., 'PA166251465' for warfarin), NOT the 'pharmgkbid' field: old-format pharmgkbid values (e.g., 'PA166104996') return HTTP 404.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -651,12 +766,30 @@
         },
         "gene": {
           "type": "string",
-          "description": "Gene symbol (e.g., 'CYP2D6'). NOTE: Filtering by gene symbol is unreliable and may return a generic prompt instead of actual guidelines. Use guideline_id instead."
+          "description": "Gene symbol (e.g., 'CYP2D6'). Lists every guideline annotation covering that gene."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Alias for gene."
+        },
+        "gene_id": {
+          "type": "string",
+          "description": "PharmGKB Gene Accession ID (e.g., 'PA124' for CYP2C19). Lists every guideline annotation covering that gene."
+        },
+        "source": {
+          "type": "string",
+          "description": "For a gene listing: keep only one body's guidelines. CPIC, DPWG, AHA, AusNZ and RNPGx are the sources seen on 2026-12-28; case is ignored. Omit for all of them, and read metadata.sources_available to see which apply to this gene."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "For a gene listing: how many guideline annotations to return, 1-50. Default 5, because each entry carries the whole guideline text and runs to 15-28 KB."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "For a gene listing: how many annotations to skip. Default 0. Use metadata.next_offset to continue."
         }
       },
-      "required": [
-        "guideline_id"
-      ]
+      "required": []
     },
     "fields": {
       "operation": "dosing_guidelines"
@@ -665,74 +798,246 @@
     "test_examples": [
       {
         "guideline_id": "PA166251465"
+      },
+      {
+        "gene": "CYP2C19",
+        "source": "CPIC",
+        "limit": 1
       }
     ],
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "objCls": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "summaryMarkdown": {
-          "type": "object"
-        },
-        "textMarkdown": {
-          "type": "object"
-        },
-        "relatedChemicals": {
-          "type": "array"
-        },
-        "relatedGenes": {
-          "type": "array"
-        },
-        "level": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The guideline's evidence level, e.g. 'A'. Level A means CPIC considers the gene-drug pair actionable; it is the field that decides whether to act."
-        },
-        "link": {
-          "description": "The guideline's source record, with its resource and url."
-        },
-        "literature": {
-          "type": [
-            "array",
-            "null"
-          ],
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "A gene listing (gene or gene_id, no guideline_id): one full GuidelineAnnotation per guideline covering that gene, optionally narrowed by source. Also what a gene with no guidelines returns: an empty array, not an error.",
           "items": {
-            "type": "object"
-          },
-          "description": "The papers behind the guideline, each with its id and title."
+            "type": "object",
+            "properties": {
+              "objCls": {
+                "type": "string",
+                "description": "'GuidelineAnnotation' for every entry of a gene listing."
+              },
+              "id": {
+                "type": "string",
+                "description": "The guideline annotation's PharmGKB id, e.g. 'PA166104999'. It is NOT a guideline_id: /data/guideline answers 404 for it, so this tool's guideline_id argument will not fetch it."
+              },
+              "name": {
+                "type": "string",
+                "description": "e.g. 'Annotation of CPIC Clinical Guideline for imipramine and CYP2C19, CYP2D6' - the source, the drug and the genes in one line."
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Which body issued the guideline: CPIC, DPWG, AHA, AusNZ or RNPGx on 2026-12-28. A DPWG and a CPIC guideline for the same pair can recommend different things, so this decides which recommendation is being read."
+              },
+              "recommendation": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the annotation carries a prescribing recommendation at all."
+              },
+              "summaryMarkdown": {
+                "description": "PharmGKB's summary of the guideline, as an object with an HTML body."
+              },
+              "textMarkdown": {
+                "description": "The full guideline annotation text, as an object with an HTML body. This is the recommendation itself, and the reason a listing entry runs to tens of kilobytes."
+              },
+              "pediatricMarkdown": {
+                "description": "The paediatric-specific text, when there is one."
+              },
+              "relatedChemicals": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "relatedGenes": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "relatedAlleles": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "literature": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object"
+                }
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "crossReferences": {
+                "type": "array"
+              },
+              "alternateDrugAvailable": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the guideline names another drug to use instead."
+              },
+              "dosingInformation": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the guideline gives a dose adjustment, not only a warning."
+              },
+              "hasTestingInfo": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "otherPrescribingGuidance": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "cancerGenome": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "pediatric": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "descriptiveVideoId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
         },
-        "pediatric": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "True when the guideline is paediatric-specific."
-        },
-        "relatedAnnotations": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "object"
+        {
+          "type": "object",
+          "description": "One guideline, returned when guideline_id names one. PharmGKB answers /data/guideline as a Guideline: level, link, literature and relatedAnnotations. It is a different record from the GuidelineAnnotation a gene listing returns, and the two id spaces do not overlap.",
+          "not": {
+            "required": [
+              "error"
+            ]
           },
-          "description": "Other PharmGKB annotations for the same pair."
+          "properties": {
+            "objCls": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "summaryMarkdown": {
+              "type": "object"
+            },
+            "textMarkdown": {
+              "type": "object"
+            },
+            "relatedChemicals": {
+              "type": "array"
+            },
+            "relatedGenes": {
+              "type": "array"
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The guideline's evidence level, e.g. 'A'. Level A means CPIC considers the gene-drug pair actionable; it is the field that decides whether to act."
+            },
+            "link": {
+              "description": "The guideline's source record, with its resource and url."
+            },
+            "literature": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object"
+              },
+              "description": "The papers behind the guideline, each with its id and title."
+            },
+            "pediatric": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the guideline is paediatric-specific."
+            },
+            "relatedAnnotations": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object"
+              },
+              "description": "Other PharmGKB annotations for the same pair."
+            },
+            "terms": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object"
+              },
+              "description": "The controlled terms PharmGKB attaches to the guideline."
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "description": "Error result: the request was rejected or PharmGKB did not answer.",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "error_details": {
+              "type": [
+                "object",
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      },
-      "additionalProperties": true
+      ]
     }
   },
   {
