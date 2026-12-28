@@ -7,7 +7,7 @@ eSearch to get PMIDs, then fetching iCite citation metrics for those PMIDs.
 
 from typing import Any, Dict
 from .base_rest_tool import BaseRESTTool
-from .http_utils import request_with_retry
+from .http_utils import redact_url_secrets, request_with_retry
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
 
@@ -196,4 +196,4 @@ class ICiteSearchPublicationsTool(BaseRESTTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"iCite search error: {e}"}
+            return {"status": "error", "error": f"iCite search error: {redact_url_secrets(str(e))}"}

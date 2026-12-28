@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
+from .http_utils import redact_url_secrets
 from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .ncbi_eutils_tool import wait_for_ncbi
 from .public_url import public_only
@@ -612,13 +613,13 @@ class PubMedGuidelinesTool(BaseTool):
         except requests.exceptions.RequestException as e:
             return {
                 "status": "error",
-                "error": f"Failed to search PubMed: {str(e)}",
+                "error": f"Failed to search PubMed: {redact_url_secrets(str(e))}",
                 "source": "PubMed",
             }
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Error processing PubMed response: {str(e)}",
+                "error": f"Error processing PubMed response: {redact_url_secrets(str(e))}",
                 "source": "PubMed",
             }
 
@@ -2147,13 +2148,13 @@ class CMAGuidelinesTool(BaseTool):
         except requests.exceptions.RequestException as e:
             return {
                 "status": "error",
-                "error": f"PubMed search failed: {str(e)}",
+                "error": f"PubMed search failed: {redact_url_secrets(str(e))}",
                 "source": "CMA",
             }
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Error searching Canadian guidelines: {str(e)}",
+                "error": f"Error searching Canadian guidelines: {redact_url_secrets(str(e))}",
                 "source": "CMA",
             }
 
