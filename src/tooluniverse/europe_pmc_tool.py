@@ -1850,7 +1850,10 @@ class EuropePMCStructuredFullTextTool(BaseTool):
                     "status": "error",
                     "error": (
                         f"Could not resolve PMID {pmid} to a PMC ID. "
-                        "The article may not be in PubMed Central or may not have open-access full text."
+                        "The article may not be in PubMed Central or may not have "
+                        "open-access full text. PubMed_get_article returns its "
+                        "abstract and metadata, and Unpaywall_get_full_text_url "
+                        "finds a free copy elsewhere if the publisher has one."
                     ),
                 }
 
