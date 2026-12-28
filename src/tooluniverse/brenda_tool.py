@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .sabiork_tool import SABIO_ORGANISM, parse_solr_kinetic_law
 from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
@@ -350,7 +351,7 @@ class BRENDATool(BaseTool):
         try:
             url = (
                 "https://rest.uniprot.org/uniprotkb/search"
-                f"?query=protein_name:{enzyme_name}+AND+ec:*"
+                f"?query=protein_name:{quote_value(enzyme_name)}+AND+ec:*"
                 "&fields=ec&format=json&size=5"
             )
             resp = requests.get(url, timeout=15)

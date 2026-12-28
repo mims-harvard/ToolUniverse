@@ -150,11 +150,14 @@ If `npx` is not found, install Node.js from [nodejs.org](https://nodejs.org) (LT
 
 **Option B — git clone (if npx fails):**
 ```bash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/mims-harvard/ToolUniverse.git /tmp/tu-skills
-cd /tmp/tu-skills && git sparse-checkout set skills
-# macOS — adjust path for Linux (~/.config/Claude/skills/) or Windows (%APPDATA%\Claude\skills\)
-mkdir -p ~/Library/Application\ Support/Claude/skills && cp -r /tmp/tu-skills/skills/* ~/Library/Application\ Support/Claude/skills/
-rm -rf /tmp/tu-skills
+# macOS — adjust path for Linux (~/.config/Claude/skills) or Windows (%APPDATA%\Claude\skills)
+skills_dir=~/Library/Application\ Support/Claude/skills
+tmp=$(mktemp -d) &&
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/mims-harvard/ToolUniverse.git "$tmp" &&
+  git -C "$tmp" sparse-checkout set skills &&
+  mkdir -p "$skills_dir" && cp -r "$tmp"/skills/* "$skills_dir"/ &&
+  echo "Skills installed" || echo "Skills NOT installed"
+rm -rf "$tmp"
 ```
 
 ## Verifying Skills Are Installed

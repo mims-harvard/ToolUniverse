@@ -94,7 +94,7 @@ def cache_dir() -> Path:
     root = os.environ.get("TOOLUNIVERSE_CACHE_DIR") or os.path.join(
         os.path.expanduser("~"), ".cache", "tooluniverse"
     )
-    path = Path(root) / "benchmarks"
+    path = Path(root).expanduser() / "benchmarks"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

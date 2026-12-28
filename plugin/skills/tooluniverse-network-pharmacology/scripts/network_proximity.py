@@ -15,7 +15,8 @@ degree-matched to the real targets. Z < -0.15 (and a low empirical p) indicates
 the drug targets are significantly closer to the disease module than chance.
 
 Network: STRING v12 human, high-confidence edges (combined_score >= 700),
-downloaded once and cached. Requires networkx + a one-time ~MB download.
+downloaded once and cached in ~/.cache/tooluniverse/string (or under
+XDG_CACHE_HOME). Requires networkx + a one-time ~MB download.
 
 Usage:
     python network_proximity.py --targets EGFR,ERBB2 --disease TP53,KRAS,PIK3CA
@@ -30,12 +31,15 @@ import os
 import random
 import statistics
 import sys
-import tempfile
 import urllib.request
 
 STRING_LINKS = "https://stringdb-downloads.org/download/protein.links.v12.0/9606.protein.links.v12.0.txt.gz"
 STRING_INFO = "https://stringdb-downloads.org/download/protein.info.v12.0/9606.protein.info.v12.0.txt.gz"
-CACHE_DIR = os.path.join(tempfile.gettempdir(), "string_cache")
+CACHE_DIR = os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+    "tooluniverse",
+    "string",
+)
 MIN_SCORE = 700  # high-confidence
 
 
@@ -44,7 +48,8 @@ def _cached(url, name):
     path = os.path.join(CACHE_DIR, name)
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         sys.stderr.write(f"Downloading {name} (one-time)...\n")
-        urllib.request.urlretrieve(url, path)
+        urllib.request.urlretrieve(url, path + ".part")
+        os.replace(path + ".part", path)
     return path
 
 
