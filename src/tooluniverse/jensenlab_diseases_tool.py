@@ -90,29 +90,31 @@ def _jensen_get(
 
 
 def _parse_association_payload(payload: Any) -> Tuple[List[Dict[str, Any]], bool]:
-    """Turn the API's ``[{id: {...}, ...}, complete]`` payload into a list.
+    """Turn the API's ``[{id: {...}, ...}, more]`` payload into (list, complete).
 
     The API keys each partner entity by its identifier and carries the rest
     of the fields (name, score, evidence, source, url, ...) in the value.
     We lift the identifier into an ``id`` field and keep every other field
-    the API returned, so nothing is dropped. The trailing boolean is the
-    API's own "complete" flag and is returned separately.
+    the API returned, so nothing is dropped. The trailing boolean says that
+    MORE associations exist than were returned: true for the first 3 genes of
+    DOID:10652, false for all 46 of its experiments channel.
     """
-    complete = False
+    if not (
+        isinstance(payload, list)
+        and len(payload) == 2
+        and isinstance(payload[0], dict)
+        and isinstance(payload[1], bool)
+    ):
+        raise ValueError("unexpected answer")
     results: List[Dict[str, Any]] = []
-    if isinstance(payload, list) and payload:
-        body = payload[0]
-        if len(payload) > 1 and isinstance(payload[1], bool):
-            complete = payload[1]
-        if isinstance(body, dict):
-            for entity_id, fields in body.items():
-                if isinstance(fields, dict):
-                    record = {"id": entity_id}
-                    record.update(fields)
-                else:
-                    record = {"id": entity_id, "value": fields}
-                results.append(record)
-    return results, complete
+    for entity_id, fields in payload[0].items():
+        if isinstance(fields, dict):
+            record = {"id": entity_id}
+            record.update(fields)
+        else:
+            record = {"id": entity_id, "value": fields}
+        results.append(record)
+    return results, not payload[1]
 
 
 @register_tool("JensenLabDISEASESTool")
@@ -137,12 +139,19 @@ class JensenLabDISEASESTool(BaseTool):
         )
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        if self.operation == "get_disease_genes":
-            return self._get_disease_genes(arguments)
-        if self.operation == "get_gene_diseases":
-            return self._get_gene_diseases(arguments)
-        if self.operation == "search_textmining_genes":
-            return self._search_textmining_genes(arguments)
+        try:
+            if self.operation == "get_disease_genes":
+                return self._get_disease_genes(arguments)
+            if self.operation == "get_gene_diseases":
+                return self._get_gene_diseases(arguments)
+            if self.operation == "search_textmining_genes":
+                return self._search_textmining_genes(arguments)
+        except ValueError:
+            return {
+                "status": "error",
+                "error": "JensenLab did not answer in its documented format, so "
+                "this says nothing about which associations exist. Try again later.",
+            }
         return {"status": "error", "error": f"Unknown operation: {self.operation}"}
 
     @staticmethod
