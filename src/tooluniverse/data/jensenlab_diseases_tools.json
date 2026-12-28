@@ -32,7 +32,13 @@
           "properties": {
             "status": {"const": "success"},
             "data": {"type": "array", "items": {"type": "object"}},
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer", "description": "Associations returned. The API can return fewer than 'limit' although more exist, so read 'complete' and not this number."},
+                "complete": {"type": "boolean", "description": "True when no further association exists in this channel; false when more exist, in which case raise 'limit' (at most 1000)."}
+              }
+            }
           },
           "required": ["status", "data"]
         },
@@ -84,7 +90,13 @@
           "properties": {
             "status": {"const": "success"},
             "data": {"type": "array", "items": {"type": "object"}},
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer", "description": "Associations returned. The API can return fewer than 'limit' although more exist, so read 'complete' and not this number."},
+                "complete": {"type": "boolean", "description": "True when no further association exists in this channel; false when more exist, in which case raise 'limit' (at most 1000)."}
+              }
+            }
           },
           "required": ["status", "data"]
         },
@@ -131,7 +143,13 @@
           "properties": {
             "status": {"const": "success"},
             "data": {"type": "array", "items": {"type": "object"}},
-            "metadata": {"type": "object"}
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "count": {"type": "integer", "description": "Associations returned. The API can return fewer than 'limit' although more exist, so read 'complete' and not this number."},
+                "complete": {"type": "boolean", "description": "True when no further association exists in this channel; false when more exist, in which case raise 'limit' (at most 1000)."}
+              }
+            }
           },
           "required": ["status", "data"]
         },
