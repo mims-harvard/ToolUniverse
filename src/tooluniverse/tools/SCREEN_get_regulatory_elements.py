@@ -1,7 +1,7 @@
 """
 SCREEN_get_regulatory_elements
 
-Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return genuine...
+Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return ENCODE ...
 """
 
 from typing import Any, Optional, Callable
@@ -22,7 +22,7 @@ def SCREEN_get_regulatory_elements(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return genuine...
+    Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return ENCODE ...
 
     Parameters
     ----------

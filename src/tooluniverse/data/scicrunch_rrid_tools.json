@@ -2,7 +2,7 @@
   {
     "name": "SciCrunch_resolve_rrid",
     "type": "SciCrunchRRIDTool",
-    "description": "Resolve any Research Resource Identifier (RRID) via SciCrunch's registry: software/tools (SCR_ prefix), cell lines, model organisms, and plasmids, plus a general fallback for any other RRID. Example: rrid='SCR_002526' (Stereo Investigator software) returns its name, description, categories, cross-reference identifiers (alternate_identifiers), availability/licence, landing-page URLs, and proper citation. For antibody RRIDs (AB_ prefix), AntibodyRegistry_resolve_rrid gives richer antibody-specific fields (target, clonality, host organism).",
+    "description": "Resolve any Research Resource Identifier (RRID) via SciCrunch's registry: software/tools (SCR_ prefix), cell lines, model organisms, and plasmids, plus a general fallback for any other RRID. Example: rrid='SCR_002526' (Stereo Investigator software) returns its name, description, categories, cross-reference identifiers (alternate_identifiers), availability/licence, landing-page URLs, and proper citation. One RRID can resolve to many records, one per vendor/catalogue number (HeLa, RRID:CVCL_0030, has 30), each with its own proper citation and its own curation issues; the record fields describe the resource itself, while proper_citations, vendors, issues and discontinued span all of them and metadata.total_records says how many there were. For antibody RRIDs (AB_ prefix), AntibodyRegistry_resolve_rrid gives richer antibody-specific fields (target, clonality, host organism).",
     "fields": {
       "operation": "resolve_rrid"
     },
@@ -35,6 +35,11 @@
             "keywords": {"type": "array", "items": {"type": "string"}},
             "synonyms": {"type": "array", "items": {"type": "string"}},
             "proper_citation": {"type": ["string", "null"]},
+            "proper_citations": {"type": "array", "items": {"type": "string"}, "description": "Every record's proper citation, deduplicated. One RRID resolves to one record per vendor/catalogue number (HeLa, RRID:CVCL_0030, has 30), each with its own citation, so proper_citation is one vendor's and not necessarily the one a paper should use."},
+            "vendors": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": ["string", "null"]}, "catalog_number": {"type": ["string", "null"]}, "uri": {"type": ["string", "null"]}}}, "description": "Who supplies the resource and under which catalogue number, across every record for this RRID."},
+            "issues": {"type": "array", "items": {"type": "object", "properties": {"issue": {"type": ["string", "null"]}, "vendor": {"type": ["string", "null"]}, "catalog_number": {"type": ["string", "null"]}, "comments": {"type": ["string", "null"]}, "discontinued": {"type": "boolean"}, "direct": {"type": "boolean"}}}, "description": "Curation issues SciCrunch records against the resource, 'Discontinued' among them. direct=false means the issue was inherited from another vendor's entry for the same resource."},
+            "issue_status": {"type": "array", "items": {"type": "string"}, "description": "SciCrunch's own issue summary, e.g. 'No Known Issues' or 'Issues found'."},
+            "discontinued": {"type": "boolean", "description": "True when any record for this RRID is flagged discontinued."},
             "landing_page_urls": {"type": "array", "items": {"type": "string"}},
             "alternate_landing_page_urls": {"type": "array", "items": {"type": "string"}, "description": "Mirror/alternate landing pages beside the primary homepage."}
           }

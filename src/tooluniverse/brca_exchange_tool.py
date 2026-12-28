@@ -76,10 +76,14 @@ class BRCAExchangeTool(BaseTool):
             "search_term": str(search_term).strip(),
             "page_size": page_size,
             "page_num": page_num,
-            # The backend returns an empty result set unless at least one
-            # column is requested via `include`; this flag is always present
-            # on every variant record and does not filter the result set.
-            "include": "Variant_in_ENIGMA",
+            # `include` is a row filter, not a column selector: the backend
+            # keeps only variants whose named source flag is true, and returns
+            # nothing at all when the parameter is absent. Asking for
+            # Variant_in_ENIGMA therefore hid every variant without an ENIGMA
+            # record -- search_term=c.5096 gave 28 of the 139 matches, and the
+            # other 111 looked as though they did not exist. `all` is the
+            # backend's own value for "do not filter by source".
+            "include": "all",
         }
         order_by = params.get("order_by")
         if order_by:
