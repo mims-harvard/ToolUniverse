@@ -4,6 +4,13 @@ from .base_tool import BaseTool
 from .base_rest_tool import BaseRESTTool
 from .tool_registry import register_tool
 
+# Zenodo's record search refuses `size` above 25 for an anonymous request:
+# HTTP 400 "Page size cannot be greater than 25. Please use authenticated
+# requests to increase the limit to 100." ToolUniverse sends no Zenodo
+# credentials (no token parameter exists on any Zenodo tool), so 25 is the
+# real ceiling and `page` is the only way past it.
+SEARCH_PAGE_SIZE_MAX = 25
+
 
 @register_tool("ZenodoRESTTool")
 class ZenodoRESTTool(BaseRESTTool):
@@ -27,11 +34,17 @@ class ZenodoRESTTool(BaseRESTTool):
         if (
             isinstance(limit, bool)
             or not isinstance(limit, int)
-            or not 1 <= limit <= 200
+            or not 1 <= limit <= SEARCH_PAGE_SIZE_MAX
         ):
             return {
                 "status": "error",
-                "error": "limit must be an integer between 1 and 200",
+                "error": (
+                    f"limit must be an integer between 1 and {SEARCH_PAGE_SIZE_MAX}. "
+                    "Zenodo caps a page at 25 records without a login, and this tool "
+                    "sends no credentials, so a larger page is refused by the service "
+                    "(HTTP 400). Use `page` to continue: metadata.next_page gives the "
+                    "next one while metadata.has_more is true."
+                ),
                 "parameter": "limit",
             }
         if isinstance(page, bool) or not isinstance(page, int) or page < 1:
