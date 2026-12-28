@@ -1,7 +1,7 @@
 [
   {
     "name": "OncoKB_annotate_mutations",
-    "description": "Annotate a cancer mutation using OncoKB. Accepts query string like 'BRAF V600E' or separate gene/variant parameters. Returns oncogenicity, mutation effect, and FDA-approved therapies. Alias for OncoKB_annotate_variant with query-string parsing. Demo mode available for BRAF, TP53, ROS1.",
+    "description": "Annotate a cancer mutation using OncoKB. Accepts query string like 'BRAF V600E' or separate gene/variant parameters. Returns oncogenicity, mutation effect, and FDA-approved therapies. Alias for OncoKB_annotate_variant with query-string parsing. Requires ONCOKB_API_TOKEN; OncoKB answers nothing without one.",
     "type": "OncoKBTool",
     "parameter": {
       "type": "object",
@@ -499,7 +499,7 @@
   },
   {
     "name": "OncoKB_annotate_variant",
-    "description": "Annotate a cancer variant for oncogenic potential and treatment implications using OncoKB. Returns evidence level, oncogenicity, mutation effect, and FDA-approved therapies. Requires ONCOKB_API_TOKEN env var (demo mode available for BRAF, TP53, ROS1). Example: BRAF V600E in melanoma.",
+    "description": "Annotate a cancer variant for oncogenic potential and treatment implications using OncoKB. Returns evidence level, oncogenicity, mutation effect, and FDA-approved therapies. Requires ONCOKB_API_TOKEN env var; OncoKB answers nothing without one. Example: BRAF V600E in melanoma.",
     "type": "OncoKBTool",
     "parameter": {
       "type": "object",
@@ -1005,7 +1005,7 @@
         "type": "secret",
         "register_url": "https://www.oncokb.org/apiAccess",
         "purpose": "Annotate cancer variants with oncogenicity and matched therapy implications.",
-        "without": "Runs in demo mode (BRAF, TP53, ROS1 only) without a token."
+        "without": "Answers nothing without a token: every endpoint but /info replies HTTP 401."
       }
     },
     "fields": {
@@ -1014,7 +1014,7 @@
   },
   {
     "name": "OncoKB_get_gene_info",
-    "description": "Get gene-level oncogenic information from OncoKB. Returns whether gene is an oncogene, tumor suppressor, or both. Includes curated background information. Requires ONCOKB_API_TOKEN env var (demo mode available for BRAF, TP53, ROS1).",
+    "description": "Get gene-level oncogenic information from OncoKB. Returns whether gene is an oncogene, tumor suppressor, or both. Includes curated background information. Requires ONCOKB_API_TOKEN env var; OncoKB answers nothing without one.",
     "type": "OncoKBTool",
     "parameter": {
       "type": "object",
@@ -1027,7 +1027,7 @@
         },
         "gene": {
           "type": "string",
-          "description": "Gene symbol (e.g., BRAF, TP53, ROS1). Without ONCOKB_API_TOKEN only BRAF, TP53, and ROS1 are available (demo mode)."
+          "description": "Gene symbol (e.g., BRAF, TP53, ROS1). ONCOKB_API_TOKEN is required; OncoKB answers no gene without it."
         },
         "gene_symbol": {
           "type": "string",

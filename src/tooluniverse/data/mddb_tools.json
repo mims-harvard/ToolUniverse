@@ -2,7 +2,7 @@
   {
     "name": "MDDB_search_projects",
     "type": "MDDBTool",
-    "description": "Search MDDB, an index of over 15,000 molecular dynamics simulation trajectories (MoDEL, BioExcel, DESRES-ANTON, and community depositions), by protein name or PDB id. Example: query='kinase' or query='6M71'. Returns each project's accession for use with MDDB_get_project.",
+    "description": "Search MDDB, an index of over 15,000 molecular dynamics simulation trajectories (MoDEL, BioExcel, DESRES-ANTON, and community depositions), by protein name, protein domain, PDB id or UniProt accession. Example: query='carbonic anhydrase', query='6M71' or query='P00918'. A name or PDB id is matched first against project name, description, authors, groups and UniProt references; if that finds nothing, the protein-domain metadata is searched instead, and metadata.matched_by says which pass answered. Returns each project's accession for use with MDDB_get_project.",
     "fields": {
       "operation": "search_projects"
     },
@@ -12,7 +12,7 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "Protein name or PDB id, e.g. 'kinase', '6M71'."
+          "description": "Protein name, protein domain, PDB id or UniProt accession, e.g. 'carbonic anhydrase', '6M71', 'P00918'. Cannot contain an apostrophe."
         },
         "limit": {
           "type": ["integer", "null"],
@@ -31,6 +31,11 @@
               "name": {"type": ["string", "null"]},
               "pdb_ids": {"type": "array", "items": {"type": "string"}},
               "description": {"type": ["string", "null"]},
+              "domains": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "The protein domains MDDB records for the simulated system, e.g. 'Carbonic anhydrase 2'. This is where MDDB keeps protein names, and what a query that matched no name was matched against -- see metadata.matched_by."
+              },
               "force_field": {},
               "program": {"type": ["string", "null"]}
             }
@@ -45,7 +50,8 @@
     },
     "test_examples": [
       {"query": "kinase", "limit": 5},
-      {"query": "6M71", "limit": 5}
+      {"query": "6M71", "limit": 5},
+      {"query": "carbonic anhydrase", "limit": 3}
     ]
   },
   {

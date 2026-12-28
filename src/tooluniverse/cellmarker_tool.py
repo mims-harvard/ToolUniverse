@@ -44,6 +44,7 @@ from requests.adapters import HTTPAdapter
 
 from .base_tool import BaseTool
 from .bounded_retry import BoundedRetry
+from .http_utils import CONNECT_TIMEOUT_S
 from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 from .utils import get_user_cache_dir, open_to_everybody
@@ -61,6 +62,7 @@ _BROWSER_UA = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
+_SILENCE_S = 30
 # The number changes when the layout of the file does.
 _INDEX_NAME = "markers_v1.sqlite"
 # After this long the file is made anew, so that it follows the site's updates.
@@ -105,6 +107,8 @@ def _session() -> requests.Session:
     session = requests.Session()
     retry = BoundedRetry(
         total=3,
+        connect=1,
+        read=1,
         status_forcelist=[429, 500, 502, 503, 504],
         backoff_factor=0.5,
         allowed_methods=frozenset(["GET"]),
@@ -125,7 +129,10 @@ def _download_marker_table(path: str, timeout: int) -> None:
             resp = session.get(
                 url,
                 headers={"User-Agent": _BROWSER_UA},
-                timeout=timeout,
+                # For the connection and for a pause in the data, not for the whole
+                # download. 180 s for each, four times, let one question
+                # wait 12 minutes for a site that does not answer.
+                timeout=(CONNECT_TIMEOUT_S, min(timeout, _SILENCE_S)),
                 stream=True,
             )
             resp.raise_for_status()

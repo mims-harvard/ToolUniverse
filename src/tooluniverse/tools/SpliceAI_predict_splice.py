@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def SpliceAI_predict_splice(
     variant: str,
     genome: Optional[str] = "38",
-    distance: Optional[int] = 50,
+    distance: Optional[int] = 500,
     mask: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -28,7 +28,7 @@ def SpliceAI_predict_splice(
     genome : str
         Genome build: 37 (GRCh37/hg19) or 38 (GRCh38/hg38). Default: 38
     distance : int
-        Distance parameter for model (default: 50). Larger values capture more distal...
+        Scanning distance in bases either side of the variant (default: 500, which is...
     mask : bool
         Use masked scores (recommended for variant interpretation). Raw scores better...
     stream_callback : Callable, optional

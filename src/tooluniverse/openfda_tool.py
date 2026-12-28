@@ -4938,10 +4938,47 @@ class OpenFDASearchTool(BaseRESTTool):
     without that code (a closed endpoint) is still an error.
     """
 
+    # Twelve tools share this class, one per openFDA endpoint, and only
+    # drug/label.json answers SPL tables; the rest must keep their shape
+    # untouched, so the compaction below is gated on the endpoint the config
+    # names rather than on finding a `*_table` key.
+    _SPL_TABLE_ENDPOINT = "/drug/label.json"
+
+    def _compact_tables(self, result: Dict[str, Any]) -> Dict[str, Any]:
+        """Render this label's raw SPL HTML tables as compact text.
+
+        ``FDADrugLabelTool.run`` has done this since #1260 and this class, which
+        extends ``BaseRESTTool`` rather than ``FDATool``, never called it -- so
+        the 153 ``FDA_get_*`` tools got the compaction and the raw label search
+        did not. Measured live 2026-12-28,
+        ``{"search": "openfda.brand_name:ozempic", "limit": 1}`` answered
+        405,258 characters for ONE label, 221,462 of them five ``*_table``
+        fields of raw SPL HTML repeating what the prose sections already say.
+        Compacting them gives 250,327 characters, 38.2% smaller, with 70.0% of
+        the table bytes gone and every number verified still present.
+
+        ``_compact_label_tables`` reads ``result["results"]``; a
+        ``BaseRESTTool`` answer nests that under ``data``.
+        """
+        endpoint = str((self.tool_config.get("fields") or {}).get("endpoint") or "")
+        if not endpoint.endswith(self._SPL_TABLE_ENDPOINT):
+            return result
+        if not isinstance(result, dict):
+            return result
+        data = result.get("data")
+        if not isinstance(data, dict):
+            return result
+        compacted = _compact_label_tables(data)
+        if compacted is data:
+            return result
+        out = dict(result)
+        out["data"] = compacted
+        return out
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         result = super().run(arguments)
         if not _openfda_matched_nothing(result):
-            return result
+            return self._compact_tables(result)
         answer, notes = _explain_openfda_no_match(
             super().run,
             result,

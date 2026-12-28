@@ -180,7 +180,7 @@
                   "object",
                   "null"
                 ],
-                "description": "HAL links for navigating the API",
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left.",
                 "additionalProperties": {
                   "type": [
                     "null",
@@ -433,7 +433,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               },
               "user_requested": {
                 "type": [
@@ -567,7 +567,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               }
             }
           }
@@ -1141,7 +1141,7 @@
                   "object",
                   "null"
                 ],
-                "description": "HAL links for navigating the API",
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left.",
                 "additionalProperties": {
                   "type": [
                     "null",
@@ -1515,7 +1515,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               },
               "multi_snp_haplotype": {
                 "type": [
@@ -1733,7 +1733,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               },
               "multi_snp_haplotype": {
                 "type": [
@@ -2001,7 +2001,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               },
               "user_requested": {
                 "type": [
@@ -2139,7 +2139,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               }
             }
           }
@@ -2300,7 +2300,7 @@
               },
               "_links": {
                 "type": "object",
-                "description": "API links"
+                "description": "Links to this record's sub-resources, each fetched as a plain GET: an association's 'loci' (locus description, genome_wide and limited_list flags, author-reported genes), a study's 'ancestries', an SNP's 'genomic_contexts'. No gwas tool returns these, so the links are the only route to them. The 'self' link, and an association's 'snp' link, are omitted here: they repeat the row and the identifier searched for, which gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id take directly. On the measured rs7903146 page the three links were 28.1% of the answer and these two of them 17.9%. Absent when a row has no sub-resource left."
               },
               "multi_snp_haplotype": {
                 "type": [
