@@ -279,6 +279,7 @@ The skill evaluates studies based on:
 - `gwas_get_study_by_id`: Get detailed study metadata
 - `gwas_get_associations_for_study`: Retrieve study associations
 - `gwas_get_associations_for_snp`: Get SNP associations across studies
+- `gwas_get_snp_by_id`: A variant's own alleles, per strand, to read reported effect alleles against
 - `gwas_search_associations`: Search associations by trait
 
 ### Open Targets Genetics GraphQL API
