@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3098 scientific tools.
+Type-safe Python interface to 3100 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1601,6 +1601,8 @@ if TYPE_CHECKING:
     from .InterPro_search_entries import InterPro_search_entries
     from .InterVar_classify_variant import InterVar_classify_variant
     from .JASPAR_get_transcription_factors import JASPAR_get_transcription_factors
+    from .JPLHorizons_get_body_data import JPLHorizons_get_body_data
+    from .JPLHorizons_lookup_object import JPLHorizons_lookup_object
     from .JensenLabDISEASES_get_disease_genes import JensenLabDISEASES_get_disease_genes
     from .JensenLabDISEASES_get_gene_diseases import JensenLabDISEASES_get_gene_diseases
     from .JensenLabDISEASES_search_textmining_genes import (
@@ -5063,6 +5065,8 @@ __all__ = [
     "InterPro_search_entries",
     "InterVar_classify_variant",
     "JASPAR_get_transcription_factors",
+    "JPLHorizons_get_body_data",
+    "JPLHorizons_lookup_object",
     "JensenLabDISEASES_get_disease_genes",
     "JensenLabDISEASES_get_gene_diseases",
     "JensenLabDISEASES_search_textmining_genes",

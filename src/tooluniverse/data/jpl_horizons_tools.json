@@ -49,11 +49,7 @@
                       "string",
                       "null"
                     ],
-<<<<<<< HEAD
-                    "description": "SPK ID for use in ephemeris queries (e.g., '499' for Mars, '2000001' for Ceres, '-77' for Cassini). Pass it to JPLHorizons_get_body_data as COMMAND unchanged: a small body's SPK ID is 7 digits or more and is never confused with a planet's"
-=======
-                    "description": "SPK ID for use in ephemeris queries (e.g., '499' for Mars, '-77' for Cassini). A numbered small body needs a trailing semicolon as a COMMAND value: Ceres is '1;', because a bare '1' is the Mercury barycenter."
->>>>>>> origin/main
+                    "description": "SPK ID for use in ephemeris queries (e.g., '499' for Mars, '2000001' for Ceres, '-77' for Cassini). Pass it to JPLHorizons_get_body_data as COMMAND unchanged: a small body's SPK ID is 7 digits or more and is never confused with a planet's. A numbered small body may also be written with a trailing semicolon ('1;' for Ceres), because a bare '1' is the Mercury barycenter."
                   },
                   "name": {
                     "type": "string",
@@ -117,21 +113,13 @@
   },
   {
     "name": "JPLHorizons_get_body_data",
-<<<<<<< HEAD
-    "description": "Get physical and orbital data for a solar system body from the JPL Horizons system. Returns mass, radius, density, rotation period, orbital elements, albedo, and other physical properties. This is the authoritative source for solar system body parameters. COMMAND values: major planets use 3-digit codes (199=Mercury, 299=Venus, 399=Earth, 499=Mars, 599=Jupiter, 699=Saturn, 799=Uranus, 899=Neptune), moons add parent body (301=Moon, 401=Phobos), asteroids use their number with a trailing semicolon (433;=Eros) or their SPK ID (2000001=Ceres). A bare number from 1 to 10 is a PLANETARY BARYCENTRE or the Sun, not an asteroid: COMMAND='1' answers with Mercury, not with 1 Ceres, so asteroid 1 must be written '1;' or '2000001'. Use JPLHorizons_lookup_object to find the SPK ID.",
-=======
     "description": "Get physical and orbital data for a solar system body from the JPL Horizons system. Returns mass, radius, density, rotation period, orbital elements, albedo, and other physical properties. This is the authoritative source for solar system body parameters. COMMAND values: major planets use 3-digit codes (199=Mercury, 299=Venus, 399=Earth, 499=Mars, 599=Jupiter, 699=Saturn, 799=Uranus, 899=Neptune), moons add parent body (301=Moon, 401=Phobos). A numbered small body takes its number with a trailing semicolon: '1;'=Ceres, '2;'=Pallas, '433;'=Eros. Without the semicolon a number from 1 to 10 is read as a major body or barycenter instead and Horizons answers for that body under status success -- a bare '1' returns Mercury, a bare '2' returns Venus. Use JPLHorizons_lookup_object to find the COMMAND code.",
->>>>>>> origin/main
     "parameter": {
       "type": "object",
       "properties": {
         "COMMAND": {
           "type": "string",
-<<<<<<< HEAD
-          "description": "JPL Horizons body ID. Planets: '199' (Mercury), '299' (Venus), '399' (Earth), '499' (Mars), '599' (Jupiter), '699' (Saturn), '799' (Uranus), '899' (Neptune). Moon: '301'. Pluto: '999'. Sun: '10'. Asteroids and comets: the number with a trailing semicolon ('433;' = Eros) or the SPK ID from JPLHorizons_lookup_object ('2000001' = Ceres). A bare 1 to 10 is a barycentre or the Sun, NOT a small body of that number: '1' answers with Mercury (199 / 1), while '1;' and '2000001' answer with 1 Ceres."
-=======
           "description": "JPL Horizons body ID. Planets: '199' (Mercury), '299' (Venus), '399' (Earth), '499' (Mars), '599' (Jupiter), '699' (Saturn), '799' (Uranus), '899' (Neptune). Moon: '301'. Pluto: '999'. A numbered small body needs a trailing semicolon: Ceres '1;', Pallas '2;', Eros '433;'. A bare number from 1 to 10 is a major body or barycenter, so '1' returns Mercury and '2' returns Venus, as a successful answer for the wrong body. Use JPLHorizons_lookup_object to find IDs."
->>>>>>> origin/main
         }
       },
       "required": [
