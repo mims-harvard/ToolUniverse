@@ -111,24 +111,10 @@ def _tool(stem, name):
     raise AssertionError(f"{name} not in {stem}.json")
 
 
-def _matching(branches, instance, defs=None):
-    """Which branches accept *instance*, each checked on its own.
-
-    A branch is lifted out of its schema to be checked, which leaves any
-    `$ref` into the schema's root `$defs` pointing at nothing -- 106 branches
-    in the corpus carry one. Those `$ref`s sit on a property the envelopes
-    here do not have, so they were never followed and the walk looked
-    healthy; a `$ref` at a branch's own root is followed every time and the
-    validator raises PointerToNowhere instead of answering. Carrying `$defs`
-    across with the branch is what makes the question answerable at all.
-    """
-    schemas = [
-        dict(branch, **{"$defs": defs}) if defs and "$defs" not in branch else branch
-        for branch in branches
-    ]
+def _matching(branches, instance):
     return [
         i
-        for i, branch in enumerate(schemas)
+        for i, branch in enumerate(branches)
         if not list(Draft7Validator(branch).iter_errors(instance))
     ]
 
@@ -157,7 +143,7 @@ def test_every_measured_tool_is_still_here():
 def test_the_failure_the_tool_sends_matches_exactly_one_branch(key, envelope):
     stem, name = key
     schema = _tool(stem, name)["return_schema"]
-    hits = _matching(schema["oneOf"], envelope, schema.get("$defs"))
+    hits = _matching(schema["oneOf"], envelope)
     assert len(hits) == 1, (
         f"{name}: its own error envelope matches branches {hits}; "
         "none means the failure is undescribed, two means oneOf rejects it"
@@ -174,7 +160,7 @@ def test_a_search_that_finds_nothing_is_valid(stem, name):
     """An empty array satisfies any `items`, so two array branches both accept
     [] unless one of them says it wants at least one element."""
     schema = _tool(stem, name)["return_schema"]
-    hits = _matching(schema["oneOf"], [], schema.get("$defs"))
+    hits = _matching(schema["oneOf"], [])
     assert len(hits) == 1, f"{name}: [] matches branches {hits}"
     assert not list(Draft7Validator(schema).iter_errors([]))
 
@@ -208,7 +194,7 @@ def test_no_schema_lets_an_empty_array_match_two_branches():
     for filename, tool, schema in ALL:
         if list(Draft7Validator(schema).iter_errors([])) and not _accepts_array(schema):
             continue
-        if len(_matching(schema["oneOf"], [], schema.get("$defs"))) > 1:
+        if len(_matching(schema["oneOf"], [])) > 1:
             offenders.append((filename, tool))
     assert not offenders, "%d schemas reject an empty result: %s" % (
         len(offenders),

@@ -101,6 +101,13 @@ def test_myvariant_pathogenicity_accepts_several_records_for_one_rsid():
     jsonschema.validate(
         [record, {"_id": "chr16:g.23635348A>T", "_version": 2}], schema
     )
+    # The record shape is written out in both branches rather than shared
+    # through `$defs`. Five corpus-wide walks lift a `oneOf` branch out of its
+    # schema and check it alone, which leaves a `$ref` into the root `$defs`
+    # pointing at nothing; the array branch has to carry the whole thing.
+    assert "$defs" not in schema
+    for branch in schema["oneOf"]:
+        assert "$ref" not in json.dumps(branch)
 
 
 @pytest.mark.parametrize(
