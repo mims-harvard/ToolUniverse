@@ -126,7 +126,7 @@ Input → Phase 1: Enrichment → Phase 2: Protein Mapping → Phase 3: Keyword 
 | `kegg_search_pathway` | `keyword` | Reference, metabolic, disease pathways |
 | `kegg_get_pathway_info` | `pathway_id` (e.g., "hsa04930") | Detailed genes/compounds for a pathway |
 | `WikiPathways_search` | `query`, `organism` | Community-curated, emerging pathways |
-| `PathwayCommons_search` | `action`="search_pathways", `keyword` | Meta-database aggregating multiple sources |
+| `PathwayCommons_search` | `query` | Meta-database aggregating multiple sources |
 | `biomodels_search` | `query`, `limit` | SBML computational models |
 
 Search all databases in parallel. Group results by pathway concept. BioModels often returns empty — this is normal.
@@ -171,7 +171,7 @@ Create a markdown report progressively: header → Phase 1 enrichment results �
 | Tool | Correct Parameter | Common Mistake |
 |------|-------------------|----------------|
 | `Reactome_map_uniprot_to_pathways` | `uniprot_id` | `id` |
-| `PathwayCommons_search` | `action` + `keyword` (both required) | omitting `action` |
+| `PathwayCommons_search` | `query` | `action` + `keyword` |
 | `enrichr_gene_enrichment_analysis` | `gene_list` (array) | string |
 
 **Response Format Notes**:

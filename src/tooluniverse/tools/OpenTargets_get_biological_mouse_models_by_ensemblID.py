@@ -1,7 +1,7 @@
 """
 OpenTargets_get_biological_mouse_models_by_ensemblID
 
-Retrieve biological mouse models, including allelic compositions and genetic backgrounds, for a s...
+Mouse knockout and mutant phenotypes of a target: each entry names the phenotype (modelPhenotypeL...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def OpenTargets_get_biological_mouse_models_by_ensemblID(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieve biological mouse models, including allelic compositions and genetic backgrounds, for a s...
+    Mouse knockout and mutant phenotypes of a target: each entry names the phenotype (modelPhenotypeL...
 
     Parameters
     ----------

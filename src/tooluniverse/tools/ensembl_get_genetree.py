@@ -1,7 +1,7 @@
 """
 ensembl_get_genetree
 
-Get gene tree (phylogenetic tree) for a gene. Returns evolutionary relationships showing ortholog...
+Get the gene tree (phylogenetic tree) of a gene: the orthologues and paralogues across species, w...
 """
 
 from typing import Any, Optional, Callable
@@ -20,16 +20,16 @@ def ensembl_get_genetree(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get gene tree (phylogenetic tree) for a gene. Returns evolutionary relationships showing ortholog...
+    Get the gene tree (phylogenetic tree) of a gene: the orthologues and paralogues across species, w...
 
     Parameters
     ----------
     id : str
-        Gene tree ID (e.g., 'ENSGT00390000003602'). Gene tree IDs can be found in gen...
+        Gene tree ID (e.g., 'ENSGT00390000003602') or Ensembl gene ID (e.g., 'ENSG000...
     prune_species : str
-        Prune tree to specific species (optional, e.g., 'homo_sapiens,mus_musculus')
+        Keep these species only (optional, comma-separated, e.g., 'homo_sapiens,mus_m...
     prune_taxon : str
-        Prune tree to specific taxon (optional)
+        Keep these taxa only (optional, comma-separated NCBI taxonomy IDs, e.g., '944...
     aligned : bool
         Return aligned sequences
     sequence : str

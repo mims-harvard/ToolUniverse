@@ -16,13 +16,21 @@ from tooluniverse.tools import (
 )
 
 
-def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str):
+def answer_data(answer):
+    """The data of a tool answer. A tool reports an error as a value."""
+    if answer.get("status") != "success":
+        raise RuntimeError(answer.get("error"))
+    return answer["data"]
+
+
+def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str, tissue: str):
     """
     Enhanced biomarker discovery workflow with protein interactions and pathway analysis.
 
     Args:
         candidate_genes: List of candidate biomarker genes
         cancer_type: Type of cancer to analyze
+        tissue: HumanBase tissue the network is taken from
 
     Returns:
         dict: Structured results with gene analysis, PPI network, enrichment, and ranking
@@ -45,39 +53,36 @@ def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str):
         print(f"   Analyzing {gene}...")
 
         # Search for gene information
-        gene_search = HPA_search_genes_by_query(search_query=gene)
+        genes = answer_data(HPA_search_genes_by_query(search_query=gene))['genes']
 
-        if gene_search and 'genes' in gene_search:
-            gene_info = gene_search['genes'][0]
+        if genes:
+            gene_info = genes[0]
             ensembl_id = gene_info['ensembl_id']
             gene_data[gene] = ensembl_id
             results["genes"].append({"symbol": gene, "ensembl_id": ensembl_id})
             print(f"     Ensembl ID: {ensembl_id}")
 
             # Get GO annotations
-            go_annotations = GO_get_annotations_for_gene(gene_id=ensembl_id)
+            go_annotations = answer_data(GO_get_annotations_for_gene(gene_id=gene))
             if go_annotations:
                 print(f"     GO annotations: {len(go_annotations)}")
 
     # Step 2: Protein-protein interaction analysis
     print("\n2. Analyzing protein-protein interactions...")
     if gene_data:
-        gene_list = list(gene_data.values())[:5]  # Use first 5 genes
-        ppi_analysis = humanbase_ppi_analysis(
-            gene_list=gene_list,
-            tissue=cancer_type.lower().replace(' ', '_'),
+        # HumanBase takes gene symbols and a tissue ("breast", not "breast cancer").
+        ppi_analysis = answer_data(humanbase_ppi_analysis(
+            gene_list=list(gene_data),
+            tissue=tissue,
             max_node=10,
             interaction="co-expression",
-            string_mode=True
-        )
+            string_mode=False
+        ))
 
         if ppi_analysis:
             print("   PPI network analysis completed")
-            if isinstance(ppi_analysis, dict):
-                print(f"   Network nodes: {len(ppi_analysis.get('nodes', []))}")
-                print(f"   Network edges: {len(ppi_analysis.get('edges', []))}")
-            else:
-                print("   PPI analysis result available")
+            print(f"   Network nodes: {ppi_analysis['graph'].number_of_nodes()}")
+            print(f"   Network edges: {ppi_analysis['graph'].number_of_edges()}")
             results["ppi"] = ppi_analysis
 
     # Step 3: Pathway enrichment analysis
@@ -92,10 +97,10 @@ def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str):
             "GO_Biological_Process_2023"
         ]
 
-        pathway_analysis = enrichr_gene_enrichment_analysis(
+        pathway_analysis = answer_data(enrichr_gene_enrichment_analysis(
             gene_list=gene_symbols,
             libs=enrichment_libs
-        )
+        ))["enriched_terms"]
 
         if pathway_analysis:
             print("   Pathway enrichment completed")
@@ -113,10 +118,10 @@ def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str):
 
     # Step 4: Literature search
     print("\n4. Searching biomarker literature...")
-    biomarker_papers = EuropePMC_search_articles(
+    biomarker_papers = answer_data(EuropePMC_search_articles(
         query=f"{cancer_type} biomarker gene expression",
         limit=10
-    )
+    ))
 
     if biomarker_papers:
         results["literature_hits"] = len(biomarker_papers)
@@ -124,14 +129,12 @@ def biomarker_discovery_workflow(candidate_genes: list, cancer_type: str):
 
     # Step 5: Clinical trial search
     print("\n5. Searching clinical trials...")
-    trials = search_clinical_trials(
-        query_term=f"{cancer_type} biomarker",
+    trials = answer_data(search_clinical_trials(
+        query_term="biomarker",
         condition=cancer_type,
         pageSize=5
-    )
-
-    if trials and 'results' in trials:
-        print(f"   Found {len(trials['results'])} clinical trials")
+    ))
+    print(f"   Found {trials['total_count']} clinical trials, read {len(trials['studies'])}")
 
     # Step 6: Biomarker ranking
     print("\n6. Ranking biomarkers by evidence...")
@@ -161,7 +164,8 @@ if __name__ == "__main__":
     # Example usage
     results = biomarker_discovery_workflow(
         candidate_genes=["BRCA1", "BRCA2", "TP53", "PTEN", "PIK3CA"],
-        cancer_type="Breast cancer"
+        cancer_type="Breast cancer",
+        tissue="breast"
     )
     
     print(f"\nResults summary:")

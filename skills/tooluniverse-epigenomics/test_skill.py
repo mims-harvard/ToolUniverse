@@ -25,6 +25,33 @@ import numpy as np
 from scipy import stats
 import statsmodels.stats.multitest as mt
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # ============================================================
 # Test Infrastructure
 # ============================================================
@@ -68,15 +95,51 @@ def generate_manifest(probes, seed=42):
     np.random.seed(seed)
     n = len(probes)
     chromosomes = np.random.choice(
-        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
-         '11', '12', '13', '14', '15', '16', '17', '18', '19',
-         '20', '21', '22', 'X', 'Y'],
-        size=n
+        [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "X",
+            "Y",
+        ],
+        size=n,
     )
     positions = np.random.randint(1000000, 200000000, size=n)
     gene_names = np.random.choice(
-        ['TP53', 'BRCA1', 'EGFR', 'MYC', 'PTEN', 'RB1', 'AKT1',
-         'CDK4', 'MDM2', 'KRAS', '', ''], size=n
+        [
+            "TP53",
+            "BRCA1",
+            "EGFR",
+            "MYC",
+            "PTEN",
+            "RB1",
+            "AKT1",
+            "CDK4",
+            "MDM2",
+            "KRAS",
+            "",
+            "",
+        ],
+        size=n,
     )
     gene_groups = np.random.choice(
         ['TSS200', 'TSS1500', 'Body', '1stExon', '5UTR', '3UTR', ''],
@@ -175,7 +238,8 @@ def test_02_detect_methylation_type():
     beta_clipped = np.clip(beta.values, 1e-6, 1 - 1e-6)
     mvalues = pd.DataFrame(
         np.log2(beta_clipped / (1 - beta_clipped)),
-        index=beta.index, columns=beta.columns
+        index=beta.index,
+        columns=beta.columns,
     )
     sample_m = mvalues.iloc[:1000, :5].values.flatten()
     sample_m = sample_m[~np.isnan(sample_m)]
@@ -213,7 +277,9 @@ def test_04_csv_methylation_io():
         os.unlink(f.name)
 
     assert loaded.shape == beta.shape, f"Shape mismatch: {loaded.shape} vs {beta.shape}"
-    assert np.allclose(loaded.values, beta.values, atol=1e-10), "Values mismatch after CSV round-trip"
+    assert np.allclose(loaded.values, beta.values, atol=1e-10), (
+        "Values mismatch after CSV round-trip"
+    )
     print(f"    CSV round-trip successful: {loaded.shape}")
 
 
@@ -238,12 +304,13 @@ def test_06_filter_by_probe_type():
     """CpG Filter: Filter by probe type (cg vs ch)"""
     np.random.seed(42)
     # Create mixed probe list
-    probes = [f"cg{str(i).zfill(8)}" for i in range(300)] + \
-             [f"ch{str(i).zfill(8)}" for i in range(200)]
+    probes = [f"cg{str(i).zfill(8)}" for i in range(300)] + [
+        f"ch{str(i).zfill(8)}" for i in range(200)
+    ]
     beta = pd.DataFrame(
         np.random.beta(2, 5, size=(500, 10)),
         index=probes,
-        columns=[f"S{i}" for i in range(10)]
+        columns=[f"S{i}" for i in range(10)],
     )
 
     # Filter cg only
@@ -699,9 +766,21 @@ def test_26_write_and_read_bed():
         peaks.to_csv(f.name, sep='\t', header=False, index=False)
         # Read back
         loaded = pd.read_csv(
-            f.name, sep='\t', header=None,
-            names=['chrom', 'start', 'end', 'name', 'score', 'strand',
-                   'signalValue', 'pValue', 'qValue', 'peak']
+            f.name,
+            sep="\t",
+            header=None,
+            names=[
+                "chrom",
+                "start",
+                "end",
+                "name",
+                "score",
+                "strand",
+                "signalValue",
+                "pValue",
+                "qValue",
+                "peak",
+            ],
         )
         os.unlink(f.name)
 
@@ -825,7 +904,11 @@ def test_30_no_overlap():
     has_overlap = False
     for _, a in peaks_a.iterrows():
         for _, b in peaks_b.iterrows():
-            if a['chrom'] == b['chrom'] and b['start'] < a['end'] and b['end'] > a['start']:
+            if (
+                a["chrom"] == b["chrom"]
+                and b["start"] < a["end"]
+                and b["end"] > a["start"]
+            ):
                 has_overlap = True
 
     assert not has_overlap, "Should be no overlap"
@@ -912,16 +995,16 @@ def test_34_missing_data_analysis():
     expr_samples = [f'P{i:03d}' for i in range(80)]
     expression = pd.DataFrame(
         np.random.normal(5, 2, (100, 80)),
-        index=[f'GENE_{i}' for i in range(100)],
-        columns=expr_samples
+        index=[f"GENE_{i}" for i in range(100)],
+        columns=expr_samples,
     )
 
     # Methylation: 70 patients have data
     meth_samples = [f'P{i:03d}' for i in range(30)] + [f'P{i:03d}' for i in range(50, 90)]
     methylation = pd.DataFrame(
         np.random.beta(2, 5, (200, 70)),
-        index=[f'cg{i:08d}' for i in range(200)],
-        columns=meth_samples
+        index=[f"cg{i:08d}" for i in range(200)],
+        columns=meth_samples,
     )
 
     # Find complete cases
@@ -1112,6 +1195,7 @@ def test_44_tooluniverse_loading():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     required = [
         'ensembl_lookup_gene',
@@ -1135,8 +1219,9 @@ def test_45_ensembl_gene_lookup():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
-    result = tu.tools.ensembl_lookup_gene(id='TP53', species='homo_sapiens')
+    result = tu.tools.ensembl_lookup_gene(gene_id="TP53", species="homo_sapiens")
     assert result is not None, "No result from Ensembl"
     if isinstance(result, dict):
         data = result.get('data', result)
@@ -1152,6 +1237,7 @@ def test_46_screen_regulatory_elements():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.SCREEN_get_regulatory_elements(
         gene_name="TP53", element_type="enhancer", limit=5
@@ -1168,6 +1254,7 @@ def test_47_encode_experiment_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ENCODE_search_experiments(
         assay_title="ChIP-seq",
@@ -1184,6 +1271,7 @@ def test_48_chipatlas_experiments():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ChIPAtlas_get_experiments(
         operation="get_experiment_list",
@@ -1203,6 +1291,7 @@ def test_49_ensembl_regulatory_features():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ensembl_get_regulatory_features(
         region="17:7661779-7687550",
@@ -1366,8 +1455,8 @@ def test_56_single_sample():
     np.random.seed(42)
     beta = pd.DataFrame(
         np.random.beta(2, 5, size=(100, 1)),
-        index=[f'cg{i:08d}' for i in range(100)],
-        columns=['SAMPLE_001']
+        index=[f"cg{i:08d}" for i in range(100)],
+        columns=["SAMPLE_001"],
     )
 
     global_mean = beta.mean().mean()
@@ -1378,8 +1467,12 @@ def test_56_single_sample():
 
     assert 0 < global_mean < 1
     assert all(probe_var_ddof0 == 0), "Single sample should have zero variance (ddof=0)"
-    assert all(pd.isna(probe_var_ddof1)), "Single sample variance with ddof=1 should be NaN"
-    print(f"    Single sample mean: {global_mean:.3f}, variance (ddof=0): all zero, variance (ddof=1): all NaN")
+    assert all(pd.isna(probe_var_ddof1)), (
+        "Single sample variance with ddof=1 should be NaN"
+    )
+    print(
+        f"    Single sample mean: {global_mean:.3f}, variance (ddof=0): all zero, variance (ddof=1): all NaN"
+    )
 
 
 def test_57_all_nan_probe():

@@ -10,8 +10,9 @@ from ._shared_client import get_shared_client
 
 def ensembl_get_regulatory_features(
     region: str,
-    feature: str,
     species: Optional[str] = "human",
+    feature: Optional[str] = "regulatory",
+    assembly: Optional[str] = "GRCh38",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,7 +28,9 @@ def ensembl_get_regulatory_features(
     species : str
         Species name (default 'human')
     feature : str
-        Feature type (must be 'regulatory' for this tool)
+        'regulatory' (default: promoters, enhancers, CTCF sites, open chromatin) or '...
+    assembly : str
+        Human genome assembly the coordinates are given and returned in: 'GRCh38' (hg...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def ensembl_get_regulatory_features(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"region": region, "species": species, "feature": feature}.items()
+        for k, v in {
+            "region": region,
+            "species": species,
+            "feature": feature,
+            "assembly": assembly,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

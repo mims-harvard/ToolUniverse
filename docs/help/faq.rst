@@ -196,12 +196,12 @@ Yes! You can run multiple ToolUniverse instances or combine with other MCP serve
    {
      "mcpServers": {
        "tooluniverse-main": {
-         "command": "tooluniverse-smcp",
-         "args": ["--port", "3000", "--compact-mode"]
+         "command": "tooluniverse-smcp-stdio",
+         "args": ["--compact-mode"]
        },
-       "tooluniverse-dev": {
-         "command": "tooluniverse-smcp",
-         "args": ["--port", "3001", "--compact-mode", "--load", "community/dev-tools"]
+       "tooluniverse-literature": {
+         "command": "tooluniverse-smcp-stdio",
+         "args": ["--compact-mode", "--categories", "EuropePMC", "pubmed"]
        }
      }
    }

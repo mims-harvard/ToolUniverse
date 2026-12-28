@@ -66,7 +66,7 @@ Example: `*Source: ChEMBL via ChEMBL_get_target_activities (CHEMBL203)*`
 ## Workflow Overview
 
 Phases in order:
-- **Phase 0**: Tool verification (check parameter names with `get_tool_info`)
+- **Phase 0**: Tool verification (parameter names come from `find_tools`; use `get_tool_info` for tools you did not find that way)
 - **Phase 1**: Target validation — resolve IDs, assess druggability, identify binding sites, predict structure if needed
 - **Phase 2**: Known ligand mining — ChEMBL, BindingDB, GtoPdb, PubChem BioAssay, chemical probes; SAR analysis
 - **Phase 3**: Structure analysis — PDB co-crystals, EMDB (membrane targets), binding pocket characterization
@@ -81,7 +81,7 @@ Phases in order:
 
 ## Phase 0: Tool Verification
 
-**CRITICAL**: Verify tool parameters before calling unfamiliar tools.
+**CRITICAL**: Do not guess parameter names. A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen, look them up once (`tool_names` also takes a list).
 
 ```python
 tool_info = tu.tools.get_tool_info(tool_names="ChEMBL_get_target_activities")
@@ -139,7 +139,7 @@ pLDDT guidance: >=90 very high confidence, 70-90 confident, <70 use with caution
 Priority order for bioactivity data:
 1. `ChEMBL_get_target_activities` - curated, SAR-ready
 2. `BindingDB_get_ligands_by_uniprot` - direct Ki/Kd with literature links
-3. `GtoPdb_search_ligands` - pharmacology focus (GPCRs, channels); needs `GTOPDB_API_KEY` (HTTP 401 without it), so skip when unset
+3. `GtoPdb_search_ligands` - pharmacology focus (GPCRs, channels); keyless, from GtoPdb's copy in PubChem
 4. `PubChem_search_assays_by_target_gene` - HTS screens, novel scaffolds
 5. `OpenTargets_get_chemical_probes_by_target_ensemblID` - validated probes
 6. `MolGlueDB_search_compounds` - molecular glue degraders specifically (small molecules that induce a novel protein-protein interaction rather than occupy a conventional pocket); check this when the target has no tractable pocket but is a known or candidate neosubstrate
@@ -155,7 +155,7 @@ Key steps:
 ## Phase 3: Structure Analysis
 
 Tools:
-- `PDB_search_similar_structures(query=uniprot, type="sequence")` - find PDB entries
+- `PDB_search_similar_structures(query=sequence, search_type="sequence")` - find PDB entries
 - `get_protein_metadata_by_pdb_id(pdb_id)` - resolution, method
 - `get_binding_affinity_by_pdb_id(pdb_id)` - co-crystal ligand affinities
 - `get_ligand_smiles_by_chem_comp_id(chem_comp_id)` - ligand SMILES from PDB

@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def ReactomeInteractors_search_entity(
     query: str,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     types: Optional[str] = None,
     limit: Optional[int] = 50,
     offset: Optional[int] = 0,
@@ -26,7 +26,7 @@ def ReactomeInteractors_search_entity(
     ----------
     query : str
         Search query - gene name, protein name, pathway name, or Reactome ID. Example...
-    species : str
+    species : str | int
         Species name filter (default: 'Homo sapiens'). Examples: 'Homo sapiens', 'Mus...
     types : str
         Entity type filter. Options: 'Protein', 'Complex', 'Reaction', 'Pathway', 'Sm...

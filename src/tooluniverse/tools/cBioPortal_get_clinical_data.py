@@ -1,7 +1,7 @@
 """
 cBioPortal_get_clinical_data
 
-Get clinical data for samples in a study. Returns patient-level data like tumor stage, histology,...
+Get clinical data of a study. Name a clinical attribute (e.g. OS_STATUS, OS_MONTHS, AGE, CANCER_T...
 """
 
 from typing import Any, Optional, Callable
@@ -12,22 +12,28 @@ def cBioPortal_get_clinical_data(
     study_id: str,
     clinical_attribute_id: Optional[str] = None,
     page_size: Optional[int] = 100,
+    clinical_data_type: Optional[str] = None,
+    page_number: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get clinical data for samples in a study. Returns patient-level data like tumor stage, histology,...
+    Get clinical data of a study. Name a clinical attribute (e.g. OS_STATUS, OS_MONTHS, AGE, CANCER_T...
 
     Parameters
     ----------
     study_id : str
         Cancer study ID
     clinical_attribute_id : str
-        Optional clinical attribute ID to filter by
+        Clinical attribute ID to return, e.g. 'OS_STATUS' (from cBioPortal_get_clinic...
     page_size : int
         Number of records to return
+    clinical_data_type : str
+        Which attributes to list when no clinical_attribute_id is given. Default SAMPLE.
+    page_number : int
+        0-based page index, used with page_size
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +54,8 @@ def cBioPortal_get_clinical_data(
             "study_id": study_id,
             "clinical_attribute_id": clinical_attribute_id,
             "page_size": page_size,
+            "clinical_data_type": clinical_data_type,
+            "page_number": page_number,
         }.items()
         if v is not None
     }

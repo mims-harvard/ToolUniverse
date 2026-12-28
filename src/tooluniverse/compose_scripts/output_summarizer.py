@@ -139,6 +139,7 @@ def compose(arguments: Dict[str, Any], tooluniverse, call_tool) -> Dict[str, Any
 
         # Step 2: Summarize each chunk
         chunk_summaries = []
+        missing = []
         for i, chunk in enumerate(chunks):
             logger.info(f"🤖 Processing chunk {i + 1}/{len(chunks)}")
             summary = _summarize_chunk(
@@ -148,6 +149,7 @@ def compose(arguments: Dict[str, Any], tooluniverse, call_tool) -> Dict[str, Any
                 chunk_summaries.append(summary)
                 logger.info(f"✅ Chunk {i + 1} summarized successfully")
             else:
+                missing.append(str(i + 1))
                 logger.warning(f"❌ Chunk {i + 1} summarization failed")
 
         # Step 3: Merge summaries (or gracefully fall back)
@@ -159,6 +161,11 @@ def compose(arguments: Dict[str, Any], tooluniverse, call_tool) -> Dict[str, Any
                 max_summary_length,
                 call_tool,
             )
+            if missing:  # added last, so that merging cannot drop it
+                final_summary += (
+                    f"\n\n[Incomplete: part {', '.join(missing)} of {len(chunks)} of the "
+                    "output could not be summarized and is not covered above.]"
+                )
             logger.info(
                 f"✅ Summarization completed. Final length: "
                 f"{len(final_summary)} characters"
@@ -292,6 +299,9 @@ def _summarize_chunk(
             elif "result" in result and isinstance(result["result"], str):
                 # ComposeTool._call_tool returns {'result': 'content'} format
                 return result["result"]
+            elif result.get("success") is False or result.get("status") == "error":
+                logger.warning(f"⚠️ ToolOutputSummarizer failed: {result.get('error')}")
+                return ""
             elif "error" in result and isinstance(result["error"], str):
                 # Backward compatibility: ComposeTool._call_tool used to put
                 # string results in error field. This workaround handles both
@@ -380,12 +390,12 @@ def _merge_summaries(
         )
 
         # Handle different result formats
-        if isinstance(result, dict) and result.get("success"):
-            return result.get("result", combined_summaries)
-        elif isinstance(result, str):
+        if isinstance(result, dict) and result.get("success", True):
+            # ComposeTool._call_tool wraps a plain text as {"result": text}
+            result = result.get("result")
+        if isinstance(result, str) and result.strip():
             return result
-        else:
-            return combined_summaries
+        return combined_summaries
 
     except Exception as e:
         logger.warning(f"⚠️ Error merging summaries: {str(e)}")

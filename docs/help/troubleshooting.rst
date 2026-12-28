@@ -643,7 +643,7 @@ MCP server won't start
    .. code-block:: bash
 
       # Test server directly
-      tooluniverse-smcp --debug
+      tooluniverse-smcp --verbose
 
 **Solutions:**
 

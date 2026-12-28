@@ -1,8 +1,7 @@
 """PHI-base: local query, pagination, error paths, and config conventions.
 
-These tests mock the cached dataset (module-level ``_ROWS``) so no network or
-download is exercised; they exercise the query/pagination/error logic and the
-JSON config conventions only.
+These tests publish a small table in place of the release, so no network is used;
+they exercise the query/pagination/error logic and the JSON config conventions.
 """
 
 import json
@@ -11,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import tooluniverse.phibase_tool as pb
+from helpers.bulk_table import as_csv, publish
 from tooluniverse.phibase_tool import PHIbaseTool, DEFAULT_RECORD_LIMIT, _page
 
 pytestmark = pytest.mark.unit
@@ -29,7 +29,7 @@ def _rec(**kw):
 
 
 @pytest.fixture
-def rows(monkeypatch):
+def rows(monkeypatch, tmp_path):
     data = [
         _rec(
             phi_base_id="PHI:553",
@@ -58,7 +58,8 @@ def rows(monkeypatch):
             mutant_phenotype="loss of pathogenicity",
         ),
     ]
-    monkeypatch.setattr(pb, "_ROWS", data)
+    sources = [{src: rec[dst] for src, dst in pb._FIELD_MAP} for rec in data]
+    publish(monkeypatch, tmp_path, as_csv(sources))
     return data
 
 
@@ -168,3 +169,16 @@ def test_config_conventions():
         # oneOf return schema with a required "error" on the error branch
         branches = tool["return_schema"]["oneOf"]
         assert any("error" in b.get("required", []) for b in branches), tool["name"]
+
+
+def test_a_release_cut_short_is_an_error_not_a_smaller_total(monkeypatch, tmp_path):
+    """A third of the file used to answer 186 of 749 records, for good."""
+    row = {src: "x" for src, _ in pb._FIELD_MAP}
+    provider = publish(monkeypatch, tmp_path, as_csv([row] * 4))
+    provider.lost = 2 * len(as_csv([row])) // 3
+    out = _tool("search_by_pathogen").run({"pathogen_species": "x"})
+    assert out["status"] == "error"
+    assert "bytes" in out["error"]
+    provider.lost = 0
+    out = _tool("search_by_pathogen").run({"pathogen_species": "x"})
+    assert out["data"]["total_records"] == 4

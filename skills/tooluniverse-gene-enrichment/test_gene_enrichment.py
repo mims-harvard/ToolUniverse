@@ -11,6 +11,33 @@ import time
 import traceback
 import re
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # ============================================================
 # Test Infrastructure
 # ============================================================
@@ -138,8 +165,12 @@ def test_04_gseapy_kegg_enrichment():
     assert len(sig) > 0, "No significant KEGG pathways"
 
     # Cancer genes should have cancer pathways
-    cancer_pathways = sig[sig['Term'].str.contains('cancer|carcinoma|melanoma|glioma', case=False)]
-    assert len(cancer_pathways) > 0, "No cancer-related KEGG pathways found for cancer genes"
+    cancer_pathways = sig[
+        sig["Term"].str.contains("cancer|carcinoma|melanoma|glioma", case=False)
+    ]
+    assert len(cancer_pathways) > 0, (
+        "No cancer-related KEGG pathways found for cancer genes"
+    )
 
     print(f"    {len(sig)} significant KEGG pathways")
     print(f"    Most enriched: {sig.iloc[0]['Term']}")
@@ -210,8 +241,10 @@ def test_08_gseapy_multi_library():
     assert len(df) > 0, "No results returned"
 
     # Verify Gene_set column distinguishes libraries
-    libraries = df['Gene_set'].unique()
-    assert len(libraries) == 3, f"Expected 3 libraries, got {len(libraries)}: {list(libraries)}"
+    libraries = df["Gene_set"].unique()
+    assert len(libraries) == 3, (
+        f"Expected 3 libraries, got {len(libraries)}: {list(libraries)}"
+    )
     print(f"    Libraries: {list(libraries)}")
     for lib in libraries:
         lib_sig = df[(df['Gene_set'] == lib) & (df['Adjusted P-value'] < 0.05)]
@@ -235,9 +268,15 @@ def test_09_gseapy_results_structure():
         assert col in df.columns, f"Missing column: {col}"
 
     # Verify types
-    assert df['P-value'].dtype in ['float64', 'float32'], f"P-value dtype: {df['P-value'].dtype}"
-    assert df['Adjusted P-value'].dtype in ['float64', 'float32'], f"Adj P-value dtype: {df['Adjusted P-value'].dtype}"
-    assert df['Odds Ratio'].dtype in ['float64', 'float32'], f"Odds Ratio dtype: {df['Odds Ratio'].dtype}"
+    assert df["P-value"].dtype in ["float64", "float32"], (
+        f"P-value dtype: {df['P-value'].dtype}"
+    )
+    assert df["Adjusted P-value"].dtype in ["float64", "float32"], (
+        f"Adj P-value dtype: {df['Adjusted P-value'].dtype}"
+    )
+    assert df["Odds Ratio"].dtype in ["float64", "float32"], (
+        f"Odds Ratio dtype: {df['Odds Ratio'].dtype}"
+    )
     print(f"    All {len(expected_cols)} expected columns present with correct types")
 
 
@@ -338,8 +377,12 @@ def test_12_gsea_nes_sign():
     nes_values = df['NES'].astype(float)
     has_positive = any(nes_values > 0)
     has_negative = any(nes_values < 0)
-    print(f"    Positive NES: {sum(nes_values > 0)}, Negative NES: {sum(nes_values < 0)}")
-    assert has_positive or has_negative, "NES values should include positive or negative"
+    print(
+        f"    Positive NES: {sum(nes_values > 0)}, Negative NES: {sum(nes_values < 0)}"
+    )
+    assert has_positive or has_negative, (
+        "NES values should include positive or negative"
+    )
 
 
 # ============================================================
@@ -351,6 +394,7 @@ def test_13_panther_go_bp():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -381,6 +425,7 @@ def test_14_panther_go_mf():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -398,6 +443,7 @@ def test_15_panther_go_cc():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
@@ -415,11 +461,12 @@ def test_16_panther_pathway():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list=','.join(CANCER_GENES),
         organism=9606,
-        annotation_dataset='ANNOT_TYPE_ID_PANTHER_PATHWAY'
+        annotation_dataset="ANNOT_TYPE_ID_PANTHER_PATHWAY",
     )
     terms = result.get('data', {}).get('enriched_terms', [])
     assert len(terms) > 0, "No PANTHER pathway terms"
@@ -438,6 +485,7 @@ def test_17_string_functional_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_functional_enrichment(
         protein_ids=CANCER_GENES,
@@ -449,8 +497,10 @@ def test_17_string_functional_enrichment():
     assert len(data) > 0, "No STRING enrichment results"
 
     # Verify categories are present
-    categories = set(d.get('category', '') for d in data)
-    assert 'Process' in categories or 'KEGG' in categories, f"Expected Process or KEGG in categories: {categories}"
+    categories = set(d.get("category", "") for d in data)
+    assert "Process" in categories or "KEGG" in categories, (
+        f"Expected Process or KEGG in categories: {categories}"
+    )
     print(f"    Categories found: {sorted(categories)}")
 
     # Filter GO BP
@@ -467,6 +517,7 @@ def test_18_string_kegg_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_functional_enrichment(
         protein_ids=CANCER_GENES,
@@ -496,6 +547,7 @@ def test_19_string_ppi_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_ppi_enrichment(
         protein_ids=CANCER_GENES,
@@ -517,6 +569,7 @@ def test_20_reactome_pathway_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.ReactomeAnalysis_pathway_enrichment(
         identifiers=' '.join(CANCER_GENES),
@@ -551,6 +604,7 @@ def test_21_reactome_cross_validation():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy Reactome
     gseapy_result = gseapy.enrichr(
@@ -593,13 +647,16 @@ def test_22_mygene_batch_conversion():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.MyGene_batch_query(
         gene_ids=ENSEMBL_IDS,
         fields="symbol,entrezgene,ensembl.gene"
     )
     # Handle different response structures
-    results = result.get('results', result.get('data', {}).get('results', []))
+    results = result.get("data", {}).get(
+        "results", result.get("data", {}).get("results", [])
+    )
     assert len(results) > 0, "No MyGene results"
 
     symbols = []
@@ -618,6 +675,7 @@ def test_23_string_map_identifiers():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.STRING_map_identifiers(
         protein_ids=CANCER_GENES[:5],
@@ -641,14 +699,14 @@ def test_24_enrichment_after_id_conversion():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Convert Ensembl to symbols
-    result = tu.tools.MyGene_batch_query(
-        gene_ids=ENSEMBL_IDS,
-        fields="symbol"
+    result = tu.tools.MyGene_batch_query(gene_ids=ENSEMBL_IDS, fields="symbol")
+    results = result.get("data", {}).get(
+        "results", result.get("data", {}).get("results", [])
     )
-    results = result.get('results', result.get('data', {}).get('results', []))
-    symbols = [hit.get('symbol', hit['query']) for hit in results if 'symbol' in hit]
+    symbols = [hit.get("symbol", hit["query"]) for hit in results if "symbol" in hit]
     assert len(symbols) >= 3, f"Not enough symbols converted: {symbols}"
 
     # Run enrichment with converted symbols
@@ -686,7 +744,9 @@ def test_25_bh_correction():
     reject, corrected, _, _ = multipletests(raw_pvals, alpha=0.05, method='fdr_bh')
     n_sig = sum(reject)
     print(f"    BH: {n_sig}/{len(raw_pvals)} significant")
-    assert all(corrected >= raw_pvals), "BH-corrected p-values should be >= raw p-values"
+    assert all(corrected >= raw_pvals), (
+        "BH-corrected p-values should be >= raw p-values"
+    )
 
 
 def test_26_bonferroni_correction():
@@ -736,7 +796,9 @@ def test_27_correction_comparison():
         print(f"      {method}: {count} significant")
 
     # BH should be less conservative than Bonferroni
-    assert counts['fdr_bh'] >= counts['bonferroni'], "BH should find >= Bonferroni significant terms"
+    assert counts["fdr_bh"] >= counts["bonferroni"], (
+        "BH should find >= Bonferroni significant terms"
+    )
 
 
 # ============================================================
@@ -750,6 +812,7 @@ def test_28_cross_validate_go_bp():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy
     gseapy_result = gseapy.enrichr(
@@ -810,6 +873,7 @@ def test_29_cross_validate_kegg():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # gseapy KEGG
     gseapy_kegg = gseapy.enrichr(
@@ -864,8 +928,12 @@ def test_30_immune_gene_enrichment():
     assert len(sig) > 0, "No significant terms for immune genes"
 
     # Should find immune-related terms
-    immune_terms = sig[sig['Term'].str.contains('immune|cytokine|inflammatory|interleukin', case=False)]
-    assert len(immune_terms) > 0, "No immune-related GO terms found for immune gene list"
+    immune_terms = sig[
+        sig["Term"].str.contains("immune|cytokine|inflammatory|interleukin", case=False)
+    ]
+    assert len(immune_terms) > 0, (
+        "No immune-related GO terms found for immune gene list"
+    )
     print(f"    {len(sig)} significant terms, {len(immune_terms)} immune-related")
     print(f"    Top immune term: {immune_terms.iloc[0]['Term'][:80]}")
 
@@ -993,9 +1061,10 @@ def test_36_go_term_details():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # GO:0051726 = regulation of cell cycle
-    result = tu.tools.GO_get_term_by_id(go_id='GO:0051726')
+    result = tu.tools.GO_get_term_by_id(id="GO:0051726")
     assert result is not None, "No result for GO:0051726"
     print(f"    GO:0051726 result type: {type(result)}")
     if isinstance(result, dict):
@@ -1007,6 +1076,7 @@ def test_37_go_annotations_for_gene():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.GO_get_annotations_for_gene(gene_id='TP53')
     assert result is not None, "No GO annotations for TP53"
@@ -1029,9 +1099,10 @@ def test_38_reactome_pathway_detail():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # R-HSA-69620 = Cell Cycle Checkpoints
-    result = tu.tools.Reactome_get_pathway(pathway_id='R-HSA-69620')
+    result = tu.tools.Reactome_get_pathway(stId="R-HSA-69620")
     assert result is not None, "No Reactome pathway detail"
     print(f"    Reactome pathway result type: {type(result)}")
     if isinstance(result, dict):
@@ -1044,8 +1115,9 @@ def test_39_kegg_pathway_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
-    result = tu.tools.kegg_search_pathway(query='cell cycle')
+    result = tu.tools.kegg_search_pathway(keyword="cell cycle")
     assert result is not None, "No KEGG search result"
     if isinstance(result, list):
         print(f"    Found {len(result)} KEGG pathways for 'cell cycle'")
@@ -1063,15 +1135,12 @@ def test_40_wikipathways_search():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.WikiPathways_search(query='cell cycle', organism='Homo sapiens')
-    assert result is not None, "No WikiPathways result"
-    if isinstance(result, dict):
-        data = result.get('data', {})
-        pathways = data.get('result', [])
-        print(f"    Found {len(pathways)} WikiPathways for 'cell cycle'")
-    elif isinstance(result, list):
-        print(f"    Found {len(result)} WikiPathways")
+    pathways = result["data"]
+    assert any(row["title"] == "Cell cycle" for row in pathways), pathways
+    print(f"    Found {len(pathways)} WikiPathways for 'cell cycle'")
 
 
 # ============================================================
@@ -1100,11 +1169,12 @@ def test_42_panther_mouse():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PANTHER_enrichment(
         gene_list='Trp53,Brca1,Egfr,Myc,Akt1,Pten',
         organism=10090,
-        annotation_dataset='GO:0008150'
+        annotation_dataset="GO:0008150",
     )
     terms = result.get('data', {}).get('enriched_terms', [])
     print(f"    PANTHER mouse GO BP: {len(terms)} terms")
@@ -1273,6 +1343,7 @@ def test_49_full_enrichment_pipeline():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     gene_list = CANCER_GENES
 
@@ -1349,7 +1420,9 @@ def test_50_comparative_enrichment():
     print(f"    Shared: {len(shared)} terms")
 
     # Verify different gene lists give different enrichment
-    assert len(up_unique) > 0 or len(down_unique) > 0, "Expected some unique terms between lists"
+    assert len(up_unique) > 0 or len(down_unique) > 0, (
+        "Expected some unique terms between lists"
+    )
 
 
 # ============================================================

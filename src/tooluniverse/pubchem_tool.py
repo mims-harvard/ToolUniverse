@@ -3,6 +3,7 @@
 import base64
 import requests
 import re
+from collections import Counter
 from urllib.parse import quote
 from .base_tool import BaseTool
 from .tool_registry import register_tool
@@ -12,6 +13,10 @@ PUBCHEM_BASE_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug"
 
 # Base URL for PubChem PUG-View
 PUBCHEM_PUGVIEW_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view"
+
+DEFAULT_IDS = 5000
+DEFAULT_ROWS = 200
+MAX_PAGE = 100000
 
 # PubChem's /xrefs/{type} endpoint accepts only this fixed vocabulary.
 # Database-specific identifiers (ChEBI, KEGG, ChEMBL, InChIKey, ...) are NOT
@@ -62,6 +67,9 @@ class PubChemRESTTool(BaseTool):
         # depositor-level summary and (optionally) merges linked compound CIDs,
         # rather than returning the raw PUG payload. Keyed off a fields flag so
         # this stays within the existing PubChemRESTTool type — no new class.
+        # How a long answer is paged: "server" (PubChem stores the list and
+        # serves pages), "lists" or "bioactivity" (cut here after download).
+        self.page_mode = tool_config["fields"].get("page_mode")
         self.substance_record = tool_config["fields"].get("substance_record", False)
 
     def _build_url(self, arguments: dict) -> str:
@@ -167,7 +175,8 @@ class PubChemRESTTool(BaseTool):
             # Convert 0-1 threshold to 0-100 integer
             threshold = float(arguments["threshold"])
             if 0 <= threshold <= 1:
-                threshold = int(threshold * 100)
+                # round, not int: 0.58 * 100 is 57.99999999999999
+                threshold = round(threshold * 100)
             # Add threshold parameter to URL
             if "?" in full_url:
                 full_url += f"&Threshold={threshold}"
@@ -346,8 +355,150 @@ class PubChemRESTTool(BaseTool):
             }
         return None
 
+    @staticmethod
+    def _page_bounds(arguments: dict, default: int):
+        try:
+            limit = int(arguments.get("limit") or default)
+            offset = int(arguments.get("offset") or 0)
+        except (TypeError, ValueError):
+            raise ValueError("'limit' and 'offset' must be whole numbers.")
+        return max(1, min(limit, MAX_PAGE)), max(0, offset)
+
+    @staticmethod
+    def _page_metadata(total: int, returned: int, limit: int, offset: int) -> dict:
+        end = offset + returned
+        more = returned > 0 and end < total
+        return {
+            "total_results": total,
+            "returned": returned,
+            "offset": offset,
+            "limit": limit,
+            "has_more": more,
+            "next_offset": end if more else None,
+        }
+
+    @staticmethod
+    def _failure(resp) -> dict:
+        detail = resp.text
+        try:
+            detail = resp.json()["Fault"].get("Message", detail)
+        except Exception:
+            pass
+        return {
+            "status": "error",
+            "error": f"PubChem API returned HTTP {resp.status_code}",
+            "detail": detail,
+        }
+
+    def _run_server_page(self, url: str, arguments: dict) -> dict:
+        """One page of a list PubChem keeps: only the page is downloaded.
+
+        Enamine alone has 5.2 million substances, 88 MB as one answer.
+        """
+        try:
+            limit, offset = self._page_bounds(arguments, DEFAULT_IDS)
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
+        namespace, ids = (
+            ("substance", "sids")
+            if self.endpoint_template.startswith("/substance")
+            else ("assay", "aids")
+        )
+        try:
+            resp = requests.get(url, params={"list_return": "listkey"}, timeout=60)
+            if resp.status_code != 200:
+                return self._failure(resp)
+            stored = resp.json()["IdentifierList"]
+            total = int(stored["Size"])
+            found = []
+            if offset < total:
+                resp = requests.get(
+                    f"{PUBCHEM_BASE_URL}/{namespace}/listkey/{stored['ListKey']}"
+                    f"/{ids}/JSON",
+                    params={"listkey_start": offset, "listkey_count": limit},
+                    timeout=60,
+                )
+                if resp.status_code != 200:
+                    return self._failure(resp)
+                found = resp.json()["IdentifierList"][ids[:-1].upper()]
+        except requests.Timeout:
+            return {
+                "status": "error",
+                "error": "Request to PubChem PUG-REST timed out, retry later.",
+            }
+        except (requests.RequestException, KeyError, TypeError, ValueError) as e:
+            return {
+                "status": "error",
+                "error": f"PubChem did not return the list: {type(e).__name__}: {e}",
+            }
+        return {
+            "status": "success",
+            "data": {"IdentifierList": {ids[:-1].upper(): found}},
+            "metadata": self._page_metadata(total, len(found), limit, offset),
+        }
+
+    @staticmethod
+    def _cut_search(payload: dict, max_records: int) -> dict:
+        ids = (payload.get("IdentifierList") or {}).get("CID") or []
+        more = len(ids) > max_records
+        if more:
+            payload["IdentifierList"]["CID"] = ids[:max_records]
+        metadata = {"returned": min(len(ids), max_records), "has_more": more}
+        if more:
+            metadata["note"] = (
+                f"PubChem holds more matches than the {max_records} returned; "
+                "raise max_results (up to 10000) to see more."
+            )
+        return {"status": "success", "data": payload, "metadata": metadata}
+
+    def _page_lists(self, payload: dict, arguments: dict) -> dict:
+        """Cut the long lists of an InformationList answer to one page."""
+        limit, offset = self._page_bounds(arguments, DEFAULT_IDS)
+        totals = {}
+        for info in (payload.get("InformationList") or {}).get("Information") or []:
+            for key, values in info.items():
+                if isinstance(values, list):
+                    totals[key] = max(totals.get(key, 0), len(values))
+                    info[key] = values[offset : offset + limit]
+        total = max(totals.values(), default=0)
+        metadata = self._page_metadata(
+            total, min(limit, max(0, total - offset)), limit, offset
+        )
+        if len(totals) > 1:
+            metadata["total_by_type"] = totals
+        return {"status": "success", "data": payload, "metadata": metadata}
+
+    def _page_bioactivity(self, payload: dict, arguments: dict) -> dict:
+        """Filter and page the assay table of a compound."""
+        limit, offset = self._page_bounds(arguments, DEFAULT_ROWS)
+        table = payload.get("Table") or {}
+        columns = (table.get("Columns") or {}).get("Column") or []
+        rows = table.get("Row") or []
+
+        def column(row, name):
+            cells = row.get("Cell") or []
+            index = columns.index(name) if name in columns else len(cells)
+            return str(cells[index]) if index < len(cells) else ""
+
+        gene = arguments.get("target_gene_id")
+        if gene not in (None, ""):
+            rows = [r for r in rows if column(r, "Target GeneID") == str(gene)]
+        outcomes = Counter(column(r, "Activity Outcome") for r in rows)
+        wanted = str(arguments.get("activity_outcome") or "").strip().lower()
+        if wanted:
+            rows = [r for r in rows if column(r, "Activity Outcome").lower() == wanted]
+        page = rows[offset : offset + limit]
+        metadata = self._page_metadata(len(rows), len(page), limit, offset)
+        # Of all rows, before activity_outcome was applied.
+        metadata["outcome_counts"] = dict(outcomes)
+        return {
+            "status": "success",
+            "data": {**payload, "Table": {**table, "Row": page}},
+            "metadata": metadata,
+        }
+
     def run(self, arguments: dict):
-        arguments = dict(arguments)
+        arguments = {k: v for k, v in dict(arguments).items() if v is not None}
         # Substance (SID, depositor-level) record lookup is handled separately:
         # it parses the raw PC_Substances payload and merges linked CIDs.
         if self.substance_record:
@@ -374,15 +525,17 @@ class PubChemRESTTool(BaseTool):
         except ValueError as e:
             return {"status": "error", "error": str(e)}
 
+        if self.page_mode == "server":
+            return self._run_server_page(url, arguments)
+
         # 3. Send HTTP GET request
+        max_records = None
         try:
             # Increase timeout to 30 seconds and add MaxRecords parameter to limit results
             if "fastsubstructure" in url or "fastsimilarity" in url:
-                max_records = arguments.get("max_results", 10)
-                if "?" in url:
-                    url += f"&MaxRecords={max_records}"
-                else:
-                    url += f"?MaxRecords={max_records}"
+                max_records = max(1, min(int(arguments.get("max_results", 10)), 10000))
+                # One more than asked for tells whether the list was cut.
+                url += ("&" if "?" in url else "?") + f"MaxRecords={max_records + 1}"
 
             if use_smiles_post:
                 resp = requests.post(
@@ -405,18 +558,7 @@ class PubChemRESTTool(BaseTool):
 
         # 4. Check HTTP status code
         if resp.status_code != 200:
-            error_detail = resp.text
-            try:
-                error_json = resp.json()
-                if "Fault" in error_json:
-                    error_detail = error_json["Fault"].get("Message", error_detail)
-            except Exception:
-                pass
-            return {
-                "status": "error",
-                "error": f"PubChem API returned HTTP {resp.status_code}",
-                "detail": error_detail,
-            }
+            return self._failure(resp)
 
         # 5. Determine return type based on URL suffix
         #    Look at the text after the last slash in endpoint_template, like "JSON","PNG","XML","TXT","CSV"
@@ -433,6 +575,12 @@ class PubChemRESTTool(BaseTool):
                 sentinel = self._cid_not_found(payload)
                 if sentinel:
                     return sentinel
+                if max_records is not None:
+                    return self._cut_search(payload, max_records)
+                if self.page_mode == "lists":
+                    return self._page_lists(payload, arguments)
+                if self.page_mode == "bioactivity":
+                    return self._page_bioactivity(payload, arguments)
                 return {"status": "success", "data": payload}
             except ValueError:
                 ct = resp.headers.get("content-type", "")
@@ -451,6 +599,14 @@ class PubChemRESTTool(BaseTool):
             # Raw bytes crash JSON serialization at the CLI/MCP layer
             # (confirmed live: "TypeError: Object of type bytes is not
             # JSON serializable"), so base64-encode it into a proper envelope.
+            # A maintenance page also comes with HTTP 200; it is not an image.
+            if resp.content.lstrip()[:1] == b"<" and out_fmt == "PNG":
+                return {
+                    "status": "error",
+                    "error": "PubChem returned a web page instead of the image; "
+                    "try again later.",
+                    "retryable": True,
+                }
             return {
                 "status": "success",
                 "data": {

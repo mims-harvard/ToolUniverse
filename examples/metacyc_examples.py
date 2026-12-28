@@ -21,9 +21,11 @@ def main():
 
     # Example 1: Search for pathways
     print("\n1. Search for glycolysis pathways")
-    result = tu.run_tool(
-        "MetaCyc_search_pathways",
-        {"operation": "search_pathways", "query": "glycolysis"},
+    result = tu.run(
+        {
+            "name": "MetaCyc_search_pathways",
+            "arguments": {"operation": "search_pathways", "query": "glycolysis"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -37,9 +39,11 @@ def main():
 
     # Example 2: Get pathway details
     print("\n2. Get glycolysis pathway details")
-    result = tu.run_tool(
-        "MetaCyc_get_pathway",
-        {"operation": "get_pathway", "pathway_id": "GLYCOLYSIS"},
+    result = tu.run(
+        {
+            "name": "MetaCyc_get_pathway",
+            "arguments": {"operation": "get_pathway", "pathway_id": "GLYCOLYSIS"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -51,9 +55,11 @@ def main():
 
     # Example 3: Get compound details
     print("\n3. Get pyruvate compound details")
-    result = tu.run_tool(
-        "MetaCyc_get_compound",
-        {"operation": "get_compound", "compound_id": "PYRUVATE"},
+    result = tu.run(
+        {
+            "name": "MetaCyc_get_compound",
+            "arguments": {"operation": "get_compound", "compound_id": "PYRUVATE"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -64,9 +70,11 @@ def main():
 
     # Example 4: Get reaction details
     print("\n4. Get pyruvate kinase reaction")
-    result = tu.run_tool(
-        "MetaCyc_get_reaction",
-        {"operation": "get_reaction", "reaction_id": "PEPDEPHOS-RXN"},
+    result = tu.run(
+        {
+            "name": "MetaCyc_get_reaction",
+            "arguments": {"operation": "get_reaction", "reaction_id": "PEPDEPHOS-RXN"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]

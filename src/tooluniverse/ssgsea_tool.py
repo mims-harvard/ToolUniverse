@@ -26,6 +26,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from .base_tool import BaseTool
+from .gsva_tool import _rankdata_avg
 from .tool_registry import register_tool
 
 
@@ -49,7 +50,13 @@ class SSGSEATool(BaseTool):
         if gs_error is not None:
             return gs_error
 
-        alpha = float(args.get("alpha") or 0.25)
+        alpha_arg = args.get("alpha")
+        try:
+            alpha = 0.25 if alpha_arg is None else float(alpha_arg)
+        except (TypeError, ValueError):
+            return self._err("alpha must be a number.")
+        if not 0 <= alpha < float("inf"):
+            return self._err("alpha must be zero or positive.")
         index = {g: i for i, g in enumerate(genes)}
         set_idx = {
             name: np.array(sorted({index[g] for g in members if g in index}), dtype=int)
@@ -59,7 +66,8 @@ class SSGSEATool(BaseTool):
         scores: Dict[str, Dict[str, float]] = {}
         skipped = []
         for name, idx in set_idx.items():
-            if len(idx) < 2:
+            # A set holding every gene leaves nothing to compare it with.
+            if len(idx) < 2 or len(idx) == len(genes):
                 skipped.append(name)
                 continue
             scores[name] = {
@@ -69,7 +77,8 @@ class SSGSEATool(BaseTool):
 
         if not scores:
             return self._err(
-                "No gene set has >= 2 genes present in the expression matrix."
+                "No gene set has >= 2 genes present in the expression matrix "
+                "(a set holding every gene cannot be scored either)."
             )
         return {
             "status": "success",
@@ -96,20 +105,17 @@ class SSGSEATool(BaseTool):
     def _ssgsea(expr: np.ndarray, set_idx: np.ndarray, alpha: float) -> float:
         """ssGSEA enrichment score for one sample (expr) and one gene set."""
         n = len(expr)
-        order = np.argsort(expr)[::-1]  # gene indices, highest expression first
-        # rank-based weight magnitude: top-expressed gene gets the largest rank
-        rank_w = np.empty(n)
-        rank_w[order] = np.arange(n, 0, -1, dtype=float)
+        rank = _rankdata_avg(expr)  # highest expression = largest rank, ties averaged
         in_set = np.zeros(n, dtype=bool)
         in_set[set_idx] = True
-        tag = in_set[order]
-        w = (rank_w[order] ** alpha) * tag
-        denom = w.sum()
-        if denom == 0:
-            return 0.0
-        p_hit = np.cumsum(w) / denom
-        p_miss = np.cumsum((~tag).astype(float)) / (n - tag.sum())
-        return float(np.sum(p_hit - p_miss))
+        w = np.where(in_set, rank**alpha, 0.0)
+        step = w / w.sum() - (~in_set) / (n - len(set_idx))
+        # Genes with equal expression have no order among themselves, so each
+        # takes the mean step of its tied group. Otherwise the score depends on
+        # the row order of the matrix (zeros are a large tied group in RNA-seq).
+        _, group = np.unique(-rank, return_inverse=True)
+        mean_step = np.bincount(group, weights=step) / np.bincount(group)
+        return float(np.sum(np.cumsum(mean_step[np.sort(group)])))
 
     # -------------------------------------------------------------- inputs
     def _parse_expression(self, args: Dict[str, Any]):
@@ -134,8 +140,15 @@ class SSGSEATool(BaseTool):
             matrix = np.asarray(rows, dtype=float)
             n_samples = matrix.shape[1]
             samples = [str(s) for s in (args.get("samples") or [])]
-            if len(samples) != n_samples:
+            if not samples:
                 samples = [f"sample_{j + 1}" for j in range(n_samples)]
+            if len(samples) != n_samples or len(set(samples)) != n_samples:
+                return self._err(
+                    f"samples must be {n_samples} different names, one per value "
+                    f"of each gene (got {len(samples)}, {len(set(samples))} different)."
+                )
+            if not np.all(np.isfinite(matrix)):
+                return self._err("expression contains a missing or infinite value.")
         else:
             return self._err(
                 "Provide expression ({gene: [value_per_sample]}) — a genes x samples matrix."

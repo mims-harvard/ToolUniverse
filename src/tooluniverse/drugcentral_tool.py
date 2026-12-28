@@ -18,12 +18,33 @@ No authentication required.
 """
 
 import math
+import re
+from urllib.parse import quote
+
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
 from .tool_registry import register_tool
 
 MYCHEM_BASE = "https://mychem.info/v1"
+
+# What cannot be a drug's name: an InChIKey or a ChEMBL ID.
+_IDENTIFIER = re.compile(r"[A-Z]{14}-[A-Z]{10}-[A-Z]|CHEMBL\d+", re.IGNORECASE)
+
+
+def _as_list(value: Any) -> List[Any]:
+    return value if isinstance(value, list) else [value] if value else []
+
+
+def _records(document: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The DrugCentral records of a MyChem document, which holds one or a list."""
+    return [r for r in _as_list(document.get("drugcentral")) if isinstance(r, dict)]
+
+
+def _inn(record: Dict[str, Any]) -> str:
+    return (record.get("structures") or {}).get("inn") or ""
+
 
 # DrugCentral stores bioactivity potency in "act_value" on the p-scale --
 # -log10 of the molar potency (the pChEMBL convention) -- NOT as a
@@ -73,6 +94,7 @@ def _p_activity_type(act_type: Any) -> "str | None":
     if act_type[0] in "pP" and act_type[1:2].isupper():
         return act_type
     return f"p{act_type}"
+
 
 # DrugCentral ships a FAERS disproportionality row per MedDRA term -- 1,534 for
 # metformin -- so they are ranked by log-likelihood ratio and capped, with the
@@ -310,53 +332,136 @@ class DrugCentralTool(BaseTool):
             },
         }
 
-    def _resolve_name_to_id(self, name: str) -> str:
-        """Resolve drug name to MyChem.info ID via search."""
+    def _drug_named(self, name: str):
+        """``(MyChem id, name_match)`` of the drug DrugCentral calls ``name``.
+
+        ``(None, None)`` when no DrugCentral name or synonym holds the text at
+        all. Raises ``NotOneRecord`` when it is only part of other drugs' names:
+        the phrase search answers "insulin" with insulin degludec first and
+        "estradiol" with estradiol cypionate.
+        """
+        phrase = name.strip().replace("\\", " ").replace('"', " ")
         resp = requests.get(
             f"{MYCHEM_BASE}/query",
             params={
-                "q": f'drugcentral.structures.inn:"{name}"',
-                "fields": "_id",
-                "size": 1,
+                "q": (
+                    f'drugcentral.structures.inn:"{phrase}" OR '
+                    f'drugcentral.synonyms:"{phrase}"'
+                ),
+                "fields": "drugcentral.structures.inn,drugcentral.synonyms",
+                "size": 100,
             },
             timeout=self.timeout,
         )
         resp.raise_for_status()
-        hits = resp.json().get("hits", [])
-        return hits[0]["_id"] if hits else ""
+        drugs = [
+            (hit["_id"], record)
+            for hit in resp.json().get("hits", [])
+            for record in _records(hit)
+            if _inn(record)
+        ]
+        if not drugs:
+            return None, None
+        (chem_id, record), level = the_one_named(
+            name,
+            drugs,
+            (lambda d: [_inn(d[1])], lambda d: _as_list(d[1].get("synonyms"))),
+            id_of=lambda d: _inn(d[1]).casefold(),
+            describe=lambda d: _inn(d[1]),
+            what="DrugCentral drugs",
+            pass_instead="Pass the full name of the one you mean.",
+        )
+        return chem_id, {
+            "asked_for": name,
+            "drug": _inn(record),
+            "matched_on": ("name", "synonym")[level],
+        }
+
+    def _drugcentral_record(self, arguments: Dict[str, Any], fields: str):
+        """``(record, metadata, error)`` for an identifier or an exact drug name."""
+        asked = str(
+            arguments.get("chem_id")
+            or arguments.get("inchikey")
+            or arguments.get("drug_name")
+            or ""
+        ).strip()
+        if not asked:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": (
+                        "chem_id parameter is required: an InChIKey (e.g. "
+                        "'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin), a ChEMBL ID "
+                        "(e.g. 'CHEMBL1431') or a drug name."
+                    ),
+                },
+            )
+        chem_id, name_match = asked, None
+        if not _IDENTIFIER.fullmatch(asked):
+            try:
+                found, name_match = self._drug_named(asked)
+            except NotOneRecord as error:
+                return None, None, {"status": "error", "error": str(error)}
+            chem_id = found or asked
+
+        response = requests.get(
+            f"{MYCHEM_BASE}/chem/{quote(chem_id, safe='')}",
+            params={"fields": fields},
+            timeout=self.timeout,
+        )
+        records = []
+        if response.status_code != 404:
+            response.raise_for_status()
+            records = _records(response.json())
+        if not records:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": (
+                        f"No DrugCentral data found for '{asked}': it is neither the "
+                        "name or a synonym of a DrugCentral drug nor an identifier "
+                        "with DrugCentral data. DrugCentral_search lists drugs by "
+                        "partial name."
+                    ),
+                },
+            )
+        # One MyChem document can hold several DrugCentral drugs: estradiol shares
+        # one with polyestradiol phosphate.
+        if name_match:
+            own = [r for r in records if _inn(r) == name_match["drug"]]
+        else:
+            own = [
+                r
+                for r in records
+                if (r.get("structures") or {}).get("inchikey") == chem_id
+            ]
+        names = sorted({_inn(r) for r in own or records if _inn(r)})
+        if len(names) > 1:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": (
+                        f"'{asked}' is filed for {len(names)} DrugCentral drugs: "
+                        f"{'; '.join(names)}. Pass the name of the one you mean."
+                    ),
+                },
+            )
+        metadata = {"query_id": chem_id, "source": "DrugCentral via MyChem.info"}
+        if name_match:
+            metadata["name_match"] = name_match
+        return (own or records)[0], metadata, None
 
     def _get_drug(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get detailed DrugCentral data for a drug by InChIKey, ChEMBL ID, or drug name."""
-        chem_id = (
-            arguments.get("chem_id", "")
-            or arguments.get("inchikey", "")
-            or arguments.get("drug_name", "")
-        )
-        if not chem_id:
-            return {
-                "status": "error",
-                "error": "chem_id parameter is required (InChIKey, ChEMBL ID, or drug name).",
-            }
-        # If it looks like a drug name (no special chars), resolve to ID first
-        if chem_id.isalpha() or " " in chem_id:
-            resolved = self._resolve_name_to_id(chem_id)
-            if resolved:
-                chem_id = resolved
-            # else try as-is
-
-        params = {"fields": DC_ALL_FIELDS}
-        response = requests.get(
-            f"{MYCHEM_BASE}/chem/{chem_id}", params=params, timeout=self.timeout
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        dc = data.get("drugcentral", {})
-        if not dc:
-            return {
-                "status": "error",
-                "error": f"No DrugCentral data found for '{chem_id}'. Try using InChIKey format.",
-            }
+        dc, metadata, error = self._drugcentral_record(arguments, DC_ALL_FIELDS)
+        if error:
+            return error
 
         structures = dc.get("structures", {})
         signals, signal_count = _signal_rows(dc.get("fda_adverse_event"))
@@ -426,8 +531,7 @@ class DrugCentralTool(BaseTool):
                 "license": dc.get("_license"),
             },
             "metadata": {
-                "query_id": chem_id,
-                "source": "DrugCentral via MyChem.info",
+                **metadata,
                 "signals_per_drug": SIGNALS_PER_DRUG,
                 "adverse_event_signal_scale": (
                     "FAERS disproportionality: llr is a log-likelihood ratio and "
@@ -439,35 +543,13 @@ class DrugCentralTool(BaseTool):
 
     def _get_targets(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get drug targets from DrugCentral bioactivity data."""
-        chem_id = (
-            arguments.get("chem_id", "")
-            or arguments.get("inchikey", "")
-            or arguments.get("drug_name", "")
+        dc, metadata, error = self._drugcentral_record(
+            arguments,
+            "drugcentral.bioactivity,drugcentral.structures.inn,"
+            "drugcentral.structures.inchikey",
         )
-        if chem_id and (chem_id.isalpha() or " " in chem_id):
-            resolved = self._resolve_name_to_id(chem_id)
-            if resolved:
-                chem_id = resolved
-        if not chem_id:
-            return {
-                "status": "error",
-                "error": "chem_id parameter is required. Use InChIKey (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin) "
-                "or ChEMBL ID (e.g., 'CHEMBL1431').",
-            }
-
-        params = {"fields": "drugcentral.bioactivity,drugcentral.structures.inn"}
-        response = requests.get(
-            f"{MYCHEM_BASE}/chem/{chem_id}", params=params, timeout=self.timeout
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        dc = data.get("drugcentral", {})
-        if not dc:
-            return {
-                "status": "error",
-                "error": f"No DrugCentral data found for '{chem_id}'. Try using InChIKey format.",
-            }
+        if error:
+            return error
 
         bioactivity = dc.get("bioactivity", [])
         if not isinstance(bioactivity, list):
@@ -521,9 +603,5 @@ class DrugCentralTool(BaseTool):
                 "drug_name": drug_name,
                 "targets": targets,
             },
-            "metadata": {
-                "total_targets": len(targets),
-                "query_id": chem_id,
-                "source": "DrugCentral via MyChem.info",
-            },
+            "metadata": {"total_targets": len(targets), **metadata},
         }

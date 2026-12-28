@@ -31,57 +31,52 @@ result1 = tu.run({
 # =============================================================================
 # Method 2: Advanced Search with Filters
 # =============================================================================
-# Description: Search with additional filtering parameters
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "machine learning", "limit": 5, "sort_by": "relevance"}})
+# Description: Narrow the search with Europe PMC query syntax
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "machine learning AND SRC:MED", "limit": 5}})
 result2 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
-        "query": "machine learning",
-        "limit": 5,
-        "sort_by": "relevance"
+        "query": "machine learning AND SRC:MED",
+        "limit": 5
     }
 })
 
 # =============================================================================
 # Method 3: Date Range Search
 # =============================================================================
-# Description: Search articles within specific date range
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "COVID-19", "limit": 3, "from_date": "2020-01-01", "to_date": "2021-12-31"}})
+# Description: Search articles within a date range (the range goes in the query)
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "COVID-19 AND FIRST_PDATE:[2020-01-01 TO 2021-12-31]", "limit": 3}})
 result3 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
-        "query": "COVID-19",
-        "limit": 3,
-        "from_date": "2020-01-01",
-        "to_date": "2021-12-31"
+        "query": "COVID-19 AND FIRST_PDATE:[2020-01-01 TO 2021-12-31]",
+        "limit": 3
     }
 })
 
 # =============================================================================
 # Method 4: Author-Specific Search
 # =============================================================================
-# Description: Search for articles by specific author
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "Smith", "limit": 2, "search_fields": ["author"]}})
+# Description: Search for articles by a specific author
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "AUTH:\"Smith J\"", "limit": 2}})
 result4 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
-        "query": "Smith",
-        "limit": 2,
-        "search_fields": ["author"]
+        "query": 'AUTH:"Smith J"',
+        "limit": 2
     }
 })
 
 # =============================================================================
 # Method 5: Journal-Specific Search
 # =============================================================================
-# Description: Search within specific journal
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "neuroscience", "limit": 3, "journal": "Nature"}})
+# Description: Search within one journal
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "neuroscience AND JOURNAL:\"Nature\"", "limit": 3}})
 result5 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
-        "query": "neuroscience",
-        "limit": 3,
-        "journal": "Nature"
+        "query": 'neuroscience AND JOURNAL:"Nature"',
+        "limit": 3
     }
 })
 
@@ -89,27 +84,26 @@ result5 = tu.run({
 # Method 6: Abstract-Only Search
 # =============================================================================
 # Description: Search only in article abstracts
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "artificial intelligence", "limit": 2, "search_fields": ["abstract"]}})
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "ABSTRACT:\"artificial intelligence\"", "limit": 2}})
 result6 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
-        "query": "artificial intelligence",
-        "limit": 2,
-        "search_fields": ["abstract"]
+        "query": 'ABSTRACT:"artificial intelligence"',
+        "limit": 2
     }
 })
 
 # =============================================================================
 # Method 7: Full Text Search
 # =============================================================================
-# Description: Search in full text of articles
-# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "deep learning", "limit": 2, "search_fields": ["fulltext"]}})
+# Description: Search in the full text of articles
+# Syntax: tu.run({"name": "EuropePMC_search_articles", "arguments": {"query": "deep learning", "limit": 2, "fulltext_terms": ["deep learning"]}})
 result7 = tu.run({
     "name": "EuropePMC_search_articles",
     "arguments": {
         "query": "deep learning",
         "limit": 2,
-        "search_fields": ["fulltext"]
+        "fulltext_terms": ["deep learning"]
     }
 })
 

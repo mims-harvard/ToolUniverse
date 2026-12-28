@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from helpers.source_scan import names_any
 
 from tooluniverse import extras
 from tooluniverse.extras import (
@@ -302,16 +303,16 @@ class TestDoctorOutput:
 SRC = Path(__file__).resolve().parents[2] / "src" / "tooluniverse"
 MCPB_DIR = Path(__file__).resolve().parents[2] / "mcpb"
 
-# huggingface_hub is imported while ToolUniverse itself imports, so it has to be
-# a base dependency; naming it in embedding/ml/space as well is redundant but
+# huggingface_hub fetches hf: profiles and tool files, which a plain install
+# offers, so it has to be a base dependency; naming it in embedding/ml/space as well is redundant but
 # harmless. Anything else appearing here means an extra that cannot gate.
 BASE_AND_EXTRA_EXEMPT = {
-    # Imported while ToolUniverse itself imports, so it has to be base.
+    # A plain install fetches hf: profiles and tool files with it.
     "huggingface-hub",
     # Base too: embedding_database_* and the 21 euhealthinfo_* tools reach
-    # faiss through database_setup/vector_store.py, so taking it out of the
-    # base set removed 24 tools from the catalogue. The embedding and ml extras
-    # still name it, which is redundant but keeps them self-describing.
+    # faiss through database_setup/vector_store.py, so without it their
+    # embedding search fails. The embedding and ml extras still name it, which
+    # is redundant but keeps them self-describing.
     "faiss-cpu",
 }
 
@@ -395,8 +396,11 @@ def test_extras_only_packages_are_never_imported_unguarded_at_module_level():
         # imports them.
         if "remote" in path.relative_to(SRC).parts:
             continue
+        source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
-            tree = ast.parse(path.read_text(errors="ignore"))
+            tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here
             continue
         for node in tree.body:  # module scope only; a try block is nested
@@ -502,9 +506,9 @@ def test_web_search_says_what_to_install_before_spawning_ddgs(monkeypatch):
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        lambda name, *a, **kw: None
-        if name == "ddgs"
-        else real_find_spec(name, *a, **kw),
+        lambda name, *a, **kw: (
+            None if name == "ddgs" else real_find_spec(name, *a, **kw)
+        ),
     )
     tool = WebSearchTool({"name": "web_search", "type": "WebSearchTool"})
 
@@ -637,6 +641,8 @@ def test_a_module_importing_a_gated_package_declares_a_guard_flag():
         if "remote" in path.relative_to(SRC).parts:
             continue
         source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
             tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here

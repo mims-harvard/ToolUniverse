@@ -6,90 +6,106 @@ import json
 tooluni = ToolUniverse()
 tooluni.load_tools()
 
-print("=== DrugBank Filter Tool Usage Examples ===\n")
+print("=== DrugBank Vocabulary Filter Usage Examples ===\n")
 
-# 详细的使用示例，展示如何使用各种过滤器
+# drugbank_vocab_filter filters the DrugBank vocabulary on ONE field at a time:
+# field (which column), condition (contains, starts_with, ends_with, exact,
+# not_empty) and value. Combine fields by filtering on the more selective one
+# and checking the rest of each record yourself, as Example 4 below does.
 filter_examples: List[Dict[str, Any]] = [
     {
         "name": "Example 1: Find all insulin-related drugs",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {"Common name": {"contains": "insulin"}},
+                "field": "Common name",
+                "condition": "contains",
+                "value": "insulin",
                 "limit": 5,
             },
         },
     },
     {
-        "name": "Example 2: Find drugs with specific DrugBank ID pattern",
+        "name": "Example 2: Find drugs with a specific DrugBank ID pattern",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {"DrugBank ID": {"starts_with": "DB001"}},
+                "field": "DrugBank ID",
+                "condition": "starts_with",
+                "value": "DB001",
                 "limit": 5,
             },
         },
     },
     {
-        "name": "Example 3: Find drugs with CAS numbers (quality check)",
+        "name": "Example 3: Find drugs that carry a CAS number (quality check)",
         "query": {
-            "name": "drugbank_filter",
-            "arguments": {"filters": {"CAS": {"not_empty": True}}, "limit": 3},
+            "name": "drugbank_vocab_filter",
+            "arguments": {"field": "CAS", "condition": "not_empty", "limit": 3},
         },
     },
     {
-        "name": "Example 4: Find interferon drugs with UNII identifiers",
+        "name": "Example 4: Interferon drugs -- then keep the ones with a UNII",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {
-                    "Common name": {"contains": "interferon"},
-                    "UNII": {"not_empty": True},
-                },
-                "limit": 3,
+                "field": "Common name",
+                "condition": "contains",
+                "value": "interferon",
+                "limit": 10,
             },
         },
+        "keep": lambda record: bool(record.get("UNII")),
     },
     {
-        "name": "Example 5: Find drugs ending with 'acid'",
+        "name": "Example 5: Find drugs whose name ends with 'acid'",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {"Common name": {"ends_with": "acid"}},
+                "field": "Common name",
+                "condition": "ends_with",
+                "value": "acid",
                 "limit": 4,
             },
         },
     },
     {
-        "name": "Example 6: Simple string filter (aspirin in synonyms)",
+        "name": "Example 6: Search the synonyms instead of the name",
         "query": {
-            "name": "drugbank_filter",
-            "arguments": {"filters": {"Synonyms": "aspirin"}, "limit": 3},
+            "name": "drugbank_vocab_filter",
+            "arguments": {
+                "field": "Synonyms",
+                "condition": "contains",
+                "value": "aspirin",
+                "limit": 3,
+            },
         },
     },
     {
         "name": "Example 7: Exact drug name match",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {"Common name": {"exact": "Lepirudin"}},
+                "field": "Common name",
+                "condition": "exact",
+                "value": "Lepirudin",
                 "limit": 5,
             },
         },
     },
     {
-        "name": "Example 8: Complex multi-field filter",
+        "name": "Example 8: DB00 ids -- then keep the 'alfa' products with a CAS",
         "query": {
-            "name": "drugbank_filter",
+            "name": "drugbank_vocab_filter",
             "arguments": {
-                "filters": {
-                    "DrugBank ID": {"starts_with": "DB00"},
-                    "CAS": {"not_empty": True},
-                    "Common name": {"contains": "alfa"},
-                },
-                "limit": 3,
+                "field": "DrugBank ID",
+                "condition": "starts_with",
+                "value": "DB00",
+                "limit": 100,
             },
         },
+        "keep": lambda record: "alfa" in (record.get("Common name") or "").lower()
+        and bool(record.get("CAS")),
     },
 ]
 
@@ -124,9 +140,13 @@ for idx, example in enumerate(filter_examples, 1):
                     )
                     print(f"   Synonyms: {synonyms}")
 
-            # Show applied filters
-            if "applied_filters" in result:
-                print(f"   Applied filters: {', '.join(result['applied_filters'])}")
+            # Narrow further in Python where one field is not enough
+            keep = example.get("keep")
+            if keep:
+                kept = [record for record in result["results"] if keep(record)]
+                print(f"   Of those, {len(kept)} also match the second condition")
+                for record in kept[:3]:
+                    print(f"   - {record.get('Common name', 'N/A')}")
 
         elif isinstance(result, dict) and "error" in result:
             print(f"❌ Error: {result['error']}")
@@ -141,39 +161,35 @@ for idx, example in enumerate(filter_examples, 1):
 print("\n=== Filter Usage Summary ===")
 print(
     """
-Common Filter Patterns:
+One call filters one field, with field, condition and value:
 
-1. Simple String Matching:
-   {"field_name": "search_text"}
+1. Contains (the default condition):
+   {"field": "Common name", "condition": "contains", "value": "insulin"}
 
-2. Contains Pattern:
-   {"field_name": {"contains": "text"}}
+2. Starts with:
+   {"field": "DrugBank ID", "condition": "starts_with", "value": "DB001"}
 
-3. Starts With Pattern:
-   {"field_name": {"starts_with": "prefix"}}
+3. Ends with:
+   {"field": "Common name", "condition": "ends_with", "value": "acid"}
 
-4. Ends With Pattern:
-   {"field_name": {"ends_with": "suffix"}}
+4. Exact match:
+   {"field": "Common name", "condition": "exact", "value": "Lepirudin"}
 
-5. Exact Match:
-   {"field_name": {"exact": "exact_value"}}
+5. Data quality check (value is not needed):
+   {"field": "CAS", "condition": "not_empty"}
 
-6. Data Quality Check:
-   {"field_name": {"not_empty": true}}
+6. Two conditions: filter on the more selective field, then check the other
+   field of each returned record yourself (Examples 4 and 8 above).
 
-7. Multiple Conditions (AND logic):
-   {
-     "field1": {"contains": "text1"},
-     "field2": {"not_empty": true}
-   }
-
-Available Fields:
+Available fields:
 - DrugBank ID
+- Accession Numbers
 - Common name
 - CAS
 - UNII
 - Synonyms
-- Accession Numbers
 - Standard InChI Key
+
+Each answer carries total_matches, returned_results and results.
 """
 )

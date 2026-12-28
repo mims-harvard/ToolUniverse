@@ -10,6 +10,7 @@ NOTE: Some tools have oneOf validation bugs - use validate=False when needed
 """
 
 from tooluniverse.tools import (
+    get_shared_client,
     gwas_search_associations,
     gwas_get_associations_for_trait,
     gwas_search_snps,
@@ -22,7 +23,43 @@ from tooluniverse.tools import (
     OpenTargets_get_gwas_study,
     OpenTargets_get_study_credible_sets,
 )
-import json
+import sys
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
+
+FAILED = []
+
+
+def failed(error):
+    FAILED.append(str(error))
+    print(f"   ✗ FAILED: {error}")
 
 
 def test_gwas_catalog_tools():
@@ -45,7 +82,7 @@ def test_gwas_catalog_tools():
             print(f"   - Top association: p={assoc.get('p_value')}, genes={assoc.get('mapped_genes', [])[:3]}")
             print(f"   - Available fields: {list(assoc.keys())[:10]}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 2: gwas_get_snp_by_id
     print("\n2. Testing gwas_get_snp_by_id for rs7903146 (TCF7L2, T2D)...")
@@ -55,7 +92,7 @@ def test_gwas_catalog_tools():
         print(f"   - MAF: {result.get('maf')}, consequence: {result.get('most_severe_consequence')}")
         print(f"   - Mapped genes: {result.get('mapped_genes')}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 3: gwas_search_snps (gene mapping)
     print("\n3. Testing gwas_search_snps for TCF7L2...")
@@ -71,7 +108,7 @@ def test_gwas_catalog_tools():
             snp = data[0]
             print(f"   - Sample SNP: {snp.get('rs_id')}, consequence={snp.get('most_severe_consequence')}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 4: gwas_get_study_by_id
     print("\n4. Testing gwas_get_study_by_id for GCST000392 (T1D)...")
@@ -81,7 +118,7 @@ def test_gwas_catalog_tools():
         print(f"   - Sample size: {result.get('initial_sample_size')}")
         print(f"   - Has summary stats: {result.get('full_summary_stats_available')}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
 
 def test_opentargets_tools():
@@ -100,7 +137,7 @@ def test_opentargets_tools():
         print(f"   - Consequence: {variant.get('mostSevereConsequence', {}).get('label')}")
         print(f"   - Allele frequencies: {len(variant.get('alleleFrequencies', []))} populations")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 2: OpenTargets_get_variant_credible_sets
     print("\n2. Testing OpenTargets_get_variant_credible_sets...")
@@ -117,7 +154,7 @@ def test_opentargets_tools():
             print(f"   - Study: {cs['study'].get('traitFromSource')}")
             print(f"   - L2G predictions: {len(cs.get('l2GPredictions', {}).get('rows', []))} genes")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 3: OpenTargets_search_gwas_studies_by_disease
     print("\n3. Testing OpenTargets_search_gwas_studies_by_disease...")
@@ -133,7 +170,7 @@ def test_opentargets_tools():
             study = studies['rows'][0]
             print(f"   - Sample: {study['id']}, n={study.get('nSamples')}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 4: OpenTargets_get_gwas_study
     print("\n4. Testing OpenTargets_get_gwas_study...")
@@ -143,7 +180,7 @@ def test_opentargets_tools():
         print(f"   ✓ Study: {study['id']}, trait={study.get('traitFromSource')}")
         print(f"   - N={study.get('nSamples')}, has sumstats={study.get('hasSumstats')}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
     # Test 5: OpenTargets_get_study_credible_sets
     print("\n5. Testing OpenTargets_get_study_credible_sets...")
@@ -160,7 +197,7 @@ def test_opentargets_tools():
             print(f"   - Lead variant: {cs.get('variant', {}).get('id')}")
             print(f"   - L2G genes: {[t['target']['approvedSymbol'] for t in cs.get('l2GPredictions', {}).get('rows', [])[:3]]}")
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
 
 def test_trait_to_gene_workflow():
@@ -214,7 +251,7 @@ def test_trait_to_gene_workflow():
         print("\n✓ Workflow complete!")
 
     except Exception as e:
-        print(f"   ✗ FAILED: {e}")
+        failed(e)
 
 
 def verify_tool_availability():
@@ -271,5 +308,6 @@ if __name__ == "__main__":
     test_trait_to_gene_workflow()
 
     print("\n" + "=" * 70)
-    print("Testing complete! Proceed to documentation phase.")
+    print(f"Testing complete: {len(FAILED)} failed.")
     print("=" * 70)
+    sys.exit(1 if FAILED else 0)

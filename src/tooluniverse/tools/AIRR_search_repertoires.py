@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def AIRR_search_repertoires(
     repository: Optional[str] = None,
-    species: Optional[str] = None,
+    species: Optional[str | int] = None,
     disease: Optional[str] = None,
     study_id: Optional[str] = None,
     study_title_contains: Optional[str] = None,
@@ -29,8 +29,8 @@ def AIRR_search_repertoires(
     ----------
     repository : str
         ADC repository: 'ireceptor' (iReceptor Public Archive, default) or 'vdjserver...
-    species : str
-        Organism label, AIRR field subject.species.label (e.g. 'Homo sapiens', 'Mus m...
+    species : str | int
+        Restrict to this organism (exact match on subject.species.label). Common name...
     disease : str
         Diagnosis label, AIRR field subject.diagnosis.disease_diagnosis.label (e.g. '...
     study_id : str

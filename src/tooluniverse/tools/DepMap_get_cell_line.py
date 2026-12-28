@@ -24,7 +24,7 @@ def DepMap_get_cell_line(
     model_id : str
         Cell Model Passport ID (e.g., 'SIDM00001')
     model_name : str
-        Cell line name (e.g., 'A549', 'MCF7', 'HeLa')
+        Cell line name (e.g., 'A549', 'MCF7', 'HeLa'). Must be one of the full names ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

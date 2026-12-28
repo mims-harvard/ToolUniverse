@@ -337,13 +337,13 @@ Source: `src/tooluniverse/data/uniprot_ref_tools.json`. All 4 tools type
 
 ### UniProtRef_search_diseases / UniProtRef_get_disease
 
-- **Parameters:** `search_diseases` takes `query` (string, required) + `size` (int, default 10, max 25); `get_disease` takes `disease_id` (string, required, format `DI-XXXXX`).
+- **Parameters:** `UniProtRef_search_diseases` takes `query` (string, required) + `size` (int, default 10); `UniProtRef_get_disease` takes `disease_id` (string, required, format `DI-XXXXX`).
 - **`tu test` result:** PASS, 2/2 examples each.
 - **Custom calls:** `{"query": "breast cancer"}` -> `DI-03803` ("Breast cancer, lobular", acronym `LBC`), `DI-01559` ("familial breast-ovarian cancer 1"), `DI-02603` ("familial breast-ovarian cancer 2") among results, each with `reviewed_protein_count`. `{"disease_id": "DI-01559"}` -> full record: `name: "Breast-ovarian cancer, familial, 1"`, `cross_references` incl. `{"database": "MIM", "id": "604370"}` and `{"database": "MeSH", "id": "D001943"}`, plus separate `reviewed_protein_count`/`unreviewed_protein_count` (only `get_disease` exposes the unreviewed count; `search_diseases` only returns `reviewed_protein_count`).
 
 ### UniProtRef_search_keywords / UniProtRef_get_keyword
 
-- **Parameters:** `search_keywords` takes `query` (string, required) + `size` (int, default 10, max 25); `get_keyword` takes `keyword_id` (string, required, format `KW-XXXX`).
+- **Parameters:** `UniProtRef_search_keywords` takes `query` (string, required) + `size` (int, default 10); `UniProtRef_get_keyword` takes `keyword_id` (string, required, format `KW-XXXX`).
 - **`tu test` result:** PASS, 2/2 examples each.
 - **Custom calls:** `{"query": "zinc finger"}` -> `KW-0863` ("Zinc-finger", category `Domain`, 13,427 reviewed proteins) — note this is a distinct keyword/ID from `{"keyword_id": "KW-0862"}` ("Zinc", category `Ligand`, 43,994 reviewed + 6,677,859 unreviewed proteins; `parents: [{"id": "KW-9993", "name": "Ligand"}]`; `go_mappings: []` for this particular keyword, though the schema supports GO-term mappings on keywords that have them, e.g. `KW-0053` Apoptosis -> GO:0006915).
 

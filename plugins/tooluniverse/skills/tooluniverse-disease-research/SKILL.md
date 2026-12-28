@@ -71,20 +71,20 @@ See: tool_usage_details.md for complete tool calls per section.
 When the input is messy free text (a sample attribute, a synonym, a tissue/organism label) rather than a clean disease name, use `ZOOMA_annotate_text` to map it to standardized ontology terms (EFO/MONDO/UBERON/etc.) before lookup. It returns each match as an ontology IRI with a confidence rating (HIGH/GOOD/MEDIUM/LOW), so you can keep only high-confidence hits and feed the resolved ID into OLS / OpenTargets.
 
 ```python
-tu.run_tool("ZOOMA_annotate_text", {
+tu.run({"name": "ZOOMA_annotate_text", "arguments": {
     "property_value": "asthma",        # free text to resolve
     "property_type": "disease",         # optional context hint
     "min_confidence": "HIGH",           # drop fuzzy matches
     "max_results": 3,
-})
+}})
 # -> [{"semantic_tags": ["http://purl.obolibrary.org/obo/MONDO_0004979"],
 #      "curies": ["MONDO:0004979"], "confidence": "HIGH", "source": "zooma", ...}]
 
 # Restrict to one ontology source (e.g. EFO) when you need a specific namespace:
-tu.run_tool("ZOOMA_annotate_text", {"property_value": "diabetes", "ontologies": "efo"})
+tu.run({"name": "ZOOMA_annotate_text", "arguments": {"property_value": "diabetes", "ontologies": "efo"}})
 
 # Inspect which curated datasources back ZOOMA annotations (for provenance):
-tu.run_tool("ZOOMA_list_datasources", {})
+tu.run({"name": "ZOOMA_list_datasources", "arguments": {}})
 # -> [{"name": "eva-clinvar", "type": "DATABASE", "uri": "https://www.ebi.ac.uk/eva"}, ...]
 ```
 

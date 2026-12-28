@@ -68,7 +68,7 @@ Accepted `target_species` values: `"mouse"`, `"zebrafish"`, `"drosophila_melanog
 **Fallbacks** (if Ensembl Compara returns no results):
 1. `PANTHER_ortholog(gene_id="<symbol>", organism=9606, target_organism=<taxon>)` — taxon IDs: mouse=10090, fly=7227, worm=6239, zebrafish=7955, yeast=559292, frog=8364
 2. `NCBIDatasets_get_orthologs(gene_id="<entrez_id>")` — broad, all vertebrates
-3. For fly: `FlyMine_search(query="<human_gene_symbol>")` — text search finds distant orthologs that automated tools miss; confirm with `FlyBase_get_gene_orthologs`
+3. For fly: `FlyMine_search(q="<human_gene_symbol>")` — text search finds distant orthologs that automated tools miss; confirm with `FlyBase_get_gene_orthologs`
 4. For worm: `WormBase_get_gene(gene_id="<gene_symbol>")` — gene record often contains ortholog info
 
 **Cross-reference via Monarch**:
@@ -181,7 +181,7 @@ Gene-level:
 1. `RGD_search_genes(query="<gene_symbol>")` then `RGD_get_gene(rgd_id=<id>)` — rat gene details
 2. `RGD_get_annotations(rgd_id=<id>)` — disease/phenotype/GO annotations for the gene
 3. `RGD_get_orthologs(rgd_id=<id>)` — rat-to-human/mouse orthologs
-4. `RGD_get_qtls_in_region(chromosome="1", start=1, stop=10000000, map_key=360)` — QTLs in a region
+4. `RGD_get_qtls_in_region(chromosome="1", start=1, stop=10000000, map_key=372)` — QTLs in a region (372 = rn7; use the key of the assembly your coordinates are in)
 
 Strain-level (rat disease models — use when the question is "which rat strain models disease X?"):
 5. `RGD_search_strains(query="hypertensive", strain_type="inbred")` — find strains by keyword/type (types: inbred, congenic, consomic, transgenic, recombinant_inbred, ...)

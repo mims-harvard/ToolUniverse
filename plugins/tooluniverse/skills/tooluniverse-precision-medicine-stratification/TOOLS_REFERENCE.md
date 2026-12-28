@@ -9,7 +9,7 @@
 | `MyGene_query_genes` | `query` (NOT `q`) | `{hits: [{_id, symbol, name, ensembl: {gene}}]}` | Resolve gene to Ensembl/Entrez IDs |
 | `ensembl_lookup_gene` | `gene_id`, `species='homo_sapiens'` | `{data: {id, display_name, description, biotype}}` | Gene details (REQUIRES species) |
 | `ols_search_terms` | `query`, `ontology` | Ontology terms | Disease ontology resolution |
-| `OpenTargets_get_disease_ids_by_name` | `diseaseName` | Disease cross-references | ICD-10, MONDO, OMIM mappings |
+| `OpenTargets_get_disease_ids_by_name` | `name` | Disease cross-references | ICD-10, MONDO, OMIM mappings |
 
 ### Phase 2: Genetic Risk Assessment
 | Tool | Parameters | Response | Purpose |
@@ -20,7 +20,7 @@
 | `EnsemblVEP_annotate_rsid` | `variant_id` (NOT `rsid`) | VEP annotation with SIFT/PolyPhen | Variant impact prediction |
 | `EnsemblVEP_annotate_hgvs` | `hgvs_notation`, `species` | VEP annotation | HGVS variant annotation |
 | `OpenTargets_target_disease_evidence` | `ensemblId`, `efoId`, `size` | Evidence items with scores | Gene-disease evidence strength |
-| `gwas_get_associations_for_trait` | `trait` | GWAS associations | Disease-SNP associations |
+| `gwas_get_associations_for_trait` | `disease_trait` | GWAS associations | Disease-SNP associations |
 | `gwas_search_associations` | `query` | GWAS associations | Broad GWAS search |
 | `GWAS_search_associations_by_gene` | `gene_name` | Gene-trait associations | Gene-specific GWAS hits |
 | `gwas_get_snps_for_gene` | `gene` | Associated SNPs | Gene GWAS variants |
@@ -34,9 +34,9 @@
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
 | `cBioPortal_get_mutations` | `study_id`, `gene_list` (STRING) | `{status, data: [...]}` | Somatic mutation landscape |
-| `HPA_get_cancer_prognostics_by_gene` | `gene_name` | Prognostic data | Cancer prognosis markers |
+| `HPA_get_cancer_prognostics_by_gene` | `ensembl_id` | Prognostic data | Cancer prognosis markers |
 | `fda_pharmacogenomic_biomarkers` | `drug_name`, `biomarker`, `limit` | `{count, shown, results}` | TMB-H, MSI-H FDA approvals |
-| `civic_search_variants` | `name`, `gene_name` | `{data: {variants: {nodes}}}` | Variant clinical significance |
+| `civic_search_variants` | `variant_name`, `gene_name` | `{data: {variants: {nodes}}}` | Variant clinical significance |
 | `civic_search_evidence_items` | `therapy_name`, `disease_name` | `{data: {evidenceItems: {nodes}}}` | Biomarker-drug evidence |
 
 #### Metabolic/CVD Tools
@@ -53,11 +53,11 @@
 ### Phase 4: Pharmacogenomic Profiling
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `PharmGKB_get_clinical_annotations` | `query` | Clinical annotations | Drug-gene-phenotype PGx |
-| `PharmGKB_get_dosing_guidelines` | `query` | Dosing guidelines | CPIC dosing recommendations |
+| `PharmGKB_get_clinical_annotations` | `annotation_id` (gene and drug names are not supported) | Clinical annotations | Drug-gene-phenotype PGx |
+| `PharmGKB_get_dosing_guidelines` | `guideline_id` (the `clinpgxid` from `CPIC_list_guidelines`) | Dosing guidelines | CPIC dosing recommendations |
 | `PharmGKB_search_variants` | `query` | Variant PGx data | PGx variant annotations |
-| `PharmGKB_get_gene_details` | `query` | Gene PGx details | PGx gene information |
-| `PharmGKB_get_drug_details` | `query` | Drug PGx details | Drug PGx profile |
+| `PharmGKB_get_gene_details` | `gene_id` (from `PharmGKB_search_genes`) | Gene PGx details | PGx gene information |
+| `PharmGKB_get_drug_details` | `drug_id` (from `PharmGKB_search_drugs`) | Drug PGx details | Drug PGx profile |
 | `fda_pharmacogenomic_biomarkers` | `drug_name`, `biomarker`, `limit` | `{count, shown, results}` | FDA PGx biomarker labels |
 | `FDA_get_pharmacogenomics_info_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | FDA PGx label text |
 | `OpenTargets_drug_pharmacogenomics_data` | `chemblId` | PGx data | OpenTargets PGx |
@@ -75,17 +75,17 @@
 |------|-----------|----------|---------|
 | `enrichr_gene_enrichment_analysis` | `gene_list` (array), `libs` (array, REQUIRED) | Enrichment results | Pathway enrichment |
 | `ReactomeAnalysis_pathway_enrichment` | `identifiers` (space-separated string) | `{data: {pathways: [...]}}` | Reactome enrichment |
-| `Reactome_map_uniprot_to_pathways` | `id` (UniProt accession) | List of pathways | Gene-to-pathway mapping |
-| `STRING_get_interaction_partners` | `protein_ids` (array), `species` (9606), `limit` | Interactions | PPI network |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` (UniProt accession) | List of pathways | Gene-to-pathway mapping |
+| `STRING_get_interaction_partners` | `identifiers` (string, one protein), `species` (9606), `limit` | Interactions | PPI network |
 | `STRING_functional_enrichment` | `protein_ids` (array), `species` (9606) | Functional enrichment | Network biology |
 | `OpenTargets_get_target_tractability_by_ensemblID` | `ensemblId` | Tractability scores | Druggability assessment |
 
 ### Phase 7: Clinical Evidence & Guidelines
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `PubMed_Guidelines_Search` | `query`, `max_results` | List of guideline articles | Clinical guidelines |
+| `PubMed_Guidelines_Search` | `query`, `limit` | List of guideline articles | Clinical guidelines |
 | `PubMed_search_articles` | `query`, `max_results` | List of dicts | Literature evidence |
-| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId`, `size` | `{data: {disease: {knownDrugs: {count, rows}}}}` | Disease drug landscape |
+| `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}` | Disease drug landscape. `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one |
 | `FDA_get_indications_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | FDA-approved indications |
 | `FDA_get_mechanism_of_action_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Drug mechanism |
 | `FDA_get_clinical_studies_info_by_drug_name` | `drug_name`, `limit` | `{meta, results}` | Clinical study data |
@@ -97,9 +97,9 @@
 ### Phase 8: Clinical Trial Matching
 | Tool | Parameters | Response | Purpose |
 |------|-----------|----------|---------|
-| `ClinicalTrials_search_studies` | `action='search_studies'`, `condition`, `intervention`, `limit` | `{total_count, studies}` | Trial search |
+| `ClinicalTrials_search_studies` | `condition`, `intervention`, `page_size` | `{total_count, studies}` | Trial search |
 | `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `intervention`, `pageSize` | `{studies, total_count}` | Alternative trial search |
-| `ClinicalTrials_get_study` | `action='get_study_details'`, `nct_id` | Full study | Trial details |
+| `ClinicalTrials_get_study` | `nct_id` | Full study | Trial details |
 | `get_clinical_trial_eligibility_criteria` | `nct_ids` (array), `eligibility_criteria='all'` | Eligibility criteria | Biomarker eligibility |
 
 ## Total Tool Count

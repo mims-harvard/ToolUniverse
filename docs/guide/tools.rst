@@ -520,7 +520,7 @@ Autonomous tools that perceive environments, make decisions, and take actions to
        "arguments": {
            "context": "Checkpoint inhibitors work in only a subset of solid tumours.",
            "domain": "cancer immunotherapy",
-           "number_of_hypotheses": 5
+           "number_of_hypotheses": "5"
        }
    }
    # Returns: ranked hypotheses with supporting rationale
@@ -590,7 +590,10 @@ Store and retrieve vectorized representations of scientific data for semantic se
 
    {
        "name": "embedding_database_create",
-       "arguments": {"database_name": "pubmed_abstracts"}
+       "arguments": {
+           "database_name": "pubmed_abstracts",
+           "documents": ["Statins lower LDL cholesterol."]
+       }
    }
 
 **embedding_database_search** - Vector similarity search

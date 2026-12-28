@@ -34771,5 +34771,232 @@
         }
       }
     }
+  },
+  {
+    "name": "FDA_search_label_text",
+    "description": "Provides information on a drug's safety, risks and warnings, drug interactions, metabolism and pharmacogenomics (metabolizer status), pharmacokinetics, dosing and dose adjustments, contraindications, and use in specific populations such as pregnancy, breastfeeding, children, older adults and patients with hepatic or renal impairment, by searching the full text of the drug's FDA labels across all sections (boxed warning, warnings and precautions, contraindications, adverse reactions, drug interactions, use in specific populations (pregnancy, lactation, pediatric and geriatric use, hepatic and renal impairment), pharmacogenomics, clinical pharmacology, metabolism and pharmacokinetics, and dosage and administration). Use when you do not know which section holds the information, or when a section tool did not cover it. Returns the 8 best-matching sentences at most, from up to 5 labels, with product, route and section; `more_matches` counts the other matching sentences. A sentence out of a table carries `table_field`, the field that holds the table with its rows and columns.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "drug_name": {
+          "type": "string",
+          "description": "The drug's generic or brand name, e.g. 'tramadol' or 'Ultram'."
+        },
+        "query": {
+          "type": "string",
+          "description": "The topic to find in the label, in a few words, e.g. 'renal impairment dose', 'QT prolongation', 'use during breastfeeding', 'interaction with a CYP3A4 inhibitor'."
+        }
+      },
+      "required": [
+        "drug_name",
+        "query"
+      ]
+    },
+    "fields": {
+      "search_fields": {
+        "drug_name": [
+          "openfda.brand_name",
+          "openfda.generic_name",
+          "spl_product_data_elements"
+        ]
+      },
+      "return_fields": []
+    },
+    "type": "FDALabelTextSearch",
+    "label": [
+      "FDADrugLabel",
+      "FullTextSearch",
+      "FDA"
+    ],
+    "test_examples": [
+      {
+        "drug_name": "tramadol",
+        "query": "CYP2D6 ultra-rapid metabolizer"
+      },
+      {
+        "drug_name": "acetaminophen",
+        "query": "hepatic impairment"
+      },
+      {
+        "drug_name": "nafcillin",
+        "query": "warfarin"
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "success, no_match or error"
+        },
+        "error": {
+          "type": "string",
+          "description": "Only with status error: what was wrong or which request failed"
+        },
+        "drug_name": {
+          "type": "string",
+          "description": "The name as asked"
+        },
+        "query": {
+          "type": "string",
+          "description": "The query as asked"
+        },
+        "labels_searched": {
+          "type": "array",
+          "description": "The labels read, 5 at most",
+          "items": {
+            "type": "object",
+            "properties": {
+              "product": {
+                "type": "string"
+              },
+              "generic_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "product_type": {
+                "type": "string"
+              },
+              "effective_time": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "set_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "label_counts": {
+          "type": "object",
+          "description": "How many labels openFDA holds for the name (for each name when several drugs were searched). prescription_type_matches and all_matches: by openFDA's product names. without_openfda_names: labels without such names that mention it anywhere among their ingredients, inactive ones included. left_out: labels read but not searched, because as far as can be told their product holds it only as an inactive ingredient"
+        },
+        "name_resolution": {
+          "type": "object",
+          "description": "Present when another name than the one asked was searched",
+          "properties": {
+            "asked_as": {
+              "type": "string"
+            },
+            "searched_as": {
+              "type": [
+                "string",
+                "array"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "rule": {
+              "type": "string"
+            },
+            "not_found": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Drugs of the name that no label is named by: no passage is about them"
+            }
+          }
+        },
+        "query_terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words looked for, shortened to their stems"
+        },
+        "sections_searched": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections_with_matches": {
+          "type": "object",
+          "description": "Section -> number of matching sentences"
+        },
+        "passages": {
+          "type": "array",
+          "description": "The best-matching sentences, 8 at most",
+          "items": {
+            "type": "object",
+            "properties": {
+              "product": {
+                "type": "string"
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "product_type": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              },
+              "subsection": {
+                "type": "string"
+              },
+              "sentence": {
+                "type": "string",
+                "description": "The match"
+              },
+              "before": {
+                "type": "string",
+                "description": "The sentence before it"
+              },
+              "after": {
+                "type": "string",
+                "description": "The two sentences after it"
+              },
+              "matched_terms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "score": {
+                "type": "number"
+              },
+              "table_field": {
+                "type": "string",
+                "description": "Present when the sentence is text of a table: the field that holds it with its rows and columns"
+              },
+              "table_note": {
+                "type": "string",
+                "description": "Which tool returns that field"
+              },
+              "also_in_labels": {
+                "type": "integer",
+                "description": "In how many other labels searched the same sentence stands; sentences that differ in any word, number, unit or sign are listed apart"
+              }
+            }
+          }
+        },
+        "more_matches": {
+          "type": "integer",
+          "description": "Other sentences that hold some of the words and are not shown"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   }
 ]

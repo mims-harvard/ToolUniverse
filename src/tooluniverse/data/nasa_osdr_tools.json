@@ -15,8 +15,12 @@
           "description": "Free-text search, e.g. 'microgravity bone loss', 'radiation Drosophila'."
         },
         "organism": {
-          "type": ["string", "null"],
-          "description": "Optional organism filter, e.g. 'Mus musculus', 'Homo sapiens', 'Arabidopsis thaliana'."
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ],
+          "description": "Optional organism filter, e.g. 'Mus musculus', 'Homo sapiens', 'Arabidopsis thaliana'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "limit": {
           "type": ["integer", "null"],

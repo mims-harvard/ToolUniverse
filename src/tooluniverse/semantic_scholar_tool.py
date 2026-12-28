@@ -7,15 +7,9 @@ from .base_tool import BaseTool
 from .http_utils import request_with_retry
 from .provider_rate_limit import enforce_provider_rate_limit
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .public_url import public_only
 from .tool_registry import register_tool
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 def _coerce_total(value):

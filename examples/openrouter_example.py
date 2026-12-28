@@ -14,6 +14,8 @@ Requirements:
 import os
 import json
 from tooluniverse import ToolUniverse
+from tooluniverse.agentic_tool import AgenticTool
+from tooluniverse.tool_finder_llm import ToolFinderLLM
 
 
 def setup_openrouter():
@@ -28,7 +30,9 @@ def setup_openrouter():
     
     # Optional: Set site attribution for tracking
     if not os.getenv("OPENROUTER_SITE_URL"):
-        os.environ["OPENROUTER_SITE_URL"] = "https://github.com/your-username/your-project"
+        os.environ["OPENROUTER_SITE_URL"] = (
+            "https://github.com/your-username/your-project"
+        )
     if not os.getenv("OPENROUTER_SITE_NAME"):
         os.environ["OPENROUTER_SITE_NAME"] = "ToolUniverse Example"
     
@@ -56,22 +60,24 @@ def example_1_basic_openai_gpt4o():
                 "text": {
                     "type": "string",
                     "description": "The text to summarize",
-                    "required": True
+                    "required": True,
                 }
             },
-            "required": ["text"]
+            "required": ["text"],
         },
         "configs": {
             "api_type": "OPENROUTER",
             "model_id": "openai/gpt-4o",
             "temperature": 0.3,
             "return_json": False,
-            "return_metadata": True
-        }
+            "return_metadata": True,
+        },
     }
     
     # Register and use the tool
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     sample_text = """
     Artificial intelligence has made remarkable progress in recent years, with
@@ -81,9 +87,9 @@ def example_1_basic_openai_gpt4o():
     creative writing. However, challenges remain in areas such as factual accuracy,
     reasoning capabilities, and computational efficiency.
     """
-    
-    result = tu.execute_tool("GPT4o_Summarizer", {"text": sample_text})
-    
+
+    result = tu.run({"name": "GPT4o_Summarizer", "arguments": {"text": sample_text}})
+
     print("\n📝 Input Text:")
     print(sample_text.strip())
     print("\n✨ Summary:")
@@ -122,26 +128,28 @@ Provide a structured analysis.""",
                 "concept": {
                     "type": "string",
                     "description": "Scientific concept to analyze",
-                    "required": True
+                    "required": True,
                 }
             },
-            "required": ["concept"]
+            "required": ["concept"],
         },
         "configs": {
             "api_type": "OPENROUTER",
             "model_id": "anthropic/claude-3.5-sonnet",
             "temperature": 0.5,
             "return_json": False,
-            "return_metadata": True
-        }
+            "return_metadata": True,
+        },
     }
     
-    tu.register_tool_from_config(tool_config)
-    
-    result = tu.execute_tool("Claude_Analyzer", {
-        "concept": "CRISPR gene editing"
-    })
-    
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
+
+    result = tu.run(
+        {"name": "Claude_Analyzer", "arguments": {"concept": "CRISPR gene editing"}}
+    )
+
     print("\n🔬 Concept: CRISPR gene editing")
     print("\n📊 Analysis:")
     if isinstance(result, dict) and "result" in result:
@@ -178,21 +186,23 @@ Provide structured JSON output.""",
                 "abstract": {
                     "type": "string",
                     "description": "Research paper abstract",
-                    "required": True
+                    "required": True,
                 }
             },
-            "required": ["abstract"]
+            "required": ["abstract"],
         },
         "configs": {
             "api_type": "OPENROUTER",
             "model_id": "google/gemini-2.0-flash-exp",
             "temperature": 0.2,
             "return_json": True,
-            "return_metadata": True
-        }
+            "return_metadata": True,
+        },
     }
     
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     abstract = """
     We present AlphaFold 2, a deep learning system that predicts protein 3D structures
@@ -203,15 +213,19 @@ Provide structured JSON output.""",
     methods. This breakthrough has major implications for structural biology, drug discovery,
     and our understanding of protein function.
     """
-    
-    result = tu.execute_tool("Gemini_Extractor", {"abstract": abstract})
-    
+
+    result = tu.run({"name": "Gemini_Extractor", "arguments": {"abstract": abstract}})
+
     print("\n📄 Abstract:")
     print(abstract.strip())
     print("\n🔍 Extracted Information:")
     if isinstance(result, dict) and "result" in result:
         try:
-            parsed = json.loads(result["result"]) if isinstance(result["result"], str) else result["result"]
+            parsed = (
+                json.loads(result["result"])
+                if isinstance(result["result"], str)
+                else result["result"]
+            )
             print(json.dumps(parsed, indent=2))
         except:
             print(result["result"])
@@ -243,21 +257,23 @@ Show your reasoning process and provide the final answer.""",
                 "problem": {
                     "type": "string",
                     "description": "Problem to solve",
-                    "required": True
+                    "required": True,
                 }
             },
-            "required": ["problem"]
+            "required": ["problem"],
         },
         "configs": {
             "api_type": "OPENROUTER",
             "model_id": "qwen/qwq-32b-preview",
             "temperature": 0.1,
             "return_json": False,
-            "return_metadata": True
-        }
+            "return_metadata": True,
+        },
     }
     
-    tu.register_tool_from_config(tool_config)
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
     
     problem = """
     A pharmaceutical company is testing a new drug. In a clinical trial:
@@ -271,9 +287,9 @@ Show your reasoning process and provide the final answer.""",
     2. Number of patients with side effects
     3. Overall risk-benefit ratio interpretation
     """
-    
-    result = tu.execute_tool("Qwen_Reasoner", {"problem": problem})
-    
+
+    result = tu.run({"name": "Qwen_Reasoner", "arguments": {"problem": problem}})
+
     print("\n❓ Problem:")
     print(problem.strip())
     print("\n💡 Solution:")
@@ -302,18 +318,26 @@ def example_5_tool_finder_with_openrouter():
             "temperature": 0.1,
             "max_new_tokens": 4096,
             "return_json": True,
-            "exclude_tools": ["Tool_RAG", "Tool_Finder", "Finish", "CallAgent"]
-        }
+            "exclude_tools": ["Tool_RAG", "Tool_Finder", "Finish", "CallAgent"],
+        },
     }
-    
-    tu.register_tool_from_config(finder_config)
-    
+
+    tu.register_custom_tool(
+        ToolFinderLLM, tool_name=finder_config["name"], tool_config=finder_config
+    )
+
     # Search for protein-related tools
-    result = tu.execute_tool("Tool_Finder_OpenRouter", {
-        "description": "tools for protein structure prediction and analysis",
-        "limit": 5
-    })
-    
+    result = tu.run(
+        {
+            # noqa: skill-call -- the name this custom tool is registered under
+            "name": "Tool_Finder_OpenRouter",
+            "arguments": {
+                "description": "tools for protein structure prediction and analysis",
+                "limit": 5,
+            },
+        }
+    )
+
     print("\n🔍 Query: 'tools for protein structure prediction and analysis'")
     print("\n📋 Found Tools:")
     
@@ -364,23 +388,27 @@ def example_6_model_comparison():
             "input_arguments": ["text"],
             "parameter": {
                 "type": "object",
-                "properties": {
-                    "text": {"type": "string", "required": True}
-                },
-                "required": ["text"]
+                "properties": {"text": {"type": "string", "required": True}},
+                "required": ["text"],
             },
             "configs": {
                 "api_type": "OPENROUTER",
                 "model_id": model_id,
                 "temperature": 0.7,
                 "return_json": False,
-                "return_metadata": False
-            }
+                "return_metadata": False,
+            },
         }
         
         try:
-            tu.register_tool_from_config(tool_config)
-            result = tu.execute_tool(tool_config["name"], {"text": test_prompt})
+            tu.register_custom_tool(
+                AgenticTool,
+                tool_name=tool_config["name"],
+                tool_config=tool_config,
+            )
+            result = tu.run(
+                {"name": tool_config["name"], "arguments": {"text": test_prompt}}
+            )
             print(result if isinstance(result, str) else result.get("result", str(result)))
         except Exception as e:
             print(f"❌ Error: {str(e)}")
@@ -403,10 +431,8 @@ def example_7_fallback_configuration():
         "input_arguments": ["statement"],
         "parameter": {
             "type": "object",
-            "properties": {
-                "statement": {"type": "string", "required": True}
-            },
-            "required": ["statement"]
+            "properties": {"statement": {"type": "string", "required": True}},
+            "required": ["statement"],
         },
         "configs": {
             "api_type": "OPENROUTER",
@@ -417,16 +443,23 @@ def example_7_fallback_configuration():
             "fallback_api_type": "OPENROUTER",
             "fallback_model_id": "openai/gpt-4o",
             "use_global_fallback": True,  # Also use global fallback chain
-            "return_metadata": True
-        }
+            "return_metadata": True,
+        },
     }
-    
-    tu.register_tool_from_config(tool_config)
-    
-    result = tu.execute_tool("Robust_Analyzer", {
-        "statement": "The integration of AI in scientific research is transforming how we approach complex problems."
-    })
-    
+
+    tu.register_custom_tool(
+        AgenticTool, tool_name=tool_config["name"], tool_config=tool_config
+    )
+
+    result = tu.run(
+        {
+            "name": "Robust_Analyzer",
+            "arguments": {
+                "statement": "The integration of AI in scientific research is transforming how we approach complex problems."
+            },
+        }
+    )
+
     print("\n💪 Fallback Configuration:")
     print("  Primary: Claude 3.5 Sonnet")
     print("  Fallback 1: GPT-4o")

@@ -277,12 +277,12 @@ result = tu.tools.TOOL_NAME(param="value")
 - **Input**:
   - `operation` (string, required): "search"
   - `query` (string, required): Metabolite name
-- **Output**: Array of matching metabolites with HMDB IDs
+- **Output**: Array of matching compounds with PubChem CIDs
 - **Use**: Find metabolite database IDs from names
 
 **Workflow**:
 1. Query HMDB_search with metabolite name
-2. Extract HMDB ID from first result
+2. Extract the PubChem CID from first result
 3. If no results → try alternative name
 4. Continue with available ID or note as unidentified
 ```
@@ -300,7 +300,7 @@ result = tu.tools.HMDB_search(
     operation="search",
     query="glucose"
 )
-hmdb_id = result['data'][0]['hmdb_id']
+cid = result['data']['results'][0]['pubchem_cid']
 ```
 ```
 

@@ -91,7 +91,8 @@ class PhyKITTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation", "batch")
         function = arguments.get("function", "")
-        if function not in self.SUPPORTED_FUNCTIONS:
+        # gap_percentage reads the alignments itself; no PhyKIT function is involved.
+        if operation != "gap_percentage" and function not in self.SUPPORTED_FUNCTIONS:
             return {
                 "status": "error",
                 "error": f"Unsupported function: {function}. Use one of {self.SUPPORTED_FUNCTIONS}",
@@ -216,7 +217,9 @@ class PhyKITTool(BaseTool):
             if output is None:
                 errors += 1
                 if not first_error:
-                    first_error = reason if reason.startswith(f.name) else f"{f.name}: {reason}"
+                    first_error = (
+                        reason if reason.startswith(f.name) else f"{f.name}: {reason}"
+                    )
                 continue
 
             processed += 1
@@ -271,7 +274,11 @@ class PhyKITTool(BaseTool):
                 "error": (
                     f"No values computed from {processed} files ({errors} errors)"
                     + (f". First failure -- {first_error}" if first_error else "")
-                    + (f". No files matched '*{ext}' in {directory}" if not processed and not errors else "")
+                    + (
+                        f". No files matched '*{ext}' in {directory}"
+                        if not processed and not errors
+                        else ""
+                    )
                 ),
             }
 

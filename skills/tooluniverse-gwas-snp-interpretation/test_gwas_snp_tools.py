@@ -8,14 +8,43 @@ Test all relevant GWAS tools with real SNPs to verify:
 """
 
 import sys
-sys.path.insert(0, '/Users/shgao/logs/25.05.28tooluniverse/codes/ToolUniverse-auto/src')
-
 import json
 from tooluniverse import ToolUniverse
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
 
 # Initialize ToolUniverse
 tu = ToolUniverse()
 tu.load_tools()
+fail_on_tool_error(tu)
+
+# Every failed call ends up here and makes the script exit with 1.
+FAILURES = []
 
 # Test SNPs (well-studied variants)
 TEST_SNPS = {
@@ -40,7 +69,7 @@ print("\n[TEST 2] Testing gwas_get_snp_by_id...")
 for rs_id, desc in TEST_SNPS.items():
     print(f"\nTesting {rs_id} ({desc}):")
     try:
-        result_str = tu.run_one_function('gwas_get_snp_by_id', {'rs_id': rs_id})
+        result_str = tu.run({'name': 'gwas_get_snp_by_id', 'arguments': {'rs_id': rs_id}})
         result = json.loads(result_str) if isinstance(result_str, str) else result_str
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -54,17 +83,21 @@ for rs_id, desc in TEST_SNPS.items():
             print(f"  ✓ Mapped genes: {', '.join(snp_data.get('mapped_genes', []))}")
     except Exception as e:
         print(f"  ERROR: {e}")
+        FAILURES.append(str(e))
 
 # Test 3: Get associations for SNP
 print("\n[TEST 3] Testing gwas_get_associations_for_snp...")
 for rs_id, desc in list(TEST_SNPS.items())[:1]:  # Test just one to save time
     print(f"\nTesting {rs_id}:")
     try:
-        result = tu.run_one_function('gwas_get_associations_for_snp', {
-            'rs_id': rs_id,
-            'size': 5,
-            'sort': 'p_value',
-            'direction': 'asc'
+        result = tu.run({
+            'name': 'gwas_get_associations_for_snp',
+            'arguments': {
+                'rs_id': rs_id,
+                'size': 5,
+                'sort': 'p_value',
+                'direction': 'asc',
+            },
         })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -77,6 +110,7 @@ for rs_id, desc in list(TEST_SNPS.items())[:1]:  # Test just one to save time
                 print(f"  {i}. Trait: {traits[0] if traits else 'N/A'}, P-value: {p_val:.2e}")
     except Exception as e:
         print(f"  ERROR: {e}")
+        FAILURES.append(str(e))
 
 # Test 4: OpenTargets variant info (need to convert rs to variant ID format)
 print("\n[TEST 4] Testing OpenTargets_get_variant_info...")
@@ -90,7 +124,10 @@ test_variants = {
 for variant_id, desc in test_variants.items():
     print(f"\nTesting {variant_id} ({desc}):")
     try:
-        result = tu.run_one_function('OpenTargets_get_variant_info', {'variantId': variant_id})
+        result = tu.run({
+            'name': 'OpenTargets_get_variant_info',
+            'arguments': {'variantId': variant_id},
+        })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
         else:
@@ -104,15 +141,16 @@ for variant_id, desc in test_variants.items():
                 print(f"  ✓ Frequencies: {len(freqs)} populations")
     except Exception as e:
         print(f"  ERROR: {e}")
+        FAILURES.append(str(e))
 
 # Test 5: OpenTargets credible sets
 print("\n[TEST 5] Testing OpenTargets_get_variant_credible_sets...")
 for variant_id, desc in list(test_variants.items())[:1]:
     print(f"\nTesting {variant_id}:")
     try:
-        result = tu.run_one_function('OpenTargets_get_variant_credible_sets', {
-            'variantId': variant_id,
-            'size': 3
+        result = tu.run({
+            'name': 'OpenTargets_get_variant_credible_sets',
+            'arguments': {'variantId': variant_id, 'size': 3},
         })
         if 'error' in result:
             print(f"  ERROR: {result['error']}")
@@ -132,11 +170,15 @@ for variant_id, desc in list(test_variants.items())[:1]:
                 print(f"     Method: {method}, L2G genes: {', '.join(genes)}")
     except Exception as e:
         print(f"  ERROR: {e}")
+        FAILURES.append(str(e))
 
 # Test 6: Search SNPs by gene
 print("\n[TEST 6] Testing gwas_search_snps (by mapped gene)...")
 try:
-    result = tu.run_one_function('gwas_search_snps', {'mapped_gene': 'APOE', 'size': 5})
+    result = tu.run({
+        'name': 'gwas_search_snps',
+        'arguments': {'mapped_gene': 'APOE', 'size': 5},
+    })
     if 'error' in result:
         print(f"  ERROR: {result['error']}")
     else:
@@ -146,6 +188,7 @@ try:
             print(f"    - {snp.get('rs_id')}: {snp.get('most_severe_consequence')}")
 except Exception as e:
     print(f"  ERROR: {e}")
+    FAILURES.append(str(e))
 
 print("\n" + "=" * 80)
 print("TESTING COMPLETE")
@@ -156,3 +199,5 @@ print("2. OpenTargets tools use 'variantId' in chr_pos_ref_alt format")
 print("3. Need rsID -> variantId conversion for OpenTargets integration")
 print("4. Both return comprehensive data structures with nested objects")
 print("5. Credible sets provide L2G predictions for gene mapping")
+if FAILURES:
+    sys.exit(f"{len(FAILURES)} calls failed")

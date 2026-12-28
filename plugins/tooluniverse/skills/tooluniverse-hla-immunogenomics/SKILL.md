@@ -101,18 +101,19 @@ HLA nomenclature quick reference:
 
 ### Phase 1: HLA Gene Lookup
 
-**Objective**: Get authoritative gene and allele information from IMGT.
+**Objective**: Get authoritative allele information from IPD-IMGT/HLA.
 
 **Tools**:
-- `IMGT_search_genes` -- search for HLA/MHC genes
-  - Input: `query` (gene name or keyword), optional `species`, `locus`
-  - Output: gene list with nomenclature, locus, species
-- `IMGT_get_gene_info` -- get detailed gene/allele information
-  - Input: `gene_name` (IMGT gene name)
-  - Output: allele sequences, functional status, reference sequences
+- `IPD_search_hla_alleles` -- search for HLA alleles
+  - Input: `name` (allele or part of it, `A*02:01`), optional `match`, `limit`
+  - Output: `{accession, name}` pairs
+- `IPD_get_hla_allele` -- get the record of one allele
+  - Input: `accession` (from `IPD_search_hla_alleles`, `HLA00005`)
+  - Output: allele history across releases
+- `IMGT_get_gene_info` / `IMGT_search_genes` -- immunoglobulin and T-cell receptor genes only, not HLA
 
 **Workflow**:
-1. Search IMGT for the target HLA gene or allele
+1. Search IPD-IMGT/HLA for the target allele
 2. Retrieve full gene details including functional status and sequence
 3. Note the number of known alleles (HLA-A has >7,000; HLA-B has >8,000)
 4. Identify whether the allele is commonly studied or rare
@@ -135,10 +136,10 @@ HLA nomenclature quick reference:
 
 **Tools**:
 - `iedb_search_mhc` -- search for MHC molecules in IEDB
-  - Input: `mhc_restriction` (allele name), optional `mhc_class`
+  - Input: `filters`, e.g. `{"mhc_restriction": "eq.HLA-A*02:01"}`, optional `select`, `limit`
   - Output: MHC molecules with binding data counts
 - `iedb_get_epitope_mhc` -- get MHC binding details for an epitope
-  - Input: `epitope_id` (IEDB epitope ID)
+  - Input: `structure_id` (IEDB epitope ID)
   - Output: MHC restriction data, binding assay results, IC50 values
 
 **Workflow**:
@@ -172,10 +173,10 @@ HLA nomenclature quick reference:
 
 **Tools**:
 - `iedb_search_epitopes` -- search for experimentally validated epitopes
-  - Input: `organism_name` (source organism), `source_antigen_name` (protein name)
+  - Input: `filters` (`{"source_organism_names": "cs.{\"Mycobacterium tuberculosis\"}"}`; also `parent_source_antigen_names`, `mhc_allele_names`), optional `sequence_contains`, `select`, `limit`
   - Output: epitope list with sequence, MHC restriction, assay results
 - `BVBRC_search_epitopes` -- search pathogen-derived epitopes
-  - Input: `query` (pathogen or antigen keyword), optional `host`, `limit`
+  - Input: `organism` (pathogen or antigen keyword), optional `protein_name`, `limit`
   - Output: epitopes with host MHC context, assay type
 
 **Workflow**:
