@@ -335,7 +335,12 @@ def _earlier_download() -> Optional[str]:
     return path if usable else None
 
 
-def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None:
+def _make_index(
+    folder: str,
+    timeout: int,
+    source: Optional[str] = None,
+    remember_a_failed_download: bool = False,
+) -> None:
     """Put the SQLite file made from a new download (or ``source``) in ``folder``.
 
     Both are written under names of their own and the result is renamed, so
@@ -352,7 +357,12 @@ def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None
     download, built = parts
     try:
         if source is None:
-            _download_marker_table(download, timeout)
+            try:
+                _download_marker_table(download, timeout)
+            except Exception as failure:
+                if remember_a_failed_download:
+                    _remember_download_failure(failure)
+                raise
         with zipfile.ZipFile(source or download) as zf:
             with zf.open(_ZIP_MEMBER) as member:
                 _build_index(
@@ -367,6 +377,49 @@ def _make_index(folder: str, timeout: int, source: Optional[str] = None) -> None
                 os.remove(path)
 
 
+# One failed DOWNLOAD is remembered for a short while, so the next question
+# fails with the same reason instead of fetching the table again.
+#
+# The index is built on first use. When the download is slow or refused, every
+# call paid the wait again: eight declared examples at a 180 s read timeout,
+# each retried three times by the session adapter, cannot finish inside the
+# weekly sweep's 600 s per category, which is why cellmarker was reported as a
+# TIMEOUT rather than as four tools saying the table could not be fetched. The
+# same multiplication hits anyone whose first few questions arrive together.
+#
+# Only the download. A build that fails after the bytes are here -- no space
+# for the SQLite file, a truncated zip -- costs seconds, not minutes, and the
+# next question should simply try again; `test_a_failed_build_leaves_nothing_
+# behind` requires exactly that. The window is short for the same reason: a
+# service that was briefly unreachable must not lock the tool out.
+#
+# Only the first build, too. The branch that renews a stale index already has
+# its own guard -- it touches the file it has so the next question does not try
+# again -- and that path keeps answering from the copy on disk, so a failure
+# there says nothing about a cache that has no index at all.
+_DOWNLOAD_FAILURE_TTL = 120.0
+_download_failure: Optional[tuple] = None
+
+
+def _remember_download_failure(failure: BaseException) -> None:
+    global _download_failure
+    _download_failure = (time.time(), failure)
+
+
+def _raise_if_download_just_failed() -> None:
+    global _download_failure
+    if _download_failure is None:
+        return
+    when, failure = _download_failure
+    if time.time() - when > _DOWNLOAD_FAILURE_TTL:
+        _download_failure = None
+        return
+    raise RuntimeError(
+        f"{failure} (the marker table could not be fetched moments ago; "
+        "not downloading it again for a couple of minutes)"
+    ) from failure
+
+
 def _open_index(timeout: int = 180) -> sqlite3.Connection:
     """The marker records as an SQLite database, made on first use."""
     with _LOAD_LOCK:
@@ -378,7 +431,8 @@ def _open_index(timeout: int = 180) -> sqlite3.Connection:
                 with suppress(Exception):  # unreadable: download it anew below
                     _make_index(folder, timeout, earlier)
             if not os.path.exists(path):
-                _make_index(folder, timeout)
+                _raise_if_download_just_failed()
+                _make_index(folder, timeout, remember_a_failed_download=True)
         elif time.time() - os.path.getmtime(path) > _INDEX_MAX_AGE:
             try:
                 _make_index(folder, timeout=10)
