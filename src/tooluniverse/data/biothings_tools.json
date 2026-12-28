@@ -2065,8 +2065,8 @@
       }
     ],
     "return_schema": {
-      "oneOf": [
-        {
+      "$defs": {
+        "record": {
           "type": "object",
           "not": {
             "required": [
@@ -2525,6 +2525,18 @@
                 }
               }
             }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/record"
+        },
+        {
+          "type": "array",
+          "description": "Several records for one query. An rsID is not always one genomic variant: rs45478192 is three (chr16:g.23635348A>C, A>T and A>G), and MyVariant then answers a list, one record per variant, instead of a single object.",
+          "items": {
+            "$ref": "#/$defs/record"
           }
         },
         {

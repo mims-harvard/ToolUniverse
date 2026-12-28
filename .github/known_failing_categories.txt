@@ -17,7 +17,6 @@
 
 # --- upstream down / erroring at sweep time (sites flaky or in maintenance) ---
 rnacentral
-oxo                  # EBI retired OxO (now in broken_apis/; OLS is the replacement)
 
 # --- env / key dependent ---
 esm                  # needs the optional `esm` ML package (heavy, not installed)

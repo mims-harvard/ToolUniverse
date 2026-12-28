@@ -192,10 +192,11 @@
                   },
                   "taxonomy_id": {
                     "type": [
+                      "integer",
                       "string",
                       "null"
                     ],
-                    "description": "NCBI taxonomy id of the target organism."
+                    "description": "NCBI taxonomy id of the target organism. Foldseek answers this as a number for AFDB and UniProt targets and as a string for some PDB targets, so both forms reach the caller."
                   },
                   "taxonomy_name": {
                     "type": [
@@ -361,7 +362,7 @@
                   "query_alignment": {"type": ["string", "null"]},
                   "target_alignment": {"type": ["string", "null"]},
                   "target_sequence": {"type": ["string", "null"]},
-                  "taxonomy_id": {"type": ["string", "null"]},
+                  "taxonomy_id": {"type": ["integer", "string", "null"]},
                   "taxonomy_name": {"type": ["string", "null"]},
                   "target_description": {"type": ["string", "null"]}
                 }
