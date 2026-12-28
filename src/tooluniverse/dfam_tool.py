@@ -21,6 +21,9 @@ from .tool_registry import register_tool
 DFAM_BASE_URL = "https://www.dfam.org/api"
 # Other names ('Primates') are looked up in Dfam's own taxonomy.
 CLADE = Form(lambda s: s.taxid, lambda text: text, "")
+# Dfam files a family under the clade it arose in, so AluY is filed under Simiiformes
+# and MIR under Mammalia, not under Homo sapiens.
+CLADE_RELATIVES = ("ancestors", "descendants", "both", "none")
 
 
 @register_tool("DfamTool")
@@ -108,7 +111,13 @@ class DfamTool(BaseTool):
             timeout=self.timeout,
         )
         response.raise_for_status()
-        for taxon in response.json().get("taxa") or []:
+        taxa = response.json().get("taxa")
+        if not isinstance(taxa, list):
+            return (
+                f"Dfam did not say whether it has a clade called {name!r}, so the "
+                "search was not run. Try again later."
+            )
+        for taxon in taxa:
             # Two clades of one name are 'Mus <genus>' and 'Mus <subgenus>'.
             if str(taxon.get("name", "")).split(" <")[0].lower() == name.lower():
                 return None
@@ -136,6 +145,16 @@ class DfamTool(BaseTool):
                 return {"status": "error", "error": error}
             # Dfam refuses the '+' that requests writes for a space.
             url += f"?clade={quote(clade)}"
+            # Dfam ignores a value it does not know, so check it here.
+            relatives = arguments.get("clade_relatives") or "ancestors"
+            if relatives not in CLADE_RELATIVES:
+                return {
+                    "status": "error",
+                    "error": "clade_relatives must be one of: "
+                    + ", ".join(CLADE_RELATIVES),
+                }
+            if relatives != "none":
+                params["clade_relatives"] = relatives
 
         repeat_type = arguments.get("repeat_type")
         if repeat_type:
@@ -168,7 +187,13 @@ class DfamTool(BaseTool):
         response.raise_for_status()
         data = response.json()
 
-        results = data.get("results", [])
+        results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(results, list):
+            return {
+                "status": "error",
+                "error": "Dfam did not answer with a list of families, so this says "
+                "nothing about which families exist. Try again later.",
+            }
         families = []
         for fam in results:
             families.append(
@@ -192,6 +217,7 @@ class DfamTool(BaseTool):
             "data": families,
             "metadata": {
                 "source": "Dfam (dfam.org)",
+                "clade_relatives": relatives if clade else None,
                 "total_count": total,
                 "returned": returned,
                 "offset": offset,

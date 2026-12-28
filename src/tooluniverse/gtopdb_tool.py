@@ -383,7 +383,12 @@ class GtoPdbRESTTool(BaseTool):
             "compound properties",
             data={"cid": ",".join(cids)},
         )
-        rows = (payload.get("PropertyTable") or {}).get("Properties") or []
+        if not isinstance(payload.get("PropertyTable"), dict):
+            raise _Unanswered(
+                "PubChem's compound properties gave no usable answer. This does not "
+                "mean that the ligand has no structure; try again later."
+            )
+        rows = payload["PropertyTable"].get("Properties") or []
         found = {str(row.get("CID")): row for row in rows}
         for ligand in ligands:
             row = found.get(ligand["pubchemCid"] or "", {})

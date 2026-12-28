@@ -1703,8 +1703,8 @@ class BaseRESTTool(BaseTool):
                 eonet_requested_limit = limit
                 arguments = dict(arguments)
                 arguments["limit"] = limit + 1
-                if status is not None:
-                    arguments["status"] = status
+                # Without a status EONET sends the open events only.
+                arguments["status"] = status or "all"
 
             if self.tool_config.get("fields", {}).get("pagination") == "dataone_solr":
                 props = self.tool_config.get("parameter", {}).get("properties", {})
@@ -2787,7 +2787,7 @@ class BaseRESTTool(BaseTool):
 
             if self.tool_config.get("fields", {}).get("pagination") == "eonet_top_n":
                 data = result.get("data")
-                events = data.get("events", []) if isinstance(data, dict) else []
+                events = data.get("events") if isinstance(data, dict) else None
                 if not isinstance(events, list):
                     return {
                         "status": "error",
