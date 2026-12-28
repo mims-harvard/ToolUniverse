@@ -5,7 +5,9 @@ carries it on every tool since #1498. A success did not always: measured over
 1,029 tools called with their own ``test_examples``, 415 came back as a dict
 with no ``status`` key at all -- a correct, useful answer that a caller checking
 ``result.get("status") == "success"`` reads as not a success, and that sits
-beside the same tool's own ``{"status": "error", ...}`` failures.
+beside the same tool's own ``{"status": "error", ...}`` failures. 409 of those
+415 call this; the six ``ComposeTool`` pipelines do not, because only a
+composition's own script knows whether one of its steps failed.
 
 Each repaired tool calls this at its own success return. It is deliberately not
 a rule in the engine, for a reason that applies to this module just as much:

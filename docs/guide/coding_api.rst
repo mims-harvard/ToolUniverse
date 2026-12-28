@@ -43,9 +43,9 @@ why the generated annotations are unions such as ``list[Any] | dict[str, Any]``.
 
 A dict answer that worked carries ``status: "success"``; a bare list answer
 carries no status, because there is nowhere to put one. Not every tool does
-this yet: the key was added to the 415 whose successes were measured without
-it, so if your code must work for any tool, treat a missing ``status`` as
-"not stated" rather than as a failure, and read ``error`` to find one.
+this yet: the key was added to the 409 tools whose successes were measured
+without it, so if your code must work for any tool, treat a missing ``status``
+as "not stated" rather than as a failure, and read ``error`` to find one.
 
 Error Handling
 --------------
