@@ -199,7 +199,16 @@ def test_the_purple_book_passes_the_refusal_through():
 # --- MeSH: a dead service is not the caller's network ----------------------
 
 
-def test_mesh_names_the_service_rather_than_the_caller_s_network():
+def test_mesh_names_the_host_without_declaring_the_service_dead():
+    """What a ConnectionError licenses and nothing more.
+
+    The first version of this message said the service was down and that
+    nothing could be read until it was back. On 2026-12-28 id.nlm.nih.gov
+    answered nothing for several hours and then answered a SPARQL query in
+    0.09 s with no change here -- and all six MeSH examples passed -- so that
+    sentence would have been false by the afternoon. The host that did not
+    answer is the fact; which side of the wire is at fault is not.
+    """
     from tooluniverse import mesh_tool
 
     with patch.object(
@@ -211,4 +220,7 @@ def test_mesh_names_the_service_rather_than_the_caller_s_network():
     assert out["status"] == "error"
     assert "Check network connectivity" not in out["error"]
     assert "id.nlm.nih.gov" in out["error"]
+    assert "the term may well exist" in out["error"]
+    # Both causes are offered and neither is asserted.
+    assert "host is down" in out["error"] and "unreachable from here" in out["error"]
     assert out.get("retriable") is True

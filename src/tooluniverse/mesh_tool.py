@@ -70,21 +70,25 @@ class MeSHTool(BaseTool):
                 "status": "error",
                 "error": f"MeSH API request timed out after {self.timeout} seconds",
             }
-        except requests.exceptions.ConnectionError:
+        except requests.exceptions.ConnectionError as e:
             # "Check network connectivity" sent the reader to look at their own
-            # machine. Measured 2026-12-28 from three independent networks --
-            # the weekly CI runner, this host and a third -- id.nlm.nih.gov
-            # accepted no connection from any of them, while meshb.nlm.nih.gov
-            # on the same domain answered. So the service is what is down, and
-            # there is no second address serving MeSH RDF to fall back to.
+            # machine, and the one thing that is certain is which host did not
+            # answer. The two possible causes are kept apart and neither is
+            # asserted: on 2026-12-28 id.nlm.nih.gov answered nothing for
+            # several hours and then answered a SPARQL query in 0.09 s with no
+            # change here, so a sentence declaring the service dead would have
+            # been false by the afternoon. What the exception does license is
+            # that no connection was made, and that nothing was read -- so the
+            # term may well exist, which is what a caller most needs told.
             return {
                 "status": "error",
                 "error": (
-                    "id.nlm.nih.gov, which serves MeSH RDF, refused the "
-                    "connection. NLM's own MeSH Browser (meshb.nlm.nih.gov) "
-                    "answers, so this is id.nlm.nih.gov rather than the "
-                    "network, and nothing here can be read until it is back. "
-                    "The term may well exist: this says nothing about it."
+                    f"no connection to {MESH_BASE_URL.split('/mesh')[0]}, "
+                    "which serves MeSH: it answered nothing at all, so this is "
+                    "the connection rather than the query, and the term may "
+                    "well exist. Either the host is down -- it has had outages "
+                    "of a few hours that end on their own -- or it is "
+                    f"unreachable from here. ({e})"
                 ),
                 "retriable": True,
             }
