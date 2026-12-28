@@ -14,7 +14,10 @@ and substitution.
 
 ddG is derived from the deposited affinities as RT.ln(Kd_mut / Kd_wt), using
 the temperature recorded for each measurement. Positive ddG means the
-mutation weakens binding.
+mutation weakens binding. Where SKEMPI recorded a limit rather than a value
+(">1.5E-04", "<5E-11", "~2.2E-14") the derived ddG is a bound too: it is
+reported in ddg_bound_kcal_per_mol with its direction in ddg_qualifier,
+ddg_kcal_per_mol is null, and the bound is kept out of every summary.
 
 Data: https://life.bsc.es/pid/skempi2/database/download/skempi_v2.csv
 No authentication required.
@@ -55,6 +58,49 @@ def _to_float(value: Any) -> Optional[float]:
         return None
 
 
+def _affinity(raw: Any, parsed: Any) -> Dict[str, Any]:
+    """Read one affinity column pair as a value plus what the value means.
+
+    SKEMPI's ``Affinity_*_parsed`` columns hold only the number, so a limit
+    recorded in the source column as ">1.5E-04" (the affinity is at least
+    this weak), "<5E-11" (at most this tight) or "~2.2E-14" (approximate)
+    arrives as an exact measurement, and "n.b" (no binding detected) or
+    "unf" (unfolded) arrives as nothing at all. Counted over the 7,085 rows
+    of the 2026-12-28 download: 129 mutant lower bounds, 30 mutant upper
+    bounds, 1 approximate, 285 n.b/unf, and 41 wild-type upper bounds.
+    """
+    text = "" if raw is None else str(raw).strip()
+    return {
+        "value": _to_float(parsed),
+        "qualifier": text[0] if text[:1] in (">", "<", "~") else None,
+        "raw": text or None,
+        "no_binding_detected": text.lower().replace(".", "") == "nb",
+    }
+
+
+# How a bound on a dissociation constant carries into ddG = RT.ln(Kd_mut/Kd_wt):
+# a weaker-than bound on the mutant, or a tighter-than bound on the wild type,
+# bounds ddG from below; the reverse bounds it from above. Two bounds that
+# point the same way on both sides leave ddG unbounded in either direction.
+_DDG_DIRECTION = {("mut", ">"): ">", ("mut", "<"): "<", ("wt", ">"): "<", ("wt", "<"): ">"}
+
+
+def _ddg_qualifier(mut_q: Optional[str], wt_q: Optional[str]) -> Optional[str]:
+    """Combine the two affinity qualifiers into one for the derived ddG."""
+    if mut_q == "~" or wt_q == "~":
+        others = [q for q in (mut_q, wt_q) if q and q != "~"]
+        return others[0] if len(others) == 1 else "~"
+    directions = {
+        _DDG_DIRECTION[(side, q)]
+        for side, q in (("mut", mut_q), ("wt", wt_q))
+        if q is not None
+    }
+    if len(directions) == 1:
+        return directions.pop()
+    # No qualifier at all, or two bounds that cancel: ddG is not bounded.
+    return None
+
+
 def _temperature(value: Any) -> float:
     """Read the measurement temperature, defaulting to 298 K when absent."""
     parsed = _to_float(value)
@@ -77,9 +123,12 @@ def _parse_row(row: Dict[str, str]) -> Dict[str, Any]:
     """Normalize one SKEMPI record and derive its ddG."""
     pdb_field = (row.get("#Pdb") or "").strip()
     parts = pdb_field.split("_")
-    kd_wt = _to_float(row.get("Affinity_wt_parsed"))
-    kd_mut = _to_float(row.get("Affinity_mut_parsed"))
+    wt = _affinity(row.get("Affinity_wt (M)"), row.get("Affinity_wt_parsed"))
+    mut = _affinity(row.get("Affinity_mut (M)"), row.get("Affinity_mut_parsed"))
+    kd_wt = wt["value"]
+    kd_mut = mut["value"]
     temp_k = _temperature(row.get("Temperature"))
+    ddg_qualifier = _ddg_qualifier(mut["qualifier"], wt["qualifier"])
     mutations = [m for m in (row.get("Mutation(s)_cleaned") or "").split(",") if m]
     mutations_pdb = [m for m in (row.get("Mutation(s)_PDB") or "").split(",") if m]
 
@@ -93,9 +142,26 @@ def _parse_row(row: Dict[str, str]) -> Dict[str, Any]:
         "protein_1": (row.get("Protein 1") or "").strip() or None,
         "protein_2": (row.get("Protein 2") or "").strip() or None,
         "kd_wildtype_M": kd_wt,
+        "kd_wildtype_qualifier": wt["qualifier"],
+        "kd_wildtype_reported": wt["raw"],
         "kd_mutant_M": kd_mut,
+        "kd_mutant_qualifier": mut["qualifier"],
+        "kd_mutant_reported": mut["raw"],
+        "no_binding_detected": mut["no_binding_detected"]
+        or wt["no_binding_detected"],
         "temperature_K": temp_k,
-        "ddg_kcal_per_mol": _ddg(kd_wt, kd_mut, temp_k),
+        # A ddG derived from a bound is a bound, so it is reported apart from
+        # the exact values and never where an exact one is expected: averaging
+        # or comparing it as a number states more than the experiment did.
+        "ddg_kcal_per_mol": (
+            _ddg(kd_wt, kd_mut, temp_k)
+            if ddg_qualifier is None
+            else None
+        ),
+        "ddg_qualifier": ddg_qualifier,
+        "ddg_bound_kcal_per_mol": (
+            _ddg(kd_wt, kd_mut, temp_k) if ddg_qualifier is not None else None
+        ),
         "method": (row.get("Method") or "").strip() or None,
         "pubmed_id": (row.get("Reference") or "").strip() or None,
     }
@@ -168,21 +234,39 @@ class SKEMPITool(BaseTool):
     @staticmethod
     def _summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Summarize the ddG distribution over a set of measurements."""
+        # Only exact measurements enter the distribution: a ddG derived from
+        # ">1.5E-04" is a bound, and a mean, a minimum or a destabilizing/
+        # stabilizing count that includes it reports the bound as if it were
+        # the measured value.
         values = [
             r["ddg_kcal_per_mol"]
             for r in rows
             if r["ddg_kcal_per_mol"] is not None
         ]
+        bounded = sum(1 for r in rows if r.get("ddg_bound_kcal_per_mol") is not None)
+        no_binding = sum(1 for r in rows if r.get("no_binding_detected"))
+        extra: Dict[str, Any] = {}
+        if bounded:
+            extra["measurements_with_bounded_ddg"] = bounded
+            extra["bounded_ddg_note"] = (
+                "Excluded from the ddG distribution below: SKEMPI records "
+                "these affinities as limits (>, < or ~), so their ddG is a "
+                "bound in ddg_bound_kcal_per_mol with its direction in "
+                "ddg_qualifier, not a value to average or compare."
+            )
+        if no_binding:
+            extra["measurements_with_no_detectable_binding"] = no_binding
         if not values:
-            return {"measurements_with_ddg": 0}
-        return {
-            "measurements_with_ddg": len(values),
-            "ddg_min": min(values),
-            "ddg_max": max(values),
-            "ddg_mean": round(sum(values) / len(values), 3),
-            "destabilizing_count": sum(1 for v in values if v > 0),
-            "stabilizing_count": sum(1 for v in values if v < 0),
-        }
+            return dict(extra, measurements_with_ddg=0)
+        return dict(
+            extra,
+            measurements_with_ddg=len(values),
+            ddg_min=min(values),
+            ddg_max=max(values),
+            ddg_mean=round(sum(values) / len(values), 3),
+            destabilizing_count=sum(1 for v in values if v > 0),
+            stabilizing_count=sum(1 for v in values if v < 0),
+        )
 
     def _limit(self, arguments: Dict[str, Any], default: int = 50) -> int:
         limit = arguments.get("limit")
@@ -222,7 +306,10 @@ class SKEMPITool(BaseTool):
                 total_matching=len(rows),
                 returned=len(rows[:limit]),
                 partners=[rows[0]["protein_1"], rows[0]["protein_2"]],
-                note="ddG derived as RT.ln(Kd_mut/Kd_wt); positive weakens binding.",
+                note="ddG derived as RT.ln(Kd_mut/Kd_wt); positive weakens "
+                "binding. ddg_kcal_per_mol is null where SKEMPI recorded a "
+                "limit rather than a value; the bound is then in "
+                "ddg_bound_kcal_per_mol with its direction in ddg_qualifier.",
                 source="SKEMPI 2.0",
             ),
         }
@@ -263,7 +350,10 @@ class SKEMPITool(BaseTool):
                 mutation=mutation,
                 measurement_count=len(rows),
                 note="Multiple rows mean the substitution was measured more "
-                "than once, or appears within different mutation sets.",
+                "than once, or appears within different mutation sets. "
+                "ddg_kcal_per_mol is null where SKEMPI recorded a limit "
+                "rather than a value; the bound is then in "
+                "ddg_bound_kcal_per_mol with its direction in ddg_qualifier.",
                 source="SKEMPI 2.0",
             ),
         }

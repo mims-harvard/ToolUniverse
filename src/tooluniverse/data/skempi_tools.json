@@ -2,7 +2,7 @@
   {
     "name": "SKEMPI_search_by_structure",
     "type": "SKEMPITool",
-    "description": "List every experimentally measured binding-affinity mutation for a protein-protein complex in SKEMPI 2.0, with wild-type and mutant dissociation constants, a derived ddG in kcal/mol, and the experimental method (SPR, ITC, fluorescence, etc.). Positive ddG means the mutation weakens binding. Use this to obtain measured ground truth for comparison against predicted effects from DynaMut2 or sequence-model scores. Example: pdb_id='1CSE'. SKEMPI covers roughly 350 complexes, so many PDB entries have no measurements.",
+    "description": "List every experimentally measured binding-affinity mutation for a protein-protein complex in SKEMPI 2.0, with wild-type and mutant dissociation constants, a derived ddG in kcal/mol, and the experimental method (SPR, ITC, fluorescence, etc.). Positive ddG means the mutation weakens binding. Affinities SKEMPI records as limits (\">1.5E-04\", \"<5E-11\", \"~2.2E-14\") keep their qualifier: ddg_kcal_per_mol is null for those rows, the bound sits in ddg_bound_kcal_per_mol with its direction in ddg_qualifier, and bounds stay out of the summary statistics. Use this to obtain measured ground truth for comparison against predicted effects from DynaMut2 or sequence-model scores. Example: pdb_id='1CSE'. SKEMPI covers roughly 350 complexes, so many PDB entries have no measurements.",
     "fields": {
       "operation": "search_by_structure"
     },
@@ -102,14 +102,46 @@
                   "number",
                   "null"
                 ],
-                "description": "Wild-type dissociation constant in molar"
+                "description": "Wild-type dissociation constant in molar. Read with kd_wildtype_qualifier: SKEMPI records some affinities as limits, and the number alone does not say so."
+              },
+              "kd_wildtype_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_wildtype_M means: '>' at least this weak, '<' at most this weak (i.e. tighter), '~' approximate, null an exact measurement."
+              },
+              "kd_wildtype_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The wild-type affinity exactly as SKEMPI's source column records it, e.g. '1.12E-12', '<1E-11' or 'n.b'."
               },
               "kd_mutant_M": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "description": "Mutant dissociation constant in molar"
+                "description": "Mutant dissociation constant in molar. Read with kd_mutant_qualifier; null where the source column holds 'n.b' (no binding detected) or 'unf' rather than a number."
+              },
+              "kd_mutant_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_mutant_M means: '>' at least this weak, '<' at most this weak, '~' approximate, null an exact measurement. 129 of the 7,085 rows are '>' bounds, 30 '<' and 1 '~'."
+              },
+              "kd_mutant_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The mutant affinity exactly as SKEMPI's source column records it, e.g. '5.26E-11', '>1.5E-04' or 'n.b'."
+              },
+              "no_binding_detected": {
+                "type": "boolean",
+                "description": "True where SKEMPI records 'n.b' instead of an affinity: binding was looked for and not found, which is a measurement rather than a missing value. 278 of the 7,085 rows."
               },
               "temperature_K": {
                 "type": [
@@ -123,7 +155,21 @@
                   "number",
                   "null"
                 ],
-                "description": "Derived binding ddG; positive means the mutation weakens binding"
+                "description": "Derived binding ddG from exact affinities; positive means the mutation weakens binding. Null when either affinity is a limit (see ddg_qualifier) or missing, so that a bound is never read, averaged or compared as a measured value."
+              },
+              "ddg_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+              },
+              "ddg_bound_kcal_per_mol": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The ddG implied by a bounded affinity, to be read together with ddg_qualifier: for 1JCK NB23A, kd_mutant '>1.5E-04' gives ddG > 2.077, not ddG = 2.077. Null for exact measurements."
               },
               "method": {
                 "type": [
@@ -175,7 +221,7 @@
   {
     "name": "SKEMPI_get_mutation",
     "type": "SKEMPITool",
-    "description": "Retrieve the measured binding effect of one specific substitution in a protein-protein complex. Mutations use SKEMPI's cleaned notation of wild-type residue, chain, position, mutant residue, e.g. 'LI38G' for Leu38 to Gly on chain I. Returns the wild-type and mutant Kd, the derived ddG in kcal/mol, and the experimental method. Use SKEMPI_search_by_structure first to see which substitutions were measured. Example: pdb_id='1CSE', mutation='LI38G'.",
+    "description": "Retrieve the measured binding effect of one specific substitution in a protein-protein complex. Mutations use SKEMPI's cleaned notation of wild-type residue, chain, position, mutant residue, e.g. 'LI38G' for Leu38 to Gly on chain I. Returns the wild-type and mutant Kd, the derived ddG in kcal/mol, and the experimental method. An affinity SKEMPI recorded as a limit (\">1.5E-04\") or as \"n.b\" (no binding detected) is reported as such rather than as an exact value: 1JCK NB23A has two measurements, one with no detectable binding and one giving only ddG > 2.077. Use SKEMPI_search_by_structure first to see which substitutions were measured. Example: pdb_id='1CSE', mutation='LI38G'.",
     "fields": {
       "operation": "get_mutation"
     },
@@ -266,14 +312,46 @@
                   "number",
                   "null"
                 ],
-                "description": "Wild-type dissociation constant in molar"
+                "description": "Wild-type dissociation constant in molar. Read with kd_wildtype_qualifier: SKEMPI records some affinities as limits, and the number alone does not say so."
+              },
+              "kd_wildtype_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_wildtype_M means: '>' at least this weak, '<' at most this weak (i.e. tighter), '~' approximate, null an exact measurement."
+              },
+              "kd_wildtype_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The wild-type affinity exactly as SKEMPI's source column records it, e.g. '1.12E-12', '<1E-11' or 'n.b'."
               },
               "kd_mutant_M": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "description": "Mutant dissociation constant in molar"
+                "description": "Mutant dissociation constant in molar. Read with kd_mutant_qualifier; null where the source column holds 'n.b' (no binding detected) or 'unf' rather than a number."
+              },
+              "kd_mutant_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_mutant_M means: '>' at least this weak, '<' at most this weak, '~' approximate, null an exact measurement. 129 of the 7,085 rows are '>' bounds, 30 '<' and 1 '~'."
+              },
+              "kd_mutant_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The mutant affinity exactly as SKEMPI's source column records it, e.g. '5.26E-11', '>1.5E-04' or 'n.b'."
+              },
+              "no_binding_detected": {
+                "type": "boolean",
+                "description": "True where SKEMPI records 'n.b' instead of an affinity: binding was looked for and not found, which is a measurement rather than a missing value. 278 of the 7,085 rows."
               },
               "temperature_K": {
                 "type": [
@@ -287,7 +365,21 @@
                   "number",
                   "null"
                 ],
-                "description": "Derived binding ddG; positive means the mutation weakens binding"
+                "description": "Derived binding ddG from exact affinities; positive means the mutation weakens binding. Null when either affinity is a limit (see ddg_qualifier) or missing, so that a bound is never read, averaged or compared as a measured value."
+              },
+              "ddg_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+              },
+              "ddg_bound_kcal_per_mol": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The ddG implied by a bounded affinity, to be read together with ddg_qualifier: for 1JCK NB23A, kd_mutant '>1.5E-04' gives ddG > 2.077, not ddG = 2.077. Null for exact measurements."
               },
               "method": {
                 "type": [
@@ -339,7 +431,7 @@
   {
     "name": "SKEMPI_search_by_protein",
     "type": "SKEMPITool",
-    "description": "Find SKEMPI complexes and measurements involving a named protein, matched case-insensitively against both binding partners. Returns the measurements plus a summary of the ddG distribution and the list of PDB structures involved. Useful for assembling a benchmark set for one protein family. Example: name='lysozyme'.",
+    "description": "Find SKEMPI complexes and measurements involving a named protein, matched case-insensitively against both binding partners. Returns the measurements plus a summary of the ddG distribution (exact measurements only; bounded ones are counted separately) and the list of PDB structures involved. Useful for assembling a benchmark set for one protein family. Example: name='lysozyme'.",
     "fields": {
       "operation": "search_by_protein"
     },
@@ -432,14 +524,46 @@
                   "number",
                   "null"
                 ],
-                "description": "Wild-type dissociation constant in molar"
+                "description": "Wild-type dissociation constant in molar. Read with kd_wildtype_qualifier: SKEMPI records some affinities as limits, and the number alone does not say so."
+              },
+              "kd_wildtype_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_wildtype_M means: '>' at least this weak, '<' at most this weak (i.e. tighter), '~' approximate, null an exact measurement."
+              },
+              "kd_wildtype_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The wild-type affinity exactly as SKEMPI's source column records it, e.g. '1.12E-12', '<1E-11' or 'n.b'."
               },
               "kd_mutant_M": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "description": "Mutant dissociation constant in molar"
+                "description": "Mutant dissociation constant in molar. Read with kd_mutant_qualifier; null where the source column holds 'n.b' (no binding detected) or 'unf' rather than a number."
+              },
+              "kd_mutant_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What kd_mutant_M means: '>' at least this weak, '<' at most this weak, '~' approximate, null an exact measurement. 129 of the 7,085 rows are '>' bounds, 30 '<' and 1 '~'."
+              },
+              "kd_mutant_reported": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The mutant affinity exactly as SKEMPI's source column records it, e.g. '5.26E-11', '>1.5E-04' or 'n.b'."
+              },
+              "no_binding_detected": {
+                "type": "boolean",
+                "description": "True where SKEMPI records 'n.b' instead of an affinity: binding was looked for and not found, which is a measurement rather than a missing value. 278 of the 7,085 rows."
               },
               "temperature_K": {
                 "type": [
@@ -453,7 +577,21 @@
                   "number",
                   "null"
                 ],
-                "description": "Derived binding ddG; positive means the mutation weakens binding"
+                "description": "Derived binding ddG from exact affinities; positive means the mutation weakens binding. Null when either affinity is a limit (see ddg_qualifier) or missing, so that a bound is never read, averaged or compared as a measured value."
+              },
+              "ddg_qualifier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when ddg_kcal_per_mol is an exact derived value. '>' or '<' when the affinities bound ddG from below or above, '~' when one is approximate; the bound itself is then in ddg_bound_kcal_per_mol."
+              },
+              "ddg_bound_kcal_per_mol": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The ddG implied by a bounded affinity, to be read together with ddg_qualifier: for 1JCK NB23A, kd_mutant '>1.5E-04' gives ddG > 2.077, not ddG = 2.077. Null for exact measurements."
               },
               "method": {
                 "type": [
