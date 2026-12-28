@@ -32,6 +32,43 @@ from .tool_registry import register_tool
 
 _TIMEOUT = 30
 
+# Pep-Calc reads a terminal group as a chemical formula, so the names chemists
+# write are not what it expects: "Ac" is actinium to it, and ACDW with
+# N_term=Ac came back as C21H27AcN6O6S / 718.20 Da instead of the acetylated
+# peptide C23H30N6O7S / 534.19 Da. These map the names onto the formulae.
+_N_TERM_ALIASES = {
+    "ac": "CH3CO",
+    "acetyl": "CH3CO",
+    "acetylated": "CH3CO",
+    "ch3c=o": "CH3CO",
+    "me": "CH3",
+    "methyl": "CH3",
+    "formyl": "HCO",
+    "myristoyl": "CH3(CH2)12CO",
+    "palmitoyl": "CH3(CH2)14CO",
+    "free amine": "H",
+    "unmodified": "H",
+}
+_C_TERM_ALIASES = {
+    "amide": "NH2",
+    "amidated": "NH2",
+    "conh2": "NH2",
+    "acid": "OH",
+    "free acid": "OH",
+    "unmodified": "OH",
+}
+# The groups that mean "this terminus is not modified"; Pep-Calc names them
+# "Unmodified" rather than leaving the name null.
+_UNMODIFIED = {"n": {"H"}, "c": {"OH"}}
+
+
+def _resolve_group(group: str, aliases: Dict[str, str]):
+    """Return (formula, note) for a terminal group, translating known names."""
+    resolved = aliases.get(group.strip().lower())
+    if resolved is None or resolved == group:
+        return group, None
+    return resolved, f"{group} -> {resolved}"
+
 
 @register_tool("PepCalcTool")
 class PepCalcTool(BaseTool):
@@ -65,6 +102,13 @@ class PepCalcTool(BaseTool):
         n_term = str(arguments.get("N_term", "H")).strip() or "H"
         c_term = str(arguments.get("C_term", "OH")).strip() or "OH"
 
+        # Pep-Calc parses the terminal group as chemistry, so a group name is
+        # not a group formula: "Ac" is the element actinium, not an acetyl.
+        # Translate the names people write for the common groups into the
+        # formulae Pep-Calc means by them.
+        n_term, n_alias = _resolve_group(n_term, _N_TERM_ALIASES)
+        c_term, c_alias = _resolve_group(c_term, _C_TERM_ALIASES)
+
         params = {"seq": seq, "N_term": n_term, "C_term": c_term}
 
         # Core properties (formula, MW, modification flags) — required.
@@ -83,6 +127,29 @@ class PepCalcTool(BaseTool):
         ext = self._get_json("/peptide/extinction", {"seq": seq})
         ext_value = ext["data"] if ext.get("status") == "success" else None
 
+        # Pep-Calc names a terminal group it recognised (nName "Acetyl",
+        # cName "Amide") and leaves the name null when it only managed to read
+        # the string as chemistry -- which is how "Ac" became actinium and
+        # produced the formula C21H27AcN6O6S for a peptide. A null name on a
+        # terminus the caller modified means the group was not understood as a
+        # modification, so the whole record is about a different molecule.
+        for side, label, group in (
+            ("n", "N_term", n_term),
+            ("c", "C_term", c_term),
+        ):
+            if group not in _UNMODIFIED[side] and core_data.get(f"{side}Name") is None:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Pep-Calc did not recognise {label}='{group}' as a "
+                        "terminal modification; it read the string as chemical "
+                        f"elements and returned formula "
+                        f"{core_data.get('formula')!r} for a different "
+                        "molecule. Give the group's formula, e.g. 'CH3CO' for "
+                        "N-terminal acetyl or 'NH2' for C-terminal amide."
+                    ),
+                }
+
         data = {field: core_data.get(field) for field in self._CORE_FIELDS}
         data["isoelectricPoint"] = pi_value
         data["extinctionCoefficient"] = ext_value
@@ -96,11 +163,13 @@ class PepCalcTool(BaseTool):
             )
             if answer.get("status") != "success"
         }
+        aliases = {k: v for k, v in (("N_term", n_alias), ("C_term", c_alias)) if v}
         return {
             "status": "success",
             "data": data,
             "metadata": {
                 **({"not_answered": missing} if missing else {}),
+                **({"group_names_resolved": aliases} if aliases else {}),
                 "source": "Pep-Calc.com",
                 "endpoint": f"{self.BASE_URL}/peptide",
                 "N_term": n_term,
