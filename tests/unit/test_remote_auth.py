@@ -395,3 +395,117 @@ def test_remote_share_alias_sets_share_without_requiring_flag(monkeypatch):
     assert len(captured) == 1
     assert captured[0].implementation == "mofa"
     assert captured[0].share is True
+
+
+def _device_start_response(interval=1, expires_in=600):
+    return {
+        "device_code": "d" * 64,
+        "user_code": "BCDF-GHJK",
+        "verification_uri_complete": "https://connect.example/activate?user_code=BCDF-GHJK",
+        "expires_in": expires_in,
+        "interval": interval,
+    }
+
+
+def _scripted_platform_request(monkeypatch, responses):
+    """Answer _platform_request from a list; Exception entries are raised."""
+    calls = []
+    queue = iter(responses)
+
+    def platform_request(service, path, api_key="", payload=None):
+        calls.append(path)
+        result = next(queue)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(cli, "_platform_request", platform_request)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    return calls
+
+
+def test_device_login_keeps_waiting_when_one_check_cannot_reach_the_platform(
+    monkeypatch,
+):
+    """A timed-out or refused status check must not throw away the person's click.
+
+    The sign-in used to end on the first unreachable poll, so someone who had
+    already clicked Allow was asked to click again with a new code.
+    """
+    calls = _scripted_platform_request(
+        monkeypatch,
+        [
+            _device_start_response(),
+            cli._PlatformUnreachable("could not reach the platform: timed out"),
+            cli._PlatformHTTPError("service unavailable", status=503),
+            {"access_token": KEY_A, "purpose": "relay"},
+            {"ok": True, "credential_type": "relay", "least_privilege": True},
+        ],
+    )
+
+    assert (
+        cli._device_authorization_login("https://api.example", no_browser=True) == KEY_A
+    )
+    assert calls == [
+        "/auth/device/start",
+        "/auth/device/token",
+        "/auth/device/token",
+        "/auth/device/token",
+        "/remote-servers/preflight",
+    ]
+
+
+def test_device_login_keeps_waiting_through_a_rate_limit(monkeypatch):
+    calls = _scripted_platform_request(
+        monkeypatch,
+        [
+            _device_start_response(),
+            cli._PlatformHTTPError("too many requests", status=429, retry_after=2),
+            {"access_token": KEY_A, "purpose": "relay"},
+            {"ok": True, "credential_type": "relay", "least_privilege": True},
+        ],
+    )
+
+    assert (
+        cli._device_authorization_login("https://api.example", no_browser=True) == KEY_A
+    )
+    assert calls.count("/auth/device/token") == 2
+
+
+def test_device_login_still_refuses_a_rejection_and_a_client_error(monkeypatch):
+    """Only "no answer" is waited out; a real refusal must still end the sign-in."""
+    _scripted_platform_request(
+        monkeypatch,
+        [
+            _device_start_response(),
+            cli._PlatformHTTPError("denied", status=400, error_code="access_denied"),
+        ],
+    )
+    with pytest.raises(RuntimeError, match="denied"):
+        cli._device_authorization_login("https://api.example", no_browser=True)
+
+    _scripted_platform_request(
+        monkeypatch,
+        [
+            _device_start_response(),
+            cli._PlatformHTTPError("bad device code", status=400),
+        ],
+    )
+    with pytest.raises(cli._PlatformHTTPError):
+        cli._device_authorization_login("https://api.example", no_browser=True)
+
+
+def test_device_login_that_never_reached_the_platform_says_so(monkeypatch):
+    """Not "authorization expired": a new code would not help."""
+    _scripted_platform_request(
+        monkeypatch,
+        [
+            _device_start_response(expires_in=60),
+            cli._PlatformUnreachable("could not reach the platform: timed out"),
+        ],
+    )
+    # One poll, then the code's own deadline has passed.
+    ticks = iter([0.0, 0.0])
+    monkeypatch.setattr("time.monotonic", lambda: next(ticks, 999.0))
+    with pytest.raises(RuntimeError, match="the platform never answered"):
+        cli._device_authorization_login("https://api.example", no_browser=True)

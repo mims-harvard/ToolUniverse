@@ -2,7 +2,7 @@
   {
     "type": "ScreenCcreTool",
     "name": "SCREEN_search_cCREs_by_region",
-    "description": "Query the ENCODE SCREEN Registry of candidate cis-Regulatory Elements (cCREs) overlapping a genomic region. Returns experimentally grounded regulatory annotations: each cCRE's element type (PLS=promoter-like, pELS/dELS=proximal/distal enhancer-like, CTCF-only, DNase-H3K4me3) and its DNase, H3K4me3 (promoter), H3K27ac (enhancer), and CTCF z-scores aggregated across ENCODE biosamples. This is the curated regulatory-genomics counterpart to sequence-to-track deep-learning predictors (Enformer/Borzoi), which have no public REST endpoint. Each cCRE also carries the protein-coding gene(s) SCREEN associates with it (nearby_genes), linking the element to the gene it likely regulates. Use it to find which regulatory elements lie in a locus, how strong their chromatin signals are, and which gene(s) they act near. Coordinates are genome-build specific; default assembly is GRCh38. Reliability note: queries the SCREEN staging GraphQL endpoint (the production host is rate-limited/unavailable for the API), so it may be intermittently unstable.",
+    "description": "Query the ENCODE Registry of candidate cis-Regulatory Elements (cCREs), version V4 (2024, ENCODE file record ENCSR800VNX), for the elements overlapping a genomic region. Served by the UCSC Genome Browser API, no key. Returns experimentally grounded regulatory annotations: each cCRE's class -- V4 names them Promoter, Proximal enhancer, Distal enhancer, CA-CTCF, CA-H3K4me3, CA-TF, CA and TF, reported both as the V4 name (element_class) and as the short code callers use (element_type: PLS, pELS, dELS, CA-CTCF, ...) -- with its DNase, H3K4me3 (promoter), H3K27ac (enhancer) and CTCF maximum z-scores across ENCODE biosamples, and the nearest RefSeq genes. This is the curated regulatory-genomics counterpart to sequence-to-track deep-learning predictors (Enformer/Borzoi), which have no public REST endpoint. Use it to find which regulatory elements lie in a locus, how strong their chromatin signals are, and which gene(s) they lie nearest. Coordinates are genome-build specific; the registry covers human (GRCh38, default) and mouse (mm10). At most 10 Mb per call.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -28,7 +28,7 @@
             "string",
             "null"
           ],
-          "description": "Optional element-type hint to bias results toward a class: 'PLS', 'pELS', 'dELS', 'CTCF-only', or 'DNase-H3K4me3'. Omit (null) to return all overlapping cCREs.",
+          "description": "Optional class filter, applied to the elements themselves: 'PLS'/'Promoter', 'pELS'/'Proximal enhancer', 'dELS'/'Distal enhancer', 'CA-CTCF' (the earlier 'CTCF-only'), 'CA-H3K4me3' (the earlier 'DNase-H3K4me3'), 'CA-TF', 'CA' or 'TF'. Omit (null) to return all overlapping cCREs.",
           "default": null
         }
       },
@@ -51,7 +51,7 @@
               "string",
               "null"
             ],
-            "description": "SCREEN cCRE accession (e.g. EH38E2666166)."
+            "description": "Registry cCRE accession (e.g. EH38E2776516 for human, EM10E0859265 for mouse)."
           },
           "chrom": {
             "type": [
@@ -76,58 +76,63 @@
               "string",
               "null"
             ],
-            "description": "cCRE classification (PLS, pELS, dELS, CTCF-only, DNase-H3K4me3)."
+            "description": "Short class code: PLS (promoter), pELS (proximal enhancer), dELS (distal enhancer), CA-CTCF, CA-H3K4me3, CA-TF, CA, TF."
           },
           "is_proximal": {
             "type": [
               "boolean",
               "null"
             ],
-            "description": "Whether the cCRE is proximal to a TSS."
+            "description": "Whether the cCRE is TSS-proximal, from its class: true for Promoter and Proximal enhancer."
           },
           "dnase_zscore": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "DNase maximum z-score."
           },
           "promoter_zscore": {
             "type": [
               "number",
               "null"
             ],
-            "description": "H3K4me3 (promoter) signal z-score."
+            "description": "H3K4me3 (promoter) maximum z-score. The same number as k4me3_max: V4 publishes one maximum per assay."
           },
           "enhancer_zscore": {
             "type": [
               "number",
               "null"
             ],
-            "description": "H3K27ac (enhancer) signal z-score."
+            "description": "H3K27ac (enhancer) maximum z-score. The same number as k27ac_max."
           },
           "ctcf_zscore": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "CTCF maximum z-score. The same number as ctcf_max."
           },
           "k4me3_max": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "Maximum H3K4me3 z-score over the element."
           },
           "k27ac_max": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "Maximum H3K27ac z-score over the element."
           },
           "ctcf_max": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "Maximum CTCF z-score over the element."
           },
           "length": {
             "type": [
@@ -137,11 +142,21 @@
             "description": "The element's own width in base pairs. It was used to compute `end` and then dropped, and a cCRE's length is one of its reported properties."
           },
           "nearby_genes": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "type": "string"
             },
-            "description": "Protein-coding gene symbol(s) SCREEN associates with this cCRE (genesallpc.pc), e.g. ['HBB','SSU72P3','HBD'] for the beta-globin promoter/enhancer elements. SCREEN carries this per element, but the wrapper previously never requested it, so a locus scan returned regulatory elements with coordinates and signals yet no link to the gene(s) they act near -- the central question for a candidate regulatory element. Empty list when SCREEN reports none."
+            "description": "Up to three RefSeq genes nearest the element, nearest first, searched to 100 kb beyond the requested region (empty when there is none that near), e.g. ['HBB','HBD','HBG1'] for the beta-globin promoter and enhancer elements. Lying near a gene is not evidence of regulating it. Null -- not an empty list -- when the gene track could not be read, with the reason in metadata.nearby_genes_error."
+          },
+          "element_class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The class exactly as the V4 registry names it: 'Promoter', 'Proximal enhancer', 'Distal enhancer', 'CA-CTCF', 'CA-H3K4me3', 'CA-TF', 'CA', 'TF'."
           }
         }
       }
@@ -162,13 +177,19 @@
         "end": 5230000,
         "assembly": "GRCh38",
         "element_type": "PLS"
+      },
+      {
+        "chrom": "chr7",
+        "start": 103800000,
+        "end": 103830000,
+        "assembly": "mm10"
       }
     ]
   },
   {
     "type": "ScreenCcreTool",
     "name": "SCREEN_get_cCRE_by_accession",
-    "description": "Look up one or more candidate cis-Regulatory Elements (cCREs) in the ENCODE SCREEN registry by SCREEN accession (e.g. 'EH38E2666166'). Returns the element classification (PLS=promoter-like, pELS/dELS=proximal/distal enhancer-like, CTCF-only, DNase-H3K4me3), its genomic coordinates, the underlying representative DNase hypersensitive site (rDHS) accession, and whether it is CTCF-bound. Default assembly is GRCh38. Accessions are obtained from SCREEN_search_cCREs_by_region. Reliability note: queries the SCREEN staging GraphQL endpoint (the production host is rate-limited/unavailable for the API), so it may be intermittently unstable.",
+    "description": "Look up one or more candidate cis-Regulatory Elements (cCREs) in the ENCODE SCREEN registry by SCREEN accession (e.g. 'EH38E2666166'). Returns the element classification (PLS=promoter-like, pELS/dELS=proximal/distal enhancer-like, CTCF-only, DNase-H3K4me3), its genomic coordinates, the underlying representative DNase hypersensitive site (rDHS) accession, and whether it is CTCF-bound. Default assembly is GRCh38. Accessions are obtained from SCREEN_search_cCREs_by_region. This lookup is answered by SCREEN's keyless GraphQL service, which serves the registry from before V4: an accession introduced in V4 is reported as not found here, and metadata.not_found lists any accession that was asked for and not resolved. The registry each answer comes from is named in metadata.registry_version.",
     "parameter": {
       "type": "object",
       "properties": {

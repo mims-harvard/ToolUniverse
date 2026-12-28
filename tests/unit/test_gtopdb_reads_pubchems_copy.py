@@ -201,6 +201,24 @@ def test_a_service_that_is_down_is_an_error_not_nothing_found(monkeypatch):
     assert "says nothing about what GtoPdb holds" in result["error"]
 
 
+def test_missing_structure_data_is_an_error_not_a_ligand_without_structure(
+    calls, monkeypatch
+):
+    answer = gtopdb.request_with_retry
+
+    def without_properties(session, method, url, **kwargs):
+        response = answer(session, method, url, **kwargs)
+        if "/rest/pug/" in url:
+            response.json = lambda: {}
+        return response
+
+    monkeypatch.setattr(gtopdb, "request_with_retry", without_properties)
+
+    result = _tool("GtoPdb_get_ligand_properties").run({"ligand_id": 4139})
+
+    assert result["status"] == "error"
+
+
 def test_a_network_failure_comes_back_as_an_envelope(monkeypatch):
     """run() must never raise, whatever the network does."""
 

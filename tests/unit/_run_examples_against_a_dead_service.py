@@ -108,6 +108,27 @@ try:
 except ImportError:
     pass
 
+# A browser is a network path too. get_webpage_text_from_url falls back to
+# Playwright when a request is refused, and the browser does its own
+# networking in another process, where none of the patches above reach it.
+# Without this, that tool really navigates to the address while this check
+# believes nothing can answer: on a machine whose browser reaches the internet
+# it returns the live page, and the check never sees it.
+for _module, _name in (
+    ("playwright.sync_api", "sync_playwright"),
+    ("playwright.async_api", "async_playwright"),
+):
+    try:
+        _mod = __import__(_module, fromlist=[_name])
+    except Exception:
+        continue
+
+    def _no_browser(*_args, _name=_name, **_kwargs):
+        _count()
+        raise OSError(f"no network in this check ({_name})")
+
+    setattr(_mod, _name, _no_browser)
+
 from tooluniverse import ToolUniverse  # noqa: E402
 
 
