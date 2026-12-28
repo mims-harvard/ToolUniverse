@@ -51,7 +51,7 @@ calls = [
     {"name": "UniProt_get_entry_by_accession", "arguments": {"accession": "P05067"}},
     {"name": "UniProt_get_entry_by_accession", "arguments": {"accession": "P12345"}},
 ]
-results = tu.run_batch(calls)
+results = tu.run(calls)
 ```
 
 ### Scientific Workflow
@@ -70,7 +70,7 @@ def drug_discovery_pipeline(disease_id):
              "arguments": {"target_chembl_id": tid, "limit": 10}}
             for tid in chembl_target_ids
         ]
-        compounds = tu.run_batch(compound_calls)
+        compounds = tu.run(compound_calls)
         return {"targets": targets, "compounds": compounds}
     finally:
         tu.close()

@@ -45,8 +45,8 @@ Apply for: cell line selection by cancer type/gene, cell line profiling, gene de
 | `cellosaurus_search_cell_lines` | `q` (required), `size` | Solr syntax: `id:HeLa`, `ox:9606 AND char:cancer` |
 | `cellosaurus_get_cell_line_info` | `accession` (required, CVCL_ format) | Full cell line record |
 | `cellosaurus_query_converter` | `query` (required) | Natural language to Solr syntax |
-| `COSMIC_search_mutations` | `terms` OR `query`, `max_results` | Search "BRAF V600E" or gene name |
-| `COSMIC_get_mutations_by_gene` | `gene` OR `gene_name`, `max_results` | All mutations for a gene |
+| `COSMIC_search_mutations` | `terms`, `max_results` | Search "BRAF V600E" or gene name |
+| `COSMIC_get_mutations_by_gene` | `gene`, `max_results` | All mutations for a gene |
 | `PharmacoDB_get_cell_line` | `operation="get_cell_line"`, `cell_name` | Cell line metadata + datasets |
 | `PharmacoDB_get_experiments` | `operation="get_experiments"`, `compound_name`, `cell_line_name`, `dataset_name`, `per_page` | Drug response data (IC50, AAC, EC50) |
 | `PharmacoDB_get_biomarker_assoc` | `operation="get_biomarker_associations"`, `compound_name`, `tissue_name`, `mdata_type`, `per_page` | Gene-drug sensitivity correlations |
@@ -57,8 +57,8 @@ Apply for: cell line selection by cancer type/gene, cell line profiling, gene de
 | `SYNERGxDB_search_combos` | `drug_name_1`, `drug_name_2`, `sample` (tissue or cell ID) | Drug combination synergy (ZIP, Bliss, Loewe) |
 | `SYNERGxDB_list_cell_lines` | - | All cell lines in SYNERGxDB |
 | `DGIdb_get_drug_gene_interactions` | `genes: list[str]` | Druggable gene interactions |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | Drugs targeting a gene |
-| `STRING_get_network` | `protein_ids: list[str]`, `species: int` (9606) | PPI network for gene context |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | Drugs targeting a gene |
+| `STRING_get_network` | `identifiers: str` (join several with `\r`), `species: int` (9606) | PPI network for gene context |
 | `MyGene_query_genes` | `query` (NOT `q`) | Resolve gene symbol to Ensembl ID |
 | `cBioPortal_get_mutations` | `study_id`, `gene_list` (STRING, not array) | Cell line mutations from CCLE |
 
@@ -162,7 +162,7 @@ Output: cell line, lineage, primary disease, Chronos score (most negative = most
 
 ## Phase 5: Target Druggability and Recommendations
 
-**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...", size=10)` + `STRING_get_network(protein_ids=["EGFR"], species=9606)`.
+**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...")` + `STRING_get_network(identifiers="EGFR", species=9606)`.
 
 **5B Final Recommendation**: Synthesize all phases. **Explain WHY one line is better for this specific use case.**
 

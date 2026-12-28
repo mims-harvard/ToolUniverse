@@ -77,8 +77,133 @@ def test_dict_form_is_checked():
     assert "'foo'" in problem and "missing_required=['foo_id']" in problem
 
 
+def test_a_call_through_a_helper_of_the_file_is_checked():
+    helper = "def run(name, **arguments):\n    return call(name, arguments)\n\n\n"
+    good = "run('Foo_search', query='x')\n"
+    bad = "run('Foo_search', q='x')\n"
+    assert not checker.check_python(helper + good, SCHEMAS)
+    assert "unknown=['q']" in checker.check_python(helper + bad, SCHEMAS)[0][1]
+    # another function given a tool's name is no call of the tool
+    assert not checker.check_python("log('Foo_search', level='x')\n", SCHEMAS)
+
+
+def test_the_shared_client_is_not_taken_for_a_tool():
+    assert not checker.check_python(
+        "from tooluniverse.tools import get_shared_client\nget_shared_client()\n",
+        SCHEMAS,
+    )
+
+
 def test_calls_outside_code_fences_are_ignored():
     assert checker.check_markdown("prose tools.Foo_get() and more", SCHEMAS) == []
+
+
+TYPED = {
+    "Foo_search": (
+        checker.Declared(
+            {
+                "query": {"type": "string"},
+                "limit": {"type": "integer"},
+                "species": {"type": "string", "enum": ["human", "mouse"]},
+                "genes": {"type": "array"},
+            }
+        ),
+        {"query"},
+    )
+}
+
+
+def _typed(code):
+    return [problem for _, problem in checker.check_python(code, TYPED)]
+
+
+def test_a_literal_of_the_wrong_type_is_reported():
+    (problem,) = _typed('tu.tools.Foo_search(query=["x"])')
+    assert "query: array given, string expected" in problem
+    (problem,) = _typed('tu.tools.Foo_search(query="x", limit=1.5)')
+    assert "limit: number given, integer expected" in problem
+
+
+def test_coercible_literals_are_accepted():
+    """ToolUniverse coerces a string to a number and wraps one in a list."""
+    assert _typed('tu.tools.Foo_search(query="x", limit="5")') == []
+    assert _typed('tu.tools.Foo_search(query="x", genes="TP53")') == []
+
+
+def test_a_value_outside_the_declared_choices_is_reported():
+    (problem,) = _typed('tu.tools.Foo_search(query="x", species="rat")')
+    assert "'rat' is not one of ['human', 'mouse']" in problem
+    assert _typed('tu.tools.Foo_search(query="x", species="mouse")') == []
+
+
+def test_a_variable_is_not_judged():
+    assert _typed("tu.tools.Foo_search(query=term, limit=rows)") == []
+
+
+def test_a_method_the_class_does_not_have_is_reported():
+    methods = {"run", "load_tools"}
+    (problem,) = checker.check_python(
+        'tu.run_tool("Foo_search", {"query": "x"})', TYPED, methods
+    )
+    assert problem == (1, "ToolUniverse has no method run_tool")
+    assert checker.check_python('tu.run({"name": "x"})', TYPED, methods) == []
+
+
+def test_the_real_class_has_run_and_not_run_tool():
+    methods = checker.tooluniverse_methods()
+    assert {"run", "load_tools", "list_built_in_tools"} <= methods
+    assert "run_tool" not in methods and "execute_tool" not in methods
+    # Attached by mcp_integration.py rather than defined in the class body.
+    assert "load_mcp_tools" in methods
+
+
+def test_names_created_by_an_mcp_server_are_not_reported():
+    assert _check("tu.tools.mcp_my_analyzer(question='x')") == []
+
+
+def test_the_marker_counts_inside_a_multi_line_call():
+    code = (
+        "tu.run(\n"
+        "    {\n"
+        '        "name": "Foo_get",  # noqa: skill-call\n'
+        '        "arguments": {},\n'
+        "    }\n"
+        ")\n"
+    )
+    assert checker.check_python(code, SCHEMAS) == []
+
+
+def _page(tmp_path, text, schemas=TYPED):
+    page = tmp_path / "page.md"
+    page.write_text(text, encoding="utf-8")
+    return checker.check_file(page, schemas)
+
+
+def test_a_table_listing_an_undeclared_parameter_is_reported(tmp_path):
+    (problem,) = _page(
+        tmp_path,
+        "| Tool | Parameters |\n"
+        "|------|------------|\n"
+        "| `Foo_search` | `query`, `size` |\n",
+    )
+    assert problem == (3, "Foo_search: lists undeclared parameters ['size']")
+
+
+def test_a_parameters_line_under_a_tool_heading_is_reported(tmp_path):
+    (problem,) = _page(tmp_path, "### `Foo_search`\n\nParameters: `query`, `size`\n")
+    assert problem == (3, "Foo_search: lists undeclared parameters ['size']")
+
+
+def test_a_table_of_declared_parameters_passes(tmp_path):
+    assert (
+        _page(
+            tmp_path,
+            "| Tool | Parameters | Note |\n"
+            "|------|------------|------|\n"
+            "| `Foo_search` | `query`, `limit` | not `size` |\n",
+        )
+        == []
+    )
 
 
 def test_real_schemas_load():
@@ -96,6 +221,12 @@ def test_nonexistent_tool_is_reported_in_cli_and_dict_forms_too():
     assert _check("tu.run({'name': 'Alice_smith', 'arguments': {'x': 1}})") == []
 
 
+def test_no_doc_shows_a_tool_call_the_schemas_reject(capsys):
+    """Guard: the documentation must not show calls the tools would refuse."""
+    status = checker.main([str(Path(checker.ROOT) / "docs")])
+    assert status == 0, capsys.readouterr().out
+
+
 def test_no_skill_shows_a_tool_call_the_schemas_reject(capsys):
     """Guard: skills must not document undeclared arguments or nonexistent tools.
 
@@ -105,3 +236,117 @@ def test_no_skill_shows_a_tool_call_the_schemas_reject(capsys):
     status = checker.main([str(Path(checker.ROOT) / "skills")])
     output = capsys.readouterr().out
     assert status == 0, output
+
+
+def test_an_operation_value_the_tool_refuses_is_reported():
+    """`operation` is filled from the config, but a page that passes one must
+    pass a value the tool accepts: HMDB_get_metabolite declares const
+    "get_info" and refuses "get_metabolite"."""
+    schemas = {
+        "Foo_get_thing": (
+            checker.Declared(
+                {
+                    "operation": {"type": "string", "const": "get_info"},
+                    "thing_id": {"type": "string"},
+                }
+            ),
+            set(),
+        )
+    }
+    ((_, problem),) = checker.check_python(
+        'tu.tools.Foo_get_thing(operation="get_thing", thing_id="A1")', schemas, None
+    )
+    assert "operation" in problem and "get_info" in problem
+    assert (
+        checker.check_python(
+            'tu.tools.Foo_get_thing(operation="get_info", thing_id="A1")', schemas, None
+        )
+        == []
+    )
+
+
+def test_operation_is_still_not_an_unknown_argument():
+    """A tool whose config declares no operation takes one all the same: the
+    engine fills it in, so passing it is not an undeclared argument."""
+    assert _check('tu.tools.Foo_search(query="x", operation="search")') == []
+
+
+def test_a_call_built_from_a_variable_is_skipped_not_a_crash():
+    """tu.run(call) names no tool; the checker used to raise on it."""
+    assert _check("call = {'name': name, 'arguments': {}}\ntu.run(call)") == []
+
+
+def test_the_package_and_remote_tools_are_part_of_the_schemas():
+    """data/packages/ and data/remote_tools/ hold loadable tools too; leaving
+    them out reported get_numpy_info as a tool that does not exist."""
+    schemas = checker.load_schemas()
+    assert "get_numpy_info" in schemas
+    assert "get_biopython_info" in schemas
+    assert "boltz2_docking" in schemas
+
+
+def test_retired_configs_are_not_loaded():
+    """broken_apis/ holds withdrawn tools: a page still calling one of those by
+    a name no live config carries must be reported, so the directory is left
+    out of the schemas."""
+    retired_dir = Path(checker.DATA_DIR) / "broken_apis"
+    assert list(retired_dir.glob("*.json")), "no retired configs to check against"
+    loaded = checker._config_files(checker.DATA_DIR)
+    assert loaded, "no configs loaded at all"
+    assert not [path for path in loaded if retired_dir in path.parents]
+
+
+def test_a_table_naming_a_tool_that_does_not_exist_is_reported(tmp_path):
+    """No parameters stand beside it; the name alone was never looked at."""
+    page = """
+| Tool | Returns |
+|------|---------|
+| `Foo_delete` | nothing |
+| Foo_remove | nothing |
+| `Foo_get(foo_id)` | a foo |
+| `Zzz_delete` | the prefix belongs to no tool |
+
+| Primary tool | Library |
+|---|---|
+| `Foo_get` | `Foo_2024` |
+"""
+    assert _page(tmp_path, page, SCHEMAS) == [
+        (4, "Foo_delete: no such tool"),
+        (5, "Foo_remove: no such tool"),
+    ]
+
+
+def test_a_heading_naming_a_tool_that_does_not_exist_is_reported(tmp_path):
+    page = "### Foo_delete\n\n### `Foo_get`\n\n### Foo_delete in words\n"
+    assert _page(tmp_path, page, SCHEMAS) == [(1, "Foo_delete: no such tool")]
+
+
+def test_a_call_in_running_text_is_checked(tmp_path):
+    """A sketch may leave arguments out, but not give one the tool lacks."""
+    ((line, problem),) = _page(
+        tmp_path,
+        "Ask `Foo_search(limit=3)` or `Foo_get(...)`,\n"
+        'then `Foo_search(query="x", size=3)`.\n',
+        SCHEMAS,
+    )
+    assert line == 2 and "'size'" in problem and "Foo_search" in problem
+
+
+def test_a_column_of_wrong_calls_is_not_reported(tmp_path):
+    page = "| Wrong | Correct |\n|---|---|\n| `Foo_get(id=1)` | `Foo_get(foo_id=1)` |\n"
+    assert _page(tmp_path, page, SCHEMAS) == []
+
+
+def test_a_placeholder_is_no_value():
+    assert _typed("tu.tools.Foo_search(query=..., limit=...)") == []
+
+
+def test_no_example_shows_a_tool_call_the_schemas_reject(capsys):
+    """Guard: examples/ must not call tools that no longer exist.
+
+    An example is the first thing a reader runs. Fails with the offending
+    file, tool and arguments; mark a deliberate wrong call with
+    `# noqa: skill-call` on or inside it.
+    """
+    status = checker.main([str(Path(checker.ROOT) / "examples")])
+    assert status == 0, capsys.readouterr().out

@@ -10,7 +10,7 @@ import stat
 import subprocess
 import tempfile
 import time
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -23,6 +23,7 @@ from tooluniverse import (
     file_download_tool,
     remote_runtime,
     unified_model_datasets,
+    utils,
 )
 from tooluniverse.cache import sqlite_backend
 from tooluniverse.cache.result_cache_manager import ResultCacheManager
@@ -125,7 +126,7 @@ def _download(body, **arguments):
     answer = MagicMock(status_code=200, headers={}, text="")
     answer.iter_content.return_value = [body]
     tool = file_download_tool.FileDownloadTool({"name": "t"})
-    with patch.object(file_download_tool.requests, "get", return_value=answer):
+    with patch.object(file_download_tool.public_url, "get", return_value=answer):
         return tool.run({"url": "https://example.org/a/data.csv", **arguments})
 
 
@@ -198,7 +199,7 @@ def test_a_broken_download_leaves_nothing_behind(shared, tmp_path, tool, given):
     arguments = {"url": "https://example.org/x.csv"}
     if given:
         arguments["output_path"] = str(path)
-    with patch.object(file_download_tool.requests, "get", return_value=answer):
+    with patch.object(file_download_tool.public_url, "get", return_value=answer):
         out = getattr(file_download_tool, tool)({"name": "t"}).run(arguments)
     assert out["status"] == "error" and "broke off" in out["error"]
     assert not path.exists()
@@ -223,8 +224,7 @@ def test_outputs_of_one_second_are_separate_files(tmp_path):
     first, second = _save(hook, "one"), _save(hook, "two")
     assert (first.read_text(), second.read_text()) == ("one", "two")
     assert first.parent == folder
-    # the prefix first and the time last, as the clean-up of old files reads it
-    assert re.fullmatch(r"mine.+_a_tool_[0-9]{8}_[0-9]{6}\.txt", first.name)
+    assert re.fullmatch(r"mine_a_tool_\w{8}_[0-9]{8}_[0-9]{6}\.txt", first.name)
     if hasattr(os, "getuid"):
         assert stat.S_IMODE(folder.stat().st_mode) == 0o700
         assert stat.S_IMODE(first.stat().st_mode) == 0o600
@@ -308,12 +308,87 @@ def test_a_cache_of_another_user_is_refused_aloud(
     cache_file, tmp_path, monkeypatch, asked_for, uid
 ):
     """Also for root, and also at the default path."""
+    monkeypatch.setattr(utils, "_CONTAINER_SIGNS", ())
     monkeypatch.setattr(os, "geteuid", lambda: uid)
     with patch("tooluniverse.cache.result_cache_manager.logger") as log:
         assert _read(cache_file, warn_on_persistence_error=asked_for) is None
     assert not (tmp_path / "ran").exists()
     said = str(log.warning.call_args.args[1])
     assert "belongs to user" in said and "TOOLUNIVERSE_CACHE_PATH" in said
+
+
+@needs_owners
+@pytest.mark.parametrize("container", [True, False])
+@pytest.mark.parametrize("account", [True, False])
+def test_root_uses_a_folder_mounted_into_its_container(
+    cache_file, shared, tmp_path, monkeypatch, container, account
+):
+    """Its owner is the user outside, who has no account inside."""
+    sign = tmp_path / "sign"
+    if container:
+        sign.touch()
+    monkeypatch.setattr(utils, "_CONTAINER_SIGNS", (str(sign),))
+    monkeypatch.setattr(utils, "_has_account", lambda uid: account)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    used = container and not account
+    assert (_read(cache_file) is not None) is used
+    assert (tmp_path / "ran").exists() is used
+    folder = tmp_path / "outputs"
+    folder.mkdir()
+    assert (_save(_hook(folder)).parent == folder) is used
+
+
+@needs_owners
+def test_accounts_are_looked_up():
+    assert utils._has_account(os.getuid())
+    assert not utils._has_account(2**31 - 7)
+
+
+@needs_owners
+def test_a_folder_that_the_group_can_write_to_is_used(cache_file):
+    """The usual mode where each user has a group, and of project folders."""
+    cache_file.parent.chmod(0o2775)
+    cache_file.chmod(0o664)
+    assert _read(cache_file) is not None
+
+
+@needs_owners
+def test_a_new_cache_is_for_this_user_only_whatever_the_umask(tmp_path):
+    before = os.umask(0)
+    try:
+        path = tmp_path / "new" / "cache.sqlite"
+        assert _read(path) is not None
+        assert _read(path) is not None
+    finally:
+        os.umask(before)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+
+
+@needs_owners
+def test_the_file_that_is_opened_is_the_one_that_was_checked(
+    cache_file, tmp_path, monkeypatch
+):
+    """A link behind a link can change after the check."""
+    (tmp_path / "between").mkdir()
+    between = tmp_path / "between" / "link"
+    between.symlink_to(cache_file)
+    first = tmp_path / "first"
+    first.symlink_to(between)
+    connect = sqlite3.connect
+    opened = []
+
+    def race(path, *args, **kwargs):
+        between.unlink()
+        between.symlink_to(tmp_path / "elsewhere")
+        opened.append(path)
+        return connect(path, *args, **kwargs)
+
+    monkeypatch.setattr(sqlite_backend.sqlite3, "connect", race)
+    with suppress(sqlite3.Error):
+        sqlite_backend.PersistentCache(str(first)).close()
+    assert opened[0] == str(cache_file.resolve())
+    assert not (tmp_path / "elsewhere").exists()
 
 
 @needs_owners
@@ -379,9 +454,13 @@ def test_a_log_swapped_in_during_the_opening_does_not_run(
         path = tmp_path / "mine" / "cache.sqlite"
         path.symlink_to(cache_file)
     try:
-        assert _read(path) is None
+        with patch("tooluniverse.cache.result_cache_manager.logger") as log:
+            assert _read(path, warn_on_persistence_error=False) is None
     finally:
         cache_file.parent.parent.chmod(0o700)
+    said = str(log.warning.call_args.args[1])
+    open_folder = cache_file.parent.parent if where == "above" else cache_file.parent
+    assert f"`chmod o-w {open_folder}`" in said
     assert not (tmp_path / "ran").exists()
     assert swapped == []
 

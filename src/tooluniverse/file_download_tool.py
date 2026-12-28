@@ -13,6 +13,7 @@ from contextlib import suppress
 from datetime import datetime
 from urllib.parse import urlparse
 from typing import Dict, Any
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -153,7 +154,7 @@ class FileDownloadTool(BaseTool):
             if not filename:
                 filename = "downloaded_file"
         try:
-            response = requests.get(
+            response = public_url.get(
                 url,
                 timeout=timeout,
                 allow_redirects=follow_redirects,
@@ -210,7 +211,7 @@ class FileDownloadTool(BaseTool):
         except requests.exceptions.ConnectionError as e:
             return {"status": "error", "error": f"Connection error: {e}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
         except IOError as e:
             return {"status": "error", "error": f"Failed to write file: {e}"}
         except Exception as e:
@@ -285,7 +286,7 @@ class BinaryDownloadTool(BaseTool):
                 return {"status": "error", "error": f"Failed to create directory: {e}"}
 
         try:
-            response = requests.get(
+            response = public_url.get(
                 url, timeout=timeout, stream=True, headers=_DEFAULT_HEADERS
             )
             response.raise_for_status()
@@ -302,7 +303,7 @@ class BinaryDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download binary file: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download binary file", e)}
 
 
 @register_tool("TextDownloadTool")
@@ -339,7 +340,7 @@ class TextDownloadTool(BaseTool):
         encoding = arguments.get("encoding", None)  # Auto-detect if None
 
         try:
-            response = requests.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
+            response = public_url.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
             response.raise_for_status()
 
             if encoding:
@@ -356,4 +357,4 @@ class TextDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download text content: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download text content", e)}

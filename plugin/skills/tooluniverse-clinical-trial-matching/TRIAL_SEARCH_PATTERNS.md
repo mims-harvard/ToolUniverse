@@ -23,7 +23,7 @@ def search_trials_by_disease(tu, disease_name, status_filter=None, phase_filter=
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Biomarker-Specific Search
@@ -41,7 +41,7 @@ def search_trials_by_biomarker(tu, gene_symbol, alteration, disease_name=None, p
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Intervention-Based Search
@@ -58,7 +58,7 @@ def search_trials_by_intervention(tu, drug_name, disease_name=None, page_size=10
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Alternative Search (ClinicalTrials_search_studies)
@@ -75,7 +75,7 @@ def search_trials_alternative(tu, condition, intervention=None, limit=10):
         params['intervention'] = intervention
 
     result = tu.tools.ClinicalTrials_search_studies(**params)
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Deduplication
@@ -186,7 +186,7 @@ def search_basket_trials(tu, biomarker, page_size=10):
     for query in query_terms:
         result = tu.tools.search_clinical_trials(query_term=query, pageSize=page_size)
         if not isinstance(result, str):
-            all_trials.extend(result.get('studies', []))
+            all_trials.extend(result.get('data', {}).get('studies', []))
 
     return deduplicate_trials([all_trials])
 ```
@@ -198,7 +198,7 @@ def search_expanded_access(tu, drug_name):
     result = tu.tools.search_clinical_trials(query_term=f'{drug_name} expanded access', pageSize=5)
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ## Parallelization Opportunities

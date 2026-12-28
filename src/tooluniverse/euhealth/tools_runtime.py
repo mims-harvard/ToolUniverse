@@ -458,6 +458,21 @@ def _env_supports_fts5() -> bool:
         return False
 
 
+def _missing_datastore():
+    """No database to search, which is not the same as no hit."""
+    return {
+        "status": "error",
+        "error": (
+            "EUHealth datastore not found locally (euhealth.db missing).\n"
+            "Please download or build the euhealth collection.\n"
+            "To install the official datastore:\n"
+            "  export HF_TOKEN=YOUR_HF_TOKEN\n"
+            '  tu-datastore sync-hf download --repo "agenticx/tooluniverse-datastores" --collection euhealth --overwrite\n'
+        ),
+        "results": [],
+    }
+
+
 def _maybe_force_keyword(method: str) -> str:
     """
     Enforce the shared-build compatibility rule.
@@ -578,16 +593,7 @@ def euhealthinfo_deepdive(
     if topic and topic in TOPICS:
         method = _maybe_force_keyword(method)  # enforce before resolving seed
         if method == "missing_db":
-            return {
-                "warning": (
-                    "EUHealth datastore not found locally (euhealth.db missing).\n"
-                    "Please download or build the euhealth collection.\n"
-                    "To install the official datastore:\n"
-                    "  export HF_TOKEN=YOUR_HF_TOKEN\n"
-                    '  tu-datastore sync-hf download --repo "agenticx/tooluniverse-datastores" --collection euhealth --overwrite\n'
-                ),
-                "results": [],
-            }
+            return _missing_datastore()
         seeds = _topic_search(
             topic,
             limit=limit,
@@ -633,16 +639,7 @@ for _fname in TOPICS.keys():
             # --- enforce fallback BEFORE SearchEngine is ever touched ---
             actual_method = _maybe_force_keyword(method)
             if actual_method == "missing_db":
-                return {
-                    "warning": (
-                        "EUHealth datastore not found locally (euhealth.db missing).\n"
-                        "Please download or build the euhealth collection.\n"
-                        "To install the official datastore:\n"
-                        "  export HF_TOKEN=YOUR_HF_TOKEN\n"
-                        '  tu-datastore sync-hf download --repo "agenticx/tooluniverse-datastores" --collection euhealth --overwrite\n'
-                    ),
-                    "results": [],
-                }
+                return _missing_datastore()
 
             if actual_method != method:
                 # run keyword version

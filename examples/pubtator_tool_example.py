@@ -16,11 +16,11 @@ test_queries = [
     },
     {
         "name": "PubTator3_LiteratureSearch",
-        "arguments": {"query_text": "cancer", "page": 0, "page_size": 10},
+        "arguments": {"query": "cancer", "page": 0, "page_size": 10},
     },
     {
         "name": "PubTator3_LiteratureSearch",
-        "arguments": {"query_text": "diabetes"},  # minimal required args
+        "arguments": {"query": "diabetes"},  # minimal required args
     },
 ]
 

@@ -6,6 +6,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 
 import requests
 from .base_tool import BaseTool
+from .public_url import public_only
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 from .ncbi_eutils_tool import wait_for_ncbi
@@ -1133,7 +1134,7 @@ class EuropePMCFullTextSnippetsTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "Accept": "application/xml, text/xml;q=0.9, */*;q=0.8",
@@ -1327,7 +1328,7 @@ class EuropePMCFullTextFetchTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "Accept": "application/xml, text/xml;q=0.9, text/html;q=0.8, */*;q=0.7",

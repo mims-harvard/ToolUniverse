@@ -29,7 +29,7 @@ def arrayexpress_search_experiments(
     species : str | int
         Species: common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
     array : str
-        Array platform name
+        Array platform: its accession ('A-AFFY-44') or words of its name, all of whic...
     limit : int
         Maximum number of results (default: 10, max: 100)
     offset : int

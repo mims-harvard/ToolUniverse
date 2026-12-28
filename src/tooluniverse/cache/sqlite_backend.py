@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import os
 import pickle
+import shlex
 import shutil
 import sqlite3
 import stat
@@ -49,15 +50,15 @@ class UntrustedCacheFile(PermissionError):
     """Somebody else could have written the entries, and reading them runs code."""
 
 
-def _refuse_untrusted(path: str) -> None:
-    """Raise unless only this user, or root, can have written the cache at ``path``.
+def _trusted_path(path: str) -> str:
+    """``path`` without links; raises if another user can have written the cache there.
 
     The files beside it count too: sqlite takes over what a log holds. So does the
     folder: where everybody can replace files, a log can come and go between two
     looks at it.
     """
     if not hasattr(os, "geteuid"):  # Windows has no such owners and modes
-        return
+        return path
     path = os.path.abspath(path)
     real = os.path.realpath(path)
     files = [real + ending for ending in ("", "-wal", "-shm", "-journal")]
@@ -78,8 +79,11 @@ def _refuse_untrusted(path: str) -> None:
             os.path.dirname(real)
         )
         if not folder:
-            return
-        problem = f"everybody can replace the files in {folder}"
+            return real
+        problem = (
+            f"everybody can replace the files in {folder} "
+            f"(`chmod o-w {shlex.quote(folder)}` changes that)"
+        )
     raise UntrustedCacheFile(
         f"{problem}. A cache entry can run code when it is read, so nobody else may "
         "be able to write one. Set TOOLUNIVERSE_CACHE_PATH to a file in a folder of "
@@ -157,9 +161,12 @@ class PersistentCache:
         return self._open_read_conn
 
     def _connect(self) -> sqlite3.Connection:
-        _refuse_untrusted(self.path)
+        path = _trusted_path(self.path)
+        with suppress(OSError):  # there already, or sqlite says what is wrong
+            # For this user only, also where the process's umask is open to everybody
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         connection = sqlite3.connect(
-            self.path,
+            path,  # the one that was checked: a link in between can change meanwhile
             timeout=BUSY_TIMEOUT,
             check_same_thread=False,
             isolation_level=None,  # autocommit
@@ -167,7 +174,7 @@ class PersistentCache:
         try:
             # Once more after the files are open: one could have appeared meanwhile
             connection.execute("PRAGMA schema_version").fetchone()
-            _refuse_untrusted(self.path)
+            _trusted_path(self.path)
         except BaseException:
             connection.close()
             raise

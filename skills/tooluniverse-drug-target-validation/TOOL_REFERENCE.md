@@ -9,17 +9,16 @@ Verified tool parameters, known corrections, fallback chains, and modality-speci
 | Tool | WRONG Parameter | CORRECT Parameter |
 |------|-----------------|-------------------|
 | `ensembl_lookup_gene` | `id` | `gene_id` (+ `species="homo_sapiens"` REQUIRED) |
-| `Reactome_map_uniprot_to_pathways` | `uniprot_id` | `id` |
+| `Reactome_map_uniprot_to_pathways` | `id` | `uniprot_id` |
 | `ensembl_get_xrefs` | `gene_id` | `id` |
-| `GTEx_get_median_gene_expression` | `gencode_id` only | `gencode_id` + `operation="median"` |
+| `GTEx_get_median_gene_expression` | `operation="median"` | `gencode_id` (`operation` is filled in) |
 | `OpenTargets_*` | `ensemblID` (uppercase) | `ensemblId` (camelCase) |
 | `OpenTargets_get_publications_*` | `ensemblId` | `entityId` |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` only | `ensemblId` + `size` (REQUIRED) |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` + `size` | `ensemblId` only; every row comes back |
 | `MyGene_query_genes` | `q` | `query` |
-| `PubMed_search_articles` | returns `{articles: [...]}` | returns **plain list** of dicts |
-| `UniProt_get_function_by_accession` | returns dict | returns **list of strings** |
+| `PubMed_search_articles` | returns a plain list | returns a dict whose data key holds the articles |
+| `UniProt_get_function_by_accession` | returns a dict or plain strings | returns a list of dicts, each with a value key |
 | `HPA_get_rna_expression_by_source` | `ensembl_id` | `gene_name` + `source_type` + `source_name` (ALL required) |
-| `alphafold_get_prediction` | `uniprot_accession` | `qualifier` |
 | `drugbank_get_safety_*` | simple params | `query`, `case_sensitive`, `exact_match`, `limit` (ALL required) |
 
 ---
@@ -31,21 +30,21 @@ Verified tool parameters, known corrections, fallback chains, and modality-speci
 | `ensembl_lookup_gene` | `gene_id`, `species` | species="homo_sapiens" REQUIRED; response wrapped in `{status, data, url, content_type}` |
 | `OpenTargets_get_*_by_ensemblID` | `ensemblId` | camelCase, NOT ensemblID |
 | `OpenTargets_get_publications_by_target_ensemblID` | `entityId` | NOT ensemblId |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | size is REQUIRED |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | No `size`; every row comes back |
 | `OpenTargets_target_disease_evidence` | `efoId`, `ensemblId` | Both REQUIRED |
-| `GTEx_get_median_gene_expression` | `operation`, `gencode_id` | operation="median" REQUIRED |
+| `GTEx_get_median_gene_expression` | `gencode_id` | Versioned ID, e.g. ENSG00000146648.17 |
 | `HPA_get_rna_expression_by_source` | `gene_name`, `source_type`, `source_name` | ALL 3 required |
-| `PubMed_search_articles` | `query`, `limit` | Returns plain list, NOT {articles:[]} |
-| `UniProt_get_function_by_accession` | `accession` | Returns list of strings |
-| `alphafold_get_prediction` | `qualifier` | NOT uniprot_accession |
+| `PubMed_search_articles` | `query`, `limit` | Articles are under the data key |
+| `UniProt_get_function_by_accession` | `accession` | Returns a list of dicts, each with a value key |
+| `alphafold_get_prediction` | `qualifier` | UniProt accession; `uniprot_id` and `accession` work too |
 | `drugbank_get_safety_*` | `query`, `case_sensitive`, `exact_match`, `limit` | ALL required |
 | `STRING_get_protein_interactions` | `protein_ids`, `species` | protein_ids is array; species=9606 |
-| `Reactome_map_uniprot_to_pathways` | `id` | NOT uniprot_id |
+| `Reactome_map_uniprot_to_pathways` | `uniprot_id` | NOT id |
 | `ChEMBL_get_target_activities` | `target_chembl_id__exact` | Note double underscore |
 | `search_clinical_trials` | `query_term` | REQUIRED parameter |
 | `gnomad_get_gene_constraints` | `gene_symbol` | NOT gene_id |
 | `DepMap_get_gene_dependencies` | `gene_symbol` | NOT gene_id |
-| `BindingDB_get_ligands_by_uniprot` | `uniprot`, `affinity_cutoff` | affinity in nM |
+| `BindingDB_get_ligands_by_uniprot` | `uniprot_id`, `affinity_cutoff` | affinity in nM |
 | `Pharos_get_target` | `gene` or `uniprot` | Both optional but need one |
 
 ---
@@ -120,7 +119,6 @@ When a primary tool fails, use these fallbacks in order:
 - `alphafold_get_prediction` / `alphafold_get_summary` - structure prediction
 - `ProteinsPlus_predict_binding_sites` - pocket detection
 - `OpenTargets_get_chemical_probes_by_target_ensemblID` - chemical probes
-- `OpenTargets_get_target_enabling_packages_by_ensemblID` - TEPs
 
 #### Phase 2b: Kinase targets only (KLIFS)
 - `KLIFS_list_kinases` - find KLIFS kinase ID by group/species (params: `kinase_group`, `species`, both optional)

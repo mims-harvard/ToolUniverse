@@ -45,7 +45,7 @@
         "offset": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 26000,
+          "maximum": 25000,
           "default": 0,
           "description": "openFDA skip offset; continue with metadata.next_offset"
         }

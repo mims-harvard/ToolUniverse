@@ -13,10 +13,15 @@ import requests
 
 from .base_rest_tool import BaseRESTTool
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .fda_label_routes import normalise_route, route_clause
 from .openfda_adv_tool import faers_drug_name_clause
+from .openfda_paging import is_no_match, matching_total, past_end_note
 from .tool_registry import register_tool
 import urllib.parse
+import html as _html_mod
+from html.parser import HTMLParser as _HTMLParser
+import math
 
 # Cache for GraphQL query to avoid repeated string operations
 _OPENTARGETS_DRUG_NAMES_QUERY = None
@@ -696,7 +701,10 @@ def _openfda_get(url, timeout=_OPENFDA_TIMEOUT):
         return {
             "error": {
                 "code": "TRANSPORT_ERROR",
-                "message": f"Could not reach openFDA ({type(exc).__name__}: {exc})",
+                "message": (
+                    f"Could not reach openFDA ({type(exc).__name__}: "
+                    f"{redact_url_secrets(str(exc))})"
+                ),
             }
         }
     _LAST_ANSWER.size = len(getattr(response, "content", None) or b"")
@@ -1069,8 +1077,65 @@ def search_openfda(
         and response_data["error"].get("code") == "API_KEY_INVALID"
     ):
         response_data = _openfda_get(f"{endpoint_url}?{query}")
+        api_key = None
 
-    response_data = _guard_excipients(response_data)
+    # How many labels match, once a page turned out to be past the last of them.
+    past_end_total = None
+    # The failure met while finding that out. No later stage may answer instead.
+    failed_check = None
+
+    def _fetch(search, limit, skip):
+        """One openFDA answer to ``search``, everything else as the caller asked."""
+        p = {**params, "search": search, "limit": limit, "skip": skip}
+        q = "&".join(
+            [
+                f"{key}={urllib.parse.quote(str(value), safe='+')}"
+                for key, value in p.items()
+                if value is not None
+            ]
+        )
+        url = f"{endpoint_url}?{q}"
+        if _is_valid_api_key(api_key):
+            url += f"&api_key={api_key}"
+        return _openfda_get(url)
+
+    def _accept(payload, search, limit, text_fields=None):
+        """Guard a payload, and turn a page past the last label into an empty page.
+
+        openFDA answers such a page with NOT_FOUND, as it does a search without
+        matches. An empty page is not an error, so every stage below takes it
+        and no looser stage pages through other labels.
+        """
+        nonlocal past_end_total, failed_check, excipient_dropped
+        skip = params.get("skip")
+        if not (skip and is_no_match(payload)) or params.get("count"):
+            return _guard_excipients(payload, text_fields=text_fields)
+        first = _fetch(search, 1, 0)
+        if is_no_match(_guard_excipients(first, text_fields)) and "error" not in first:
+            # The guard dropped the one row. Whether it drops the whole first
+            # page decides if that page came from this search or a later stage.
+            first = _fetch(search, limit, 0)
+            if is_no_match(_guard_excipients(first, text_fields)):
+                return copy.deepcopy(NOT_FOUND_RESPONSE)
+        excipient_dropped = 0
+        if is_no_match(first):
+            return first
+        if "error" not in first:
+            try:
+                past_end_total = matching_total(first)
+            except requests.exceptions.RequestException as exc:
+                first = {"error": {"code": "BAD_ANSWER", "message": str(exc)}}
+        if "error" in first:
+            failed_check = first
+            return first
+        return {
+            "meta": {
+                "results": {"skip": skip, "limit": limit, "total": past_end_total}
+            },
+            "results": [],
+        }
+
+    response_data = _accept(response_data, params.get("search"), params.get("limit"))
 
     # ===== Generic NOT_FOUND fallback engine (applies to all FDADrugLabel tools) =====
     requested_return_fields = return_fields
@@ -1182,21 +1247,11 @@ def search_openfda(
         limit_override: int | None = None,
         text_fields: list[str] | None = None,
     ) -> dict | None:
-        p = {k: v for k, v in params.items() if k != "search"}
-        p["search"] = search
-        if limit_override is not None:
-            p["limit"] = limit_override
-        q = "&".join(
-            [
-                f"{key}={urllib.parse.quote(str(value), safe='+')}"
-                for key, value in p.items()
-                if value is not None
-            ]
-        )
-        url = f"{endpoint_url}?{q}"
-        if _is_valid_api_key(api_key):
-            url += f"&api_key={api_key}"
-        return _guard_excipients(_openfda_get(url), text_fields=text_fields)
+        if failed_check:
+            return failed_check
+        limit = params.get("limit") if limit_override is None else limit_override
+        payload = _fetch(search, limit, params.get("skip"))
+        return _accept(payload, search, limit, text_fields)
 
     # Only run fallbacks on NOT_FOUND
     if (
@@ -1497,6 +1552,9 @@ def search_openfda(
                 except Exception:
                     pass
 
+        if failed_check:
+            response_data = failed_check
+
     def _excipient_total_sentence():
         """State what the guard did to ``meta.total`` -- and how far to trust it.
 
@@ -1528,6 +1586,10 @@ def search_openfda(
     def _attach_notes(out):
         """Put every caveat under the existing ``note`` key, none overwriting another."""
         parts = []
+        if past_end_total is not None:
+            parts.append(
+                past_end_note("skip", params["skip"], past_end_total, "labels")
+            )
         if fallback_note:
             parts.append(fallback_note)
         # The fields the guarded query actually searched. Naming them, rather
@@ -2795,6 +2857,9 @@ def _fix5_content_signature(row):
     return "\n".join(parts)
 
 
+_FIX12_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
 def _fix5_dedup_rows(rows):
     seen, out, dropped = set(), [], 0
     for row in rows:
@@ -3377,6 +3442,347 @@ def _retry_with_normalised_names(result, arguments, run, max_retries=3):
         return result
 
 
+# fix11: drug-class or non-drug terms passed as drug_name silently returned one
+# arbitrary label (e.g. "ACE inhibitor" -> valsartan, an ARB).
+_CLASS_TERM_RE = re.compile(
+    r"\b(inhibitors?|blockers?|agents?|antagonists?|agonists?|antibiotics?|antibacterials?|"
+    r"antifungals?|antivirals?|opioids?|opiates?|statins|anticoagulants?|antiplatelets?|"
+    r"nsaids?|diuretics?|cocci|bacteria|block|blocks|medications?|drugs|therapy|therapies|class|"
+    r"mrsa|mssa|vre|esbl|cre|gram[- ]?(positive|negative))\b",
+    re.I,
+)
+
+
+def _is_only_a_class(name):
+    """ "NSAID", "opioids", "ACE inhibitor drugs"-like names with no other word."""
+    words = re.findall(r"[\w-]+", str(name))
+    return bool(words) and all(_CLASS_TERM_RE.fullmatch(w) for w in words)
+
+
+def _class_name_error(name):
+    if isinstance(name, str) and _CLASS_TERM_RE.search(name):
+        return {
+            "status": "error",
+            "error": (
+                f"'{name}' looks like a drug class, procedure or organism rather than a specific "
+                "drug; FDA labels are per product, so a class query would return an arbitrary "
+                "member's label. Call again with a specific drug name (use the RxClass tools to "
+                "list the members of a class)."
+            ),
+        }
+    return None
+
+
+class _SPLTableParser(_HTMLParser):
+    """Convert raw openFDA SPL XML/HTML <table> markup into compact pipe-delimited
+    plain-text rows while preserving captions (even with nested footnotes),
+    cell contents (including nested <list><item><caption>•</caption>text</item>),
+    footnotes, exact column alignment via rowspan/colspan grid expansion, and
+    single-emission of full-width colspan banner/footnote rows."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.captions = []
+        self.rows = []
+        self.footnotes = []
+        self.stray = []
+        self._in_caption = False
+        self._in_cell = False
+        self._in_footnote = False
+        self._caption_buf = []
+        self._cell_buf = []
+        self._footnote_buf = []
+        self._stray_buf = []
+        self._cur_row = None  # list of (text, rowspan, colspan)
+        self._cell_rowspan = 1
+        self._cell_colspan = 1
+        self._cell_footnote_depth = 0
+        self._caption_footnote_depth = 0
+        self._sup_buf = None  # (enclosing buffer, its length at <sup>)
+
+    def _buffer(self):
+        """The text buffer that character data currently goes to."""
+        if self._in_cell:
+            return self._cell_buf
+        if self._in_caption:
+            return self._caption_buf
+        if self._in_footnote:
+            return self._footnote_buf
+        return self._stray_buf
+
+    def _close_sup(self):
+        """Mark a superscript with '^': without it 10<sup>9</sup>/L reads
+        "109/L" and a dose with footnote 1 reads ten times too high."""
+        if self._sup_buf is None:
+            return
+        buf, start = self._sup_buf
+        self._sup_buf = None
+        text = "".join(buf[start:]).strip()
+        before = "".join(buf[:start]).rstrip()
+        if not re.search(r"[A-Za-z0-9]", text) or not before[-1:].isalnum():
+            return
+        if before[-1:].isdigit() and text.lower() in ("st", "nd", "rd", "th"):
+            return
+        buf[:] = [before, "^", text]
+
+    @staticmethod
+    def _parse_span(attrs_dict, name):
+        raw = attrs_dict.get(name)
+        if raw is None:
+            return 1
+        try:
+            val = int(str(raw).strip())
+            return max(1, min(val, 50))
+        except (ValueError, TypeError):
+            return 1
+
+    def _flush_stray(self):
+        if self._stray_buf:
+            txt = re.sub(r"\s+", " ", "".join(self._stray_buf)).strip()
+            if txt:
+                self.stray.append(txt)
+            self._stray_buf = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t == "sup":
+            self._sup_buf = (self._buffer(), len(self._buffer()))
+        elif t == "caption":
+            if self._in_cell:
+                # Inner SPL list-item caption (e.g. <item><caption>•</caption>text</item>):
+                # keep inline inside the current cell; NEVER reset cell buffer.
+                self._cell_buf.append(" ")
+            else:
+                self._flush_stray()
+                self._in_caption = True
+                self._caption_buf = []
+        elif t == "tr":
+            self._flush_stray()
+            self._cur_row = []
+        elif t in ("td", "th"):
+            self._flush_stray()
+            ad = {k.lower(): v for k, v in attrs}
+            self._in_cell = True
+            self._cell_buf = []
+            self._cell_rowspan = self._parse_span(ad, "rowspan")
+            self._cell_colspan = self._parse_span(ad, "colspan")
+            self._cell_footnote_depth = 0
+        elif t == "footnote":
+            if self._in_cell:
+                self._cell_footnote_depth += 1
+                self._cell_buf.append(" [Footnote: ")
+            elif self._in_caption:
+                self._caption_footnote_depth += 1
+                self._caption_buf.append(" [Footnote: ")
+            else:
+                self._flush_stray()
+                self._in_footnote = True
+                self._footnote_buf = []
+        elif t in ("br", "paragraph", "p", "item", "list"):
+            if self._in_cell:
+                self._cell_buf.append(" ")
+            elif self._in_caption:
+                self._caption_buf.append(" ")
+            elif self._in_footnote:
+                self._footnote_buf.append(" ")
+            else:
+                self._stray_buf.append(" ")
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t == "sup":
+            self._close_sup()
+        elif t == "caption":
+            if self._in_cell:
+                self._cell_buf.append(" ")
+            elif self._in_caption:
+                txt = re.sub(r"\s+", " ", "".join(self._caption_buf)).strip()
+                if txt:
+                    self.captions.append(txt)
+                self._in_caption = False
+                self._caption_buf = []
+                self._caption_footnote_depth = 0
+        elif t == "footnote":
+            if self._in_cell and self._cell_footnote_depth > 0:
+                self._cell_footnote_depth -= 1
+                self._cell_buf.append("]")
+            elif self._in_caption and self._caption_footnote_depth > 0:
+                self._caption_footnote_depth -= 1
+                self._caption_buf.append("]")
+            elif self._in_footnote:
+                txt = re.sub(r"\s+", " ", "".join(self._footnote_buf)).strip()
+                if txt:
+                    self.footnotes.append(txt)
+                self._in_footnote = False
+                self._footnote_buf = []
+        elif t in ("td", "th") and self._in_cell:
+            txt = re.sub(r"\s+", " ", "".join(self._cell_buf)).strip()
+            if self._cur_row is not None:
+                self._cur_row.append((txt, self._cell_rowspan, self._cell_colspan))
+            self._in_cell = False
+            self._cell_buf = []
+            self._cell_rowspan = 1
+            self._cell_colspan = 1
+            self._cell_footnote_depth = 0
+        elif t == "tr" and self._cur_row is not None:
+            if self._cur_row:
+                self.rows.append(self._cur_row)
+            self._cur_row = None
+
+    def handle_data(self, data):
+        if self._in_cell:
+            self._cell_buf.append(data)
+        elif self._in_caption:
+            self._caption_buf.append(data)
+        elif self._in_footnote:
+            self._footnote_buf.append(data)
+        else:
+            self._stray_buf.append(data)
+
+    def close(self):
+        super().close()
+        self._flush_stray()
+
+    def expanded_rows(self):
+        """Expand rowspan and colspan onto an aligned grid. Single-cell full-width
+        colspan rows (e.g. section banners or tfoot footnotes) are emitted once
+        rather than repeated N times."""
+        pending = {}  # col_idx -> [remaining_rows, cell_text]
+        grid = []
+        for raw_row in self.rows:
+            # Full-width single-cell colspan row with no active rowspans: emit once!
+            if len(raw_row) == 1 and raw_row[0][2] > 1 and not pending:
+                txt = raw_row[0][0]
+                if txt:
+                    grid.append([txt])
+                continue
+
+            out_row = []
+            col = 0
+
+            def _fill_pending_at(c):
+                while c in pending:
+                    rem, txt = pending[c]
+                    out_row.append(txt)
+                    if rem <= 1:
+                        del pending[c]
+                    else:
+                        pending[c] = [rem - 1, txt]
+                    c += 1
+                return c
+
+            for txt, rspan, cspan in raw_row:
+                col = _fill_pending_at(col)
+                for offset in range(cspan):
+                    c = col + offset
+                    out_row.append(txt)
+                    if rspan > 1:
+                        pending[c] = [rspan - 1, txt]
+                col += cspan
+
+            # Drain any trailing rowspanned columns to the right of this row
+            if pending:
+                max_p = max(pending)
+                while col <= max_p:
+                    if col in pending:
+                        rem, txt = pending[col]
+                        out_row.append(txt)
+                        if rem <= 1:
+                            del pending[col]
+                        else:
+                            pending[col] = [rem - 1, txt]
+                    else:
+                        out_row.append("")
+                    col += 1
+
+            if any(cell for cell in out_row):
+                grid.append(out_row)
+        return grid
+
+
+def _spl_text_preserved(raw_html, rendered):
+    """Verify every raw text segment (>2 chars after HTML unescaping and
+    whitespace normalization) appears in the whitespace-normalized output, and
+    that no number, however short, is missing or joined to its neighbour."""
+    norm_out = re.sub(r"\s+", " ", rendered).strip()
+    for part in _FIX12_HTML_TAG_RE.split(raw_html):
+        seg = re.sub(r"\s+", " ", _html_mod.unescape(part)).strip()
+        if len(seg) > 2 and seg not in norm_out:
+            return False
+    numbers = collections.Counter(
+        re.findall(r"\d+", _html_mod.unescape(_FIX12_HTML_TAG_RE.sub(" ", raw_html)))
+    )
+    return not numbers - collections.Counter(re.findall(r"\d+", rendered))
+
+
+def _html_table_to_text(value):
+    """Render an openFDA SPL HTML table string to compact pipe-delimited text
+    with exact rowspan/colspan expansion and zero-loss verification. Never
+    raises; returns the original value unchanged if not an HTML table or if
+    any >2-char text segment would be lost."""
+    try:
+        if not isinstance(value, str) or (
+            "<tr" not in value.lower() and "<table" not in value.lower()
+        ):
+            return value
+        p = _SPLTableParser()
+        p.feed(value)
+        p.close()
+        exp_rows = p.expanded_rows()
+        if not exp_rows and not p.captions:
+            return value
+        lines = []
+        for cap in p.captions:
+            lines.append(cap)
+        for row in exp_rows:
+            lines.append(" | ".join(row))
+        for fn in p.footnotes:
+            lines.append(f"Footnote: {fn}")
+        for st in p.stray:
+            lines.append(st)
+        rendered = "\n".join(lines).strip()
+        if not rendered or not _spl_text_preserved(value, rendered):
+            return value
+        return rendered
+    except Exception:
+        return value
+
+
+def _compact_label_tables(result):
+    """Compact raw SPL HTML *_table strings in FDADrugLabelTool results into compact pipe-delimited plain text. Never raises."""
+    try:
+        if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+            return result
+        new_rows = []
+        changed = False
+        for row in result["results"]:
+            if not isinstance(row, dict):
+                new_rows.append(row)
+                continue
+            nr = dict(row)
+            for k, v in row.items():
+                if not k.endswith("_table"):
+                    continue
+                if isinstance(v, list):
+                    nv = [_html_table_to_text(x) for x in v]
+                    if nv != v:
+                        nr[k] = nv
+                        changed = True
+                elif isinstance(v, str):
+                    nv = _html_table_to_text(v)
+                    if nv != v:
+                        nr[k] = nv
+                        changed = True
+            new_rows.append(nr)
+        if not changed:
+            return result
+        out = dict(result)
+        out["results"] = new_rows
+        return out
+    except Exception:
+        return result
+
+
 @register_tool("FDADrugLabel")
 class FDADrugLabelTool(FDATool):
     def __init__(self, tool_config, api_key=None):
@@ -3507,6 +3913,7 @@ class FDADrugLabelTool(FDATool):
                 result, route, arguments, lambda args: search(args, None)
             )
         result = _attach_other_section_tools(_default_label_window(result, arguments))
+        result = _compact_label_tables(result)
         return _attach_population_applicability(result, self.return_fields)
 
 
@@ -4670,3 +5077,1232 @@ class OpenFDADrugEventsTool(BaseRESTTool):
                 },
             }
         return result
+
+
+# =====================================================================================================================
+# G7: drug-name resolution for the FDA_*_by_drug_name label tools (every FDADrugLabel tool whose search_fields map
+# `drug_name`). The agent often writes a clinical abbreviation ("TMP-SMX") or joins two drugs with a separator
+# ("oxacillin/nafcillin"); openFDA matches neither as a product name, and the name/ingredient-blob search then returned
+# a stray label (one oral-suspension label that happened to list "SMX-structure TMP-structure") or another drug's
+# labels (probenecid labels that mention both penicillins). The same rules apply to every drug:
+#   1. a name with no separator and no entry in the abbreviation table is searched exactly as before (one call, no
+#      change to the reply);
+#   2. a standard clinical abbreviation (the whole name, or a part between separators) is expanded from a small table
+#      before searching, because an abbreviation is never a product name;
+#   3. a name with separators ("/", "+", "&", ",", " and ", " with ", " plus ", or "-" between two table
+#      abbreviations or words of five or more letters) is first searched as given; that reply is kept when a returned label is named by every word of
+#      the name. Otherwise the parts are searched as one combination product ("A and B"); G8: if that search finds
+#      no label but labels named by all the parts exist, the combination's own labels answer (see below); only when
+#      no such label exists is each part searched separately, the labels found for each part returned together.
+# Whenever the name searched differs from the name asked, the reply carries `name_resolution` (asked_as,
+# searched_as, rule) and a plain `note`, so the agent and the reader know which drug each label is.
+# =====================================================================================================================
+# Standard clinical drug abbreviations, keyed by the abbreviation in lower case with separators as single spaces.
+# Only abbreviations with one established meaning; class abbreviations (PPI, LMWH, DOAC) and ambiguous ones are left
+# out. Combination products expand to openFDA's generic-name form ("x and y").
+_G7_ABBREVIATIONS = {
+    "tmp smx": "sulfamethoxazole and trimethoprim",
+    "smx tmp": "sulfamethoxazole and trimethoprim",
+    "co trimoxazole": "sulfamethoxazole and trimethoprim",
+    "cotrimoxazole": "sulfamethoxazole and trimethoprim",
+    "tmp": "trimethoprim",
+    "smx": "sulfamethoxazole",
+    "amox clav": "amoxicillin and clavulanate potassium",
+    "amox": "amoxicillin",
+    "clav": "clavulanate potassium",
+    "pip tazo": "piperacillin and tazobactam",
+    "pip": "piperacillin",
+    "tazo": "tazobactam",
+    "amp sulbactam": "ampicillin and sulbactam",
+    "amp sulb": "ampicillin and sulbactam",
+    "hctz": "hydrochlorothiazide",
+    "asa": "aspirin",
+    "apap": "acetaminophen",
+    "inh": "isoniazid",
+    "mtx": "methotrexate",
+    "5 fu": "fluorouracil",
+    "6 mp": "mercaptopurine",
+    "6 tg": "thioguanine",
+    "ara c": "cytarabine",
+    "atra": "tretinoin",
+    "hcq": "hydroxychloroquine",
+    "ntg": "nitroglycerin",
+    "tpa": "alteplase",
+    "t pa": "alteplase",
+    "tnk": "tenecteplase",
+    "ufh": "heparin",
+    "nac": "acetylcysteine",
+    "kcl": "potassium chloride",
+    "mgso4": "magnesium sulfate",
+    "nahco3": "sodium bicarbonate",
+    "epo": "epoetin alfa",
+    "g csf": "filgrastim",
+    "azt": "zidovudine",
+    "zdv": "zidovudine",
+    "3tc": "lamivudine",
+    "ftc": "emtricitabine",
+    "tdf": "tenofovir disoproxil fumarate",
+    "taf": "tenofovir alafenamide",
+    "mmf": "mycophenolate mofetil",
+    "csa": "cyclosporine",
+    "cbz": "carbamazepine",
+    "vpa": "valproic acid",
+    "rif": "rifampin",
+    "pza": "pyrazinamide",
+    "emb": "ethambutol",
+    "vanc": "vancomycin",
+    "vanco": "vancomycin",
+}
+_G7_SEPARATORS = re.compile(r"\s*(?:/|\+|&|,|;|\bplus\b|\band\b|\bwith\b)\s*", re.I)
+_G7_HYPHEN = re.compile(r"(?<=[A-Za-z]{3})\s*-\s*(?=[A-Za-z]{3})")
+_G7_FILLER = {"and", "with", "plus"}
+
+
+def _g7_key(text):
+    return " ".join(re.findall(r"[a-z0-9]+", str(text).lower()))
+
+
+def _g7_words(text):
+    return [
+        w
+        for w in re.findall(r"[a-z0-9]+", str(text).lower())
+        if w not in _G7_FILLER and len(w) > 1
+    ]
+
+
+def _g7_plan(name):
+    """How to search `name`: None (search as given, unchanged), or {whole, parts, abbreviated, separated}."""
+    whole = _G7_ABBREVIATIONS.get(_g7_key(name))
+    pieces = [p for p in _G7_SEPARATORS.split(name) if p and p.strip()]
+    parts = []
+    for piece in pieces:
+        split = [q for q in _G7_HYPHEN.split(piece) if q and q.strip()]
+        # a hyphen joins two drugs only when each side is a table abbreviation or a word of five or more letters
+        # ("TMP-SMX", "oxacillin-nafcillin"); prefixes and suffixes stay ("ado-trastuzumab", "insulin lispro-aabc")
+        if len(split) > 1 and all(
+            _g7_key(q) in _G7_ABBREVIATIONS or re.fullmatch(r"[A-Za-z]{5,}", q.strip())
+            for q in split
+        ):
+            parts.extend(split)
+        else:
+            parts.append(piece)
+    expanded = [_G7_ABBREVIATIONS.get(_g7_key(p), p.strip()) for p in parts]
+    abbreviated = bool(whole) or any(e != p.strip() for e, p in zip(expanded, parts))
+    separated = len(parts) > 1
+    if not (abbreviated or separated):
+        return None
+    return {
+        "whole": whole,
+        "parts": expanded,
+        "abbreviated": abbreviated,
+        "separated": separated,
+    }
+
+
+# Names made only of these ("potassium chloride") must stand together: their words
+# also occur one by one in other names ("losartan potassium", "... chloride").
+_G7_ION_WORDS = frozenset(
+    "sodium potassium calcium magnesium zinc aluminum ammonium iron ferrous ferric "
+    "titanium copper chloride sulfate phosphate carbonate bicarbonate gluconate "
+    "acetate citrate lactate oxide dioxide hydroxide bromide iodide acid".split()
+)
+_G7_VARIANTS = frozenset(
+    "monobasic dibasic tribasic unspecified form anhydrous hemihydrate monohydrate "
+    "dihydrate trihydrate pentahydrate hexahydrate heptahydrate".split()
+)
+_G7_FORMS = (
+    _FIX5_SALT_AND_FORM_WORDS
+    | _G7_VARIANTS
+    | {"bisulfate", "bitartrate", "saccharate", "mesylate"}
+)
+
+
+def _g7_phrase_at(words, tokens):
+    """Where `words` stand together in `tokens`."""
+    n = len(words)
+    return [i for i in range(len(tokens) - n + 1) if tokens[i : i + n] == words]
+
+
+def _g7_active_in_blob(words, tokens):
+    """Whether a product blob surely has `words` as the product or an active
+    ingredient.
+
+    openFDA writes the blob as product name, generic name, then the ingredients in
+    any order. Each active one is followed by its moiety ("MANNITOL MANNITOL",
+    "HEPARIN SODIUM HEPARIN", "POTASSIUM CHLORIDE POTASSIUM CATION"), the inactive
+    ones are not, and nothing else tells them apart."""
+    ions = set(words) <= _G7_ION_WORDS
+    name = [t for t in tokens if t in words or t not in _G7_FORMS][: len(words)]
+    if name == words or (not ions and set(name) == set(words)):
+        return True
+    for k in range(1, 9):  # the generic name repeats the product name
+        if len(tokens) >= 2 * k and tokens[:k] == tokens[k : 2 * k]:
+            if set(words) <= set(tokens[:k]) and (
+                not ions or _g7_phrase_at(words, tokens[:k])
+            ):
+                return True
+            break
+
+    def paired(part):
+        for i in _g7_phrase_at(part, tokens):
+            rest = tokens[i + len(part) : i + len(part) + 10]
+            if rest[: len(part)] == part:
+                rest = rest[len(part) :]
+                # "LACTOSE LACTOSE MONOHYDRATE" are two forms of an inactive one
+                if not rest or not rest[0].endswith("hydrate"):
+                    return True
+                continue
+            only_ions = set(part) <= _G7_ION_WORDS
+            forms = _G7_VARIANTS if only_ions else _G7_FORMS
+            while rest and rest[0] in forms and rest[0] not in part:
+                rest = rest[1:]
+            if only_ions:
+                if len(rest) > 1 and rest[0] in part and rest[1] in ("cation", "ion"):
+                    return True
+            elif rest and rest[0] == part[0]:
+                return True
+        return False
+
+    return paired(words) or (not ions and all(paired([w]) for w in words))
+
+
+def _g7_names(row, name):
+    """Whether a label is of a product named `name` or with `name` as an active
+    ingredient: every drug in it by openFDA's names, or surely by the product blob.
+    A product that only holds it as an inactive ingredient is not."""
+    known = []
+    nested = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
+    for field in ("brand_name", "generic_name", "substance_name"):
+        for value in (row.get("openfda.%s" % field), nested.get(field)):
+            values = value if isinstance(value, list) else [value]
+            known += [_g7_words(v) for v in values if v]
+    blob = row.get("spl_product_data_elements")
+    blob = " ".join(str(v) for v in blob if v) if isinstance(blob, list) else blob
+    tokens = _g7_words(blob or "")
+    every = {w for value in known for w in value}
+    parts = [_g7_words(p) for p in _G7_SEPARATORS.split(str(name))]
+    parts = [p for p in parts if p]
+
+    def named(words):
+        if set(words) <= _G7_ION_WORDS:
+            if any(_g7_phrase_at(words, value) for value in known):
+                return True
+        elif set(words) <= every:
+            return True
+        return _g7_active_in_blob(words, tokens)
+
+    return bool(parts) and all(named(p) for p in parts)
+
+
+def _g7_rows(result):
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except Exception:
+            return []
+    rows = result.get("results") if isinstance(result, dict) else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def _g7_named(result, name):
+    """Returned labels named by every word of `name`."""
+    return [r for r in _g7_rows(result) if _g7_names(r, name)]
+
+
+def _g7_total(result):
+    meta = result.get("meta") if isinstance(result, dict) else None
+    if isinstance(meta, dict):
+        for value in (
+            meta.get("total"),
+            (meta.get("results") or {}).get("total")
+            if isinstance(meta.get("results"), dict)
+            else None,
+        ):
+            if isinstance(value, int):
+                return value
+    return len(_g7_rows(result))
+
+
+def _g7_annotate(result, asked, searched, rule, note):
+    out = dict(result)
+    out["name_resolution"] = {"asked_as": asked, "searched_as": searched, "rule": rule}
+    out["note"] = (
+        (note + " " + out["note"])
+        if isinstance(out.get("note"), str) and out["note"]
+        else note
+    )
+    return out
+
+
+def _g7_failure(result):
+    """Why a label request failed, or None when openFDA answered (also "none found")."""
+    if not isinstance(result, dict) or not result.get("error") or _g7_rows(result):
+        return None
+    if _is_not_found(result):
+        return None
+    error = result["error"]
+    return str(error.get("message") or error) if isinstance(error, dict) else str(error)
+
+
+def _g7_missing_note(missing):
+    """What the reply lacks: [(name, why the request failed or None)]."""
+    return "".join(
+        " The request for '%s' FAILED (%s): nothing here is about it, ask again."
+        % (name, why)
+        if why
+        else " No label is named '%s': nothing here is about it, check its spelling."
+        % name
+        for name, why in missing
+    )
+
+
+def _g7_merge(asked, found, rule, missing=()):
+    """One reply holding the labels found for each separately searched name."""
+    rows, per_name = [], []
+    for part, result in found:
+        part_rows = _g7_rows(result)
+        rows.extend(part_rows)
+        entry = {
+            "searched_as": part,
+            "labels_matched": _g7_total(result),
+            "labels_shown": len(part_rows),
+        }
+        for key, value in result.items():
+            if key not in ("results", "meta", "status"):
+                entry[key] = value
+        per_name.append(entry)
+    for part, why in missing:
+        entry = {"searched_as": part, "labels_matched": 0, "labels_shown": 0}
+        if why:
+            entry.update(labels_matched=None, request_failed=why)
+        per_name.append(entry)
+    names = [e["searched_as"] for e in per_name]
+    out = {
+        "meta": {"skip": 0, "total": sum(e["labels_matched"] or 0 for e in per_name)},
+        "results": rows,
+        "name_resolution": {
+            "asked_as": asked,
+            "searched_as": names,
+            "rule": rule,
+            "per_name": per_name,
+        },
+    }
+    out["note"] = (
+        "No label is named '%s'. Searched each drug separately: %s. Each label below belongs to ONE of "
+        "these drugs (see its product name); per_name gives the count for each."
+        % (
+            asked,
+            "; ".join(
+                "'%s' (%s)"
+                % (
+                    e["searched_as"],
+                    "request failed"
+                    if e["labels_matched"] is None
+                    else "%d labels" % e["labels_matched"],
+                )
+                for e in per_name
+            ),
+        )
+    ) + _g7_missing_note(missing)
+    return out
+
+
+# G8: a fixed combination is never replaced by single-ingredient products. Before any name is split into separate
+# drugs, one direct openFDA request (no section guard) asks whether labels named by ALL the drugs exist. If they do,
+# the name is that combination: its own labels are returned, and when they lack the requested section the reply says
+# so and names the sections they do carry (and, where the existing redirect table has an entry, hands over those
+# sections' text exactly as _redirect_to_neighbour_sections does). Only when no such label exists (alternatives such
+# as "oxacillin/nafcillin") is each drug searched separately.
+class _G7RequestFailed(Exception):
+    """openFDA did not answer; carries its error reply."""
+
+
+_G8_NON_SECTIONS = {
+    "openfda",
+    "set_id",
+    "id",
+    "version",
+    "effective_time",
+    "spl_product_data_elements",
+    "package_label_principal_display_panel",
+    "spl_unclassified_section",
+    "spl_id",
+}
+_G8_PROBE_LIMIT = 25
+_G8_SHOWN = 8
+
+
+def _g8_combination_labels(self, parts):
+    """Raw labels named by every one of `parts` (openFDA names or the head of the product blob), any sections."""
+    words = [w for p in parts for w in _g7_words(p)]
+    fields = self.search_fields.get("drug_name")
+    fields = fields if isinstance(fields, list) else [fields]
+
+    def clause(
+        field,
+    ):  # openFDA generic names are upper case (as search_openfda queries them)
+        return "+AND+".join(
+            '"%s"'
+            % urllib.parse.quote(w.upper() if field == "openfda.generic_name" else w)
+            for w in dict.fromkeys(words)
+        )
+
+    search = "(" + "+OR+".join("%s:(%s)" % (f, clause(f)) for f in fields) + ")"
+    url = "%s?search=%s&limit=%d" % (self.endpoint_url, search, _G8_PROBE_LIMIT)
+    if isinstance(self.api_key, str) and self.api_key.strip():
+        url += "&api_key=%s" % self.api_key.strip()
+    payload = _openfda_get(url)
+    if _g7_failure(payload):
+        raise _G7RequestFailed(payload)
+    rows = payload.get("results") if isinstance(payload, dict) else None
+    name = " and ".join(parts)
+    return [r for r in rows or [] if isinstance(r, dict) and _g7_names(r, name)]
+
+
+def _g8_identity(row):
+    openfda = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
+    blob = row.get("spl_product_data_elements")
+    blob = " ".join(blob) if isinstance(blob, list) else str(blob or "")
+    return {
+        "openfda.brand_name": openfda.get("brand_name"),
+        "openfda.generic_name": openfda.get("generic_name"),
+        "openfda.route": openfda.get("route"),
+        "spl_product_data_elements": [" ".join(blob.split()[:24])],
+    }
+
+
+def _g8_combination_reply(self, asked, combo, labels, rule):
+    """The combination's own labels for this tool's sections, or a plain statement that they lack them."""
+    wanted = [f for f in (self.return_fields or []) if not str(f).startswith("openfda")]
+    with_section = [r for r in labels if any(r.get(f) for f in wanted)]
+    resolution = {
+        "asked_as": asked,
+        "searched_as": combo,
+        "rule": rule,
+        "combination_labels_examined": len(labels),
+    }
+    if with_section:
+        rows = [
+            dict(_g8_identity(r), **{f: r.get(f) for f in wanted})
+            for r in with_section[:_G8_SHOWN]
+        ]
+        return {
+            "meta": {"skip": 0, "total": len(with_section)},
+            "results": rows,
+            "name_resolution": resolution,
+            "note": "Searched '%s' as the combination product '%s'; %d of the %d labels examined carry %s."
+            % (asked, combo, len(with_section), len(labels), ", ".join(wanted)),
+        }
+    counts = {}
+    for r in labels:
+        for key, value in r.items():
+            if key not in _G8_NON_SECTIONS and not key.endswith("_table") and value:
+                counts[key] = counts.get(key, 0) + 1
+    present = [k for k, _n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+    tools = [
+        t for t in _tools_for_sections(present) if t != self.tool_config.get("name")
+    ]
+    section = wanted[0] if wanted else ""
+    resolution["requested_section_present"] = False
+    redirect = globals().get("_redirect_to_neighbour_sections")
+    redirected = None
+    if redirect and section:
+        try:
+            redirected = redirect(
+                section, {"results": labels}, {"limit": _G8_SHOWN, "skip": 0}
+            )
+        except Exception:
+            redirected = None
+    note = (
+        "The combination product '%s' (asked as '%s') has labels in openFDA; none of the %d examined carries "
+        "a '%s' section. The single-ingredient products were NOT substituted: they are different products. Sections "
+        "these combination labels do carry: %s.%s"
+        % (
+            combo,
+            asked,
+            len(labels),
+            "', '".join(wanted),
+            ", ".join(present) or "none",
+            (" Tools that read some of them: %s." % ", ".join(tools)) if tools else "",
+        )
+    )
+    if isinstance(redirected, dict) and redirected.get("results"):
+        out = dict(redirected)
+        out["name_resolution"] = resolution
+        out["sections_present_on_combination_labels"] = present
+        out["note"] = note + " " + str(out.get("note") or "")
+        return out
+    rows = [
+        dict(_g8_identity(r), sections_present=[k for k in present if r.get(k)])
+        for r in labels[:_G8_SHOWN]
+    ]
+    return {
+        "status": "section_absent",
+        "requested_section": section,
+        "meta": {"skip": 0, "total": len(labels)},
+        "results": rows,
+        "sections_present_on_combination_labels": present,
+        "name_resolution": resolution,
+        "note": note,
+    }
+
+
+_g7_unresolved_run = FDADrugLabelTool.run
+
+
+def _g7_resolving_run(self, arguments):
+    def run(args):
+        return _g7_unresolved_run(self, args)
+
+    name = arguments.get("drug_name") if isinstance(arguments, dict) else None
+    if (
+        not isinstance(name, str)
+        or not name.strip()
+        or "drug_name" not in (self.search_fields or {})
+        or name.strip().upper().startswith("CHEMBL")
+    ):
+        return run(arguments)
+    class_err = _class_name_error(name.strip())
+    if class_err is not None:
+        if _is_only_a_class(name.strip()):
+            return class_err  # "(NSAID)" stands in many product names
+        # Some medicines are named like a class ("C1 esterase inhibitor",
+        # "alpha-1 proteinase inhibitor"), so the labels decide.
+        result = run(arguments)
+        if _g7_named(result, name.strip()) or (
+            isinstance(result, dict) and result.get("error")
+        ):
+            return result
+        return class_err
+    try:
+        plan = _g7_plan(name.strip())
+    except Exception:
+        plan = None
+    if plan is None:
+        return run(arguments)
+    asked = name.strip()
+    parts = plan["parts"]
+    original = None
+    if not plan["abbreviated"]:
+        # separators only: the name as given is searched first and kept when a label is named by all its words
+        original = run(arguments)
+        if _g7_named(original, asked) or _g7_failure(original):
+            return original
+    try:
+        rule = "abbreviation" if plan["abbreviated"] else "combination"
+        whole_parts = (
+            [p for p in _G7_SEPARATORS.split(plan["whole"]) if p.strip()]
+            if plan["whole"]
+            else []
+        )
+        drugs = (
+            whole_parts if len(whole_parts) > 1 else parts
+        )  # the drugs a combination would contain
+        combo = plan["whole"] or (" and ".join(parts) if len(parts) > 1 else parts[0])
+        if _g7_key(combo) != _g7_key(asked) or plan["abbreviated"]:
+            result = run(dict(arguments, drug_name=combo))
+            if _g7_failure(result):
+                return result  # whether the combination exists is not known
+            if _g7_named(result, combo):
+                note = "Searched '%s' as '%s' (%s). Labels below are for '%s'." % (
+                    asked,
+                    combo,
+                    "standard abbreviation expanded"
+                    if plan["abbreviated"]
+                    else "the drugs named together as one combination product",
+                    combo,
+                )
+                return _g7_annotate(result, asked, combo, rule, note)
+        if len(drugs) > 1:
+            # G8: a combination whose labels exist is answered from those labels, never from single ingredients
+            labels = _g8_combination_labels(self, drugs)
+            if labels:
+                return _g8_combination_reply(
+                    self, asked, " and ".join(drugs), labels, rule
+                )
+        if len(parts) > 1:
+            found, missing = [], []
+            for part in dict.fromkeys(parts):
+                result = run(dict(arguments, drug_name=part))
+                if _g7_named(result, part):
+                    found.append((part, result))
+                else:
+                    missing.append((part, _g7_failure(result)))
+            if found:
+                return _g7_merge(
+                    asked,
+                    found,
+                    rule + "+separate_drugs"
+                    if plan["abbreviated"]
+                    else "separate_drugs",
+                    missing,
+                )
+            failed = next((why for _p, why in missing if why), None)
+            if failed:
+                return {"status": "error", "error": failed}
+    except _G7RequestFailed as failure:
+        return failure.args[0]
+    except Exception:
+        pass
+    if original is None:
+        original = run(arguments)
+        if _g7_named(original, asked):
+            return original
+    if isinstance(original, dict) and _g7_rows(original):
+        return _g7_annotate(
+            original,
+            asked,
+            asked,
+            "as_given_unresolved",
+            "No returned label is named by every word of '%s', and searching its parts (%s) found "
+            "no label either: the labels below matched the name only through their text and may be "
+            "for another drug -- check each product name." % (asked, "; ".join(parts)),
+        )
+    return original
+
+
+FDADrugLabelTool.run = _g7_resolving_run
+
+
+# =====================================================================================================================
+# G10: FDA_search_label_text -- search the FULL text of a drug's FDA labels (every section) for a topic.
+# The section-per-tool design makes the agent guess where a fact lives; e.g. a pharmacogenomic risk can sit in the
+# boxed warning, Warnings and Precautions and Use in Specific Populations rather than in the pharmacogenomics or
+# pharmacokinetics section the agent asked. This tool reads whole labels and returns the best-matching sentences.
+#   * the drug name goes through the same resolution as the section tools (abbreviation table, separators, fixed
+#     combinations named by all their drugs, alternatives searched separately, form-word retry);
+#   * labels: one request for prescription-type labels and one for any label, both named by the drug (openFDA names,
+#     or without them the product blob where it surely names an active ingredient), then up to LABELS labels chosen to cover different
+#     (prescription/OTC, route) groups and distinct products, single-ingredient products before combinations;
+#   * every text section is split into sentences; a sentence scores by the summed rarity (over the sentences
+#     searched) of the query words it contains, after joining hyphens ("ultra-rapid" = "ultrarapid") and light
+#     stemming; the best MAX_PASSAGES different sentences are returned with 1 sentence before and 2 after.
+# =====================================================================================================================
+
+_G10_LABELS = 5
+_G10_MAX_PASSAGES = 8
+_G10_FETCH = 20
+_G10_SKIP = {
+    "set_id",
+    "id",
+    "effective_time",
+    "version",
+    "openfda",
+    "spl_product_data_elements",
+    "package_label_principal_display_panel",
+    "inactive_ingredient",
+    "storage_and_handling",
+    "description",
+    "how_supplied",
+    "references",
+    "spl_id",
+    "spl_indexing_data_elements",
+}
+_G10_STOP = set(
+    "a an and or of the to in on for with by at as is are be was were from that this these those it its "
+    "patients patient use used using drug drugs label labels what which when how does do can about "
+    "information".split()
+)
+_G10_RX_CLAUSE = (
+    '(openfda.product_type:"HUMAN+PRESCRIPTION+DRUG"+OR+_exists_:clinical_pharmacology'
+    "+OR+_exists_:warnings_and_cautions)"
+)
+
+
+def _g10_norm(text):
+    text = str(text).lower()
+    for dash in ("‐", "‑", "‒", "–", "—"):
+        text = text.replace(dash, "-")
+    return re.sub(
+        r"(\w)-(\w)", r"\1\2", text
+    )  # ultra-rapid -> ultrarapid, CYP-2D6 -> cyp2d6
+
+
+def _g10_stem(word):
+    for suffix in (
+        "isers",
+        "izers",
+        "iser",
+        "izer",
+        "ism",
+        "ing",
+        "ers",
+        "er",
+        "es",
+        "ed",
+        "s",
+    ):
+        if len(word) > len(suffix) + 3 and word.endswith(suffix):
+            return word[: -len(suffix)]
+    return word
+
+
+def _g10_terms(text):
+    return [
+        _g10_stem(w)
+        for w in re.findall(r"\d+\.\d+|[a-z0-9]+", _g10_norm(text))
+        if w not in _G10_STOP and (len(w) > 1 or w.isdigit())
+    ]
+
+
+_G10_SENT = re.compile(
+    r"(?<=[.;])\s+(?=[A-Z(•●])|\s+(?=\d+(?:\.\d+)+ [A-Z])|\s+[•●]\s+"
+)
+
+
+def _g10_sentences(text):
+    return [s.strip() for s in _G10_SENT.split(str(text)) if s and s.strip()]
+
+
+def _g10_same_text(sentence, info):
+    """What two labels' sentences must share to count as one: everything but case,
+    spacing, "[see ...]" and the product's own name. A number, unit, sign or word
+    that differs makes them two."""
+    text = re.sub(r"\s+", " ", re.sub(r"\[\s*see\b[^\]]*\]", " ", sentence, flags=re.I))
+    text = text.lower()
+    for name in sorted(info.get("_names", ()), key=len, reverse=True):
+        if name:
+            text = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(name.lower()), "<name>", text)
+    return info.get("_drug"), re.sub(r"\s+([.,;:)])", r"\1", text).strip(" .;")
+
+
+def _g10_table_words(row, field):
+    """(words, cell numbers) of a section's tables; empty when it has none."""
+    tables = row.get(field + "_table") or []
+    words, cells = [], []
+    raw = " <td> ".join(tables) if isinstance(tables, list) else str(tables)
+    for number, cell in enumerate(
+        re.split(r"<(?:td|th|caption|tr)\b", raw, flags=re.I)
+    ):
+        text = _html_mod.unescape(_FIX12_HTML_TAG_RE.sub(" ", "<td " + cell))
+        for word in re.findall(r"[^\W_]+", text.lower()):
+            words.append(word)
+            cells.append(number)
+    return words, cells
+
+
+def _g10_reads_a_table(sentence, table):
+    """Whether a sentence is text of a table, or runs through several of its cells.
+
+    openFDA's section text holds each table flattened, its numbers cut off from
+    their rows and columns."""
+    words, cells = table
+    said = re.findall(r"[^\W_]+", sentence.lower())
+    if not words or not said:
+        return False
+    if " %s " % " ".join(said) in " %s " % " ".join(words):
+        return True
+    size = 6
+    runs = {
+        tuple(words[k : k + size])
+        for k in range(len(words) - size + 1)
+        if cells[k] != cells[k + size - 1]
+    }
+    return any(tuple(said[k : k + size]) in runs for k in range(len(said) - size + 1))
+
+
+def _g10_first(value):
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value if v) or None
+    return value or None
+
+
+def _g10_blob_name(blob):
+    """The product name at the head of an SPL product blob: "Nafcillin Nafcillin Injection NAFCILLIN SODIUM" ->
+    "Nafcillin" (the blob repeats the name), else its first four words."""
+    words = blob.split()
+    for k in range(1, 7):
+        if len(words) >= 2 * k and [w.lower() for w in words[:k]] == [
+            w.lower() for w in words[k : 2 * k]
+        ]:
+            return " ".join(words[:k])
+    return " ".join(words[:4])
+
+
+_G10_SMALL = {
+    "of",
+    "and",
+    "in",
+    "with",
+    "to",
+    "the",
+    "or",
+    "for",
+    "due",
+    "on",
+    "a",
+    "an",
+    "by",
+    "from",
+    "during",
+}
+
+
+def _g10_heading(sentence):
+    """A numbered label subsection heading at the start of a sentence ("5.6 Ultra-Rapid Metabolism of Tramadol ..."):
+    the number and the following Capitalised words (small connecting words allowed), at most 14 words."""
+    m = re.match(r"^(\d+(?:\.\d+)+)\s+(.*)$", sentence)
+    if not m:
+        return None
+    words = m.group(2).split()
+    out = []
+    for w in words[:14]:
+        if w[:1].isupper() or w[:1].isdigit() or w.lower() in _G10_SMALL:
+            out.append(w)
+        else:
+            break
+    if 1 < len(out) < len(words) and out[-1][:1].isupper():
+        out.pop()  # the last capitalised word usually starts the body ("... Polymorphism Some individuals")
+    while out and out[-1].lower() in _G10_SMALL:
+        out.pop()
+    return "%s %s" % (m.group(1), " ".join(out)) if out else None
+
+
+def _g10_is_antidote(row, words):
+    """Digoxin immune Fab (DIGIBIND, DigiFab) is not digoxin; insulin-like growth
+    factor is not insulin."""
+    openfda = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
+    head = _g10_first(openfda.get("generic_name"))
+    if not head:
+        blob = row.get("spl_product_data_elements")
+        blob = " ".join(blob) if isinstance(blob, list) else str(blob or "")
+        head = " ".join(blob.split()[:12])
+    return bool(
+        re.search(
+            r"\b%s\W+(?:(?:poly|mono)clonal\W+)?"
+            r"(?:immune\W+(?:fab|globulin)|antitoxin|antiven\w+|antibod\w+|like)\b"
+            % r"\W+".join(map(re.escape, words)),
+            head.lower(),
+        )
+    )
+
+
+def _g10_label_info(row):
+    openfda = row.get("openfda") if isinstance(row.get("openfda"), dict) else {}
+    blob = row.get("spl_product_data_elements")
+    blob = " ".join(blob) if isinstance(blob, list) else str(blob or "")
+    generic = _g10_first(openfda.get("generic_name"))
+    product = (
+        _g10_first(openfda.get("brand_name"))
+        or generic
+        or _g10_blob_name(blob)
+        or "unnamed label"
+    )
+    ptype = _g10_first(openfda.get("product_type"))
+    if not ptype:  # unresolved label: OTC monographs carry purpose/active_ingredient, prescription labels do not
+        ptype = (
+            "HUMAN OTC DRUG (inferred)"
+            if row.get("purpose") or row.get("active_ingredient")
+            else "HUMAN PRESCRIPTION DRUG (inferred)"
+        )
+    head = (generic or " ".join(blob.split()[:10])).lower()
+    return {
+        "product": product,
+        "generic_name": generic,
+        "route": _g10_first(openfda.get("route")),
+        "product_type": ptype,
+        "effective_time": row.get("effective_time"),
+        "set_id": row.get("set_id"),
+        "_combination": bool(re.search(r",|\b(?:and|in)\b", head)),
+        "_names": [
+            str(v)
+            for f in ("brand_name", "generic_name")
+            for v in (openfda.get(f) if isinstance(openfda.get(f), list) else [])
+        ]
+        or [product, *blob.split()[:1]],
+    }
+
+
+class _G10LabelSearchError(Exception):
+    pass
+
+
+@register_tool("FDALabelTextSearch")
+class FDALabelTextSearchTool(FDATool):
+    """Search the full text of a drug's FDA labels, across all sections, for a topic."""
+
+    def __init__(self, tool_config, api_key=None):
+        super().__init__(tool_config, "https://api.fda.gov/drug/label.json", api_key)
+
+    # ---- fetching -------------------------------------------------------------------------------------------------
+    def _query(self, name, extra=None, limit=_G10_FETCH, unnamed=False):
+        """(labels of the product, how many openFDA counts, labels left out)."""
+        words = _g7_words(name)
+        fields = (self.search_fields or {}).get("drug_name") or [
+            "openfda.brand_name",
+            "openfda.generic_name",
+            "spl_product_data_elements",
+        ]
+        fields = fields if isinstance(fields, list) else [fields]
+        # The product blob lists the inactive ingredients too. It is searched
+        # apart, and only for labels that openFDA gives no names.
+        blob = "spl_product_data_elements"
+        if unnamed:
+            fields, extra = [blob], "NOT+_exists_:openfda.generic_name"
+        else:
+            fields = [f for f in fields if f != blob]
+
+        def clause(field):
+            return "+AND+".join(
+                '"%s"'
+                % urllib.parse.quote(
+                    w.upper() if field == "openfda.generic_name" else w
+                )
+                for w in dict.fromkeys(words)
+            )
+
+        search = "(" + "+OR+".join("%s:(%s)" % (f, clause(f)) for f in fields) + ")"
+        if extra:
+            search += "+AND+" + extra
+        url = "%s?search=%s&limit=%d" % (self.endpoint_url, search, limit)
+        if isinstance(self.api_key, str) and self.api_key.strip():
+            url += "&api_key=%s" % self.api_key.strip()
+        payload = _openfda_get(url)
+        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+            code = payload["error"].get("code")
+            if code == "NOT_FOUND":
+                return [], 0, []
+            raise _G10LabelSearchError(
+                "%s: %s" % (code, payload["error"].get("message"))
+            )
+        rows = payload.get("results") if isinstance(payload, dict) else None
+        total = (
+            ((payload.get("meta") or {}).get("results") or {}).get("total")
+            if isinstance(payload, dict)
+            else None
+        )
+        rows = [r for r in rows or [] if isinstance(r, dict)]
+        named = [
+            r for r in rows if _g7_names(r, name) and not _g10_is_antidote(r, words)
+        ]
+        return named, total, [r for r in rows if r not in named]
+
+    def _labels(self, name):
+        """Named labels for `name`: prescription-type ones first, then any; deduplicated by set_id."""
+        if not _g7_words(name):
+            return [], {}
+        exact = []
+        if " and " not in name.lower():
+            # single-ingredient prescription labels (e.g. an injection) are often outnumbered by combination and OTC
+            # products in the name search; ask for them by exact generic name first
+            # (generic_name only: substance_name lists every ingredient, so it matches combinations too)
+            exact, _t, _out = self._query(
+                name,
+                'openfda.generic_name.exact:"%s"+AND+%s'
+                % (urllib.parse.quote(name.upper()), _G10_RX_CLAUSE),
+                limit=10,
+            )
+        rx, rx_total, rx_out = self._query(name, _G10_RX_CLAUSE)
+        anyl, any_total, any_out = self._query(name)
+        plain, plain_total, plain_out = self._query(name, unnamed=True)
+
+        def unique(rows):
+            seen = {}
+            for row in rows:
+                seen.setdefault(row.get("set_id") or row.get("id") or id(row), row)
+            return list(seen.values())
+
+        left_out = unique(rx_out + any_out + plain_out)
+        return unique(exact + rx + anyl + plain), {
+            "prescription_type_matches": rx_total,
+            "all_matches": any_total,
+            "without_openfda_names": plain_total,
+            "left_out": len(left_out),
+        }
+
+    @staticmethod
+    def _choose(rows, n=_G10_LABELS):
+        """Up to n labels covering different (prescription/OTC, route) groups and distinct products."""
+        infos = [(_g10_label_info(r), r) for r in rows]
+        infos.sort(key=lambda x: str(x[0]["effective_time"] or ""), reverse=True)
+        infos.sort(
+            key=lambda x: x[0]["_combination"]
+        )  # stable: single-ingredient first, newest first
+        groups = {}
+        for info, row in infos:
+            kind = "otc" if "OTC" in str(info["product_type"]).upper() else "rx"
+            groups.setdefault((kind, str(info["route"])), []).append((info, row))
+        # prescription groups first, groups led by a single-ingredient product before combination-only ones
+        order = sorted(
+            groups,
+            key=lambda g: (
+                g[0] != "rx",
+                groups[g][0][0]["_combination"],
+                -len(groups[g]),
+            ),
+        )
+        chosen, products = [], set()
+        while len(chosen) < n and any(groups[g] for g in order):
+            for g in order:
+                while groups[g]:
+                    info, row = groups[g].pop(0)
+                    key = (str(info["product"]).lower(), str(info["route"]))
+                    if key in products and any(groups[h] for h in order if h != g):
+                        continue  # same product and route again: prefer another group first
+                    products.add(key)
+                    chosen.append((info, row))
+                    break
+                if len(chosen) >= n:
+                    break
+        return chosen
+
+    # ---- searching -------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _search(chosen, query):
+        q = list(dict.fromkeys(_g10_terms(query)))
+        units, sections_seen = [], set()
+        for li, (info, row) in enumerate(chosen):
+            for field, value in row.items():
+                if (
+                    field in _G10_SKIP
+                    or field.endswith("_table")
+                    or not isinstance(value, list)
+                ):
+                    continue
+                sections_seen.add(field)
+                for text in value:
+                    sents = _g10_sentences(text)
+                    heading = None
+                    for i, sent in enumerate(sents):
+                        h = _g10_heading(sent)
+                        if h:
+                            heading = h
+                        units.append(
+                            (li, info, field, heading, sents, i, set(_g10_terms(sent)))
+                        )
+        n = len(units)
+        df = {t: sum(1 for u in units if t in u[6]) for t in q}
+        weight = {t: math.log((n + 1.0) / (1.0 + df[t])) + 1e-6 for t in q}
+        total = sum(weight.values()) or 1.0
+        scored, sections = [], {}
+        for li, info, field, heading, sents, i, st in units:
+            hit = [t for t in q if t in st]
+            if not hit:
+                continue
+            sections[field] = sections.get(field, 0) + 1
+            score = sum(weight[t] for t in hit) / total
+            window = set().union(
+                *[set(_g10_terms(s)) for s in sents[max(0, i - 1) : i + 3]]
+            )
+            near = sum(weight[t] for t in q if t in window) / total
+            scored.append(
+                (
+                    -round(score, 6),
+                    -round(near, 6),
+                    li,
+                    info,
+                    field,
+                    heading,
+                    sents,
+                    i,
+                    hit,
+                )
+            )
+        scored.sort(key=lambda x: x[:3])
+        passages, kept = [], []
+        labels_of = {}  # sentence -> the labels that hold it
+        tables = {}
+        for neg, _near, li, info, field, heading, sents, i, hit in scored:
+            same = _g10_same_text(sents[i], info)
+            if same in labels_of:
+                labels_of[same].add(li)
+                continue
+            labels_of[same] = {li}
+            if len(passages) >= _G10_MAX_PASSAGES:
+                continue  # only counted, and where the kept sentences recur
+            p = {
+                "product": info["product"],
+                "route": info["route"],
+                "product_type": info["product_type"],
+                "section": field,
+            }
+            if heading:
+                p["subsection"] = heading
+            p.update(
+                {
+                    "sentence": sents[i],
+                    "before": " ".join(sents[max(0, i - 1) : i]),
+                    "after": " ".join(sents[i + 1 : i + 3]),
+                    "matched_terms": hit,
+                    "score": -neg,
+                }
+            )
+            if (li, field) not in tables:
+                tables[li, field] = _g10_table_words(chosen[li][1], field)
+            if _g10_reads_a_table(sents[i], tables[li, field]):
+                table = field + "_table"
+                p["table_field"] = table
+                p["table_note"] = (
+                    "This is text of a table, which reads here without its rows and "
+                    "columns. Read '%s' in the answer of %s before using a number."
+                    % (table, _section_tool(field) or "the tool for this section")
+                )
+            kept.append((p, same))
+            passages.append(p)
+        for p, same in kept:
+            if len(labels_of[same]) > 1:
+                p["also_in_labels"] = len(labels_of[same]) - 1
+        return (
+            q,
+            passages,
+            sections,
+            sorted(sections_seen),
+            len(labels_of) - len(passages),
+        )
+
+    # ---- run -------------------------------------------------------------------------------------------------------
+    def run(self, arguments):
+        try:
+            return self._run(arguments or {})
+        except _G10LabelSearchError as exc:
+            return {"status": "error", "error": "openFDA request failed: %s" % exc}
+        except Exception as exc:  # never raise out of run()
+            return {
+                "status": "error",
+                "error": "label text search failed: %s: %s" % (type(exc).__name__, exc),
+            }
+
+    def _run(self, arguments):
+        name, query = arguments.get("drug_name"), arguments.get("query")
+        if not (
+            isinstance(name, str)
+            and name.strip()
+            and isinstance(query, str)
+            and query.strip()
+        ):
+            return {
+                "status": "error",
+                "error": "drug_name and query are required, e.g. drug_name='tramadol', "
+                "query='CYP2D6 ultra-rapid metabolizer'.",
+            }
+        asked, query = name.strip(), query.strip()
+        if _is_only_a_class(asked):
+            return _class_name_error(asked)
+        plan = _g7_plan(asked)
+        resolution = None
+        if plan is None:
+            drugs, rule = [asked], None
+        elif plan["whole"]:
+            drugs = [p for p in _G7_SEPARATORS.split(plan["whole"]) if p.strip()]
+            rule = "abbreviation"
+        else:
+            drugs = plan["parts"]
+            rule = "abbreviation" if plan["abbreviated"] else "combination"
+        searched, counts = [], {}
+        if len(drugs) > 1:
+            rows, counts = self._labels(
+                " and ".join(drugs)
+            )  # labels named by ALL drugs: the fixed combination
+            searched = [" and ".join(drugs)]
+            if not rows:  # no such product: the drugs are alternatives
+                rule = (rule + "+" if rule == "abbreviation" else "") + "separate_drugs"
+                rows, counts = [], {}
+                for d in drugs:
+                    r, c = self._labels(d)
+                    rows += r[:_G10_FETCH]
+                    counts[d] = c
+                searched = list(drugs)
+        else:
+            rows, counts = self._labels(drugs[0])
+            searched = [drugs[0]]
+            if not rows:
+                retry = globals().get("_drug_name_candidates")
+                for candidate in (retry(drugs[0]) if retry else [])[:3]:
+                    rows, counts = self._labels(candidate)
+                    if rows:
+                        searched, rule = [candidate], "form_words_removed"
+                        break
+        if rule or searched != [asked]:
+            resolution = {
+                "asked_as": asked,
+                "searched_as": searched if len(searched) > 1 else searched[0],
+                "rule": rule or "as_given",
+            }
+        missing = []  # drugs of the name that no label is named by
+        if len(drugs) > 1 and rule and rule.endswith("separate_drugs"):
+            chosen = []
+            per = max(1, _G10_LABELS // len(drugs))
+            for d in drugs:
+                own = self._choose([r for r in rows if _g7_names(r, d)], per)
+                for info, _r in own:
+                    info["_drug"] = d
+                if not own:
+                    missing.append(d)
+                chosen += own
+        else:
+            chosen = self._choose(rows)
+        labels = [
+            {k: v for k, v in info.items() if not k.startswith("_")}
+            for info, _r in chosen
+        ]
+        left_out = sum(
+            c.get("left_out", 0)
+            for c in ([counts] if "left_out" in counts else counts.values())
+        )
+        left_note = (
+            " %d label%s read and left out: as far as can be told, the product holds "
+            "the name only as an inactive ingredient."
+            % (left_out, " was" if left_out == 1 else "s were")
+            if left_out
+            else ""
+        )
+        base = {
+            "drug_name": asked,
+            "query": query,
+            "labels_searched": labels,
+            "label_counts": counts,
+        }
+        if resolution:
+            base["name_resolution"] = resolution
+        if not chosen:
+            class_err = _class_name_error(asked)
+            if class_err is not None:
+                return class_err
+            return dict(
+                base,
+                status="no_match",
+                query_terms=_g10_terms(query),
+                sections_with_matches={},
+                passages=[],
+                note="No FDA label is named '%s' (searched as %s). Check the spelling or "
+                "try the generic name."
+                % (asked, ", ".join(repr(s) for s in searched))
+                + left_note,
+            )
+        q, passages, sections, seen, more = self._search(chosen, query)
+        out = dict(
+            base,
+            query_terms=q,
+            sections_searched=seen,
+            sections_with_matches=dict(
+                sorted(sections.items(), key=lambda kv: (-kv[1], kv[0]))
+            ),
+            passages=passages,
+            more_matches=more,
+        )
+        if not passages:
+            out.update(
+                status="no_match",
+                note="No sentence in the %d label(s) searched mentions any of the query "
+                "words %s. Sections searched: %s." % (len(chosen), q, ", ".join(seen)),
+            )
+        else:
+            out.update(
+                status="success",
+                note="Passages are ranked by how many and how specific of the query words "
+                "(%s) their sentence contains; each gives its label's product, route "
+                "and section. 'sentence' is the match, 'before'/'after' its context."
+                % ", ".join(q)
+                + (
+                    " At most %d are shown; %d other sentences hold some of the words: "
+                    "ask with more exact words, or read the section with its own tool."
+                    % (_G10_MAX_PASSAGES, more)
+                    if more
+                    else ""
+                ),
+            )
+        out["note"] += left_note
+        if missing:
+            out["name_resolution"]["not_found"] = missing
+            out["note"] += _g7_missing_note([(d, None) for d in missing])
+        return out

@@ -795,7 +795,7 @@ def get_drugs_for_gene(gene_symbol):
     # Search ChEMBL for target
     targets = execute_tool(
         "ChEMBL_search_targets",
-        {"q": gene_symbol, "limit": 1}
+        {"pref_name__contains": gene_symbol, "limit": 1}
     )
 
     if not targets['data']['targets']:
@@ -806,7 +806,7 @@ def get_drugs_for_gene(gene_symbol):
     # Get activities for target
     activities = execute_tool(
         "ChEMBL_get_target_activities",
-        {"chembl_id": target_id, "limit": 50}
+        {"target_chembl_id": target_id, "limit": 50}
     )
 
     # Extract unique molecules

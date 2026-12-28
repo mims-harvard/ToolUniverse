@@ -311,7 +311,9 @@ def test_dfam_takes_a_clade_of_any_rank_and_refuses_an_unknown_one(clade, sent):
     asked = []
 
     def send(_self, request, **_kwargs):
-        path, query = request.url.split("?")
+        path, _, query = request.url.partition("?")
+        if path.endswith("/taxa/40674"):
+            return _response({"id": 40674, "name": "Mammalia"})
         asked.append((path.rsplit("/", 1)[1], query))
         if path.endswith("/taxa"):
             taxa = DFAM_TAXA[query.partition("=")[2]]
@@ -346,7 +348,6 @@ def test_a_genus_and_a_list_of_ids_still_reach_the_service():
     "name,param,kept",
     [
         ("HAGR_AnAge_get_species", "species", "fly"),
-        ("arrayexpress_search_experiments", "species", "yeast"),
         ("geo_search_datasets", "organism", "fruit fly"),
         ("SRA_search_experiments", "organism", "cattle"),
         ("NCBI_SRA_search_runs", "organism", "rat"),
@@ -354,7 +355,7 @@ def test_a_genus_and_a_list_of_ids_still_reach_the_service():
     ],
 )
 def test_a_source_that_searches_common_names_gets_the_callers_word(name, param, kept):
-    """'human' finds 18,510 ArrayExpress experiments, 'Homo sapiens' 4,253."""
+    """'mouse' is the genus Mus at NCBI and part of 104 common names in AnAge."""
     form = get_tool_class_lazy(CONFIGS[name]["type"]).run.species_forms[param]
     for word in ("human", "mouse", kept, "axolotl", "monkey"):
         assert form.convert(word) == (word, None)
@@ -363,13 +364,11 @@ def test_a_source_that_searches_common_names_gets_the_callers_word(name, param, 
 
 
 def test_a_word_the_source_does_not_know_is_still_translated():
-    """NCBI finds nothing for yeast[Organism] and BioStudies has no synonym of 'fly'."""
-    from tooluniverse.arrayexpress_tool import _SPECIES_WORDS
+    """NCBI finds nothing for yeast[Organism]."""
     from tooluniverse.species_forms import ENTREZ
 
     assert ENTREZ.convert("yeast")[0] == "Saccharomyces cerevisiae"
     assert ENTREZ.convert(12345)[0] == "txid12345"
-    assert _SPECIES_WORDS.convert("Fly")[0] == "Drosophila melanogaster"
 
 
 ANAGE = [

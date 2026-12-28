@@ -11,10 +11,18 @@ from tooluniverse.tools import (
     OpenTargets_get_disease_id_description_by_name,
     OpenTargets_get_associated_targets_by_disease_efoId,
     FDA_get_drug_names_by_indication,
-    drugbank_get_targets_by_drug_name_or_drugbank_id,
+    OpenTargets_get_drug_chembId_by_generic_name,
+    OpenTargets_get_drug_mechanisms_of_action_by_chemblId,
     search_clinical_trials,
     get_clinical_trial_eligibility_criteria,
 )
+
+
+def answer_data(answer):
+    """The data of a tool answer. A tool reports an error as a value."""
+    if answer.get("status") != "success":
+        raise RuntimeError(answer.get("error"))
+    return answer["data"]
 
 
 def precision_medicine_workflow(patient_genotype: list, disease_name: str):
@@ -43,10 +51,12 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
     for variant in patient_genotype[:3]:  # Analyze first 3 variants
         print(f"   Analyzing variant: {variant}")
         try:
-            assoc = gwas_get_associations_for_snp(rs_id=variant)
-            if assoc:
-                print(f"     Found associations: {len(assoc) if isinstance(assoc, list) else 1}")
-        except Exception:
+            answer = gwas_get_associations_for_snp(rs_id=variant)
+            assoc = answer_data(answer)
+            total = answer["metadata"]["pagination"]["totalElements"]
+            print(f"     Associations: {len(assoc)} read of {total}")
+        except Exception as e:
+            print(f"     Error: {e}")
             assoc = None
         results["variant_associations"][variant] = assoc
 
@@ -86,7 +96,7 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
 
     # Step 3: Drug response prediction
     print("\n3. Predicting drug response...")
-    # Map FDA drugs for disease and compute overlap with disease targets
+    # Drugs whose FDA label names the disease, and the targets they act on
     fda = FDA_get_drug_names_by_indication(
         indication=disease_name, limit=5, skip=0
     )
@@ -94,32 +104,32 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
     if isinstance(fda, dict) and fda.get("results"):
         for it in fda["results"]:
             if isinstance(it, dict):
-                nm = (it.get("openfda", {}) or {}).get("brand_name")
-                if isinstance(nm, list) and nm:
+                nm = it.get("openfda.generic_name")
+                if nm and nm[0] not in fda_names:
                     fda_names.append(nm[0])
     
-    print(f"   Found {len(fda_names)} FDA approved drugs")
+    print(f"   Found {len(fda_names)} drug names in FDA labels")
     
     # Calculate target overlap for each drug
-    disease_syms = {t.get("symbol") for t in results["disease_targets"] if t.get("symbol")}
+    disease_syms = {t["symbol"] for t in results["disease_targets"]}
     for nm in fda_names[:3]:
         print(f"   Analyzing drug: {nm}")
-        try:
-            tinfo = drugbank_get_targets_by_drug_name_or_drugbank_id(
-                drug_name_or_drugbank_id=nm
-            )
-        except Exception:
-            tinfo = None
-            
         drug_targets = set()
-        if isinstance(tinfo, dict):
-            items = tinfo.get("targets") or tinfo.get("results") or []
-        else:
-            items = tinfo or []
-        for t in items:
-            sym = t.get("name") or t.get("target_name")
-            if sym:
-                drug_targets.add(sym)
+        try:
+            hits = answer_data(
+                OpenTargets_get_drug_chembId_by_generic_name(drugName=nm)
+            )["search"]["hits"]
+            for hit in hits[:1]:
+                drug = answer_data(
+                    OpenTargets_get_drug_mechanisms_of_action_by_chemblId(
+                        chemblId=hit["id"]
+                    )
+                )["drug"]
+                for row in drug["mechanismsOfAction"]["rows"]:
+                    drug_targets |= {t["approvedSymbol"] for t in row["targets"]}
+        except Exception as e:
+            print(f"     Error: {e}")
+        print(f"     Targets: {', '.join(sorted(drug_targets)) or 'none found'}")
         
         overlap_count = len(disease_syms & drug_targets)
         results["candidate_drugs_with_target_overlap"].append({
@@ -131,27 +141,34 @@ def precision_medicine_workflow(patient_genotype: list, disease_name: str):
 
     # Step 4: Clinical trial matching
     print("\n4. Finding matching clinical trials...")
-    trials = search_clinical_trials(
-        query_term=f"{disease_name} precision medicine",
-        condition=disease_name,
-        pageSize=5
-    )
+    try:
+        trials = answer_data(search_clinical_trials(
+            query_term="biomarker",
+            condition=disease_name,
+            pageSize=5
+        ))
+    except Exception as e:
+        print(f"   Error: {e}")
+        trials = None
 
-    if trials and 'results' in trials:
-        print(f"   Found {len(trials['results'])} precision medicine trials")
-        for tr in trials["results"][:3]:
-            nct = tr.get("nctId")
+    if trials:
+        print(f"   Found {trials['total_count']} trials that name a biomarker")
+        for tr in trials["studies"][:3]:
+            nct = tr.get("NCT ID")
             if not nct:
                 continue
             print(f"   Analyzing trial: {nct}")
             try:
-                elig = get_clinical_trial_eligibility_criteria(nct_id=nct)
-                print(f"     Eligibility criteria: {len(elig) if elig else 0} items")
-            except Exception:
+                elig = answer_data(
+                    get_clinical_trial_eligibility_criteria(nct_ids=[nct])
+                )[0]["eligibility_criteria"]
+                print(f"     Eligibility criteria: {len(elig)} characters")
+            except Exception as e:
+                print(f"     Error: {e}")
                 elig = None
             results["matching_trials"].append({
                 "nctId": nct,
-                "title": tr.get("title", "Unknown"),
+                "title": tr.get("brief_title"),
                 "eligibility": elig,
             })
 

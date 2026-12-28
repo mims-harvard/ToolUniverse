@@ -13,13 +13,43 @@ INSTRUCTIONS:
 7. Only proceed to implementation after 100% tool verification
 """
 
+import sys
+
 from tooluniverse import ToolUniverse
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
 
 
 def _load_tools() -> ToolUniverse:
     """Load ToolUniverse once and return the instance."""
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
     return tu
 
 
@@ -71,20 +101,18 @@ def test_database2_tools(tu: ToolUniverse):
 
     # Test tools from Database 2
     print("\n1. Testing TOOL_NAME_3...")
-    result = tu.tools.TOOL_NAME_3(param="test_value")
-
-    # Check if SOAP tool (requires operation parameter)
-    if isinstance(result, dict) and 'error' in result:
-        error_msg = str(result.get('error', ''))
-        if "'operation' is a required property" in error_msg:
-            print("⚠️  SOAP TOOL DETECTED - Requires 'operation' parameter")
-            print("Retrying with operation parameter...")
-
-            result = tu.tools.TOOL_NAME_3(
-                operation="method_name",  # Add operation
-                param="test_value"
-            )
-            print(f"Status with operation: {result.get('status')}")
+    try:
+        result = tu.tools.TOOL_NAME_3(param="test_value")
+    except AssertionError as error:
+        # Some tools (SOAP services) also need to be told which operation to run
+        if "'operation' is a required property" not in str(error):
+            raise
+        print("Needs an 'operation' parameter; retrying with it...")
+        result = tu.tools.TOOL_NAME_3(
+            operation="method_name",  # Add operation
+            param="test_value"
+        )
+    print(f"Answer: {str(result)[:200]}")
 
     return True
 
@@ -96,12 +124,8 @@ def test_database3_tools(tu: ToolUniverse):
 
     # Test tools
     print("\n1. Testing TOOL_NAME_4...")
-    try:
-        result = tu.tools.TOOL_NAME_4(param="test_value")
-        print(f"Status: {result.get('status') if isinstance(result, dict) else 'success'}")
-    except Exception as e:
-        print(f"ERROR: {e}")
-        print("⚠️  Tool may not work - document for fallback strategy")
+    result = tu.tools.TOOL_NAME_4(param="test_value")
+    print(f"Answer: {str(result)[:200]}")
 
     return True
 
@@ -168,7 +192,14 @@ def main():
     print("6. ONLY THEN write SKILL.md and QUICK_START.md documentation")
     print("="*80)
 
-    print("\n✅ Tool testing completed. Ready to proceed to implementation.")
+    failed = [name for name, result in results.items() if result != "PASS"]
+    if failed:
+        sys.exit(f"Failed: {', '.join(failed)}. Do not document these tools yet.")
+    print("\nEvery tool answered. Ready to proceed to implementation.")
+
+    if any(result != "PASS" for result in results.values()):
+        raise SystemExit("Some tools failed")
+
 
 if __name__ == "__main__":
     main()

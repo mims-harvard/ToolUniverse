@@ -26,14 +26,20 @@
 
 **Custom Port Configuration (HTTP Server)**
 
+Start the server yourself:
+
+.. code-block:: bash
+
+   tooluniverse-smcp --port 8001 --compact-mode
+
+Then give the client its address:
+
 .. code-block:: json
 
    {
      "mcpServers": {
        "tooluniverse": {
-         "command": "tooluniverse-smcp",
-         "args": ["--port", "8001", "--compact-mode"],
-         "timeout": 600
+         "url": "http://127.0.0.1:8001/mcp"
        }
      }
    }
@@ -72,15 +78,14 @@ Run multiple ToolUniverse instances with different configurations:
    {
      "mcpServers": {
        "tooluniverse-default": {
-         "command": "tooluniverse-smcp",
-         "args": ["--port", "8000", "--compact-mode"],
+         "command": "tooluniverse-smcp-stdio",
+         "args": ["--compact-mode"],
          "timeout": 600
        },
        "tooluniverse-proteomics": {
-         "command": "tooluniverse-smcp",
+         "command": "tooluniverse-smcp-stdio",
          "args": [
-           "--port", "8001",
-           "--load", "community/proteomics-toolkit",
+           "--categories", "uniprot", "alphafold", "interpro",
            "--compact-mode"
          ],
          "timeout": 600
@@ -102,7 +107,6 @@ Enable output processing hooks:
          "command": "tooluniverse-smcp-stdio",
          "args": [
            "--compact-mode",
-           "--hooks-enabled",
            "--hook-type", "SummarizationHook"
          ]
        }
@@ -111,9 +115,9 @@ Enable output processing hooks:
 
 .. _mcp-workspace-config:
 
-**Workspace Configuration**
+**Profile Configuration**
 
-Load a workspace/space configuration:
+Load a profile, from a file, a URL or a Hugging Face repository (``hf:user/repo``):
 
 .. code-block:: json
 
@@ -123,7 +127,7 @@ Load a workspace/space configuration:
          "command": "tooluniverse-smcp-stdio",
          "args": [
            "--compact-mode",
-           "--load", "community/drug-discovery"
+           "--load", "/path/to/my-profile.yaml"
          ]
        }
      }
@@ -143,7 +147,7 @@ Load only specific tool categories:
          "command": "tooluniverse-smcp-stdio",
          "args": [
            "--compact-mode",
-           "--categories", "uniprot", "chembl", "opentarget"
+           "--categories", "uniprot", "ChEMBL", "opentarget"
          ]
        }
      }
@@ -187,7 +191,7 @@ Or in configuration:
      "mcpServers": {
        "tooluniverse": {
          "command": "tooluniverse-smcp-stdio",
-         "args": ["--compact-mode", "--debug"],
+         "args": ["--compact-mode"],
          "env": {
            "TOOLUNIVERSE_LOG_LEVEL": "DEBUG"
          }
@@ -210,7 +214,7 @@ Common MCP server configuration options:
      - Description
    * - ``command``
      - (required)
-     - CLI command to start server: ``tooluniverse-smcp`` or ``tooluniverse-smcp-stdio``
+     - CLI command that the client starts: ``tooluniverse-smcp-stdio``, or ``uvx`` with ``["tooluniverse"]``
    * - ``args``
      - ``[]``
      - Command-line arguments array
@@ -221,18 +225,18 @@ Common MCP server configuration options:
      - false
      - Enable compact tool names (recommended)
    * - ``--port``
-     - 8000
-     - Port number (HTTP server only)
+     - 7000
+     - Port number (``tooluniverse-smcp`` only)
    * - ``--host``
      - 127.0.0.1
-     - Host address (HTTP server only)
+     - Host address (``tooluniverse-smcp`` only)
    * - ``--categories``
      - all
-     - Comma-separated list of tool categories to load
+     - Tool categories to load, separated by spaces
    * - ``--load``
      - (none)
-     - Load workspace/space configuration
-   * - ``--hooks-enabled``
+     - Load a profile
+   * - ``--hooks``
      - false
      - Enable output processing hooks
 
@@ -241,7 +245,7 @@ Common MCP server configuration options:
 **Common Issues**
 
 **Server won't start**:
-- Check if port is already in use: ``lsof -i :8000``
+- Check if port is already in use: ``lsof -i :7000``
 - Try a different port: ``--port 8001``
 - Verify ToolUniverse is installed: ``pip show tooluniverse``
 

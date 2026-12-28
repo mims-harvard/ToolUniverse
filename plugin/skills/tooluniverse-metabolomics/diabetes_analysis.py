@@ -48,7 +48,7 @@ if __name__ == "__main__":
     print("="*80)
     print("\nReport saved to: diabetes_metabolomics_report.md")
     print("\nYou can now review:")
-    print("  - HMDB annotations for all 5 metabolites")
+    print("  - Annotations for all 5 metabolites")
     print("  - MTBLS1 study details")
     print("  - Related diabetes studies from MetaboLights")
     print("  - Database integration overview")

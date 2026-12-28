@@ -111,13 +111,14 @@ precedent_trials = tu.tools.ClinicalTrials_search_studies(
 precedent_studies = precedent_trials['data']['studies']
 
 # Analyze which primary endpoints were used (ORR, PFS, etc.).
-# Search results carry no outcome fields; primary outcomes come from ClinicalTrials_get_study.
-orr_trials = []
-for t in precedent_studies:
-    details = tu.tools.ClinicalTrials_get_study(nct_id=t['nct_id'])
-    measures = ' '.join(o.get('measure', '') for o in details['data'].get('primary_outcomes', []))
-    if 'response rate' in measures.lower():
-        orr_trials.append(t)
+# Each search row already carries primary_outcome_measures, so no second call
+# per trial is needed; ClinicalTrials_get_study adds the eligibility criteria
+# and the posted results.
+orr_trials = [
+    t
+    for t in precedent_studies
+    if 'response rate' in ' '.join(t.get('primary_outcome_measures', [])).lower()
+]
 
 # Step 4.2: Find FDA approvals using ORR as primary endpoint
 orr_approvals = tu.tools.PubMed_search_articles(

@@ -17,6 +17,33 @@ import os
 import json
 import time
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # Track results
 ALL_RESULTS = {}
 PASS_COUNT = 0
@@ -53,6 +80,7 @@ def test_01_disease_disambiguation():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Test breast cancer
     result = tu.tools.OpenTargets_get_disease_id_description_by_name(diseaseName="breast cancer")
@@ -86,14 +114,17 @@ def test_02_gene_id_resolution():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     test_genes = ["TP53", "EGFR", "CDH1", "VIM", "CD3E"]
     resolved = {}
 
     for gene in test_genes:
         result = tu.tools.MyGene_query_genes(query=gene)
-        assert_test(isinstance(result, dict), f"MyGene result for {gene} should be dict")
-        hits = result.get("hits", [])
+        assert_test(
+            isinstance(result, dict), f"MyGene result for {gene} should be dict"
+        )
+        hits = result.get("data", {}).get("hits", [])
         assert_test(len(hits) > 0, f"Should find hits for {gene}")
 
         # Find exact match
@@ -109,7 +140,7 @@ def test_02_gene_id_resolution():
                 resolved[gene] = {
                     "entrez": hit.get("entrezgene", hit.get("_id")),
                     "ensembl": ens_id,
-                    "name": hit.get("name", "")
+                    "name": hit.get("name", ""),
                 }
                 break
 
@@ -137,15 +168,16 @@ def test_03_hpa_subcellular_location():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     test_genes = ["EGFR", "TP53", "VIM", "CDH1"]
 
     for gene in test_genes:
         result = tu.tools.HPA_get_subcellular_location(gene_name=gene)
-        assert_test(isinstance(result, dict), f"HPA result for {gene} should be dict")
-        assert_test("gene_name" in result, f"Result should have gene_name for {gene}")
-        locations = result.get("main_locations", [])
-        summary = result.get("location_summary", "")
+        location = result["data"]
+        assert_test(location["gene_name"] == gene, f"Answer should be for {gene}")
+        assert_test(location["main_locations"], f"No location for {gene}")
+        summary = location["location_summary"]
         print(f"  {gene}: {summary}")
 
     record("03_hpa_subcellular", "PASS", f"Got locations for {len(test_genes)} genes")
@@ -161,13 +193,30 @@ def test_04_string_functional_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Breast cancer TME gene set
     svg_genes = [
-        "EGFR", "MYC", "TP53", "BRCA1", "CDH1", "VIM",
-        "COL1A1", "CD3E", "CD8A", "CD68", "PECAM1", "KRT18",
-        "ACTA2", "FAP", "PDGFRA", "CXCL12", "CCL2", "HIF1A",
-        "VEGFA", "MKI67"
+        "EGFR",
+        "MYC",
+        "TP53",
+        "BRCA1",
+        "CDH1",
+        "VIM",
+        "COL1A1",
+        "CD3E",
+        "CD8A",
+        "CD68",
+        "PECAM1",
+        "KRT18",
+        "ACTA2",
+        "FAP",
+        "PDGFRA",
+        "CXCL12",
+        "CCL2",
+        "HIF1A",
+        "VEGFA",
+        "MKI67",
     ]
 
     result = tu.tools.STRING_functional_enrichment(
@@ -221,9 +270,12 @@ def test_05_reactome_pathway_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Space-separated string, NOT array
-    identifiers = "EGFR MYC TP53 BRCA1 CDH1 VIM COL1A1 CD3E CD8A CD68 PECAM1 KRT18 VEGFA MKI67"
+    identifiers = (
+        "EGFR MYC TP53 BRCA1 CDH1 VIM COL1A1 CD3E CD8A CD68 PECAM1 KRT18 VEGFA MKI67"
+    )
 
     result = tu.tools.ReactomeAnalysis_pathway_enrichment(identifiers=identifiers)
     assert_test(isinstance(result, dict), "Result should be dict")
@@ -263,14 +315,12 @@ def test_06_string_interactions():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     genes = ["EGFR", "TP53", "MYC", "CDH1", "VIM", "KRAS"]
 
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=genes,
-        species=9606,
-        limit=10,
-        confidence_score=0.7
+        identifiers="\r".join(genes), species=9606, limit=10, required_score=700
     )
     assert_test(isinstance(result, dict), "Result should be dict")
 
@@ -316,6 +366,7 @@ def test_07_opentargets_disease_targets():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Breast cancer EFO ID
     efo_id = "MONDO_0007254"
@@ -360,6 +411,7 @@ def test_08_opentargets_tractability():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # EGFR Ensembl ID
     result = tu.tools.OpenTargets_get_target_tractability_by_ensemblID(ensemblId="ENSG00000146648")
@@ -396,6 +448,7 @@ def test_09_dgidb_druggability():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     genes = ["EGFR", "TP53", "KRAS", "MYC", "CDH1", "CD274"]
 
@@ -424,22 +477,26 @@ def test_10_pubmed_literature():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.PubMed_search_articles(
         query="breast cancer spatial transcriptomics tumor microenvironment",
-        max_results=5
+        max_results=5,
     )
-    assert_test(isinstance(result, list), "PubMed should return list")
-    assert_test(len(result) > 0, "Should find articles")
+    assert_test(isinstance(result, dict), "PubMed answers with a dict")
+    assert_test(result.get("status") != "error", f"PubMed: {result.get('error')}")
+    # The articles are in data; the answer is not the list itself.
+    articles = result.get("data") or []
+    assert_test(len(articles) > 0, "Should find articles")
 
-    for article in result[:3]:
+    for article in articles[:3]:
         pmid = article.get("pmid", "")
         title = article.get("title", "")[:80]
         year = article.get("pub_year", "")
         print(f"  PMID:{pmid} ({year}): {title}...")
 
-    record("10_pubmed_literature", "PASS", f"{len(result)} articles found")
-    print(f"\n  PASS: Found {len(result)} articles")
+    record("10_pubmed_literature", "PASS", f"{len(articles)} articles found")
+    print(f"\n  PASS: Found {len(articles)} articles")
 
 
 # ============================================================
@@ -455,6 +512,7 @@ def test_11_usecase_cancer_heterogeneity():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Simulated breast cancer Visium SVGs
     tumor_core = ["MYC", "EGFR", "ERBB2", "MKI67", "PCNA", "TOP2A", "CCNB1"]
@@ -487,7 +545,7 @@ def test_11_usecase_cancer_heterogeneity():
     # Phase 4: Interactions
     print("\n  Phase 4: Cell-cell interactions...")
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=all_svgs[:15], species=9606, limit=5, confidence_score=0.7
+        identifiers="\r".join(all_svgs[:15]), species=9606, limit=5, required_score=700
     )
     interactions = result.get("data", [])
     print(f"    Interactions found: {len(interactions)}")
@@ -500,8 +558,14 @@ def test_11_usecase_cancer_heterogeneity():
     hits = disease_result.get("data", {}).get("search", {}).get("hits", [])
     if hits:
         efo_id = hits[0]["id"]
-        target_result = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=efo_id)
-        target_data = target_result.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        target_result = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=efo_id
+        )
+        target_data = (
+            target_result.get("data", {})
+            .get("disease", {})
+            .get("associatedTargets", {})
+        )
         target_count = target_data.get("count", 0)
         print(f"    Disease targets: {target_count}")
         phases_passed += 1
@@ -531,6 +595,7 @@ def test_12_usecase_brain_zonation():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Hippocampal neuronal markers
     ca1_markers = ["FIBCD1", "WFS1", "MPPED1"]
@@ -545,8 +610,9 @@ def test_12_usecase_brain_zonation():
     print("\n  Gene characterization...")
     for gene in ["GFAP", "PROX1", "MBP"]:
         loc_result = tu.tools.HPA_get_subcellular_location(gene_name=gene)
-        if isinstance(loc_result, dict) and "main_locations" in loc_result:
-            print(f"    {gene}: {loc_result.get('location_summary', 'N/A')[:60]}")
+        location = loc_result["data"]
+        if location["main_locations"]:
+            print(f"    {gene}: {location['location_summary'][:60]}")
             phases_passed += 1
 
     # Pathway enrichment
@@ -568,8 +634,12 @@ def test_12_usecase_brain_zonation():
     ad_hits = ad_result.get("data", {}).get("search", {}).get("hits", [])
     if ad_hits:
         ad_id = ad_hits[0]["id"]
-        ad_targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=ad_id)
-        ad_data = ad_targets.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        ad_targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=ad_id
+        )
+        ad_data = (
+            ad_targets.get("data", {}).get("disease", {}).get("associatedTargets", {})
+        )
         ad_count = ad_data.get("count", 0)
         print(f"    AD-associated targets: {ad_count}")
         phases_passed += 1
@@ -588,6 +658,7 @@ def test_13_usecase_liver_zonation():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Known periportal vs pericentral genes
     periportal = ["SDS", "HAL", "ASS1", "CPS1", "ARG1", "ALB"]
@@ -643,6 +714,7 @@ def test_14_usecase_tumor_immune_interface():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Melanoma TME genes
     tumor_genes = ["BRAF", "MLANA", "PMEL", "SOX10", "MITF"]
@@ -657,15 +729,31 @@ def test_14_usecase_tumor_immune_interface():
     checkpoint_genes = ["PDCD1", "CD274", "CTLA4", "HAVCR2", "LAG3", "TIGIT"]
     for gene in checkpoint_genes[:3]:
         mygene_result = tu.tools.MyGene_query_genes(query=gene)
-        hits = mygene_result.get("hits", [])
+        hits = mygene_result.get("data", {}).get("hits", [])
         if hits:
             for hit in hits:
                 if hit.get("symbol") == gene:
                     ens = hit.get("ensembl", {})
-                    ens_id = ens.get("gene", "") if isinstance(ens, dict) else (ens[0].get("gene", "") if isinstance(ens, list) and ens else "")
+                    ens_id = (
+                        ens.get("gene", "")
+                        if isinstance(ens, dict)
+                        else (
+                            ens[0].get("gene", "")
+                            if isinstance(ens, list) and ens
+                            else ""
+                        )
+                    )
                     if ens_id:
-                        tract = tu.tools.OpenTargets_get_target_tractability_by_ensemblID(ensemblId=ens_id)
-                        tract_data = tract.get("data", {}).get("target", {}).get("tractability", [])
+                        tract = (
+                            tu.tools.OpenTargets_get_target_tractability_by_ensemblID(
+                                ensemblId=ens_id
+                            )
+                        )
+                        tract_data = (
+                            tract.get("data", {})
+                            .get("target", {})
+                            .get("tractability", [])
+                        )
                         druggable = [t for t in tract_data if t.get("value") is True]
                         print(f"    {gene} ({ens_id}): {len(druggable)} druggable modalities")
                     break
@@ -674,7 +762,7 @@ def test_14_usecase_tumor_immune_interface():
     # Interaction network
     print("\n  Tumor-immune interactions...")
     result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=all_genes, species=9606, limit=5, confidence_score=0.7
+        identifiers="\r".join(all_genes), species=9606, limit=5, required_score=700
     )
     interactions = result.get("data", [])
     # Find cross-compartment interactions
@@ -716,6 +804,7 @@ def test_15_usecase_disease_progression():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Alzheimer's disease progression spatial markers
     early_markers = ["APP", "PSEN1", "APOE", "CLU", "BIN1"]
@@ -767,8 +856,15 @@ def test_15_usecase_disease_progression():
     ad_hits = ad_result.get("data", {}).get("search", {}).get("hits", [])
     if ad_hits:
         ad_id = ad_hits[0]["id"]
-        targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId=ad_id)
-        rows = targets.get("data", {}).get("disease", {}).get("associatedTargets", {}).get("rows", [])
+        targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
+            efoId=ad_id
+        )
+        rows = (
+            targets.get("data", {})
+            .get("disease", {})
+            .get("associatedTargets", {})
+            .get("rows", [])
+        )
         ad_genes = {r.get("target", {}).get("approvedSymbol") for r in rows}
         overlap = set(all_genes) & ad_genes
         print(f"    AD-associated SVGs: {overlap}")
@@ -793,6 +889,7 @@ def test_16_hpa_cancer_prognostics():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Use ensembl_id (NOT gene_name) - verified in discovery
     test_cases = [
@@ -822,6 +919,7 @@ def test_17_multimodal_protein_rna():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Genes with both RNA and protein spatial data
     test_genes = ["EGFR", "CDH1", "VIM", "KRT18"]
@@ -829,7 +927,7 @@ def test_17_multimodal_protein_rna():
     for gene in test_genes:
         # Get subcellular location (protein)
         loc_result = tu.tools.HPA_get_subcellular_location(gene_name=gene)
-        locations = loc_result.get("main_locations", []) if isinstance(loc_result, dict) else []
+        locations = loc_result["data"]["main_locations"]
 
         # Determine if secreted/membrane/nuclear
         loc_type = "unknown"
@@ -848,7 +946,9 @@ def test_17_multimodal_protein_rna():
         elif loc_type == "secreted":
             spatial_note = "Paracrine signaling - may affect adjacent spatial domains"
         elif loc_type == "nuclear":
-            spatial_note = "Transcription factor - mRNA pattern reflects regulatory activity"
+            spatial_note = (
+                "Transcription factor - mRNA pattern reflects regulatory activity"
+            )
         else:
             spatial_note = "Intracellular protein"
 
@@ -868,18 +968,16 @@ def test_18_clinical_trials_for_spatial_targets():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Search for trials targeting EGFR in breast cancer
     result = tu.tools.ClinicalTrials_search_studies(
-        action="search_studies",
-        condition="breast cancer",
-        intervention="EGFR",
-        limit=5
+        condition="breast cancer", intervention="EGFR", page_size=5
     )
     assert_test(isinstance(result, dict), "Result should be dict")
 
-    studies = result.get("studies", [])
-    total = result.get("total_count")
+    studies = result.get("data", {}).get("studies", [])
+    total = result.get("data", {}).get("total_count")
     print(f"  EGFR + breast cancer trials: {total if total else len(studies)}")
     for s in studies[:3]:
         nct = s.get("nctId", "")
@@ -900,6 +998,7 @@ def test_19_go_gene_annotations():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     test_genes = ["EGFR", "TP53", "CDH1"]
 
@@ -931,6 +1030,7 @@ def test_20_intact_interactions():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.intact_search_interactions(query="EGFR", max=5)
     if isinstance(result, dict):
@@ -962,6 +1062,7 @@ def test_21_small_gene_list():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     small_list = ["TP53", "EGFR", "MYC"]
 
@@ -987,16 +1088,60 @@ def test_22_large_gene_list():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Common spatially variable genes from a typical Visium experiment
     large_list = [
-        "EGFR", "MYC", "TP53", "BRCA1", "CDH1", "VIM", "COL1A1", "CD3E",
-        "CD8A", "CD68", "PECAM1", "KRT18", "ACTA2", "FAP", "PDGFRA",
-        "CXCL12", "CCL2", "HIF1A", "VEGFA", "MKI67", "ERBB2", "ESR1",
-        "PGR", "TOP2A", "CCNB1", "CDK1", "PLK1", "AURKB", "BIRC5",
-        "FN1", "COL3A1", "DCN", "LUM", "SPARC", "POSTN", "TGFB1",
-        "IL6", "TNF", "IFNG", "GZMA", "PRF1", "CD4", "FOXP3",
-        "CD163", "CSF1R", "S100A8", "S100A9", "MMP2", "MMP9", "SNAI1"
+        "EGFR",
+        "MYC",
+        "TP53",
+        "BRCA1",
+        "CDH1",
+        "VIM",
+        "COL1A1",
+        "CD3E",
+        "CD8A",
+        "CD68",
+        "PECAM1",
+        "KRT18",
+        "ACTA2",
+        "FAP",
+        "PDGFRA",
+        "CXCL12",
+        "CCL2",
+        "HIF1A",
+        "VEGFA",
+        "MKI67",
+        "ERBB2",
+        "ESR1",
+        "PGR",
+        "TOP2A",
+        "CCNB1",
+        "CDK1",
+        "PLK1",
+        "AURKB",
+        "BIRC5",
+        "FN1",
+        "COL3A1",
+        "DCN",
+        "LUM",
+        "SPARC",
+        "POSTN",
+        "TGFB1",
+        "IL6",
+        "TNF",
+        "IFNG",
+        "GZMA",
+        "PRF1",
+        "CD4",
+        "FOXP3",
+        "CD163",
+        "CSF1R",
+        "S100A8",
+        "S100A9",
+        "MMP2",
+        "MMP9",
+        "SNAI1",
     ]
 
     start = time.time()
@@ -1025,6 +1170,7 @@ def test_23_no_disease_context():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Normal liver genes (no disease)
     liver_genes = ["ALB", "HNF4A", "CYP3A4", "CYP2E1", "GLUL", "ASS1", "CPS1"]
@@ -1039,8 +1185,7 @@ def test_23_no_disease_context():
     # Get tissue expression for validation
     for gene in liver_genes[:2]:
         loc = tu.tools.HPA_get_subcellular_location(gene_name=gene)
-        if isinstance(loc, dict):
-            print(f"  {gene}: {loc.get('location_summary', 'N/A')[:60]}")
+        print(f"  {gene}: {loc['data']['location_summary'][:60]}")
 
     # Verify we can proceed without disease section
     print(f"  Analysis proceeds without disease context: OK")
@@ -1058,6 +1203,7 @@ def test_24_unknown_genes():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Mix of valid and potentially ambiguous genes
     test_genes = ["TP53", "NOTAREALGENE123", "CD3E"]
@@ -1067,7 +1213,7 @@ def test_24_unknown_genes():
 
     for gene in test_genes:
         result = tu.tools.MyGene_query_genes(query=gene)
-        hits = result.get("hits", [])
+        hits = result.get("data", {}).get("hits", [])
         if hits and any(h.get("symbol") == gene for h in hits):
             resolved += 1
             print(f"  {gene}: RESOLVED")
@@ -1092,6 +1238,7 @@ def test_25_single_domain():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Single domain with its markers
     domain_genes = ["EGFR", "MYC", "CCNB1", "MKI67", "TOP2A", "PCNA"]
@@ -1105,7 +1252,7 @@ def test_25_single_domain():
 
     # Interactions still work
     int_result = tu.tools.STRING_get_interaction_partners(
-        protein_ids=domain_genes, species=9606, limit=5
+        identifiers="\r".join(domain_genes), species=9606, limit=5
     )
     interactions = int_result.get("data", [])
     print(f"  Intra-domain interactions: {len(interactions)}")
@@ -1123,10 +1270,10 @@ def test_26_openalex_literature():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.openalex_literature_search(
-        query="spatial transcriptomics liver zonation",
-        per_page=5
+        query="spatial transcriptomics liver zonation", max_results=5
     )
 
     if isinstance(result, dict):
@@ -1152,13 +1299,16 @@ def test_27_reactome_individual_gene():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Map EGFR UniProt to Reactome pathways
     # First get UniProt ID
-    uniprot_result = tu.tools.UniProtIDMap_gene_to_uniprot(gene_name="EGFR", organism="human")
+    uniprot_result = tu.tools.UniProtIDMap_gene_to_uniprot(
+        gene_names="EGFR", tax_id=9606
+    )
 
     # Try direct Reactome mapping with known UniProt accession for EGFR
-    result = tu.tools.Reactome_map_uniprot_to_pathways(id="P00533")
+    result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P00533")
 
     if isinstance(result, list):
         print(f"  EGFR (P00533) pathways: {len(result)}")
@@ -1183,6 +1333,7 @@ def test_28_opentargets_drugs_for_target():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # EGFR - known drug target
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
@@ -1220,6 +1371,7 @@ def test_29_string_ppi_enrichment():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     genes = ["EGFR", "ERBB2", "ERBB3", "MET", "KRAS", "BRAF", "PIK3CA", "AKT1", "MTOR"]
 
@@ -1251,6 +1403,7 @@ def test_30_hpa_comprehensive():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     result = tu.tools.HPA_get_comprehensive_gene_details_by_ensembl_id(ensembl_id="ENSG00000146648")
     assert_test(isinstance(result, dict), "Result should be dict")
