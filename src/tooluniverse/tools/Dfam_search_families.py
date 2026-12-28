@@ -1,7 +1,7 @@
 """
 Dfam_search_families
 
-Search Dfam repeat families with explicit offset pagination and pages up to 1000 records. Returns...
+Search Dfam repeat families by name prefix, clade and repeat type. With clade, the answer holds t...
 """
 
 from typing import Any, Optional, Callable
@@ -11,6 +11,7 @@ from ._shared_client import get_shared_client
 def Dfam_search_families(
     name_prefix: Optional[str] = None,
     clade: Optional[str | int] = None,
+    clade_relatives: Optional[str] = "ancestors",
     repeat_type: Optional[str] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = 0,
@@ -20,7 +21,7 @@ def Dfam_search_families(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search Dfam repeat families with explicit offset pagination and pages up to 1000 records. Returns...
+    Search Dfam repeat families by name prefix, clade and repeat type. With clade, the answer holds t...
 
     Parameters
     ----------
@@ -28,6 +29,8 @@ def Dfam_search_families(
         TE family name prefix to search (e.g., 'AluS', 'L1M', 'SVA', 'MER'). Case-sen...
     clade : str | int
         Taxonomic clade: NCBI taxon id (9606 human, 40674 Mammalia), a scientific nam...
+    clade_relatives : str
+        Used with 'clade'. Dfam files a family under the clade it arose in: AluY unde...
     repeat_type : str
         Repeat type filter. Options: 'SINE', 'LINE', 'LTR', 'DNA', 'Satellite', 'RC',...
     limit : int
@@ -53,6 +56,7 @@ def Dfam_search_families(
         for k, v in {
             "name_prefix": name_prefix,
             "clade": clade,
+            "clade_relatives": clade_relatives,
             "repeat_type": repeat_type,
             "limit": limit,
             "offset": offset,

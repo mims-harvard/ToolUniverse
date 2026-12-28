@@ -33,6 +33,10 @@ sys.path.insert(0, str(repo_root))
 
 from tooluniverse import ToolUniverse  # noqa: E402
 
+# The same truthy set the loader uses to decide whether an opt-in tool is
+# switched on, imported rather than restated so the two cannot drift.
+from tooluniverse.execute_function import _TRUTHY_VALUES  # noqa: E402
+
 try:
     from jsonschema import validate, ValidationError
 
@@ -283,6 +287,24 @@ def run_tests(
             stats["tools"] += 1
             examples = tool.get("test_examples", [])
             schema = tool.get("return_schema")
+
+            # Skip a tool the operator has to switch on. A config carrying
+            # `opt_in_env` is not loaded at all unless that variable is set
+            # (execute_function records it in _excluded_opt_in_tools and
+            # answers every call with "set <VAR>=1"), so running its examples
+            # measures the opt-in, not the tool. Both python_executor tools
+            # were reported as 7 test failures on every weekly sweep for a
+            # refusal that is the shipped default since #995.
+            opt_in_env = tool.get("opt_in_env")
+            if (
+                opt_in_env
+                and os.getenv(opt_in_env, "").strip().lower() not in _TRUTHY_VALUES
+            ):
+                if args.verbose:
+                    print(f"  ⏭️  {name}: Skipped (needs {opt_in_env} set)")
+                stats["skipped"] += 1
+                stats["skipped_opt_in"] = stats.get("skipped_opt_in", 0) + 1
+                continue
 
             # Skip tools that require user-supplied local files (no fixture
             # we can ship covers the realistic use case). Tools that declare
@@ -625,6 +647,8 @@ def main():
         print(f"Skipped no examples: {stats['skipped_no_examples']}")
     if stats.get("skipped_llm_provider"):
         print(f"Skipped llm provider: {stats['skipped_llm_provider']}")
+    if stats.get("skipped_opt_in"):
+        print(f"Skipped opt in: {stats['skipped_opt_in']}")
     print("-" * 30)
     print(f"Schema Valid:     {stats['schema_valid']}")
     print(f"Schema Invalid:   {stats['schema_invalid']}")
