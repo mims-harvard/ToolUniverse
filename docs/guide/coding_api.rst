@@ -41,11 +41,11 @@ On success the shape is the tool's own. Most tools wrap their payload as
 Read the tool's ``Returns`` docstring rather than assuming — that variation is
 why the generated annotations are unions such as ``list[Any] | dict[str, Any]``.
 
-A dict answer that worked carries ``status: "success"``; a bare list answer
-carries no status, because there is nowhere to put one. Not every tool does
-this yet: the key was added to the 409 tools whose successes were measured
-without it, so if your code must work for any tool, treat a missing ``status``
-as "not stated" rather than as a failure, and read ``error`` to find one.
+Not every tool states a success yet. The key was added to the 409 tools whose
+successes were measured without it, so **treat a missing ``status`` as "not
+stated" rather than as a failure**, and read ``error`` to find one. Where a
+tool does state it, a dict answer that worked carries ``status: "success"``; a
+bare list answer carries none, because there is nowhere to put one.
 
 Error Handling
 --------------
