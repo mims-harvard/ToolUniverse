@@ -26,6 +26,13 @@ The only guards are the three ways a dict says, at its own top level, that the
 call did not succeed. They are there to catch a wrong call site, not to
 classify data.
 
+The test is whether a ``status`` key is present, not whether its value is
+useful, so an empty ``{"status": ""}`` is kept and never becomes
+``"success"``. Nobody has found a tool that returns one; the rule is written
+this way because replacing a value a tool deliberately set is the worse
+mistake, and a tool that finds itself answering an empty status should fix
+that where it builds the answer.
+
 A bare list is a legitimate answer shape and is left alone.
 """
 

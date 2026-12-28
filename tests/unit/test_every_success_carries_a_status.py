@@ -51,6 +51,9 @@ LEFT_ALONE = [
     {"status": "Recruiting", "nctId": "NCT00000102"},
     {"status": "COMPLETED", "job_id": "7"},
     {"status": "loading", "error": "retry shortly"},
+    # Presence is the test, not usefulness: an empty status a tool set itself
+    # is kept rather than replaced.
+    {"status": "", "results": [1]},
     {"error": "no key"},
     {"success": False, "missing_tools": ["x"]},
     [],

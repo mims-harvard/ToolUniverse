@@ -7,6 +7,10 @@ molecular formula, molecular weight, and more.
 
 API: https://cactus.nci.nih.gov/chemical/structure/
 No authentication required. Free public access.
+
+An identifier the resolver does not recognize is answered with HTTP 500 and an
+HTML "Page not found (404)" body, not with 404, so the body has to be read to
+tell an unknown identifier from a server that is down.
 """
 
 import requests
@@ -15,6 +19,12 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 CACTUS_BASE_URL = "https://cactus.nci.nih.gov/chemical/structure"
+
+#: CACTUS never answers 404 for an identifier it cannot resolve. It answers
+#: HTTP 500 and puts Django's own 404 page in the body:
+#: ``<h1>Page not found (404)</h1>``. The status alone cannot tell that apart
+#: from a real outage, so the body is what decides.
+NOT_FOUND_PAGE = "page not found (404)"
 
 VALID_REPRESENTATIONS = (
     "smiles",
@@ -69,11 +79,29 @@ class NCICACTUSTool(BaseTool):
 
         return self._resolve_single(identifier, representation)
 
+    @staticmethod
+    def _identifier_not_recognized(resp: requests.Response) -> bool:
+        """Whether a failed answer is the resolver's own "not found" page.
+
+        An identifier CACTUS does not recognize comes back as HTTP 500 carrying
+        ``<h1>Page not found (404)</h1>``, so reading the status alone reported
+        "NCI CACTUS HTTP 500" for a name that simply does not exist. A 5xx
+        without that page is a real outage and stays an error, which is why the
+        body, not the status, is what this reads.
+        """
+        if resp.status_code == 404:
+            return True
+        try:
+            body = resp.text or ""
+        except Exception:
+            return False
+        return NOT_FOUND_PAGE in body[:500].lower()
+
     def _resolve_single(self, identifier: str, representation: str) -> Dict[str, Any]:
         url = f"{CACTUS_BASE_URL}/{requests.utils.quote(identifier)}/{representation}"
         try:
             resp = requests.get(url, timeout=self.timeout)
-            if resp.status_code == 404:
+            if resp.status_code != 200 and self._identifier_not_recognized(resp):
                 return {
                     "status": "error",
                     "error": f"Could not resolve '{identifier}' — identifier not recognized",
@@ -109,7 +137,10 @@ class NCICACTUSTool(BaseTool):
             return {
                 "status": "error",
                 "error": f"NCI CACTUS HTTP {code}",
-                "retryable": code in (429, 502, 503),
+                # A 500 that reaches here is not an unknown identifier -- that
+                # case is answered above from the body -- so it is the service
+                # itself failing, and worth trying again.
+                "retryable": code in (429, 500, 502, 503, 504),
             }
         except Exception as e:
             return {
