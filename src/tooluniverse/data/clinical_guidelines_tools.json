@@ -70,7 +70,7 @@
                       "number",
                       "null"
                     ],
-                    "description": "Id of the published version: pass it as guideline_id to MAGICapp_get_recommendations, MAGICapp_get_sections or MAGICapp_get_guideline; check isLatestPublished before using it"
+                    "description": "Id of the published version: pass it as guideline_id to MAGICapp_get_recommendations, MAGICapp_get_sections or MAGICapp_get_guideline"
                   },
                   "guidelineId": {
                     "type": [
@@ -213,7 +213,7 @@
                       "boolean",
                       "null"
                     ],
-                    "description": "False when publishedId is a superseded published version"
+                    "description": "Passed through as the API gave it. The API answers false for every public guideline (467 of 467 on 2026-12-28, none true), so false does NOT mean publishedId is superseded and this field separates nothing"
                   },
                   "publishedPicoCount": {
                     "type": [

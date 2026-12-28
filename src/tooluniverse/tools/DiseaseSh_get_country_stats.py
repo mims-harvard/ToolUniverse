@@ -1,7 +1,7 @@
 """
 DiseaseSh_get_country_stats
 
-Get COVID-19 statistics for a specific country from the Disease.sh API. Returns total and daily c...
+Get COVID-19 statistics for a specific country from the Disease.sh API. Returns cumulative cases,...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def DiseaseSh_get_country_stats(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get COVID-19 statistics for a specific country from the Disease.sh API. Returns total and daily c...
+    Get COVID-19 statistics for a specific country from the Disease.sh API. Returns cumulative cases,...
 
     Parameters
     ----------
