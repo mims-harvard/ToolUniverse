@@ -359,3 +359,34 @@ def test_a_uniprot_record_answer_says_success(engine, monkeypatch):
     tool = engine._get_tool_instance("UniProt_get_uniref_cluster", cache=False)
     result = tool.run({"cluster_id": "UniRef90_P05067"})
     assert result["status"] == "success", result
+
+
+# The engine rule, stacked on the tool-side repair and aimed at a later version:
+# a tool that never calls `with_success_status` itself still answers with a
+# status, because `run_one_function` applies the same rule.
+
+
+def test_the_engine_gives_a_statusless_success_its_status(engine, monkeypatch):
+    tool = engine._get_tool_instance("MedlinePlus_search_topics_by_keyword", cache=False)
+    monkeypatch.setattr(engine, "_get_tool_instance", lambda *a, **k: tool)
+    monkeypatch.setattr(tool, "run", lambda *a, **k: {"topics": [{"title": "Asthma"}]})
+    result = engine.run_one_function(
+        {
+            "name": "MedlinePlus_search_topics_by_keyword",
+            "arguments": {"term": "asthma", "db": "healthTopics"},
+        }
+    )
+    assert result == {"topics": [{"title": "Asthma"}], "status": "success"}
+
+
+def test_the_engine_leaves_a_list_answer_a_list(engine, monkeypatch):
+    tool = engine._get_tool_instance("MedlinePlus_search_topics_by_keyword", cache=False)
+    monkeypatch.setattr(engine, "_get_tool_instance", lambda *a, **k: tool)
+    monkeypatch.setattr(tool, "run", lambda *a, **k: [{"title": "Asthma"}])
+    result = engine.run_one_function(
+        {
+            "name": "MedlinePlus_search_topics_by_keyword",
+            "arguments": {"term": "asthma", "db": "healthTopics"},
+        }
+    )
+    assert result == [{"title": "Asthma"}]
