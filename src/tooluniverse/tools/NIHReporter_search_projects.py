@@ -13,6 +13,7 @@ def NIHReporter_search_projects(
     fiscal_year: Optional[int] = None,
     organization: Optional[str] = None,
     limit: Optional[int] = None,
+    include_abstract: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def NIHReporter_search_projects(
         Optional grantee institution filter, e.g. 'Broad Institute'.
     limit : int
         Max projects to return, 1-100. Default 25.
+    include_abstract : bool
+        If true, each row also carries the project's scientific abstract and its publ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def NIHReporter_search_projects(
             "fiscal_year": fiscal_year,
             "organization": organization,
             "limit": limit,
+            "include_abstract": include_abstract,
         }.items()
         if v is not None
     }
