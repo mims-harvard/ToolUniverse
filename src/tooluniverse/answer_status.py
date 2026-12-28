@@ -9,8 +9,11 @@ beside the same tool's own ``{"status": "error", ...}`` failures. 409 of those
 415 call this; the six ``ComposeTool`` pipelines do not, because only a
 composition's own script knows whether one of its steps failed.
 
-Each repaired tool calls this at its own success return. It is deliberately not
-a rule in the engine, for a reason that applies to this module just as much:
+Each repaired tool calls this at its own success return, and
+``ToolUniverse.run_one_function`` and its async form apply it to every answer as
+well, beside ``utils.with_failure_status``, so a tool added later cannot leave
+it out. One reason to keep the rule shallow applies to this module just as
+much as it applied to keeping it out of the engine:
 **the engine cannot tell a payload dict from an answer dict, and this function
 cannot tell data from a failure.** ``error``, ``errors``, ``failed`` and
 ``success`` are ordinary words in scientific data -- a measurement error, a QC

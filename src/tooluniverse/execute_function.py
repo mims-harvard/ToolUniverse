@@ -61,6 +61,7 @@ from .exceptions import (
     ToolConfigError,
     ToolServerError,
 )
+from .answer_status import with_success_status
 from .base_tool import resolve_configured_operation
 from .identifier_advice import with_identifier_advice
 from .identifier_spelling import canonical_spelling
@@ -4029,9 +4030,11 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
-            result = with_failure_status(
-                with_identifier_advice(
-                    self.all_tool_dict.get(function_name), tool_arguments, result
+            result = with_success_status(
+                with_failure_status(
+                    with_identifier_advice(
+                        self.all_tool_dict.get(function_name), tool_arguments, result
+                    )
                 )
             )
 
@@ -4278,7 +4281,7 @@ class ToolUniverse:
             tool_arguments,
             result,
         )
-        result = with_failure_status(result)
+        result = with_success_status(with_failure_status(result))
 
         # Apply output hooks if enabled
         if self.hook_manager:
