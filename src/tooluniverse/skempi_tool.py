@@ -228,6 +228,19 @@ class SKEMPITool(BaseTool):
                 reader = csv.DictReader(
                     io.StringIO(response.text), delimiter=";"
                 )
+                # An error page parses as a CSV with one nonsense column, and
+                # every lookup then reports that the complex has no measured
+                # mutations. Check the dataset's own header before reading it.
+                if "#Pdb" not in (reader.fieldnames or []):
+                    raise ValueError(
+                        "SKEMPI did not return the dataset: the answer has no "
+                        "'#Pdb' column"
+                        + (
+                            " and begins with an HTML page"
+                            if response.text.lstrip()[:1] == "<"
+                            else ""
+                        )
+                    )
                 SKEMPITool._cache = [_parse_row(r) for r in reader]
         return SKEMPITool._cache
 

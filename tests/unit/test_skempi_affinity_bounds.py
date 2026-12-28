@@ -96,3 +96,22 @@ def test_bounds_stay_out_of_the_ddg_summary():
     assert summary["destabilizing_count"] == 1
     assert summary["measurements_with_bounded_ddg"] == 1
     assert summary["measurements_with_no_detectable_binding"] == 1
+
+
+def test_an_error_page_is_not_a_dataset_with_no_measurements():
+    """An HTML page parses as a CSV, and every complex then looks unmeasured."""
+    from unittest.mock import Mock, patch
+
+    page = Mock()
+    page.text = "<html><body>502 Bad Gateway</body></html>"
+    page.raise_for_status.return_value = None
+    SKEMPITool._cache = None
+    try:
+        with patch("tooluniverse.skempi_tool.requests.get", return_value=page):
+            result = SKEMPITool(
+                {"name": "SKEMPI_search_by_structure", "fields": {}}
+            ).run({"pdb_id": "1CSE"})
+    finally:
+        SKEMPITool._cache = None
+    assert result["status"] == "error"
+    assert "#Pdb" in result["error"]
