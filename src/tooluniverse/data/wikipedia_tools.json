@@ -126,6 +126,10 @@
       "type": "object",
       "description": "Wikipedia article content",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "title": {"type": "string", "description": "Article title"},
         "pageid": {"type": "integer", "description": "Wikipedia page ID"},
         "url": {"type": "string", "description": "Full URL to the article"},
@@ -197,6 +201,10 @@
       "type": "object",
       "description": "Wikipedia article summary",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "title": {"type": "string", "description": "Article title"},
         "pageid": {"type": "integer", "description": "Wikipedia page ID"},
         "url": {"type": "string", "description": "Full URL to the article"},

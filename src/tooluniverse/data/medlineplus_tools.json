@@ -71,6 +71,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "topics": {
           "type": "array",
           "items": {
@@ -293,6 +297,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "responses": {
           "type": "array",
           "items": {
@@ -438,6 +446,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "name": {
           "type": "string",
           "description": "Name of the genetic condition"
@@ -584,6 +596,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "name": {
           "type": "string",
           "description": "The protein name MedlinePlus titles the page with, e.g. 'apolipoprotein E' for APOE; see gene_symbol for the symbol"
@@ -707,6 +723,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "topics": {
               "type": "array",
               "description": "The pages returned, one row each.",

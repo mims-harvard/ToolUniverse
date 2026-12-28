@@ -18,6 +18,12 @@ from tooluniverse.answer_status import with_success_status
 pytestmark = pytest.mark.unit
 
 WITHOUT_STATUS = [
+    # A disclosed partial result is still a success: the disclosure is the
+    # contract, and there is no third word for it.
+    {"results": [1], "note": "one of three label sections was absent"},
+    {"results": [1], "total_reports_matching_query": None, "coverage_note": "x"},
+    {"answer": "x", "missing_tools": ["KeyGated"]},
+    {"error": None, "errors": [], "failed": 0, "data": [1]},
     {"topics": [], "total_available": 0},
     {"text": "the page"},
     {"data": {"entries": []}},
@@ -29,9 +35,20 @@ WITHOUT_STATUS = [
 LEFT_ALONE = [
     {"status": "success", "data": [1]},
     {"status": "error", "error": "down"},
+    # A service's own status, not the call's: a trial's recruitment state, a
+    # submitted job's run state, a cold model's. None of them may be replaced.
+    {"status": "Recruiting", "nctId": "NCT00000102"},
+    {"status": "COMPLETED", "job_id": "7"},
     {"status": "loading", "error": "retry shortly"},
     {"error": "no key"},
+    {"errors": ["one source refused"], "data": []},
+    {"failed": 3, "data": []},
     {"success": False, "missing_tools": ["x"]},
+    # An envelope holding another tool's failed answer is not a success.
+    {"step": {"status": "error", "error": "down"}, "other": {"data": [1]}},
+    {"step": {"error": "no gene name available"}},
+    {"step": {"success": False}},
+    {"steps": [{"data": [1]}, {"status": "error", "error": "down"}]},
     [],
     [{"accession": "SRR1"}],
     "text",
@@ -297,6 +314,24 @@ def test_listing_the_tools_says_success(engine):
     result = tool.run({"mode": "names", "limit": 3})
     assert result["status"] == "success", result
     assert result["total_tools"] > 0, result
+
+
+def test_a_pipeline_with_a_failed_step_is_not_called_a_success(engine, monkeypatch):
+    """Measured on BiomarkerDiscoveryWorkflow and ComprehensiveDrugDiscoveryPipeline:
+    three of their steps answer with their own `error`, and the envelope must not
+    say the whole run succeeded."""
+    tool = engine._get_tool_instance("BiomarkerDiscoveryWorkflow", cache=False)
+    monkeypatch.setattr(
+        tool,
+        "_execute_from_file",
+        lambda *a, **k: {
+            "protein_information": {"error": "No gene name or Ensembl ID available"},
+            "expression_data": {"status": "success", "data": [1]},
+        },
+    )
+    result = tool.run({"disease": "melanoma"})
+    assert "status" not in result, result
+    assert result["protein_information"]["error"], result
 
 
 def test_grepping_the_tools_says_success(engine):

@@ -97,6 +97,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",
@@ -284,6 +288,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "ontologyId": {
           "type": "string"
         },
@@ -741,6 +749,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "iri": {
           "type": "string"
         },
@@ -903,6 +915,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",
@@ -1083,6 +1099,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",

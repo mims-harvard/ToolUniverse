@@ -33,6 +33,10 @@
       "type": "object",
       "description": "Output of the tool execution.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "title": {
           "type": [
             "string",
@@ -83,6 +87,10 @@
           "type": "object",
           "description": "The page was fetched and its text extracted. The only key is the one named by fields.return_key.",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "text": {
               "type": "string",
               "description": "The extracted text, stripped. Empty when the page carried no text."

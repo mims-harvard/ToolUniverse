@@ -891,6 +891,10 @@
       "type": "object",
       "description": "Single SNP object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "rs_id": {
           "type": "string",
           "description": "dbSNP rs identifier"
@@ -2405,6 +2409,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "gene_name": {
           "type": "string"
         },

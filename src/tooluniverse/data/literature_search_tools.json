@@ -760,6 +760,10 @@
       ],
       "description": "Multi-agent search results with session_id and results summary",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "success": {
           "type": [
             "boolean",
