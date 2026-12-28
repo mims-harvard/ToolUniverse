@@ -790,10 +790,8 @@
                     ]
                   },
                   "content": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": "null",
+                    "description": "Always null. WHOGuidelinesTool._result sets it unconditionally and neither backend returns guideline text, so a caller must read `description` and follow `url` for the document itself. This was declared as a string, which it has never been."
                   },
                   "source": {
                     "type": [
