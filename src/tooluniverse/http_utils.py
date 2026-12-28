@@ -80,6 +80,35 @@ def redact_url_secrets(value: Any) -> Any:
     return _SENSITIVE_QUERY_VALUE_RE.sub(r"\1[REDACTED]", value)
 
 
+_CHANGES_AN_ADDRESS = re.compile(r"[?#&+%]")
+_ALREADY_ESCAPED = re.compile(r"%(?![2-9A-Fa-f][0-9A-Fa-f])")
+
+
+def quote_value(value: Any, slash: bool = False) -> str:
+    """Percent-encode what would end or change a value written into an address.
+
+    ``requests`` escapes spaces and other unsafe characters by itself but must
+    leave these alone, because it cannot tell a value from the address around
+    it: "HEAD & SHOULDERS" ended the query at "&", the nitrile "N#Cc1ccccc1"
+    was asked for as "N", and "+" is read as a space in a query. Everything
+    else is returned as it is, so an ordinary value gives the address it always
+    gave. Not for values passed through ``params=``, which are escaped already.
+
+    "/" is kept unless ``slash`` is true: several services (KEGG, bioRxiv,
+    Metabolomics Workbench) take it only as written and answer "%2F" with 404.
+
+    A value whose every "%" starts the escape of a printable character is
+    taken to be escaped by the caller and keeps those. Otherwise "%" is part
+    of the value, as in "0.9%" or the SMILES ring closure "%10".
+    """
+    text = str(value)
+    escaped = not _ALREADY_ESCAPED.search(text)
+    text = _CHANGES_AN_ADDRESS.sub(
+        lambda m: m[0] if m[0] == "%" and escaped else f"%{ord(m[0]):02X}", text
+    )
+    return text.replace("/", "%2F") if slash else text
+
+
 def _jittered_sleep(backoff_seconds: float, attempt: int) -> None:
     """Sleep with exponential backoff and a small random jitter."""
     sleep_s = backoff_seconds * (2**attempt)

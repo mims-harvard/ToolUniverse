@@ -76,7 +76,7 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    export TOOLUNIVERSE_CACHE_ENABLED=false
    
    # Custom cache location with 1-hour expiration
-   export TOOLUNIVERSE_CACHE_PATH=/tmp/my_cache.sqlite
+   export TOOLUNIVERSE_CACHE_PATH=~/.cache/tooluniverse/results.sqlite
    export TOOLUNIVERSE_CACHE_DEFAULT_TTL=3600
    
    # Large-scale batch processing (5M entries in memory)

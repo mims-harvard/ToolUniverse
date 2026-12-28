@@ -13,6 +13,7 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .tool_registry import register_tool
 
 BIOREGISTRY_API_URL = "https://bioregistry.io/api"
@@ -64,7 +65,7 @@ class BioregistryTool(BaseTool):
                 "error": "Both 'prefix' and 'identifier' are required (e.g., prefix='uniprot', identifier='P04637')",
             }
         try:
-            url = f"{BIOREGISTRY_API_URL}/reference/{prefix}:{identifier}"
+            url = f"{BIOREGISTRY_API_URL}/reference/{prefix}:{quote_value(identifier)}"
             resp = requests.get(url, timeout=self.timeout)
             if resp.status_code != 200:
                 return {

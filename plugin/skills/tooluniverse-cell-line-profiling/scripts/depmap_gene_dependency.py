@@ -19,7 +19,8 @@ Usage:
     python depmap_gene_dependency.py cell-line A375 --top 25   # genes A375 most depends on
 
 First call downloads CRISPRGeneEffect.csv (large, ~0.5 GB) + Model.csv and caches
-them under the OS temp dir (override with DEPMAP_CACHE_DIR); later calls are fast.
+them in ~/.cache/tooluniverse/depmap (or under XDG_CACHE_HOME; override with
+DEPMAP_CACHE_DIR); later calls are fast.
 Requires pandas. If DepMap's index serves a bot-check page the script says so and
 asks for the two files to be placed in the cache directory by hand.
 """
@@ -31,12 +32,13 @@ import csv
 import os
 import re
 import sys
-import tempfile
 import urllib.request
 
 DEPMAP_INDEX = "https://depmap.org/portal/api/download/files"
 CACHE_DIR = os.environ.get("DEPMAP_CACHE_DIR") or os.path.join(
-    tempfile.gettempdir(), "depmap_cache"
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+    "tooluniverse",
+    "depmap",
 )
 
 
@@ -76,7 +78,8 @@ def _cached(filename: str) -> str:
     path = os.path.join(CACHE_DIR, filename)
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         sys.stderr.write(f"Downloading {filename} (one-time; CRISPRGeneEffect is large)...\n")
-        urllib.request.urlretrieve(_latest_url(filename), path)
+        urllib.request.urlretrieve(_latest_url(filename), path + ".part")
+        os.replace(path + ".part", path)
     return path
 
 

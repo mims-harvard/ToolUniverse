@@ -2,6 +2,7 @@ import requests
 from typing import Any, Dict
 from urllib.parse import parse_qs, quote, urlparse
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .interpro_api import not_found_message
 from .tool_registry import register_tool
 
@@ -48,7 +49,7 @@ class InterProRESTTool(BaseTool):
             if k not in merged and "default" in schema:
                 merged[k] = schema["default"]
         for k, v in merged.items():
-            url = url.replace(f"{{{k}}}", str(v))
+            url = url.replace(f"{{{k}}}", quote_value(v))
         return url
 
     def _extract_data(self, data: Dict, extract_path: str = None) -> Any:
