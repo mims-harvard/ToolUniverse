@@ -74,7 +74,7 @@ Tools: `ClinVar_search_variants`, `gnomad_search_variants`, `gnomad_get_variant`
 >
 > **CIViC**: Use `civic_search_genes(query="<gene_symbol>")` to find the CIViC gene ID dynamically (do NOT rely on a hardcoded lookup table). Then use `civic_get_variants_by_gene(gene_id=<id>)` and `civic_search_evidence_items` for actionability details. If `civic_search_genes` returns no results, the gene may not be curated in CIViC — note this gap.
 >
-> **OncoKB note**: Demo mode only supports BRAF, TP53, ROS1. For other genes, set `ONCOKB_API_TOKEN` environment variable.
+> **OncoKB note**: it answers only with a login. Set the `ONCOKB_API_TOKEN` environment variable, or use CIViC.
 
 Use SpliceAI for: intronic variants near splice sites, synonymous variants, exonic variants near splice junctions.
 

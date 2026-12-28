@@ -182,7 +182,7 @@ first_50 = info["donors"]  # [{'time': 1, 'censored': True, 'survivalEstimate': 
 Returns `{status, data: {oncogenic, mutationEffect, highestSensitiveLevel, treatments: [{drugs, level, indication}]}}`.
 - `oncogenic`: "Oncogenic", "Likely Oncogenic", "Neutral", "Inconclusive", "Unknown".
 - `highestSensitiveLevel`: FDA approval level ("LEVEL_1"=FDA-approved, "LEVEL_2"=standard of care, etc.).
-- Demo mode available for BRAF, TP53, ROS1 without API key.
+- It does not answer without an API key.
 - Set ONCOKB_API_TOKEN for full access.
 
 ```python
@@ -333,5 +333,5 @@ See `tooluniverse-data-wrangling` skill for pagination, error handling, and form
 - `GDC_get_mutation_frequency` returns pan-cancer total only; per-cancer frequencies require `GDC_get_ssm_by_gene` per project.
 - `GDC_get_clinical_data` returns up to 100 cases per call; use `offset` for pagination.
 - Progenetix uses GRCh38 coordinates; provide GRCh38 positions for `Progenetix_cnv_search`.
-- `OncoKB_annotate_variant` without ONCOKB_API_TOKEN operates in demo mode (limited to BRAF, TP53, ROS1).
+- `OncoKB_annotate_variant` without ONCOKB_API_TOKEN does not answer; use CIViC.
 - Progenetix `filters` param requires NCIt CURIE format (e.g., "NCIT:C4017"), not free text.

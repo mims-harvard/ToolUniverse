@@ -34,6 +34,11 @@ PANGOLIN_URLS = {
     "38": "https://pangolin-38-xwkwwwxdwq-uc.a.run.app/pangolin/",
 }
 
+# Scanning distance in bases. Both services apply 500 when the parameter is
+# absent (measured 2026-12-28 on the hg37 and hg38 endpoints of both); the
+# schemas used to claim 50 for SpliceAI and 1000 for Pangolin.
+DEFAULT_DISTANCE = 500
+
 
 @register_tool("SpliceAITool")
 class SpliceAITool(BaseTool):
@@ -199,9 +204,16 @@ class SpliceAITool(BaseTool):
             base_url = SPLICEAI_URLS[genome]
             params = {"hg": genome, "variant": variant}
 
-            # Optional parameters
-            if "distance" in arguments:
-                params["distance"] = arguments["distance"]
+            # The declared default is sent, not merely documented: a
+            # JSON-Schema `default` is descriptive and nothing injects it, so
+            # before this the scanning distance was whatever the server chose.
+            # Measured 2026-12-28: both services default to 500, and sending
+            # distance=500 returns scores byte-identical to sending nothing.
+            params["distance"] = (
+                DEFAULT_DISTANCE
+                if arguments.get("distance") is None
+                else arguments["distance"]
+            )
             if "mask" in arguments:
                 params["mask"] = 1 if arguments["mask"] else 0
 
@@ -273,9 +285,16 @@ class SpliceAITool(BaseTool):
             base_url = PANGOLIN_URLS[genome]
             params = {"hg": genome, "variant": variant}
 
-            # Optional parameters
-            if "distance" in arguments:
-                params["distance"] = arguments["distance"]
+            # The declared default is sent, not merely documented: a
+            # JSON-Schema `default` is descriptive and nothing injects it, so
+            # before this the scanning distance was whatever the server chose.
+            # Measured 2026-12-28: both services default to 500, and sending
+            # distance=500 returns scores byte-identical to sending nothing.
+            params["distance"] = (
+                DEFAULT_DISTANCE
+                if arguments.get("distance") is None
+                else arguments["distance"]
+            )
             if "mask" in arguments:
                 params["mask"] = 1 if arguments["mask"] else 0
 

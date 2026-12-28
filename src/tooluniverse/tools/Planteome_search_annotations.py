@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def Planteome_search_annotations(
     query: str,
-    limit: Optional[int] = None,
+    limit: Optional[int] = 10,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,7 +24,7 @@ def Planteome_search_annotations(
     query : str
         Gene id or accession, e.g. 'AT4G32150'.
     limit : int
-        Max annotations to return, 1-100. Default 20.
+        Max annotations to return, 1-10. Default 10. Planteome's /api/search endpoint...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

@@ -17,6 +17,7 @@ Reference: Seo et al., NAR 2020 (PMID: 32442307)
 import requests
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
+from .http_utils import maintenance_page
 from .tool_registry import register_tool
 
 
@@ -100,6 +101,9 @@ class SYNERGxDBTool(BaseTool):
         """Make GET request to SYNERGxDB API."""
         url = f"{SYNERGXDB_BASE_URL}/{endpoint}"
         response = self.session.get(url, params=params or {}, timeout=self.timeout)
+        notice = maintenance_page(response)
+        if notice:
+            return {"ok": False, "error": f"SYNERGxDB: {notice}.", "retriable": True}
         if response.status_code == 200:
             return {"ok": True, "data": response.json()}
         elif response.status_code == 404:

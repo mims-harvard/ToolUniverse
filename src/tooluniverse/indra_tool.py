@@ -84,6 +84,12 @@ class INDRADBTool(BaseTool):
             "ev_limit": arguments.get("ev_limit", 2),
             "limit": arguments.get("limit", 10),
         }
+        # INDRA pages its statements and the wrapper never asked for a page
+        # past the first, so a caller had no way to reach the statements beyond
+        # `limit` and was never told they existed.
+        offset = arguments.get("offset")
+        if offset:
+            params["offset"] = offset
         stmt_type = arguments.get("type")
         if stmt_type:
             if stmt_type not in self.STATEMENT_TYPES:
@@ -153,16 +159,32 @@ class INDRADBTool(BaseTool):
                         }
                     )
                 results.append(entry)
-            return {
-                "status": "success",
-                "data": {
-                    "agent": agent,
-                    "type_filter": stmt_type,
-                    "statements": results,
-                    "statements_returned": data.get("statements_returned", 0),
-                    "total_evidence": data.get("total_evidence", 0),
-                },
+            # INDRA sets next_offset to offset+limit while a full page comes
+            # back and to null once the agent's statements run out, so it is
+            # the only reliable "there is more" signal. The response's own
+            # `end_of_statements` is not read on purpose: measured
+            # 2026-12-28 it is True on every page of TP53, including pages
+            # followed by more statements, so it cannot be believed.
+            next_offset = data.get("next_offset")
+            more_available = next_offset is not None
+            page: Dict[str, Any] = {
+                "agent": agent,
+                "type_filter": stmt_type,
+                "statements": results,
+                "statements_returned": data.get("statements_returned", 0),
+                "total_evidence": data.get("total_evidence", 0),
+                "offset": offset or 0,
+                "next_offset": next_offset,
+                "more_available": more_available,
             }
+            if more_available:
+                page["note"] = (
+                    "More statements match this query than were returned. Call "
+                    f"again with offset={next_offset} (same agent, type and "
+                    "limit) for the next page; each page holds different "
+                    "statements. INDRA caps limit at 500 per call."
+                )
+            return {"status": "success", "data": page}
         except Exception as e:
             return {"status": "error", "error": str(e)}
 

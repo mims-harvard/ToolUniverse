@@ -632,7 +632,7 @@
     "domain": "Drugs & Chemistry",
     "register_url": "https://www.oncokb.org/apiAccess",
     "purpose": "Annotate cancer variants with oncogenicity and matched therapy implications.",
-    "without": "Runs in demo mode (BRAF, TP53, ROS1 only) without a token.",
+    "without": "Answers nothing without a token: every endpoint but /info replies HTTP 401.",
     "used_by": [
       "oncokb_tools.json"
     ]
