@@ -156,7 +156,8 @@ Example configuration:
 Choose a folder of your own, not one in ``/tmp``. Entries are Python pickles, and
 reading a pickle can run code. So ``ToolUniverse`` does not use
 
-- a file or folder that belongs to another user. This also holds for ``root``
+- a file or folder that belongs to another user, or a folder inside one that another
+  user made in a place like ``/tmp``. This also holds for ``root``
   (``sudo``) and for a group that shares one file: give each user a file.
 - a file that everybody can write to, or a folder in which everybody can replace
   files (mode ``0777`` without the sticky bit), also further up the path.

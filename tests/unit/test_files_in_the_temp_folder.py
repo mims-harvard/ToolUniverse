@@ -251,19 +251,47 @@ def test_an_unusable_output_folder_is_replaced_and_named(
     folder = tmp_path / "home"
     folder.mkdir()
     if why == "another user":
+        tmp_path.chmod(0o1777)
         monkeypatch.setattr(os, "geteuid", lambda uid=os.geteuid(): uid + 1)
     elif why == "cannot be written":
         folder.chmod(0o500)
     else:
         folder = folder / "file" / "outputs"
         folder.parent.write_text("no folder can be made here")
+        with pytest.raises(OSError):  # a fault of the config
+            _hook(folder)
+        monkeypatch.setenv("HOME", str(folder.parent))
+    given = "~/outputs" if why == "missing home" else folder
     with patch("tooluniverse.output_hook._logger") as log:
-        hook = _hook(folder)
+        hook = _hook(given)
     path = _save(hook)
     assert path.parent.parent == shared
     assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
     said = log.warning.call_args.args
     assert str(folder) in said and str(path.parent) in said
+
+
+@needs_owners
+@pytest.mark.parametrize("inside", [False, True])
+@pytest.mark.parametrize("anybody", [False, True])
+def test_a_folder_of_a_colleague_is_used_unless_anybody_could_have_made_it(
+    cache_file, shared, tmp_path, monkeypatch, inside, anybody
+):
+    """A group's project folder is usually its leader's."""
+    leaders = tmp_path / "project"
+    leaders.mkdir()
+    folder = leaders / "mine" if inside else leaders
+    tmp_path.chmod(0o1777 if anybody else 0o755)
+    monkeypatch.setattr(
+        utils, "owned_by_another_user", lambda path: path == str(leaders)
+    )
+    monkeypatch.setattr(
+        sqlite_backend, "owned_by_another_user", utils.owned_by_another_user
+    )
+    assert (_save(_hook(folder)).parent == folder) is not anybody
+    # Reading a cache entry can run code: not directly in somebody else's folder
+    cache = _read(folder / "cache.sqlite")
+    assert (cache is not None) is (inside and not anybody)
 
 
 class _Runs:
@@ -333,7 +361,8 @@ def test_root_uses_a_folder_mounted_into_its_container(
     used = container and not account
     assert (_read(cache_file) is not None) is used
     assert (tmp_path / "ran").exists() is used
-    folder = tmp_path / "outputs"
+    shared.chmod(0o1777)
+    folder = shared / "outputs"
     folder.mkdir()
     assert (_save(_hook(folder)).parent == folder) is used
 
@@ -454,11 +483,11 @@ def test_a_log_swapped_in_during_the_opening_does_not_run(
         path = tmp_path / "mine" / "cache.sqlite"
         path.symlink_to(cache_file)
     try:
-        with patch("tooluniverse.cache.result_cache_manager.logger") as log:
+        with patch("tooluniverse.cache.result_cache_manager.logger") as logger:
             assert _read(path, warn_on_persistence_error=False) is None
     finally:
         cache_file.parent.parent.chmod(0o700)
-    said = str(log.warning.call_args.args[1])
+    said = str(logger.warning.call_args.args[1])
     open_folder = cache_file.parent.parent if where == "above" else cache_file.parent
     assert f"`chmod o-w {open_folder}`" in said
     assert not (tmp_path / "ran").exists()

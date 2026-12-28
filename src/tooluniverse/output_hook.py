@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 from tooluniverse.logging_config import get_logger
-from tooluniverse.utils import open_to_everybody, owned_by_another_user
+from tooluniverse.utils import open_to_everybody, taken_by_another_user
 
 _logger = get_logger(__name__)
 
@@ -1571,8 +1571,9 @@ class FileSaveHook(OutputHook):
 
     Configuration options:
     - temp_dir: Directory to save temporary files (default: system temp). One that
-      belongs to another user, in which everybody can replace files, or that cannot
-      be written to is replaced by a new private directory, with a warning.
+      another user made in a folder like /tmp, in which everybody can replace files,
+      or that cannot be written to is replaced by a new private directory, with a
+      warning.
     - file_prefix: Prefix for generated filenames (default: 'tool_output')
     - include_metadata: Whether to include metadata in the response (default: True)
     - auto_cleanup: Whether to remove this hook's old files. Default (None): yes in
@@ -1633,12 +1634,17 @@ class FileSaveHook(OutputHook):
             self.temp_dir = self._usable_folder(self.temp_dir)
 
     def _usable_folder(self, folder: str) -> str:
-        """``folder``, made if needed, or a new private one if it cannot be used."""
+        """``folder``, made if needed, or a new private one if it cannot be used.
+
+        Raises if it cannot be made, which is a fault of the config, except in the
+        home folder: a process can be without one, or with a read-only one.
+        """
+        in_home = str(folder).startswith("~")
         folder = self.os.path.expanduser(folder)
         try:
             self.os.makedirs(folder, mode=0o700, exist_ok=True)
-            if owned_by_another_user(folder):
-                problem = "it belongs to another user, who could change the files"
+            if taken := taken_by_another_user(folder):
+                problem = f"{taken} belongs to another user, who could change the files"
             elif open_to_everybody(folder):
                 problem = f"everybody can replace files in {open_to_everybody(folder)}"
             elif not self.os.access(folder, self.os.W_OK | self.os.X_OK):
@@ -1646,6 +1652,8 @@ class FileSaveHook(OutputHook):
             else:
                 return folder
         except OSError as e:
+            if not in_home:
+                raise
             problem = str(e)
         private = self.tempfile.mkdtemp(prefix="tooluniverse-outputs-")
         _logger.warning(

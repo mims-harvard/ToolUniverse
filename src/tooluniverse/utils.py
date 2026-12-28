@@ -126,6 +126,21 @@ def open_to_everybody(folder: str) -> Optional[str]:
     return None
 
 
+def taken_by_another_user(folder: str) -> Optional[str]:
+    """``folder``, or one above it, of another user in a folder like /tmp; else None.
+
+    There anybody can take a name before its user does. A folder of somebody else in
+    another place, such as a group's project folder, is no accident.
+    """
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        above = os.path.dirname(start)
+        while above != start:
+            if os.stat(above).st_mode & stat.S_IWOTH and owned_by_another_user(start):
+                return start
+            start, above = above, os.path.dirname(above)
+    return None
+
+
 def get_user_cache_dir() -> str:
     """
     Return a cross-platform user cache directory for ToolUniverse.

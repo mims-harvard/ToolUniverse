@@ -21,7 +21,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, Optional, Tuple
 
-from ..utils import open_to_everybody, owned_by_another_user
+from ..utils import open_to_everybody, owned_by_another_user, taken_by_another_user
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,9 @@ def _trusted_path(path: str) -> str:
     real = os.path.realpath(path)
     files = [real + ending for ending in ("", "-wal", "-shm", "-journal")]
     problem = None
-    for name in (os.path.dirname(path), os.path.dirname(real), path, *files):
+    taken = taken_by_another_user(os.path.dirname(path))
+    above = [taken] if taken else []
+    for name in (*above, os.path.dirname(path), os.path.dirname(real), path, *files):
         with suppress(FileNotFoundError):
             if owned_by_another_user(name):
                 problem = (
