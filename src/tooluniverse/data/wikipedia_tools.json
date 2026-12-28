@@ -35,6 +35,10 @@
       "type": "object",
       "description": "Search results from Wikipedia",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {"type": "string", "description": "The search query"},
         "language": {"type": "string", "description": "Wikipedia language code used"},
         "offset": {"type": "integer", "description": "Zero-based index of the first result in this page"},

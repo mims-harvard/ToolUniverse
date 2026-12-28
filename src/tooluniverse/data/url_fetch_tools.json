@@ -85,7 +85,7 @@
       "oneOf": [
         {
           "type": "object",
-          "description": "The page was fetched and its text extracted. The only key is the one named by fields.return_key.",
+          "description": "The page was fetched and its text extracted. The text is under the key named by fields.return_key, beside `status`.",
           "properties": {
             "status": {
               "type": "string",

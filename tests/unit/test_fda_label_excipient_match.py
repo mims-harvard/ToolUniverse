@@ -434,8 +434,8 @@ def test_the_excluded_excipient_match_is_reported_under_the_existing_note_key():
 
     assert "spl_product_data_elements" in result["note"]
     assert "Albuminex" in result["note"]
-    # No new envelope key: the caveat channels are `note` / `dedup_note` /
-    # `section_note`, all of which already existed.
+    # The caveat channels stay `note` / `dedup_note` / `section_note`; the only
+    # key added since is `status`, which every success now carries.
     assert set(result) <= {
         "meta",
         "results",

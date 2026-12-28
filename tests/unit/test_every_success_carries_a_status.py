@@ -2,9 +2,11 @@
 
 ``docs/guide/coding_api.rst`` tells a caller to read ``status``. Measured over
 1,029 tools called with their own ``test_examples``, 415 answered a good call
-with a dict carrying no ``status`` key at all, and 409 of them are repaired here -- beside, in the same tool, refusals
-that all said ``{"status": "error", ...}``. A caller that confirms a success
-with ``result.get("status") == "success"`` read those answers as not successes.
+with a dict carrying no ``status`` key at all -- beside, in the same tool,
+refusals that all said ``{"status": "error", ...}``. A caller that confirms a
+success with ``result.get("status") == "success"`` read those answers as not
+successes. 409 of the 415 are repaired here; the six ``ComposeTool`` pipelines
+are not, because only a composition's own script knows whether a step failed.
 
 A bare list is a legitimate answer shape and is left alone: ``PubTator3_Entity
 Autocomplete`` returns one, and wrapping it would break every caller indexing it.
