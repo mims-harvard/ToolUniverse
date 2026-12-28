@@ -25,7 +25,7 @@ def OncoKB_get_gene_info(
     operation : str
         Operation type (fixed: get_gene_info)
     gene : str
-        Gene symbol (e.g., BRAF, TP53, ROS1). Without ONCOKB_API_TOKEN only BRAF, TP5...
+        Gene symbol (e.g., BRAF, TP53, ROS1). ONCOKB_API_TOKEN is required; OncoKB an...
     gene_symbol : str
         Gene symbol alias — alternative to gene parameter
     stream_callback : Callable, optional

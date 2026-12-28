@@ -1,7 +1,7 @@
 [
   {
     "name": "NCBIDatasets_get_gene",
-    "description": "Get comprehensive gene information from the National Center for Biotechnology Information (NCBI) by Gene ID. Returns gene symbol, description, chromosomal location, genomic coordinates, cross-references to UniProt/Ensembl/OMIM, synonyms, and annotation details. Covers all organisms in the NCBI Gene database. No API key is required; optionally set NCBI_API_KEY for a higher request-rate limit. Example: gene_id 7157 returns TP53 (tumor protein p53) on chromosome 17.",
+    "description": "Get comprehensive gene information from the National Center for Biotechnology Information (NCBI) by Gene ID. Returns gene symbol, description, chromosomal location, genomic coordinates, cross-references to UniProt/Ensembl/OMIM, synonyms, and annotation details. Covers all organisms in the NCBI Gene database. No API key is required; optionally set NCBI_API_KEY for a higher request-rate limit. Example: gene_id 7157 returns TP53 (tumor protein p53) on chromosome 17. Use NCBIDatasets_get_gene_by_symbol to turn a gene symbol such as BRCA1 into the NCBI Gene id this tool needs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1167,7 +1167,7 @@
   },
   {
     "name": "NCBIDatasets_get_orthologs",
-    "description": "Get orthologous genes across species for a given NCBI Gene ID. NCBI's ortholog endpoint returns a complete set rather than honoring page_size, so this tool paginates that set locally and reports the exact total, has_more, and next_offset. Returns gene symbols, species, and gene types. Example: gene_id 7157 (TP53) currently has hundreds of cross-species ortholog records.",
+    "description": "Get orthologous genes across species for a given NCBI Gene ID. NCBI's ortholog endpoint returns a complete set rather than honoring page_size, so this tool paginates that set locally and reports the exact total, has_more, and next_offset. Returns gene symbols, species, and gene types. Example: gene_id 7157 (TP53) currently has hundreds of cross-species ortholog records. Use NCBIDatasets_get_gene_by_symbol to turn a gene symbol such as BRCA1 into the NCBI Gene id this tool needs.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1323,7 +1323,7 @@
   },
   {
     "name": "NCBIDatasets_get_taxonomy",
-    "description": "Get detailed taxonomy information from NCBI by taxonomy ID. Returns organism name, rank, full lineage (as bare ancestor tax_ids in `lineage`, and as resolved organism_name/rank pairs in `lineage_names`), current counts of genes/assemblies/RNA types, and child taxa. Covers all organisms in NCBI Taxonomy including bacteria, archaea, eukaryotes, and viruses. Example: tax_id 9606 returns Homo sapiens and its root-to-parent lineage.",
+    "description": "Get detailed taxonomy information from NCBI by taxonomy ID. Returns organism name, rank, full lineage (as bare ancestor tax_ids in `lineage`, and as resolved organism_name/rank pairs in `lineage_names`), current counts of genes/assemblies/RNA types, and child taxa. Covers all organisms in NCBI Taxonomy including bacteria, archaea, eukaryotes, and viruses. Example: tax_id 9606 returns Homo sapiens and its root-to-parent lineage. Use NCBIDatasets_suggest_taxonomy to turn an organism name into the taxonomy id this tool needs.",
     "parameter": {
       "type": "object",
       "properties": {

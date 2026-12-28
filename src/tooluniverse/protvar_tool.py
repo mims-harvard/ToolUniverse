@@ -8,7 +8,7 @@ functional annotations, population frequencies, pathogenicity predictions
 import json
 import re
 from typing import Any, Dict
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from tooluniverse.tool_registry import register_tool
@@ -416,7 +416,10 @@ def _population_entry(v: Dict[str, Any]) -> Dict[str, Any]:
             "consequence, clinical significance (ClinVar/UniProt/Ensembl), "
             "population allele frequencies (gnomAD, ClinVar MAF), SIFT/PolyPhen "
             "predictions, associated diseases and cross-references. Only "
-            "accession and position are needed."
+            "accession and position are needed. Add genomic_variant "
+            "(chr-pos-ref-alt) to also get the gnomAD per-allele frequencies "
+            "at that genomic position plus the chromosome and genomic "
+            "coordinate; the variant list itself is the same either way."
         ),
         "parameter": {
             "type": "object",
@@ -429,11 +432,18 @@ def _population_entry(v: Dict[str, Any]) -> Dict[str, Any]:
                     "type": "integer",
                     "description": "Amino acid position in the protein (1-based).",
                 },
-                "genomic_location": {
-                    "type": "integer",
+                "genomic_variant": {
+                    "type": "string",
                     "description": (
-                        "Optional genomic coordinate (GRCh38); ProtVar answers "
-                        "for the whole protein position without it."
+                        "Optional GRCh38 variant as 'chr-pos-ref-alt' (e.g. "
+                        "'17-7675089-G-A'). It does not filter the variant "
+                        "list -- the same rows come back with or without it. "
+                        "What it adds is the gnomAD per-allele frequency "
+                        "block (allele_frequencies) and the chromosome and "
+                        "genomic_position for that coordinate, which are "
+                        "null/empty otherwise. ProtVar ignores a value it "
+                        "cannot place and answers as if none were given; the "
+                        "reply then says genomic_variant_recognized: false."
                     ),
                 },
             },
@@ -449,7 +459,8 @@ class ProtVarPopulationTool:
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         acc = arguments.get("accession", "").strip()
         pos = arguments.get("position")
-        gloc = arguments.get("genomic_location")
+        gvar = arguments.get("genomic_variant")
+        gvar = gvar.strip() if isinstance(gvar, str) else None
         if not acc or pos is None:
             return {
                 "status": "error",
@@ -460,8 +471,13 @@ class ProtVarPopulationTool:
         timeout = int(self.tool_config.get("settings", {}).get("timeout", 30))
 
         url = f"{base}/population/{acc}/{pos}"
-        if gloc is not None:
-            url += f"?genomicLocation={gloc}"
+        # ProtVar's own OpenAPI spec declares exactly one query parameter for
+        # this endpoint: genomicVariant, a chr-pos-ref-alt string. The
+        # genomicLocation=<int> this tool used to send was not among them, and
+        # ProtVar drops query parameters it does not know without a word, so
+        # every answer was the unfiltered one with the input echoed back.
+        if gvar:
+            url += f"?genomicVariant={quote(gvar, safe='')}"
 
         try:
             result = _get_json(url, timeout=timeout)
@@ -476,12 +492,49 @@ class ProtVarPopulationTool:
             items.extend(legacy if isinstance(legacy, list) else [legacy])
         variants = [_population_entry(v) for v in items if isinstance(v, dict)]
 
-        return {
-            "status": "success",
-            "data": {
-                "accession": acc,
-                "position": pos,
-                "genomic_location": gloc,
-                "colocated_variants": variants,
-            },
+        # These three come back null/empty unless a genomicVariant ProtVar
+        # recognises was sent, and were dropped altogether before -- freqMap is
+        # the gnomAD per-allele frequency at the genomic position, which is
+        # what a caller asking for "population" data is usually after.
+        chromosome = result.get("chromosome")
+        genomic_position = result.get("genomicPosition")
+        freq_map = result.get("freqMap") or {}
+
+        data: Dict[str, Any] = {
+            "accession": acc,
+            "position": pos,
+            "genomic_variant": gvar,
+            "chromosome": chromosome,
+            "genomic_position": genomic_position,
+            "alt_base": result.get("altBase"),
+            "allele_frequencies": freq_map,
+            "colocated_variants": variants,
         }
+
+        notes = []
+        if gvar is not None:
+            # ProtVar falls back to the unfiltered answer for a variant it
+            # cannot place, with chromosome left null, so a typo or a wrong
+            # build would otherwise look like a clean hit.
+            recognized = chromosome is not None
+            data["genomic_variant_recognized"] = recognized
+            if not recognized:
+                notes.append(
+                    f"ProtVar did not recognise genomic_variant '{gvar}' and "
+                    "answered for the whole protein position instead: "
+                    "chromosome, genomic_position and allele_frequencies are "
+                    "empty. Expected format is GRCh38 'chr-pos-ref-alt', e.g. "
+                    "'17-7675089-G-A'."
+                )
+        else:
+            data["genomic_variant_recognized"] = None
+        if "genomic_location" in arguments:
+            notes.append(
+                "genomic_location was ignored: ProtVar never accepted it. Pass "
+                "genomic_variant as 'chr-pos-ref-alt' (e.g. '17-7675089-G-A') "
+                "to get allele_frequencies."
+            )
+        if notes:
+            data["note"] = " ".join(notes)
+
+        return {"status": "success", "data": data}

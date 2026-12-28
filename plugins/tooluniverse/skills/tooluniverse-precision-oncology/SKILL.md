@@ -141,7 +141,7 @@ Phase 6: Report Synthesis -> Executive summary + prioritized recommendations
 - `CPIC_list_guidelines` - Check for relevant PGx guidelines (e.g., DPYD for fluoropyrimidines in chemo regimens, UGT1A1 for irinotecan). No CPIC guidelines exist for EGFR TKIs.
 - `fda_pharmacogenomic_biomarkers` - FDA-labeled PGx biomarkers for the drug
 
-> **OncoKB demo mode**: Without `ONCOKB_API_TOKEN` env var, OncoKB only covers BRAF, TP53, ROS1. For other genes (EGFR, KRAS, ALK, etc.), set the API key or use CIViC as the primary evidence source.
+> **OncoKB needs a login**: without the `ONCOKB_API_TOKEN` env var OncoKB answers for no gene at all. Set the API key, or use CIViC as the primary evidence source.
 
 ### Phase 6: Literature
 - `PubMed_search_articles` - Published evidence (use `limit`, `mindate`, `maxdate` for date filtering)
