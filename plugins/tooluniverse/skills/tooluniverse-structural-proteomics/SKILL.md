@@ -14,6 +14,7 @@ Comprehensive structural data integration using ToolUniverse tools across PDB, A
 - AlphaFold confidence: `alphafold_get_summary`
 - Ligands/affinities: `PDBe_get_structure_ligands` and `BindingDB_get_ligands_by_uniprot`
 - Protein-protein binding mutations (ddG): `SKEMPI_search_by_structure`/`SKEMPI_search_by_protein`/`SKEMPI_get_mutation` -- BindingDB's protein-protein equivalent, for interface-mutation affinity effects rather than small-molecule ligands
+  - A measured ddG is only exact where `ddg_kcal_per_mol` is non-null. Where SKEMPI recorded a limit (`>1.5E-04`) the row carries `ddg_qualifier` and `ddg_bound_kcal_per_mol` instead, and `no_binding_detected` marks the rows where binding was looked for and not found. Never average, rank or compare a bound as if it were a value, and say which it is when a measured ddG is used to check a prediction.
 - Druggability: `ProteinsPlus_predict_binding_sites`
 
 ## COMPUTE, DON'T DESCRIBE
