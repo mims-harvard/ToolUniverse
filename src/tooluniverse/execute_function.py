@@ -93,6 +93,7 @@ from .credentials import (
     get_credential,
     has_credential_context,
     is_credential_name,
+    process_credentials,
 )
 from .credential_instance_cache import CredentialInstanceCache, config_version
 
@@ -2253,6 +2254,9 @@ class ToolUniverse:
             self._process_mcp_auto_loaders(only_prefix=prefix)
             return
 
+    # With the process's own keys: this can start inside a request (the first one, or one that
+    # wants a tool whose server was offline), but every later caller shares what it registers.
+    @process_credentials()
     def _process_mcp_auto_loaders(self, only_prefix: str | None = None):
         """
         Process any MCPAutoLoaderTool instances to automatically discover and register MCP tools.
