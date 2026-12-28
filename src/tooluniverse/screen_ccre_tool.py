@@ -342,6 +342,13 @@ class ScreenCcreTool(BaseTool):
                 continue
             element_start = r.get("chromStart")
             element_end = r.get("chromEnd")
+            # The element's own width, one of its reported properties rather
+            # than a derived convenience.
+            length = (
+                element_end - element_start
+                if element_start is not None and element_end is not None
+                else None
+            )
             # V4 publishes one maximum z-score per assay, so the element's
             # promoter/enhancer/CTCF signal and its *_max are the same number;
             # both keys are kept because callers read both.
@@ -354,11 +361,7 @@ class ScreenCcreTool(BaseTool):
                     "chrom": r.get("chrom"),
                     "start": element_start,
                     "end": element_end,
-                    "length": (
-                        element_end - element_start
-                        if element_start is not None and element_end is not None
-                        else None
-                    ),
+                    "length": length,
                     "element_type": code,
                     "element_class": element_class,
                     "is_proximal": code in _PROXIMAL_ELEMENT_TYPES,
