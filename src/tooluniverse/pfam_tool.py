@@ -19,6 +19,7 @@ import requests
 from typing import Dict, Any, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import not_found_message
 from .species_forms import TAXID, species_params
 
 
@@ -89,9 +90,11 @@ class PfamTool(BaseTool):
                     "accession",
                     arguments.get("pfam_accession", arguments.get("query", "")),
                 )
+                url = e.response.url if e.response is not None else ""
                 return {
                     "status": "error",
-                    "error": f"Not found in Pfam/InterPro: {param}",
+                    "error": not_found_message(url, param, "Pfam/InterPro"),
+                    "retriable": True,
                 }
             # NB: 204 never reaches here -- raise_for_status() only raises for
             # 4xx/5xx. It is handled as an empty result set by _json_or_none().
