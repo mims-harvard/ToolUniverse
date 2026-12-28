@@ -8,6 +8,7 @@ import os
 import tempfile
 from urllib.parse import urlparse
 from typing import Dict, Any
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -97,7 +98,7 @@ class FileDownloadTool(BaseTool):
                 filename = "downloaded_file"
             output_path = os.path.join(temp_dir, filename)
         try:
-            response = requests.get(
+            response = public_url.get(
                 url,
                 timeout=timeout,
                 allow_redirects=follow_redirects,
@@ -216,7 +217,7 @@ class BinaryDownloadTool(BaseTool):
                 return {"status": "error", "error": f"Failed to create directory: {e}"}
 
         try:
-            response = requests.get(
+            response = public_url.get(
                 url, timeout=timeout, stream=True, headers=_DEFAULT_HEADERS
             )
             response.raise_for_status()
@@ -275,7 +276,7 @@ class TextDownloadTool(BaseTool):
         encoding = arguments.get("encoding", None)  # Auto-detect if None
 
         try:
-            response = requests.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
+            response = public_url.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
             response.raise_for_status()
 
             if encoding:
