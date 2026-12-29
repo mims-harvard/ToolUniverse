@@ -159,6 +159,59 @@ _RECORD_FIELDS = {
 }
 
 
+def _evidence_status_breakdown(profile: dict, connection: dict) -> Dict[str, Any]:
+    """Split a molecular profile's evidence count by CIViC curation status.
+
+    `MolecularProfile.evidenceItems` pools SUBMITTED (not yet peer-reviewed)
+    evidence with ACCEPTED evidence and offers no status argument to filter it
+    -- confirmed by introspection: the connection takes only
+    (after, before, first, last, includeRejected). So the honest repair is to
+    state the split rather than to filter.
+
+    It matters because the pooled number reads as the peer-reviewed evidence for
+    the variant and the sibling `civic_search_evidence_items` defaults to
+    ACCEPTED, so the two tools answer "how much evidence is there" differently
+    with nothing saying so. Confirmed live on profile 4432 ("EGFR L858R OR EGFR
+    Exon 19 Deletion"): totalCount 13 = 10 accepted + 3 submitted, and EID12144
+    is SUBMITTED at evidenceLevel A with SENSITIVITYRESPONSE -- a pre-review
+    item that reads as top-tier evidence. Profile 4373 is 28 accepted + 16
+    submitted, so its "44" overstates reviewed evidence by 57%.
+    """
+    counts = profile.get("evidenceCountsByStatus")
+    if not isinstance(counts, dict):
+        return {}
+    accepted = counts.get("acceptedCount")
+    submitted = counts.get("submittedCount")
+    block: Dict[str, Any] = {
+        "evidence_counts_by_status": {
+            "accepted": accepted,
+            "submitted": submitted,
+            "rejected": counts.get("rejectedCount"),
+        }
+    }
+    on_page = [
+        node.get("status")
+        for node in (connection.get("nodes") or [])
+        if isinstance(node, dict)
+    ]
+    unreviewed_on_page = sum(1 for s in on_page if s and s != "ACCEPTED")
+    block["unaccepted_evidence_on_this_page"] = unreviewed_on_page
+    if submitted:
+        block["evidence_status_note"] = (
+            f"`evidence_total_results` pools CIViC curation statuses: of "
+            f"{(accepted or 0) + submitted} items, {accepted} are ACCEPTED "
+            f"(peer-reviewed) and {submitted} are SUBMITTED, i.e. curated but "
+            "NOT yet reviewed -- a SUBMITTED item can carry evidenceLevel A. "
+            "Each node states its own `status`; filter on it before counting "
+            "evidence, or use civic_search_evidence_items, which restricts to "
+            "ACCEPTED by default. CIViC's evidenceItems connection has no "
+            "status argument, so this count cannot be narrowed server-side. "
+            "REJECTED items are excluded by the service and are reported here "
+            "only for completeness."
+        )
+    return block
+
+
 def _gene_lookup_error(gene_name: str, failures: list) -> Dict[str, Any]:
     if failures:
         return {
@@ -708,7 +761,9 @@ class CIViCTool(BaseTool):
                 ("evidence_direction", CIVIC_EVIDENCE_DIRECTIONS),
             ):
                 _val = arguments.get(_enum_arg)
-                if _val is not None and str(_val).upper() not in _valid:
+                if _val is None:
+                    continue
+                if str(_val).upper() not in _valid:
                     return {
                         "status": "error",
                         "error": (
@@ -717,6 +772,17 @@ class CIViCTool(BaseTool):
                             + "."
                         ),
                     }
+                # The check above is case-insensitive but the value was sent as
+                # written, so a spelling this validator had just ACCEPTED was
+                # then refused by CIViC's GraphQL enum -- confirmed live:
+                # evidence_type="predictive" came back as the opaque
+                # '{"status":"error","error":"GraphQL query errors"}' this
+                # validator exists to prevent ('Expected "predictive" to be one
+                # of: DIAGNOSTIC, PROGNOSTIC, PREDICTIVE, ...'). `status` was
+                # already uppercased further down; these three were not.
+                if isinstance(_val, str) and _val != _val.upper():
+                    arguments = dict(arguments)
+                    arguments[_enum_arg] = _val.upper()
             _known_params = {
                 "molecular_profile",
                 "disease",
@@ -1330,6 +1396,7 @@ class CIViCTool(BaseTool):
                         "next_evidence_cursor": page_info.get("endCursor")
                         if has_more
                         else None,
+                        **_evidence_status_breakdown(profile, connection),
                     }
                 )
 
