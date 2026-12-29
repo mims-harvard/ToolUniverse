@@ -867,7 +867,7 @@ async def run(self, arguments, progress=None):
 - **Edge Cases**: `tests/unit/test_edge_cases.py` (12 tests)
 - **Unified Async API**: `tests/unit/test_unified_async_api.py` (16 tests)
 
-**Total Test Coverage**: 28/28 tests passing (100%)
+**Total Test Coverage**: 41/41 tests passing (100%)
 
 ---
 
@@ -881,4 +881,4 @@ Need help with MCP Tasks or async operations?
 
 ---
 
-**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients. 
+**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients.

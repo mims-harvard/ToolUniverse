@@ -182,6 +182,14 @@ dev = [
     # drag rdkit, matplotlib and plotly into every CI run.
     "scipy>=1.7.0",
     "networkx>=3.4.0",
+    # Same again, for the bundled skills' own scripts: the statistical-modeling
+    # scripts import statsmodels and sklearn, and tests/unit covers them. Until
+    # these were named here, test_sdtm_ordinal_text.py importorskip'd past the
+    # behaviour it exists to check, so it reported green in CI without ever
+    # running. Both have aarch64 and x86 wheels (measured: statsmodels 0.15.0,
+    # scikit-learn 1.10.0).
+    "statsmodels>=0.14",
+    "scikit-learn>=1.3",
     # tests/unit/test_core_pdf_default_backend.py asserts extractor_used ==
     # "markitdown", so the suite needs the converter even though no tool
     # requires it by default any more.
