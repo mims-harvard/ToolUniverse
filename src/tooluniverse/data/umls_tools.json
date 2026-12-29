@@ -29,9 +29,6 @@
       },
       "required": [
         "query"
-      ],
-      "required_api_keys": [
-        "UMLS_API_KEY"
       ]
     },
     "fields": {
@@ -139,9 +136,6 @@
       },
       "required": [
         "cui"
-      ],
-      "required_api_keys": [
-        "UMLS_API_KEY"
       ]
     },
     "fields": {
@@ -348,9 +342,6 @@
       },
       "required": [
         "query"
-      ],
-      "required_api_keys": [
-        "UMLS_API_KEY"
       ]
     },
     "fields": {
@@ -458,9 +449,6 @@
       },
       "required": [
         "query"
-      ],
-      "required_api_keys": [
-        "UMLS_API_KEY"
       ]
     },
     "fields": {
@@ -567,9 +555,6 @@
       },
       "required": [
         "query"
-      ],
-      "required_api_keys": [
-        "UMLS_API_KEY"
       ]
     },
     "fields": {

@@ -1,9 +1,9 @@
 """Starting the MCP server must not derive or load the same thing twice.
 
-A tool's listed input schema is put together from parts that FastMCP derived once
-per kind of parameter. It has to stay what FastMCP derives from the function's
-whole signature, whichever FastMCP version is installed, so these tests compare
-with exactly that.
+A tool lists its own input schema (test_smcp_lists_own_input_schemas.py), so
+FastMCP need not derive one from the function's signature. Everything else about
+the tool has to stay what FastMCP makes of the function, whichever version is
+installed, so these tests compare with exactly that.
 """
 
 import asyncio
@@ -79,7 +79,6 @@ SHAPES = [
             "b": {"oneOf": [{"type": "array", "items": {"type": "number"}}, _STR]},
         },
     ),
-    # These have to come from FastMCP itself.
     _config(
         "titles",
         {
@@ -125,12 +124,13 @@ def _derived_by_fastmcp(tool):
     )
 
 
-def _assert_same_as_fastmcp(tools):
+def _assert_same_as_fastmcp(tools, but=()):
     for tool in tools:
         expected = _derived_by_fastmcp(tool)
-        # The order of the keys too: it is what the client gets to read.
-        assert json.dumps(tool.parameters) == json.dumps(expected.parameters), tool.name
-        for field in type(expected).model_fields:
+        assert list(tool.parameters["properties"]) == list(
+            expected.parameters["properties"]
+        ), tool.name
+        for field in set(type(expected).model_fields) - set(but):
             assert getattr(tool, field) == getattr(expected, field), (tool.name, field)
 
 
@@ -148,23 +148,23 @@ def from_function_calls(monkeypatch):
     return calls
 
 
-def test_every_shape_is_listed_as_fastmcp_derives_it():
+def test_every_shape_is_registered_as_by_fastmcp():
     server = _server(SHAPES)
     tools = asyncio.run(server.get_tools())
     assert list(tools) == [config["name"] for config in SHAPES]
-    _assert_same_as_fastmcp(tools.values())
+    _assert_same_as_fastmcp(tools.values(), but=["parameters"])
 
 
-def test_shipped_tools_are_listed_as_fastmcp_derives_them():
+def test_shipped_tools_are_registered_as_by_fastmcp():
     tu = ToolUniverse()
     tu.load_tools()
     server = _server(tu.all_tools[::25])
     tools = asyncio.run(server.get_tools())
     assert len(tools) > 80
-    _assert_same_as_fastmcp(tools.values())
+    _assert_same_as_fastmcp(tools.values(), but=["parameters"])
 
 
-def test_fastmcp_is_asked_once_per_kind_of_parameter(from_function_calls):
+def test_fastmcp_is_not_asked_to_derive_schemas(from_function_calls):
     configs = [
         _config(
             f"tool_{i}",
@@ -180,16 +180,21 @@ def test_fastmcp_is_asked_once_per_kind_of_parameter(from_function_calls):
     tools = asyncio.run(server.get_tools())
     assert len(tools) == 30
     assert not [name for name in from_function_calls if name.startswith("tool_")]
-    assert len(from_function_calls) <= 3
+    assert len(from_function_calls) <= 1
     assert tools["tool_7"].parameters["properties"]["b"]["items"]["enum"] == ["7"]
 
 
 def test_listed_tools_share_no_part_of_their_schemas():
-    server = _server([_config("one", {"a": _STR}), _config("two", {"a": _STR})])
+    configs = [_config("one", {"a": _STR}), _config("two", {"a": _STR})]
+    server = _server(configs)
     tools = asyncio.run(server.get_tools())
-    tools["one"].parameters["properties"]["a"]["anyOf"].clear()
+    two = json.dumps(tools["two"].parameters)
+    tools["one"].parameters["properties"]["a"]["type"].clear()
     tools["one"].parameters["properties"]["b"] = {}
-    _assert_same_as_fastmcp([tools["two"]])
+    # The hosted service edits loaded configs in place.
+    configs[1]["parameter"]["properties"]["a"] = {"type": "integer"}
+    assert json.dumps(tools["two"].parameters) == two
+    assert _STR == {"type": "string", "description": "s"}
 
 
 @pytest.mark.parametrize("missing", ["_tool_without_parameters", "_function_tool"])

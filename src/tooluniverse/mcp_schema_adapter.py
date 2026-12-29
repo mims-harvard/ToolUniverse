@@ -7,13 +7,11 @@ Two separate jobs:
   contains nested unions or discriminators that a Python signature cannot
   represent faithfully.
 
-* ``register_signature_tool`` is for all other tools.  Their listed schema is
-  the one FastMCP derives from the generated Python signature, and calls are
-  checked against that signature.  FastMCP takes about 2 ms of processor time
-  per tool to derive it, which is most of the start of a server that lists every
-  tool.  The schemas differ only in descriptions and config fragments, so
-  FastMCP is asked once per kind of parameter, with placeholders, and the
-  answers are filled in for each tool.
+* ``register_signature_tool`` is for all other tools.  Calls are checked against
+  the generated Python signature, which is lenient, but what is listed is the
+  tool's own input schema: the schema FastMCP derives from the signature has
+  lost the defaults, the allowed values and the limits, and takes about 2 ms of
+  processor time per tool to derive.
 """
 
 from __future__ import annotations
@@ -21,7 +19,7 @@ from __future__ import annotations
 import functools
 import inspect
 from copy import deepcopy
-from typing import Annotated, Any, Awaitable, Callable, NamedTuple
+from typing import Any, Awaitable, Callable
 
 from jsonschema import Draft202012Validator
 
@@ -117,52 +115,8 @@ def register_schema_passthrough_tool(
     )
 
 
-class SignatureParameter(NamedTuple):
-    """One parameter of a generated tool function, as its schema needs it."""
-
-    python_type: Any
-    required: bool
-    description: Any
-    schema_extra: dict[str, Any] | None
-
-
 class _AskFastMCP(Exception):
-    """This tool's schema has to come from FastMCP itself."""
-
-
-_PLACEHOLDER = "tooluniverse-placeholder"
-
-
-def _probe_tool(parameter: SignatureParameter | None = None) -> Any:
-    """What FastMCP makes of a tool function with no parameter, or with this one."""
-    from fastmcp.tools import FunctionTool
-    from pydantic import Field
-
-    async def probe(**kwargs: Any) -> str:
-        return ""
-
-    parameters = []
-    if parameter is not None:
-        extra = (
-            {"json_schema_extra": parameter.schema_extra}
-            if parameter.schema_extra
-            else {}
-        )
-        field = Field(description=parameter.description, **extra)
-        parameters.append(
-            inspect.Parameter(
-                "probe",
-                inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                default=inspect.Parameter.empty if parameter.required else None,
-                annotation=Annotated[parameter.python_type, field],
-            )
-        )
-    probe.__signature__ = inspect.Signature(parameters)
-    probe.__annotations__ = {
-        **{item.name: item.annotation for item in parameters},
-        "return": str,
-    }
-    return FunctionTool.from_function(probe, description=_PLACEHOLDER)
+    """This tool has to be registered by FastMCP itself."""
 
 
 @functools.lru_cache(maxsize=1)
@@ -172,20 +126,28 @@ def _tool_without_parameters() -> Any:
     ``FunctionTool`` is a public class, but which fields ``from_function`` fills
     in may change between FastMCP versions.
     """
-    probe = _probe_tool()
+    from fastmcp.tools import FunctionTool
+
+    async def probe(**kwargs: Any) -> str:
+        return ""
+
+    # Set the way the generated tool functions have them, without a return type.
+    probe.__signature__ = inspect.Signature()
+    probe.__annotations__ = {"return": str}
+    derived = FunctionTool.from_function(probe, description="probe")
     direct = _function_tool(
-        probe,
-        name=probe.name,
-        description=probe.description,
-        parameters=probe.parameters,
-        annotations=probe.annotations,
-        fn=probe.fn,
+        derived,
+        name=derived.name,
+        description=derived.description,
+        parameters=derived.parameters,
+        annotations=derived.annotations,
+        fn=derived.fn,
     )
     same = all(
-        getattr(direct, field) == getattr(probe, field)
-        for field in type(probe).model_fields
+        getattr(direct, field) == getattr(derived, field)
+        for field in type(derived).model_fields
     )
-    return probe if same else None
+    return derived if same else None
 
 
 def _function_tool(like: Any, **fields: Any) -> Any:
@@ -196,83 +158,196 @@ def _function_tool(like: Any, **fields: Any) -> Any:
     )
 
 
-@functools.lru_cache(maxsize=512)
-def _schema_with_placeholders(
-    _type_repr: str, required: bool, extra_keys: tuple[str, ...], python_type: Any
-) -> dict[str, Any] | None:
-    """The input schema FastMCP derives for one parameter of this kind.
+_TYPES = {"string", "integer", "number", "boolean", "array", "object", "null"}
+_ROOT_KEYS = {"type", "properties", "required", "additionalProperties"}
+_ROOT_NOTES = {"title", "description", "$schema", "$id", "$comment"}
 
-    ``_type_repr`` is part of the cache key because ``Union[int, str]`` and
-    ``Union[str, int]`` are equal but give differently ordered schemas.
 
-    None means that a placeholder did not come back where it was put.
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def _is_schema(value: Any) -> bool:
+    """Whether a schema fragment is valid JSON Schema and stands on its own.
+
+    Validating with ``jsonschema`` would cost more than the derivation that is
+    being avoided. This looks at the same things for the keywords tools use;
+    whatever fails is listed as FastMCP derives it.
     """
-    extra = {key: {_PLACEHOLDER: key} for key in extra_keys}
-    schema = _probe_tool(
-        SignatureParameter(python_type, required, _PLACEHOLDER, extra)
-    ).parameters
-    prop = schema["properties"].get("probe", {})
-    if (
-        list(schema["properties"]) != ["probe"]
-        or schema.get("required", []) != (["probe"] if required else [])
-        or prop.get("description") != _PLACEHOLDER
-        or any(prop.get(key) != value for key, value in extra.items())
-    ):
+    if isinstance(value, bool):
+        return True
+    return isinstance(value, dict) and all(
+        isinstance(key, str) and _KEYWORDS.get(key, _anything)(item)
+        for key, item in value.items()
+    )
+
+
+def _anything(value: Any) -> bool:
+    return True
+
+
+def _is_schema_list(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(map(_is_schema, value))
+
+
+def _is_schema_map(value: Any) -> bool:
+    return isinstance(value, dict) and all(
+        isinstance(key, str) and _is_schema(item) for key, item in value.items()
+    )
+
+
+def _is_type(value: Any) -> bool:
+    names = value if isinstance(value, list) else [value]
+    return bool(names) and all(isinstance(n, str) and n in _TYPES for n in names)
+
+
+_KEYWORDS: dict[str, Callable[[Any], bool]] = {
+    "type": _is_type,
+    "enum": lambda value: isinstance(value, list) and bool(value),
+    "required": lambda value: isinstance(value, list) and all(map(_is_text, value)),
+    "uniqueItems": lambda value: isinstance(value, bool),
+    **dict.fromkeys(("description", "title", "format", "pattern"), _is_text),
+    **dict.fromkeys(("properties", "patternProperties"), _is_schema_map),
+    **dict.fromkeys(("anyOf", "oneOf", "allOf", "prefixItems"), _is_schema_list),
+    **dict.fromkeys(
+        (
+            "items",
+            "additionalProperties",
+            "propertyNames",
+            "contains",
+            "not",
+            "if",
+            "then",
+            "else",
+        ),
+        _is_schema,
+    ),
+    **dict.fromkeys(
+        ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"),
+        _is_number,
+    ),
+    **dict.fromkeys(
+        (
+            "minLength",
+            "maxLength",
+            "minItems",
+            "maxItems",
+            "minProperties",
+            "maxProperties",
+        ),
+        _is_count,
+    ),
+    # A reference may point outside the fragment.
+    **dict.fromkeys(
+        ("$ref", "$dynamicRef", "$defs", "definitions", "$id", "$anchor"),
+        lambda value: False,
+    ),
+}
+
+
+def _allows_null(schema: Any) -> bool:
+    """Whether an option without further conditions than its type takes null."""
+    declared = schema.get("type") if isinstance(schema, dict) else None
+    return declared == "null" or (isinstance(declared, list) and "null" in declared)
+
+
+def _listed_property(schema: Any, required: bool) -> dict[str, Any] | None:
+    """The tool's own schema of one input, taking everything a call may send.
+
+    None if the generated signature may refuse what this schema allows, or if
+    the schema is not valid.
+    """
+    if not isinstance(schema, dict):
         return None
-    return schema
-
-
-def _normalized(value: Any, parent_key: str | None = None) -> Any:
-    """Copy a schema fragment with its keys in the order pydantic writes them.
-
-    FastMCP also removes titles and resolves references; fragments that have any
-    are left to it.
-    """
-    if isinstance(value, dict):
-        if isinstance(value.get("title"), str) or "$ref" in value or "$defs" in value:
-            raise _AskFastMCP
-        keys = value if parent_key in ("properties", "default") else sorted(value)
-        return {key: _normalized(value[key], key) for key in keys}
-    if isinstance(value, list):
-        return [_normalized(item, parent_key) for item in value]
-    return value
-
-
-def _derive_input_schema(parameters: dict[str, SignatureParameter]) -> dict[str, Any]:
-    """The input schema FastMCP would derive from a signature of these parameters."""
-    if not parameters:
-        return deepcopy(_tool_without_parameters().parameters)
-    root: dict[str, Any] = {}
-    properties = {}
-    for name, item in parameters.items():
-        extra = item.schema_extra or {}
-        # FastMCP refuses a first parameter called self or cls, writes the keys of
-        # one called properties or default in another order, and fills in a missing
-        # description from the docstring.
-        if (
-            name in ("self", "cls", "properties", "default")
-            or not isinstance(item.description, str)
-            or not item.description
-            or "description" in extra
+    # A boolean here is the older way to write the list next to "properties".
+    own = {
+        key: value
+        for key, value in schema.items()
+        if key != "required" or isinstance(value, list)
+    }
+    if not _is_schema(own):
+        return None
+    own = deepcopy(own)
+    declared = own.pop("type", None)
+    options = own.get("oneOf")
+    if options is not None:
+        # The signature is made from the options, and only from their types.
+        if not all(isinstance(o, dict) and _is_text(o.get("type")) for o in options):
+            return None
+    elif declared is None:
+        # The signature takes a string when no type is given.
+        if any(key in own for key in ("anyOf", "allOf", "not", "if")) or not all(
+            map(_is_text, own.get("enum", [own.get("const", "")]))
         ):
-            raise _AskFastMCP
-        schema = _schema_with_placeholders(
-            repr(item.python_type),
-            item.required,
-            tuple(sorted(extra)),
-            item.python_type,
-        )
-        if schema is None:
-            raise _AskFastMCP
-        filled = {**schema["properties"]["probe"], **extra}
-        filled["description"] = item.description
-        properties[name] = _normalized(filled)
-        # Of a schema with required parameters, which has one key more.
-        if not root or item.required:
-            root = schema
-    required = [name for name, item in parameters.items() if item.required]
-    own = {"properties": properties, "required": required}
-    return {key: own[key] if key in own else deepcopy(root[key]) for key in root}
+            return None
+        declared = "string"
+
+    types = [declared] if isinstance(declared, str) else list(declared or [])
+    # Calls may give a number or a boolean as text, which clients that check
+    # arguments themselves have to know.
+    if options is None and declared in ("integer", "number", "boolean"):
+        types.append("string")
+    # They may also give null for an input they leave out. A model held to a
+    # schema in which every input is required has no other way to leave one out.
+    if not required:
+        if types and "null" not in types:
+            types.append("null")
+        if options is not None and not any(map(_allows_null, options)):
+            options.append({"type": "null"})
+        if "const" in own:
+            own.setdefault("enum", [own.pop("const")])
+        if "enum" in own and None not in own["enum"]:
+            own["enum"].append(None)
+        if any(key in own for key in ("anyOf", "allOf", "not", "if", "const")):
+            return None
+    # Some model providers refuse an array that does not mention its items.
+    for part in [{"type": types, "items": own.get("items")}, *(options or [])]:
+        if "array" in part["type"] and part.get("items") is None:
+            (own if part["type"] is types else part)["items"] = {}
+    if not types:
+        return own
+    return {"type": types if len(types) > 1 else types[0], **own}
+
+
+def _listed_input_schema(
+    like: Any,
+    schema: dict[str, Any],
+    required: list[str],
+    names: dict[str, str],
+    derive: Callable[[], dict[str, Any]],
+) -> dict[str, Any]:
+    """The tool's own input schema, for inputs called ``names[original name]``."""
+    # The Claude API refuses a tool with oneOf, anyOf or allOf at the top.
+    if (
+        set(schema) - _ROOT_KEYS - _ROOT_NOTES
+        or schema.get("type", "object") != "object"
+        # FastMCP does not take these names for a first parameter.
+        or not {"self", "cls"}.isdisjoint(names)
+    ):
+        raise _AskFastMCP
+    properties = {}
+    derived = None
+    for original, name in names.items():
+        listed = _listed_property(schema["properties"][original], original in required)
+        if listed is None:
+            derived = derived or derive()
+            listed = derived["properties"][name]
+        properties[name] = listed
+    # Also says that no other arguments are taken, which FastMCP enforces.
+    result = deepcopy(like.parameters)
+    result["properties"] = properties
+    listed_required = [name for original, name in names.items() if original in required]
+    if listed_required:
+        result["required"] = listed_required
+    return result
 
 
 def register_signature_tool(
@@ -280,16 +355,20 @@ def register_signature_tool(
     *,
     name: str,
     description: Any,
-    parameters: dict[str, SignatureParameter],
+    schema: dict[str, Any],
+    required: list[str],
+    names: dict[str, str],
     annotations: Any,
     fn: Callable[..., Awaitable[str]],
 ) -> None:
-    """Register ``fn``, whose signature consists of ``parameters``, as a tool.
+    """Register ``fn``, which was generated from ``schema``, as a tool.
 
-    The same as ``server.tool(description=..., annotations=...)(fn)``, which is
-    also what happens whenever the schema cannot be put together from parts.
+    ``names`` maps every input in ``schema`` to its name in the signature.
+    Calls are treated as those of ``server.tool(...)(fn)``, which is also what
+    registers the tool when its own schema cannot be listed.
     """
     from fastmcp import FastMCP
+    from fastmcp.tools import FunctionTool
 
     try:
         like = _tool_without_parameters()
@@ -303,13 +382,19 @@ def register_signature_tool(
             like,
             name=name,
             description=description,
-            parameters=_derive_input_schema(parameters),
+            parameters=_listed_input_schema(
+                like,
+                schema,
+                required,
+                names,
+                lambda: FunctionTool.from_function(fn).parameters,
+            ),
             annotations=annotations,
             fn=fn,
         )
     except Exception:
-        # Including anything unexpected from another FastMCP version: a slower
-        # start is better than a missing tool.
+        # Including anything unexpected from another FastMCP version: a less
+        # complete schema is better than a missing tool.
         server.tool(description=description, annotations=annotations)(fn)
         return
     server.add_tool(tool)
