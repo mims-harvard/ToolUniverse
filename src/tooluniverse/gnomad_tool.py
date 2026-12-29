@@ -154,6 +154,163 @@ def mitochondrial_variant_id(variant_id: Any) -> Optional[str]:
     return None
 
 
+# --- Population rows -------------------------------------------------------
+#
+# gnomAD returns `populations` as ONE FLAT LIST that mixes four different kinds
+# of row, with nothing but the shape of the `id` string telling them apart. On
+# GJB2 c.35delG (13-20189546-AC-A, gnomad_r4) the genome callset returns 276 of
+# them, in this order:
+#
+#   ancestry group            afr, amr, ami, asj, eas, fin, mid, nfe, sas,
+#                             remaining
+#   ...by sex                 afr_XX, afr_XY, ...
+#   sex across all ancestries XX, XY
+#   reference panel           hgdp:tu, hgdp:yoruba, 1kg:yri, 1kg:gbr, ... and
+#                             each of those by sex
+#
+# A caller taking "the highest population frequency" over that list gets
+# `hgdp:tu_XY` at af 0.0714 -- an HGDP reference panel of a few dozen people,
+# stratified by sex, eleven times the overall genome frequency of 0.00627, and
+# not a gnomAD ancestry group at all. That is how a subpopulation maximum comes
+# to be reported as a population frequency, and the tool's own description
+# promised only the ten ancestry groups "plus _XX/_XY sex splits", i.e. 30 rows.
+#
+# gnomAD v2 adds a fifth kind: SUBCONTINENTAL subdivisions of an ancestry group
+# spelled with the same underscore as the sex strata (confirmed live on
+# 13-20763685-AC-A, gnomad_r2_1: nfe_est, nfe_nwe, nfe_onf, nfe_seu, nfe_bgr,
+# nfe_swe, eas_jpn, eas_kor, eas_oea). Only `_XX`/`_XY` are sexes, so the suffix
+# is matched exactly rather than treated as "anything after an underscore".
+_SEX_SUFFIXES = ("XX", "XY")
+
+# gnomAD's ancestry-group codes, expanded. A bare code names no population to
+# anybody reading the answer: "ami" is the Amish and "remaining" is gnomAD's
+# bucket for individuals it could not assign to any group -- which is emphatically
+# not a population, though it sits in the list looking like one.
+_ANCESTRY_NAMES = {
+    "afr": "African/African American",
+    "ami": "Amish",
+    "amr": "Admixed American",
+    "asj": "Ashkenazi Jewish",
+    "eas": "East Asian",
+    "fin": "Finnish (European)",
+    "mid": "Middle Eastern",
+    "nfe": "Non-Finnish European",
+    "sas": "South Asian",
+    "oth": "Other (v2/v3 spelling of the unassigned bucket)",
+    "remaining": "Remaining individuals, not assigned to any ancestry group",
+    # v2 subcontinental subdivisions.
+    "eas_jpn": "Japanese (subdivision of East Asian)",
+    "eas_kor": "Korean (subdivision of East Asian)",
+    "eas_oea": "Other East Asian (subdivision of East Asian)",
+    "nfe_bgr": "Bulgarian (subdivision of Non-Finnish European)",
+    "nfe_est": "Estonian (subdivision of Non-Finnish European)",
+    "nfe_nwe": "North-western European (subdivision of Non-Finnish European)",
+    "nfe_onf": "Other Non-Finnish European (subdivision of Non-Finnish European)",
+    "nfe_seu": "Southern European (subdivision of Non-Finnish European)",
+    "nfe_swe": "Swedish (subdivision of Non-Finnish European)",
+}
+
+# The v2 subcontinental codes above are subdivisions of an ancestry group that
+# is ALSO in the list, so they get a grouping of their own: a maximum taken over
+# grouping == "ancestry_group" must not mix a parent group with a slice of
+# itself. Confirmed live on 13-20763685-AC-A (gnomad_r2_1 exomes): the list holds
+# nfe and nfe_nwe, nfe_seu, nfe_est, nfe_onf, nfe_bgr, nfe_swe side by side.
+_ANCESTRY_SUBGROUPS = frozenset(
+    code for code in _ANCESTRY_NAMES if "_" in code and code != "remaining"
+)
+
+# The cohorts gnomAD reports beside its own ancestry groups. These are reference
+# panels of tens to a few hundred people, included for comparison; their
+# frequencies are not gnomAD ancestry-group frequencies and their denominators
+# are orders of magnitude smaller.
+_PANEL_COHORTS = {
+    "hgdp": "Human Genome Diversity Project reference panel",
+    "1kg": "1000 Genomes Project reference panel",
+}
+
+
+def describe_population_id(population_id: Any) -> Dict[str, Any]:
+    """Say WHAT a gnomAD population row is, from its id alone.
+
+    Returns the keys that let a caller filter the flat list down to one level
+    before comparing or maximising over it: `grouping` (which of the kinds
+    above), `ancestry_id`/`ancestry` (the group, with the sex suffix and the
+    cohort prefix removed), `cohort` and `sex`.
+    """
+    text = str(population_id or "")
+    cohort = None
+    body = text
+    if ":" in text:
+        prefix, _, body = text.partition(":")
+        cohort = prefix.lower()
+
+    sex = None
+    for suffix in _SEX_SUFFIXES:
+        if body == suffix:
+            sex, body = suffix, ""
+            break
+        if body.endswith("_" + suffix):
+            sex, body = suffix, body[: -len(suffix) - 1]
+            break
+
+    is_panel = cohort in _PANEL_COHORTS
+    if not body:
+        # No ancestry left: either a sex total across the whole callset, or
+        # gnomAD's own unlabelled row (see _POPULATION_LIST_NOTE).
+        grouping = "sex_total" if sex else "unlabelled"
+    elif is_panel:
+        grouping = "reference_panel_by_sex" if sex else "reference_panel"
+    elif body in _ANCESTRY_SUBGROUPS:
+        grouping = "ancestry_subgroup_by_sex" if sex else "ancestry_subgroup"
+    else:
+        grouping = "ancestry_group_by_sex" if sex else "ancestry_group"
+
+    described: Dict[str, Any] = {
+        "grouping": grouping,
+        "ancestry_id": body or None,
+        "sex": sex,
+        "cohort": cohort or ("gnomad" if body or sex else None),
+    }
+    if is_panel:
+        described["ancestry"] = f"{body} -- {_PANEL_COHORTS[cohort]}" if body else None
+    else:
+        described["ancestry"] = _ANCESTRY_NAMES.get(body)
+    return described
+
+
+_POPULATION_LIST_NOTE = (
+    "`populations` is gnomAD's own flat list and mixes levels: gnomAD ancestry "
+    "groups (grouping='ancestry_group'), the same groups split by sex "
+    "('ancestry_group_by_sex'), in v2 their subcontinental subdivisions "
+    "('ancestry_subgroup', e.g. nfe_nwe inside nfe), sex totals across every "
+    "ancestry ('sex_total'), "
+    "and -- in v3/v4 genomes -- HGDP and 1000 Genomes reference panels and their "
+    "sex splits ('reference_panel', 'reference_panel_by_sex'), which are panels "
+    "of tens to a few hundred people and are NOT gnomAD ancestry groups. A "
+    "maximum taken over the whole list is therefore not a population frequency: "
+    "on GJB2 c.35delG it lands on hgdp:tu_XY at af 0.071, eleven times the "
+    "overall genome af. Filter on `grouping` == 'ancestry_group' before "
+    "comparing, and read gnomAD's own grpmax/faf95 from gnomad_get_variant for "
+    "the ACMG filtering allele frequency. Rows with grouping='unlabelled' carry "
+    "no population id at all: gnomAD sends one in the v4 joint callset whose "
+    "ac/an are the whole callset's totals, not a population's."
+)
+
+
+def summarise_population_levels(populations: list) -> Dict[str, Any]:
+    """How many rows of each kind the list holds, plus the note explaining why
+    that matters. Reported beside the rows so the mixture is visible without
+    reading all 276 of them."""
+    counts: Dict[str, int] = {}
+    for row in populations:
+        key = row.get("grouping") or "unknown"
+        counts[key] = counts.get(key, 0) + 1
+    return {
+        "population_row_counts": counts,
+        "populations_note": _POPULATION_LIST_NOTE,
+    }
+
+
 def _ratio(count: Any, total: Any) -> Optional[float]:
     """count/total, or None when either is missing or total is zero."""
     if not isinstance(count, (int, float)) or not total:
@@ -180,6 +337,10 @@ def build_mitochondrial_record(variant: Dict[str, Any]) -> Dict[str, Any]:
     populations = [
         {
             "id": population.get("id"),
+            # Same labelling as the nuclear callsets, so one reading habit works
+            # across the family: the mtDNA list carries the ancestry groups and
+            # their sex strata in one flat list too.
+            **describe_population_id(population.get("id")),
             "an": population.get("an"),
             "ac_hom": population.get("ac_hom"),
             "ac_het": population.get("ac_het"),
@@ -214,6 +375,7 @@ def build_mitochondrial_record(variant: Dict[str, Any]) -> Dict[str, Any]:
             "pon_ml_probability_of_pathogenicity"
         ),
         "populations": populations,
+        **summarise_population_levels(populations),
         "genome": None,
         "exome": None,
         "callset": "mitochondrial",
@@ -759,6 +921,10 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             populations.append(
                 {
                     "id": pop.get("id"),
+                    # WHICH population this is, and at which level. The id alone
+                    # is an opaque code on one of four different axes; see
+                    # describe_population_id.
+                    **describe_population_id(pop.get("id")),
                     "ac": ac,
                     "an": an,
                     "af": self._compute_af(ac, an),
@@ -775,6 +941,7 @@ class gnomADGetVariantPopulations(gnomADGraphQLTool):
             "filters": callset.get("filters"),
             "flags": callset.get("flags"),
             "populations": populations,
+            **summarise_population_levels(populations),
         }
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

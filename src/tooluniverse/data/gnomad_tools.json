@@ -1084,7 +1084,7 @@
   {
     "type": "gnomADGetVariantPopulations",
     "name": "gnomad_get_variant_populations",
-    "description": "Get per-ancestry (population-stratified) allele frequencies for a variant from gnomAD by `variant_id` (format like '1-55051215-G-GA'). Unlike `gnomad_get_variant` (aggregate AF only), this returns per-ancestry rows (`amr`, `nfe`, `fin`, `afr`, `eas`, `sas`, `asj`, `ami`, `mid`, `remaining`, plus `_XX`/`_XY` sex splits) with computed `af = ac / an` (af is null when an = 0), separated into `genome` and `exome` callsets. `dataset` defaults to `gnomad_r4`. Use `gnomad_search_variants` to find a `variant_id` from an rsID. `gnomad_r4` carries both genomes and exomes; `gnomad_r3` is genomes-only, so selecting it makes `exome` null for every variant (a property of the callset, not of the variant) and the response says so in `dataset_note`. This whole gnomAD family defaults to `gnomad_r4`; pass the same `dataset` to each tool to get matching numbers. Every response echoes `dataset` and `reference_genome` (gnomad_r2_1* and exac = GRCh37; gnomad_r3* and gnomad_r4* = GRCh38) so the callset that answered is never a guess. Mitochondrial variants (chrM, e.g. 'M-3243-A-G' = MELAS m.3243A>G; 'MT-' and 'chrM-' spellings are accepted) are answered from gnomAD's separate mtDNA callset, which only gnomad_r3 and gnomad_r4 carry. That answer has no `genome`/`exome` blocks: it reports `an` individuals with `ac_hom` homoplasmic and `ac_het` heteroplasmic carriers (plus `af_hom`/`af_het`), `max_heteroplasmy`, `excluded_ac`, MitoTIP and PON-mt-tRNA pathogenicity predictions, and `haplogroup_defining`. For gnomad_r4 the response also carries `joint`: the exomes and genomes called together, the frequency gnomAD's own v4 variant page reports. Use it rather than adding the two blocks: it carries a jointly computed `faf95` (the ACMG BA1/BS1 filtering allele frequency) and its own `filters`, which flag disagreements the separate blocks do not show -- GJB2 c.35delG and APOE rs7412 pass QC in both exomes and genomes while `joint.filters` is ['discrepant_frequencies']. `joint` is null for every dataset before v4.",
+    "description": "Get per-ancestry (population-stratified) allele frequencies for a variant from gnomAD by `variant_id` (format like '1-55051215-G-GA'). Unlike `gnomad_get_variant` (aggregate AF only), this returns per-population rows with computed `af = ac / an` (af is null when an = 0), separated into `genome` and `exome` callsets. IMPORTANT: `populations` is gnomAD's own FLAT list and mixes levels -- gnomAD ancestry groups (`amr`, `nfe`, `fin`, `afr`, `eas`, `sas`, `asj`, `ami`, `mid`, `remaining`), those groups split `_XX`/`_XY`, sex totals, in v2 their subcontinental subdivisions (`nfe_nwe`, `eas_jpn`, ...), and in v3/v4 genomes the HGDP and 1000 Genomes reference panels (`hgdp:*`, `1kg:*`) and their sex splits, which are panels of tens to a few hundred people and are NOT gnomAD ancestry groups. The genome callset of GJB2 c.35delG returns 276 such rows, and the highest `af` among them is `hgdp:tu_XY` at 0.071 -- eleven times the overall genome frequency of 0.0063. Every row therefore carries `grouping`, `ancestry_id`, `ancestry` (the code in words), `sex` and `cohort`: filter on `grouping == 'ancestry_group'` before comparing or maximising, and read gnomAD's own grpmax/faf95 from `gnomad_get_variant` for the ACMG filtering allele frequency. Each callset also reports `population_row_counts` and a `populations_note`. `dataset` defaults to `gnomad_r4`. Use `gnomad_search_variants` to find a `variant_id` from an rsID. `gnomad_r4` carries both genomes and exomes; `gnomad_r3` is genomes-only, so selecting it makes `exome` null for every variant (a property of the callset, not of the variant) and the response says so in `dataset_note`. This whole gnomAD family defaults to `gnomad_r4`; pass the same `dataset` to each tool to get matching numbers. Every response echoes `dataset` and `reference_genome` (gnomad_r2_1* and exac = GRCh37; gnomad_r3* and gnomad_r4* = GRCh38) so the callset that answered is never a guess. Mitochondrial variants (chrM, e.g. 'M-3243-A-G' = MELAS m.3243A>G; 'MT-' and 'chrM-' spellings are accepted) are answered from gnomAD's separate mtDNA callset, which only gnomad_r3 and gnomad_r4 carry. That answer has no `genome`/`exome` blocks: it reports `an` individuals with `ac_hom` homoplasmic and `ac_het` heteroplasmic carriers (plus `af_hom`/`af_het`), `max_heteroplasmy`, `excluded_ac`, MitoTIP and PON-mt-tRNA pathogenicity predictions, and `haplogroup_defining`. For gnomad_r4 the response also carries `joint`: the exomes and genomes called together, the frequency gnomAD's own v4 variant page reports. Use it rather than adding the two blocks: it carries a jointly computed `faf95` (the ACMG BA1/BS1 filtering allele frequency) and its own `filters`, which flag disagreements the separate blocks do not show -- GJB2 c.35delG and APOE rs7412 pass QC in both exomes and genomes while `joint.filters` is ['discrepant_frequencies']. `joint` is null for every dataset before v4.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1209,9 +1209,52 @@
                           "null"
                         ],
                         "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this population."
+                      },
+                      "grouping": {
+                        "type": "string",
+                        "enum": [
+                          "ancestry_group",
+                          "ancestry_group_by_sex",
+                          "ancestry_subgroup",
+                          "ancestry_subgroup_by_sex",
+                          "reference_panel",
+                          "reference_panel_by_sex",
+                          "sex_total",
+                          "unlabelled"
+                        ],
+                        "description": "WHICH LEVEL this row is, because gnomAD returns every level in one flat list. 'ancestry_group' is a gnomAD ancestry group (afr, amr, nfe, ...); '..._by_sex' is that group split XX/XY; 'ancestry_subgroup' is a v2 subcontinental subdivision of a group that is also in the list (nfe_nwe inside nfe); 'reference_panel' is an HGDP or 1000 Genomes panel of tens to a few hundred people, NOT a gnomAD ancestry group; 'sex_total' is XX or XY across a whole cohort; 'unlabelled' is a row gnomAD sends with no id at all. Filter to a single grouping before comparing or maximising -- a maximum over the mixed list is not a population frequency."
+                      },
+                      "ancestry_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The ancestry or panel code with the cohort prefix and the sex suffix removed, so rows for one population can be grouped across sexes. Null for a sex total or an unlabelled row."
+                      },
+                      "ancestry": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The population the code names in words, e.g. 'ami' -> 'Amish', 'mid' -> 'Middle Eastern', 'remaining' -> 'Remaining individuals, not assigned to any ancestry group'. Null when gnomAD's code has no documented expansion."
+                      },
+                      "sex": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'XX', 'XY', or null when the row is not sex-stratified."
+                      },
+                      "cohort": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'gnomad' for gnomAD's own groups, or 'hgdp' / '1kg' for a reference panel."
                       }
                     }
-                  }
+                  },
+                  "description": "gnomAD's own flat list of frequency rows for this callset. It mixes levels -- see each row's `grouping` and the callset's `populations_note`."
                 },
                 "homozygote_count": {
                   "type": [
@@ -1242,6 +1285,17 @@
                     "type": "string"
                   },
                   "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
+                },
+                "population_row_counts": {
+                  "type": "object",
+                  "description": "How many rows of each `grouping` the populations list holds, so the mixture is visible without reading all of them. On GJB2 c.35delG the genome callset returns 10 ancestry groups, 20 of their sex splits, 6 sex totals, 80 reference panels and 160 panel sex splits -- 276 rows in all.",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                },
+                "populations_note": {
+                  "type": "string",
+                  "description": "States that the populations list mixes ancestry groups, sex strata and HGDP/1000 Genomes reference panels, and that a maximum over the whole list is not a population frequency."
                 }
               }
             },
@@ -1314,9 +1368,52 @@
                           "null"
                         ],
                         "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this population."
+                      },
+                      "grouping": {
+                        "type": "string",
+                        "enum": [
+                          "ancestry_group",
+                          "ancestry_group_by_sex",
+                          "ancestry_subgroup",
+                          "ancestry_subgroup_by_sex",
+                          "reference_panel",
+                          "reference_panel_by_sex",
+                          "sex_total",
+                          "unlabelled"
+                        ],
+                        "description": "WHICH LEVEL this row is, because gnomAD returns every level in one flat list. 'ancestry_group' is a gnomAD ancestry group (afr, amr, nfe, ...); '..._by_sex' is that group split XX/XY; 'ancestry_subgroup' is a v2 subcontinental subdivision of a group that is also in the list (nfe_nwe inside nfe); 'reference_panel' is an HGDP or 1000 Genomes panel of tens to a few hundred people, NOT a gnomAD ancestry group; 'sex_total' is XX or XY across a whole cohort; 'unlabelled' is a row gnomAD sends with no id at all. Filter to a single grouping before comparing or maximising -- a maximum over the mixed list is not a population frequency."
+                      },
+                      "ancestry_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The ancestry or panel code with the cohort prefix and the sex suffix removed, so rows for one population can be grouped across sexes. Null for a sex total or an unlabelled row."
+                      },
+                      "ancestry": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The population the code names in words, e.g. 'ami' -> 'Amish', 'mid' -> 'Middle Eastern', 'remaining' -> 'Remaining individuals, not assigned to any ancestry group'. Null when gnomAD's code has no documented expansion."
+                      },
+                      "sex": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'XX', 'XY', or null when the row is not sex-stratified."
+                      },
+                      "cohort": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'gnomad' for gnomAD's own groups, or 'hgdp' / '1kg' for a reference panel."
                       }
                     }
-                  }
+                  },
+                  "description": "gnomAD's own flat list of frequency rows for this callset. It mixes levels -- see each row's `grouping` and the callset's `populations_note`."
                 },
                 "homozygote_count": {
                   "type": [
@@ -1347,6 +1444,17 @@
                     "type": "string"
                   },
                   "description": "gnomAD annotation flags for this callset (e.g. 'monoallelic')."
+                },
+                "population_row_counts": {
+                  "type": "object",
+                  "description": "How many rows of each `grouping` the populations list holds, so the mixture is visible without reading all of them. On GJB2 c.35delG the genome callset returns 10 ancestry groups, 20 of their sex splits, 6 sex totals, 80 reference panels and 160 panel sex splits -- 276 rows in all.",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                },
+                "populations_note": {
+                  "type": "string",
+                  "description": "States that the populations list mixes ancestry groups, sex strata and HGDP/1000 Genomes reference panels, and that a maximum over the whole list is not a population frequency."
                 }
               }
             },
@@ -1434,9 +1542,52 @@
                           "null"
                         ],
                         "description": "Number of hemizygous individuals (chrX/Y non-PAR) in this population."
+                      },
+                      "grouping": {
+                        "type": "string",
+                        "enum": [
+                          "ancestry_group",
+                          "ancestry_group_by_sex",
+                          "ancestry_subgroup",
+                          "ancestry_subgroup_by_sex",
+                          "reference_panel",
+                          "reference_panel_by_sex",
+                          "sex_total",
+                          "unlabelled"
+                        ],
+                        "description": "WHICH LEVEL this row is, because gnomAD returns every level in one flat list. 'ancestry_group' is a gnomAD ancestry group (afr, amr, nfe, ...); '..._by_sex' is that group split XX/XY; 'ancestry_subgroup' is a v2 subcontinental subdivision of a group that is also in the list (nfe_nwe inside nfe); 'reference_panel' is an HGDP or 1000 Genomes panel of tens to a few hundred people, NOT a gnomAD ancestry group; 'sex_total' is XX or XY across a whole cohort; 'unlabelled' is a row gnomAD sends with no id at all. Filter to a single grouping before comparing or maximising -- a maximum over the mixed list is not a population frequency."
+                      },
+                      "ancestry_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The ancestry or panel code with the cohort prefix and the sex suffix removed, so rows for one population can be grouped across sexes. Null for a sex total or an unlabelled row."
+                      },
+                      "ancestry": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The population the code names in words, e.g. 'ami' -> 'Amish', 'mid' -> 'Middle Eastern', 'remaining' -> 'Remaining individuals, not assigned to any ancestry group'. Null when gnomAD's code has no documented expansion."
+                      },
+                      "sex": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'XX', 'XY', or null when the row is not sex-stratified."
+                      },
+                      "cohort": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "'gnomad' for gnomAD's own groups, or 'hgdp' / '1kg' for a reference panel."
                       }
                     }
-                  }
+                  },
+                  "description": "gnomAD's own flat list of frequency rows for this callset. It mixes levels -- see each row's `grouping` and the callset's `populations_note`."
                 },
                 "homozygote_count": {
                   "type": [
@@ -1460,6 +1611,17 @@
                     "type": "string"
                   },
                   "description": "gnomAD QC filter flags for this callset. An empty list means the variant PASSed quality control; a non-empty list (e.g. ['AC0'], ['AS_VQSR'], ['RF','InbreedingCoeff']) means the allele frequency came from a variant that FAILED QC and must not be read at face value."
+                },
+                "population_row_counts": {
+                  "type": "object",
+                  "description": "How many rows of each `grouping` the populations list holds, so the mixture is visible without reading all of them. On GJB2 c.35delG the genome callset returns 10 ancestry groups, 20 of their sex splits, 6 sex totals, 80 reference panels and 160 panel sex splits -- 276 rows in all.",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                },
+                "populations_note": {
+                  "type": "string",
+                  "description": "States that the populations list mixes ancestry groups, sex strata and HGDP/1000 Genomes reference panels, and that a maximum over the whole list is not a population frequency."
                 }
               },
               "description": "gnomAD v4's joint callset: the exomes and genomes called together, with a jointly computed faf95 and its own `filters`, which flag exome/genome disagreement that neither block shows. Null for every dataset before v4, which had no joint call."
@@ -1582,10 +1744,65 @@
                 "array",
                 "null"
               ],
-              "description": "mtDNA answers only: per-haplogroup-ancestry rows with an/ac_hom/ac_het and computed af_hom/af_het.",
+              "description": "mtDNA answers only: per-ancestry rows with an/ac_hom/ac_het and computed af_hom/af_het. Labelled the same way as the nuclear callsets -- each row carries `grouping`, `ancestry_id`, `ancestry`, `sex` and `cohort`.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "grouping": {
+                    "type": "string",
+                    "enum": [
+                      "ancestry_group",
+                      "ancestry_group_by_sex",
+                      "ancestry_subgroup",
+                      "ancestry_subgroup_by_sex",
+                      "reference_panel",
+                      "reference_panel_by_sex",
+                      "sex_total",
+                      "unlabelled"
+                    ],
+                    "description": "WHICH LEVEL this row is, because gnomAD returns every level in one flat list. 'ancestry_group' is a gnomAD ancestry group (afr, amr, nfe, ...); '..._by_sex' is that group split XX/XY; 'ancestry_subgroup' is a v2 subcontinental subdivision of a group that is also in the list (nfe_nwe inside nfe); 'reference_panel' is an HGDP or 1000 Genomes panel of tens to a few hundred people, NOT a gnomAD ancestry group; 'sex_total' is XX or XY across a whole cohort; 'unlabelled' is a row gnomAD sends with no id at all. Filter to a single grouping before comparing or maximising -- a maximum over the mixed list is not a population frequency."
+                  },
+                  "ancestry_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The ancestry or panel code with the cohort prefix and the sex suffix removed, so rows for one population can be grouped across sexes. Null for a sex total or an unlabelled row."
+                  },
+                  "ancestry": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The population the code names in words, e.g. 'ami' -> 'Amish', 'mid' -> 'Middle Eastern', 'remaining' -> 'Remaining individuals, not assigned to any ancestry group'. Null when gnomAD's code has no documented expansion."
+                  },
+                  "sex": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'XX', 'XY', or null when the row is not sex-stratified."
+                  },
+                  "cohort": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'gnomad' for gnomAD's own groups, or 'hgdp' / '1kg' for a reference panel."
+                  }
+                }
               }
+            },
+            "population_row_counts": {
+              "type": "object",
+              "description": "How many rows of each `grouping` the populations list holds, so the mixture is visible without reading all of them. On GJB2 c.35delG the genome callset returns 10 ancestry groups, 20 of their sex splits, 6 sex totals, 80 reference panels and 160 panel sex splits -- 276 rows in all.",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "populations_note": {
+              "type": "string",
+              "description": "States that the populations list mixes ancestry groups, sex strata and HGDP/1000 Genomes reference panels, and that a maximum over the whole list is not a population frequency."
             }
           },
           "required": [
