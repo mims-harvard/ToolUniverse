@@ -1,7 +1,7 @@
 [
   {
     "name": "STRING_get_network",
-    "description": "Get the protein-protein interaction network for one or more proteins from STRING database. Returns all interactions (edges) between the query proteins and their neighbors, including confidence scores broken down by evidence type (experiments, co-expression, databases, text-mining, etc.). Different from STRING_get_functional_annotations (which returns GO/pathway annotations) and STRING_get_enrichment (which tests enrichment of a set). Use this to build or visualize PPI networks. Multiple proteins can be separated by carriage return characters (\\r).",
+    "description": "Get the protein-protein interaction network for one or more proteins from STRING database. Returns all interactions (edges) between the query proteins and their neighbors, including confidence scores broken down by evidence type (experiments, co-expression, databases, text-mining, etc.). Different from STRING_get_functional_annotations (which returns GO/pathway annotations) and STRING_get_enrichment (which tests enrichment of a set). Use this to build or visualize PPI networks. Multiple proteins can be separated by carriage return characters (\\r). STRING resolves each submitted identifier before building the network and drops one it cannot map without an error, so metadata.query_coverage names what every submitted identifier resolved to, which ones STRING could not map, and which mapped but appear on no returned edge.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -38,7 +38,7 @@
       "species_params": {"species": "taxid_int"},
       "endpoint": "https://string-db.org/api/json/network"
     },
-    "type": "SpeciesRESTTool",
+    "type": "STRINGNetworkTool",
     "test_examples": [
       {
         "identifiers": "TP53",
@@ -139,7 +139,7 @@
   },
   {
     "name": "STRING_get_interaction_partners",
-    "description": "Get ranked interaction partners for one protein from STRING. STRING's limit=0 returns the complete partner list for this endpoint, so ToolUniverse requests all partners then applies exact client-side pagination: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. metadata.total_results is exact. Returns detailed confidence scores by evidence type.",
+    "description": "Get ranked interaction partners for one protein from STRING. STRING's limit=0 returns the complete partner list for this endpoint, so ToolUniverse requests all partners then applies exact client-side pagination: start with offset=0 and continue with metadata.next_offset while metadata.has_more is true. metadata.total_results is exact. Returns detailed confidence scores by evidence type. metadata.query_coverage names what each submitted identifier resolved to (STRING renames aliases: MLL resolves to KMT2A) and lists any identifier STRING could not map, which it otherwise drops without an error.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -188,7 +188,7 @@
       "client_side_limit": true,
       "pagination": "client_side_offset"
     },
-    "type": "SpeciesRESTTool",
+    "type": "STRINGNetworkTool",
     "test_examples": [
       {
         "identifiers": "TP53",

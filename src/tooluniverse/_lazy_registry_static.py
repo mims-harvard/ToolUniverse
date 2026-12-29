@@ -763,6 +763,7 @@ STATIC_LAZY_REGISTRY = {
     "SSGSEATool": "ssgsea_tool",
     "STITCHTool": "stitch_tool",
     "STRINGExtTool": "string_ext_tool",
+    "STRINGNetworkTool": "string_tool",
     "STRINGRESTTool": "string_tool",
     "SYNERGxDBTool": "synergxdb_tool",
     "SciCrunchRRIDTool": "scicrunch_rrid_tool",
