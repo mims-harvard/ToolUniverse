@@ -71,19 +71,27 @@ class PackageTool(BaseTool):
 
         try:
             if source == "local":
-                return with_success_status(self._get_local_info(include_examples))
+                return with_success_status(
+                    self._get_local_info(include_examples), from_upstream=True
+                )
             elif source == "pypi":
-                return with_success_status(self._get_pypi_info(include_examples))
+                return with_success_status(
+                    self._get_pypi_info(include_examples), from_upstream=True
+                )
             else:  # auto - try PyPI first, fallback to local
                 try:
-                    return with_success_status(self._get_pypi_info(include_examples))
+                    # from_upstream: PyPI's own metadata; failures here raise
+                    # or carry status.
+                    return with_success_status(
+                        self._get_pypi_info(include_examples), from_upstream=True
+                    )
                 except Exception as e:
                     local = self._get_local_info(include_examples)
                     # The caller could not see why the live data is missing:
                     # the reason went to stdout and the answer looked normal.
                     if isinstance(local, dict):
                         local["pypi_error"] = str(e)
-                    return with_success_status(local)
+                    return with_success_status(local, from_upstream=True)
 
         except Exception as e:
             return {
