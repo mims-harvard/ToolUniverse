@@ -83,43 +83,12 @@ class NADACSaysWhenLimitCutDistinctNDCsTest(unittest.TestCase):
         self.assertIn("40 distinct NDCs", meta["completeness_note"])
 
 
-class CMSSpendingReportsMatchingRecordCountTest(unittest.TestCase):
-    """'insulin' matches 437 Part D records; a 20-row page is not all of them."""
-
-    def test_total_and_has_more_come_from_the_stats_endpoint(self):
-        tool = CMSDrugSpendingTool(
-            {"name": "Medicare_get_partd_drug_spending", "program": "part_d"}
-        )
-        rows = [{"Brnd_Name": f"Insulin {i}"} for i in range(20)]
-
-        def fake_get(url, **kwargs):
-            if url.endswith("/data/stats"):
-                return _json_response({"found_rows": 437, "total_rows": 14536})
-            return _json_response(rows)
-
-        with patch("tooluniverse.drug_pricing_tool.requests.get", side_effect=fake_get):
-            out = tool.run({"drug": "insulin"})
-        meta = out["metadata"]
-        self.assertEqual(meta["rows_returned"], 20)
-        self.assertEqual(meta["total_matching_records"], 437)
-        self.assertTrue(meta["has_more"])
-        self.assertIn("20 of 437", meta["completeness_note"])
-
-    def test_answer_is_still_served_when_the_count_cannot_be_read(self):
-        tool = CMSDrugSpendingTool(
-            {"name": "Medicare_get_partd_drug_spending", "program": "part_d"}
-        )
-
-        def fake_get(url, **kwargs):
-            if url.endswith("/data/stats"):
-                return _json_response({}, status=500)
-            return _json_response([{"Brnd_Name": "Eliquis"}])
-
-        with patch("tooluniverse.drug_pricing_tool.requests.get", side_effect=fake_get):
-            out = tool.run({"drug": "apixaban"})
-        self.assertEqual(out["status"], "success")
-        self.assertIsNone(out["metadata"]["total_matching_records"])
-        self.assertIn("may be incomplete", out["metadata"]["completeness_note"])
+# The CMS drug-spending page-as-total guard that stood here is gone: the
+# same defect was repaired in parallel by the drugs and pharmacology band
+# (#1579), whose mechanism main now carries, and whose own test file
+# test_cms_drug_spending_discloses_how_many_rows_matched.py guards it.
+# Two guards over one behaviour, asserting two different field names, is
+# how a repair gets undone by the next person who reads only one of them.
 
 
 class DBAASPExactLengthIsSentAsARangeTest(unittest.TestCase):
