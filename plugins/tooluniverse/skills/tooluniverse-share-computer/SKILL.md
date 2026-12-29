@@ -76,7 +76,7 @@ def score_protein(sequence: str, threshold: float = 0.5) -> dict:
 
 Rules that keep it safe and usable:
 
-- One decorated function per operation, with type hints and a docstring written for a scientist reading a tool list: it becomes the tool's description.
+- One decorated function per operation, with type hints and a docstring written for a scientist reading a tool list: all of it becomes the tool's description, and it is all a colleague's AI scientist knows. State each input's meaning, unit and limits, and leave out private notes.
 - Inputs are plain values (text, numbers, lists). Never accept a file path, a URL, SQL, a shell command, or a model name chosen by the caller.
 - Check input sizes. Return small JSON-friendly results (numbers, text, short lists); never return secrets, local paths, raw model objects or huge arrays.
 - Load models once at import time, not on every call.
