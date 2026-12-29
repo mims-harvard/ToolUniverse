@@ -101,7 +101,7 @@
   {
     "name": "BacDive_get_strain",
     "type": "BacDiveTool",
-    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures, pH, and media, oxygen tolerance, isolation source, and biosafety risk group. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Example: bacdive_id=24493. Use BacDive_search_by_taxon to find IDs.",
+    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures, pH, and media, oxygen tolerance, isolation source, and biosafety risk group. Accepts either a BacDive strain ID (e.g. 24493) or a culture collection number with its prefix (e.g. 'DSM 1088', 'ATCC 6051', 'JCM 1465'), which BacDive resolves to the strain. The two numbering systems are different: BacDive 962 is the strain catalogued as DSM 1088, while BacDive 1088 is a different organism entirely, so pass a catalogue number with its prefix rather than as a bare number. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Use BacDive_search_by_taxon to find IDs.",
     "fields": {
       "operation": "get_strain"
     },
@@ -116,7 +116,7 @@
             "integer",
             "string"
           ],
-          "description": "BacDive strain ID, e.g. 24493."
+          "description": "A BacDive strain ID as a number (e.g. 24493), or a culture collection number with its collection prefix (e.g. 'DSM 1088', 'ATCC 6051'). A bare number is read as a BacDive ID, never as a DSM number."
         }
       }
     },
@@ -376,6 +376,9 @@
       },
       {
         "bacdive_id": "1"
+      },
+      {
+        "bacdive_id": "DSM 1088"
       }
     ]
   }
