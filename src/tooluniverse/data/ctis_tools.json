@@ -249,7 +249,7 @@
     },
     {
         "name": "CTIS_search_trials_filtered",
-        "description": "Structured (filtered) search of the EU Clinical Trials Information System (CTIS) — the European clinical-trials register under the Clinical Trials Regulation. Unlike the free-text CTIS_search_trials, this narrows results with registry filters: medical condition, trial status code, trial phase code, age group code, gender code, has-results flag, sponsor name, therapeutic area, and country/member-state-concerned (MSC) or trial region. Combine filters to count and list precisely matching authorized EU/EEA trials. 'status' takes CTIS numeric status codes only (free text such as 'ongoing' is rejected): 1=Under evaluation, 2/3/4/5=Authorised (CTIS reports all four as sub-states of 'Authorised'), 6=Halted, 7=Suspended, 8=Ended, 9=Expired, 10=Revoked, 11=Not authorised, 12=Cancelled. Phase codes are strings like '1','2','3','4'. Age group codes: '1'=in utero, '2'=preterm/newborn through children, '3'=adults, '4'=elderly (use the CTIS public portal facet for exact codes). No API key required. Pagination is strict and one-based: returns exact total_records plus has_more and next_page; continue with identical filters and limit. Records preserve products, endpoints, detailed dates and age fields.",
+        "description": "Structured (filtered) search of the EU Clinical Trials Information System (CTIS) — the European clinical-trials register under the Clinical Trials Regulation. Unlike the free-text CTIS_search_trials, this narrows results with registry filters: medical condition, trial status code, trial phase code, age group code, gender, has-results flag, sponsor name, therapeutic area, and country/member-state-concerned (MSC) or trial region. Combine filters to count and list precisely matching authorized EU/EEA trials. CTIS ignores a filter value it does not recognise instead of refusing it, so every code below is checked against the live vocabulary first and an unknown value is an error, not a filtered-looking count over the whole register. 'status' takes CTIS numeric status codes only (free text such as 'ongoing' is rejected): 1=Under evaluation, 2/3/4/5=Authorised (CTIS reports all four as sub-states of 'Authorised'), 6=Halted, 7=Suspended, 8=Ended, 9=Expired, 10=Revoked, 11=Not authorised, 12=Cancelled. Phase codes are strings like '1','2','3','4'. Age group codes: '1'=in utero, '2'=preterm/newborn through children, '3'=adults, '4'=elderly (use the CTIS public portal facet for exact codes). No API key required. Pagination is strict and one-based: returns exact total_records plus has_more and next_page; continue with identical filters and limit. Records preserve products, endpoints, detailed dates and age fields. metadata.search_criteria shows the body CTIS was actually sent and metadata.filters_resolved spells out each resolved code.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -333,24 +333,32 @@
                 "gender_code": {
                     "type": [
                         "array",
+                        "integer",
                         "string",
                         "null"
                     ],
                     "items": {
-                        "type": "string"
+                        "type": [
+                            "integer",
+                            "string"
+                        ]
                     },
-                    "description": "Gender code(s) as strings. Accepts a single value or a list."
+                    "description": "Gender of participants: 1=Male, 2=Female (the name 'Male' or 'Female' is also accepted). Accepts a single value or a list. Any other value is rejected: CTIS ignores an unrecognised gender filter and answers with every trial, which would be reported as a filtered count."
                 },
                 "therapeutic_area": {
                     "type": [
                         "array",
+                        "integer",
                         "string",
                         "null"
                     ],
                     "items": {
-                        "type": "string"
+                        "type": [
+                            "integer",
+                            "string"
+                        ]
                     },
-                    "description": "Therapeutic area code(s). Accepts a single value or a list."
+                    "description": "Therapeutic area, as the CTIS code 1-58 or as the MeSH bracket code in its label ('C04' for Neoplasms, 'F03' for Mental Disorders, 'N06' for Environment and Public Health); the full label is also accepted. The CTIS code is a position in the CTIS list, NOT the MeSH number -- C04=4 but G13=47 and N05=56. Accepts a single value or a list. An unknown value is rejected, because CTIS ignores an unrecognised therapeutic area and returns every trial in the register."
                 },
                 "has_study_results": {
                     "type": [
@@ -380,35 +388,47 @@
                 "country": {
                     "type": [
                         "array",
+                        "integer",
                         "string",
                         "null"
                     ],
                     "items": {
-                        "type": "string"
+                        "type": [
+                            "integer",
+                            "string"
+                        ]
                     },
-                    "description": "Member State Concerned (MSC) country code(s). Accepts a single value or a list (alias for msc)."
+                    "description": "Member State Concerned: an EEA country, given as its ISO 3166-1 numeric code ('276'), its two- or three-letter code ('DE', 'DEU') or its name ('Germany'). CTIS itself only accepts the numeric form and answers anything else with zero trials, so this tool resolves the name or letter code and rejects a country that cannot be a Member State Concerned (anything outside the 30 EEA states). Accepts a single value or a list. Alias for msc."
                 },
                 "msc": {
                     "type": [
                         "array",
+                        "integer",
                         "string",
                         "null"
                     ],
                     "items": {
-                        "type": "string"
+                        "type": [
+                            "integer",
+                            "string"
+                        ]
                     },
-                    "description": "Member State Concerned (MSC) code(s). Accepts a single value or a list."
+                    "description": "Member State Concerned: an EEA country, given as its ISO 3166-1 numeric code ('276'), its two- or three-letter code ('DE', 'DEU') or its name ('Germany'). CTIS itself only accepts the numeric form and answers anything else with zero trials, so this tool resolves the name or letter code and rejects a country that cannot be a Member State Concerned (anything outside the 30 EEA states). Accepts a single value or a list."
                 },
                 "trial_region_code": {
                     "type": [
                         "array",
+                        "integer",
                         "string",
                         "null"
                     ],
                     "items": {
-                        "type": "string"
+                        "type": [
+                            "integer",
+                            "string"
+                        ]
                     },
-                    "description": "Trial region code(s) (e.g. EU/EEA vs partly outside). Accepts a single value or a list."
+                    "description": "Trial region: 1='EEA only', 2='Non-EEA only', 3='In both EEA and non-EEA' (the wording is also accepted). Accepts a single value or a list. Any other value is rejected rather than silently ignored."
                 },
                 "sort_by": {
                     "type": [
@@ -458,6 +478,21 @@
                 "query": "cancer",
                 "trial_phase_code": [
                     "3"
+                ],
+                "limit": 2
+            },
+            {
+                "query": "breast cancer",
+                "country": "Germany",
+                "gender_code": [
+                    2
+                ],
+                "limit": 2
+            },
+            {
+                "therapeutic_area": "C04",
+                "trial_region_code": [
+                    1
                 ],
                 "limit": 2
             }

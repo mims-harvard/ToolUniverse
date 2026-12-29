@@ -14,14 +14,14 @@ def CTIS_search_trials_filtered(
     status: Optional[list[Any] | int | str] = None,
     trial_phase_code: Optional[list[str] | str] = None,
     age_group_code: Optional[list[str] | str] = None,
-    gender_code: Optional[list[str] | str] = None,
-    therapeutic_area: Optional[list[str] | str] = None,
+    gender_code: Optional[list[Any] | int | str] = None,
+    therapeutic_area: Optional[list[Any] | int | str] = None,
     has_study_results: Optional[bool] = None,
     sponsor: Optional[str] = None,
     sponsor_type_code: Optional[list[str] | str] = None,
-    country: Optional[list[str] | str] = None,
-    msc: Optional[list[str] | str] = None,
-    trial_region_code: Optional[list[str] | str] = None,
+    country: Optional[list[Any] | int | str] = None,
+    msc: Optional[list[Any] | int | str] = None,
+    trial_region_code: Optional[list[Any] | int | str] = None,
     sort_by: Optional[str] = None,
     limit: Optional[int] = None,
     page: Optional[int] = None,
@@ -45,22 +45,22 @@ def CTIS_search_trials_filtered(
         Trial phase code(s) as strings, e.g. ['3'] for Phase III. Accepts a single va...
     age_group_code : list[str] | str
         Age group code(s) as strings, e.g. ['2']. Accepts a single value or a list.
-    gender_code : list[str] | str
-        Gender code(s) as strings. Accepts a single value or a list.
-    therapeutic_area : list[str] | str
-        Therapeutic area code(s). Accepts a single value or a list.
+    gender_code : list[Any] | int | str
+        Gender of participants: 1=Male, 2=Female (the name 'Male' or 'Female' is also...
+    therapeutic_area : list[Any] | int | str
+        Therapeutic area, as the CTIS code 1-58 or as the MeSH bracket code in its la...
     has_study_results : bool
         If true, return only trials that have posted study results.
     sponsor : str
         Sponsor name filter, e.g. 'Pfizer'.
     sponsor_type_code : list[str] | str
         Sponsor type code(s). Accepts a single value or a list.
-    country : list[str] | str
-        Member State Concerned (MSC) country code(s). Accepts a single value or a lis...
-    msc : list[str] | str
-        Member State Concerned (MSC) code(s). Accepts a single value or a list.
-    trial_region_code : list[str] | str
-        Trial region code(s) (e.g. EU/EEA vs partly outside). Accepts a single value ...
+    country : list[Any] | int | str
+        Member State Concerned: an EEA country, given as its ISO 3166-1 numeric code ...
+    msc : list[Any] | int | str
+        Member State Concerned: an EEA country, given as its ISO 3166-1 numeric code ...
+    trial_region_code : list[Any] | int | str
+        Trial region: 1='EEA only', 2='Non-EEA only', 3='In both EEA and non-EEA' (th...
     sort_by : str
         Optional CTIS sort key (e.g. by decision date).
     limit : int
