@@ -1,7 +1,7 @@
 [
   {
     "name": "umls_search_concepts",
-    "description": "Search for concepts in UMLS (Unified Medical Language System) using concept names or terms. UMLS provides access to multiple medical terminologies including SNOMED CT, ICD-10, ICD-11, LOINC, RxNorm, and more. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
+    "description": "Search for concepts in UMLS (Unified Medical Language System) using concept names or terms. UMLS provides access to multiple medical terminologies including SNOMED CT, ICD-10, ICD-11, LOINC, RxNorm, and more. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -14,15 +14,11 @@
           "type": "string",
           "description": "Source abbreviation(s) to filter by (e.g., 'SNOMEDCT_US', 'ICD10CM', 'LOINC', 'RXNORM'). Comma-separated for multiple sources. Optional, searches all sources if not specified."
         },
-        "pageNumber": {
-          "type": "integer",
-          "description": "Page number for pagination (default: 1)",
-          "default": 1
-        },
         "pageSize": {
           "type": "integer",
-          "description": "Number of results per page (default: 25, max: 25)",
-          "default": 25
+          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "minimum": 1,
+          "maximum": 200
         }
       },
       "required": [
@@ -81,14 +77,14 @@
             "integer",
             "null"
           ],
-          "description": "Page returned"
+          "description": "The page UMLS echoes back. Always 1: /search serves one page and supports no pagination, and this tool sends no page number."
         },
         "pageSize": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Page size applied"
+          "description": "The page size UMLS applied -- 200 unless a smaller pageSize was asked for."
         },
         "partialSearch": {
           "type": [
@@ -104,7 +100,6 @@
       {
         "query": "machine learning optimization",
         "sabs": "SNOMEDCT_US",
-        "pageNumber": 1,
         "pageSize": 25
       }
     ],
@@ -126,7 +121,7 @@
   },
   {
     "name": "umls_get_concept_details",
-    "description": "Get detailed information about a UMLS concept by its CUI (Concept Unique Identifier). Returns concept details, atoms, definitions, relations, and mappings to other terminologies. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
+    "description": "Get one UMLS concept by its CUI (Concept Unique Identifier): its preferred name, semantic types, and the UMLS addresses of its atoms, definitions and relations -- UMLS sends those three as links, not as text, so this tool returns the links and not the atoms, definitions or relations themselves. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -134,16 +129,6 @@
         "cui": {
           "type": "string",
           "description": "UMLS Concept Unique Identifier (CUI, e.g., 'C0004096')"
-        },
-        "pageNumber": {
-          "type": "integer",
-          "description": "Page number for pagination (default: 1)",
-          "default": 1
-        },
-        "pageSize": {
-          "type": "integer",
-          "description": "Number of results per page (default: 25)",
-          "default": 25
         }
       },
       "required": [
@@ -301,22 +286,20 @@
             "integer",
             "null"
           ],
-          "description": "Page returned"
+          "description": "The page UMLS echoes back. Always 1: this endpoint returns one concept and documents no paging parameter, and this tool sends none."
         },
         "pageSize": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Page size used"
+          "description": "The page size UMLS echoes back for a single-concept answer; this tool sends none."
         }
       }
     },
     "test_examples": [
       {
-        "cui": "C0011849",
-        "pageNumber": 1,
-        "pageSize": 25
+        "cui": "C0011849"
       }
     ],
     "required_api_keys": [
@@ -325,7 +308,7 @@
   },
   {
     "name": "icd_search_codes",
-    "description": "Search for ICD-10 or ICD-11 codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
+    "description": "Search for ICD-10 or ICD-11 codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -344,15 +327,11 @@
           "description": "ICD version to search (ICD10CM for US clinical modification, ICD10 for international, ICD11 for ICD-11)",
           "default": "ICD10CM"
         },
-        "pageNumber": {
-          "type": "integer",
-          "description": "Page number for pagination (default: 1)",
-          "default": 1
-        },
         "pageSize": {
           "type": "integer",
-          "description": "Number of results per page (default: 25, max: 25)",
-          "default": 25
+          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "minimum": 1,
+          "maximum": 200
         }
       },
       "required": [
@@ -412,14 +391,14 @@
             "integer",
             "null"
           ],
-          "description": "Which page of results this is."
+          "description": "The page UMLS echoes back. Always 1: /search serves one page and supports no pagination, and this tool sends no page number."
         },
         "pageSize": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Page size the UTS applied."
+          "description": "The page size UMLS applied -- 200 unless a smaller pageSize was asked for."
         },
         "partialSearch": {
           "type": [
@@ -434,7 +413,6 @@
       {
         "query": "machine learning optimization",
         "version": "ICD10CM",
-        "pageNumber": 1,
         "pageSize": 25
       }
     ],
@@ -444,7 +422,7 @@
   },
   {
     "name": "snomed_search_concepts",
-    "description": "Search for SNOMED CT concepts using UMLS. Returns matching concepts with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
+    "description": "Search for SNOMED CT concepts using UMLS. Returns matching concepts with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -453,15 +431,11 @@
           "type": "string",
           "description": "Search query (concept name or SNOMED CT code)"
         },
-        "pageNumber": {
-          "type": "integer",
-          "description": "Page number for pagination (default: 1)",
-          "default": 1
-        },
         "pageSize": {
           "type": "integer",
-          "description": "Number of results per page (default: 25, max: 25)",
-          "default": 25
+          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "minimum": 1,
+          "maximum": 200
         }
       },
       "required": [
@@ -521,14 +495,14 @@
             "integer",
             "null"
           ],
-          "description": "Which page of results this is."
+          "description": "The page UMLS echoes back. Always 1: /search serves one page and supports no pagination, and this tool sends no page number."
         },
         "pageSize": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Page size the UTS applied."
+          "description": "The page size UMLS applied -- 200 unless a smaller pageSize was asked for."
         },
         "partialSearch": {
           "type": [
@@ -542,7 +516,6 @@
     "test_examples": [
       {
         "query": "machine learning optimization",
-        "pageNumber": 1,
         "pageSize": 25
       }
     ],
@@ -552,7 +525,7 @@
   },
   {
     "name": "loinc_search_codes",
-    "description": "Search for LOINC (Logical Observation Identifiers Names and Codes) codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable.",
+    "description": "Search for LOINC (Logical Observation Identifiers Names and Codes) codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -561,15 +534,11 @@
           "type": "string",
           "description": "Search query (test name, component, or LOINC code)"
         },
-        "pageNumber": {
-          "type": "integer",
-          "description": "Page number for pagination (default: 1)",
-          "default": 1
-        },
         "pageSize": {
           "type": "integer",
-          "description": "Number of results per page (default: 25, max: 25)",
-          "default": 25
+          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "minimum": 1,
+          "maximum": 200
         }
       },
       "required": [
@@ -629,14 +598,14 @@
             "integer",
             "null"
           ],
-          "description": "Which page of results this is."
+          "description": "The page UMLS echoes back. Always 1: /search serves one page and supports no pagination, and this tool sends no page number."
         },
         "pageSize": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Page size the UTS applied."
+          "description": "The page size UMLS applied -- 200 unless a smaller pageSize was asked for."
         },
         "partialSearch": {
           "type": [
@@ -650,7 +619,6 @@
     "test_examples": [
       {
         "query": "machine learning optimization",
-        "pageNumber": 1,
         "pageSize": 25
       }
     ],

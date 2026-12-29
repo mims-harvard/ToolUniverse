@@ -25,6 +25,15 @@ class UMLSRESTTool(BaseTool):
             return None
         return api_key
 
+    def _supports_page_size(self) -> bool:
+        """Whether this tool's endpoint documents a pageSize parameter.
+
+        /search is the only endpoint behind these tools that lists one. The
+        content endpoints (/content/current/CUI/{cui}) document apiKey alone
+        and return a single concept.
+        """
+        return self.endpoint_template.startswith("/search")
+
     def _build_url(self, arguments: Dict[str, Any]) -> str:
         """Build the full URL from endpoint template and arguments."""
         endpoint = self.endpoint_template
@@ -68,33 +77,64 @@ class UMLSRESTTool(BaseTool):
         elif self.default_sabs:
             params["sabs"] = self.default_sabs
 
-        # Handle pagination
-        if "pageNumber" in arguments:
-            params["pageNumber"] = arguments["pageNumber"]
-        if "pageSize" in arguments:
-            params["pageSize"] = min(arguments["pageSize"], 25)  # Cap at 25
-
-        # Handle CUI for content endpoint
-        if "cui" in arguments:
-            # CUI is already in URL path, but may need additional params
-            pass
+        # Paging. NLM's own documentation for /search says "Each search
+        # request returns a single page of up to 200 results; pagination is no
+        # longer supported", and its parameter table has no pageNumber row:
+        # pageSize is listed with valid value 200, default 200, "Fixed value;
+        # pagination is not supported". /content/current/CUI/{cui} returns one
+        # concept and documents no paging parameter at all. So pageNumber is
+        # not sent on either endpoint any more, and pageSize only where it is
+        # documented. It used to be capped at 25, which asked the service for
+        # an eighth of the page it serves by default.
+        ignored = []
+        if arguments.get("pageNumber") is not None:
+            ignored.append("pageNumber")
+        if self._supports_page_size():
+            if arguments.get("pageSize") is not None:
+                try:
+                    params["pageSize"] = max(1, min(int(arguments["pageSize"]), 200))
+                except (TypeError, ValueError):
+                    return {
+                        "status": "error",
+                        "error": "pageSize must be a whole number from 1 to 200",
+                    }
+        elif arguments.get("pageSize") is not None:
+            ignored.append("pageSize")
 
         try:
             resp = requests.get(url, params=params, timeout=30)
             resp.raise_for_status()
             data = resp.json()
+            metadata = {
+                "source": "UMLS (Unified Medical Language System)",
+                "endpoint": url,
+                # Only what was really sent: an argument listed in
+                # ignored_arguments is absent here rather than echoed as
+                # though UMLS had acted on it.
+                "query": {k: v for k, v in params.items() if k != "apiKey"},
+                "note": (
+                    "UMLS provides access to multiple medical terminologies. "
+                    "Register for free API key at: https://uts.nlm.nih.gov/uts/"
+                ),
+            }
+            if self._supports_page_size():
+                metadata["pagination"] = (
+                    "UMLS /search answers with a single page of at most 200 "
+                    "results and supports no pagination, so there is no "
+                    "further page to fetch. data.result.recCount is how many "
+                    "records the query matched in all; narrow the query (sabs, "
+                    "a more specific string) to see matches beyond the page."
+                )
+            if ignored:
+                metadata["ignored_arguments"] = ignored
+                metadata["ignored_note"] = (
+                    f"{', '.join(ignored)} was not sent: this UMLS endpoint "
+                    "does not support it, so no paging was applied."
+                )
             return {
                 "status": "success",
                 "data": data,
-                "metadata": {
-                    "source": "UMLS (Unified Medical Language System)",
-                    "endpoint": url,
-                    "query": {k: v for k, v in params.items() if k != "apiKey"},
-                    "note": (
-                        "UMLS provides access to multiple medical terminologies. "
-                        "Register for free API key at: https://uts.nlm.nih.gov/uts/"
-                    ),
-                },
+                "metadata": metadata,
             }
         except requests.exceptions.RequestException as e:
             return {
