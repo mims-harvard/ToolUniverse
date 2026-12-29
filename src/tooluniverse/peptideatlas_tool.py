@@ -64,8 +64,12 @@ def _as_int(value: Any, default: int) -> int:
             "n_genome_locations, is_exon_spanning, protease_ids, and "
             "is_subpeptide_of. Distinct from sequence-derived peptide-coverage "
             "tools: PeptideAtlas adds empirical observation frequency and "
-            "proteotypic scoring. Keyless public CGI; default build is "
-            "Human 2026-01 (atlas_build_id=607)."
+            "proteotypic scoring. At most row_limit rows come back (default "
+            "500) and metadata.has_more says whether PeptideAtlas holds more; "
+            "GetPeptides reports no total and has no offset, so raise "
+            "row_limit to see further, and note the rows come in PeptideAtlas's "
+            "own order, not ranked by observation count. Keyless public CGI; "
+            "default build is Human 2026-01 (atlas_build_id=607)."
         ),
         "parameter": {
             "type": "object",
@@ -147,6 +151,20 @@ def _as_int(value: Any, default: int) -> int:
                                 "biosequence_name": {"type": ["string", "null"]},
                                 "row_limit": {"type": "integer"},
                                 "returned_count": {"type": "integer"},
+                                "has_more": {
+                                    "type": "boolean",
+                                    "description": (
+                                        "True when PeptideAtlas holds more "
+                                        "observed peptides than row_limit."
+                                    ),
+                                },
+                                "truncated": {"type": "boolean"},
+                                "warning": {
+                                    "type": "string",
+                                    "description": (
+                                        "Present only when rows were left out."
+                                    ),
+                                },
                             },
                         },
                     },
@@ -205,11 +223,19 @@ class PeptideAtlasGetObservedPeptidesTool(BaseTool):
         if biosequence is not None:
             biosequence = str(biosequence).strip() or None
 
+        # GetPeptides honours row_limit exactly and reports no total, so a
+        # full page used to be indistinguishable from a complete answer: the
+        # tool's own description says P02768 has "several thousand" observed
+        # peptides, yet a default call returned 500 rows with
+        # returned_count: 500 and nothing saying more existed. Measured live on
+        # 2026-12-29: row_limit=500 -> 500 records, row_limit=501 -> 501.
+        # Ask for one row more than the caller wants, return the asked-for
+        # number, and let the extra row prove there is another page.
         params: Dict[str, Any] = {
             "atlas_build_id": build_id,
             "output_mode": "json",
             "apply_action": "QUERY",
-            "row_limit": row_limit,
+            "row_limit": row_limit + 1,
         }
         if biosequence:
             params["biosequence_name_constraint"] = biosequence
@@ -257,15 +283,30 @@ class PeptideAtlasGetObservedPeptidesTool(BaseTool):
                 url=resp.url,
             )
 
+        has_more = len(records) > row_limit
+        records = records[:row_limit]
+
+        metadata: Dict[str, Any] = {
+            "source": "PeptideAtlas (SBEAMS PeptideAtlas, ISB)",
+            "url": resp.url,
+            "atlas_build_id": build_id,
+            "biosequence_name": biosequence,
+            "row_limit": row_limit,
+            "returned_count": len(records),
+            "has_more": has_more,
+            "truncated": has_more,
+        }
+        if has_more:
+            target = f" for {biosequence}" if biosequence else ""
+            metadata["warning"] = (
+                f"PeptideAtlas holds more than {row_limit} observed peptides"
+                f"{target} in build {build_id}; these are the first "
+                f"{row_limit}. GetPeptides reports no total and has no offset, "
+                "so raise row_limit to see more. The rows are NOT ranked by "
+                "observation count: the cut is PeptideAtlas's own order."
+            )
         return {
             "status": "success",
             "data": records,
-            "metadata": {
-                "source": "PeptideAtlas (SBEAMS PeptideAtlas, ISB)",
-                "url": resp.url,
-                "atlas_build_id": build_id,
-                "biosequence_name": biosequence,
-                "row_limit": row_limit,
-                "returned_count": len(records),
-            },
+            "metadata": metadata,
         }
