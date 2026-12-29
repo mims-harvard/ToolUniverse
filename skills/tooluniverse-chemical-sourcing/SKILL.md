@@ -124,12 +124,12 @@ Phase 5: Order Summary
 - `Enamine_get_compound` -- get Enamine compound details
   - Input: `enamine_id` (Enamine catalog number)
   - Output: structure, pricing, stock status, delivery time
-- `eMolecules_search` -- search across multiple vendors
-  - Input: `query` (name or SMILES), optional `max_results`
-  - Output: vendor list, catalog numbers, pricing
-- `eMolecules_get_compound` -- get eMolecules compound details
+- `eMolecules_search` -- build an eMolecules search across multiple vendors
+  - Input: `query` (name or keyword)
+  - Output: a `search_url` to browse 200+ suppliers; the vendor list and pricing are on that page, not in the answer
+- `eMolecules_get_compound` -- build a link to an eMolecules compound page
   - Input: `emol_id` (eMolecules ID)
-  - Output: vendors, pricing tiers, purity
+  - Output: a URL to the page carrying vendors, pricing tiers and availability
 - `Mcule_lookup_compound` -- look a compound up in Mcule
   - Input: `query` (SMILES, InChIKey or Mcule ID)
   - Output: Mcule IDs, availability, pricing
