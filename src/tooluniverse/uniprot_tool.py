@@ -1274,7 +1274,9 @@ class UniProtRESTTool(BaseTool):
             elif isinstance(result, dict) and "error" in result:
                 return result
 
-            return with_success_status(result)
+            # from_upstream: this is the entry's own content, selected by
+            # JSONPath; every failure above returns status itself.
+            return with_success_status(result, from_upstream=True)
 
         publication_metadata: Dict[str, Any] = {}
         publications = None
@@ -1317,7 +1319,8 @@ class UniProtRESTTool(BaseTool):
             if publications is not None:
                 data["additionalPublications"] = publications
             data["_tooluniverseMetadata"] = publication_metadata
-        return with_success_status(data)
+        # from_upstream: the UniProtKB entry as the service sent it.
+        return with_success_status(data, from_upstream=True)
 
     # Method bindings for backward compatibility
     def get_entry_by_accession(self, accession: str) -> Any:

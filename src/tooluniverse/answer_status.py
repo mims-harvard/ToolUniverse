@@ -26,6 +26,19 @@ The only guards are the three ways a dict says, at its own top level, that the
 call did not succeed. They are there to catch a wrong call site, not to
 classify data.
 
+Two of those three guards read words that upstream data may use at its own top
+level, and a few call sites hand this function a record exactly as the service
+sent it: there the top level is the service's, not the tool's. No service
+behind those sites uses either word today -- a GWAS association, a UniProtKB
+entry and PyPI's metadata were all read live for it -- so this is about a name
+a service may start using, not a fault anybody has seen. Such a call site
+passes ``from_upstream=True`` and only the ``status`` key decides. It is
+allowed only where the tool's own failures are known to carry ``status``
+themselves -- gwas_tool, uniprot_tool and package_tool all build
+``{"status": "error", ...}`` on every failure path -- so nothing is lost by
+not reading ``error`` there, and a field a service adds later cannot make the
+marker disappear for some records and not others.
+
 The test is whether a ``status`` key is present, not whether its value is
 useful, so an empty ``{"status": ""}`` is kept and never becomes
 ``"success"``. Nobody has found a tool that returns one; the rule is written
@@ -41,12 +54,17 @@ from typing import Any, Dict
 __all__ = ["with_success_status"]
 
 
-def with_success_status(answer: Any) -> Any:
+def with_success_status(answer: Any, from_upstream: bool = False) -> Any:
     """The answer with ``status: "success"``, when it is a success without one.
 
     Args:
         answer: What the tool is about to return, on the path it takes when the
             call succeeded.
+        from_upstream: True when ``answer`` is a record the service sent, whose
+            own top-level field names are data. Then only a ``status`` key
+            decides, and ``error`` or ``success`` in the record are left as the
+            data they are. Pass it only where the tool reports every failure of
+            its own with ``status``; see this module's docstring.
 
     Returns:
         Any: The answer with ``status: "success"`` added, unless it already
@@ -60,6 +78,8 @@ def with_success_status(answer: Any) -> Any:
         return answer
     if answer.get("status") is not None:
         return answer
+    if from_upstream:
+        return {**answer, "status": "success"}
     # The tool's own failure envelope, at the top level only. `error` here is
     # the tool's message to the caller; an `error` further in is a number or a
     # note that belongs to the data.

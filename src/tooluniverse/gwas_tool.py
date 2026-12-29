@@ -704,8 +704,11 @@ class GWASRESTTool(BaseTool):
         associations carry confidence bounds today; the repair is keyed on the
         field pair, so it is a no-op for studies and SNPs.
         """
+        # from_upstream: the record is the Catalog's, verbatim; a failure of
+        # this tool's own carries status from _make_request.
         return with_success_status(
-            _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}"))
+            _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}")),
+            from_upstream=True,
         )
 
     def _extract_embedded_data(
