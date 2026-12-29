@@ -7,11 +7,24 @@
       "properties": {
         "magnitude": {
           "type": "string",
-          "description": "Minimum magnitude filter: 'significant' (felt widely), '4.5', '2.5', '1.0', 'all' (includes micro-earthquakes). Higher magnitude = fewer but larger events."
+          "description": "Minimum magnitude filter, one of the five feeds USGS publishes: 'significant' (felt widely), '4.5', '2.5', '1.0', 'all' (includes micro-earthquakes). Higher magnitude = fewer but larger events. No other value exists: USGS answers an address it does not serve with HTTP 200 and '404 File Not Found' as the body.",
+          "enum": [
+            "significant",
+            "4.5",
+            "2.5",
+            "1.0",
+            "all"
+          ]
         },
         "period": {
           "type": "string",
-          "description": "Time period: 'hour' (past 1 hour), 'day' (past 24 hours), 'week' (past 7 days), 'month' (past 30 days)"
+          "description": "Time period, one of the four feeds USGS publishes: 'hour' (past 1 hour), 'day' (past 24 hours), 'week' (past 7 days), 'month' (past 30 days). There is no 'year' feed; use USGS_query_earthquakes with starttime/endtime for a longer window.",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month"
+          ]
         }
       },
       "required": [

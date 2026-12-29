@@ -36,8 +36,11 @@
         "limit": "5"
       },
       "headers": {
-        "User-Agent": "ToolUniverse/1.0 +https://github.com/ToolUniverse"
-      }
+        "User-Agent": "ToolUniverse (+https://github.com/mims-harvard/ToolUniverse)"
+      },
+      "declared_failure_path": [
+        "error"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -310,8 +313,11 @@
         "format": "json"
       },
       "headers": {
-        "User-Agent": "ToolUniverse/1.0 +https://github.com/ToolUniverse"
-      }
+        "User-Agent": "ToolUniverse (+https://github.com/mims-harvard/ToolUniverse)"
+      },
+      "declared_failure_path": [
+        "error"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [
