@@ -68,12 +68,18 @@ GO_CSV = (
     b'"GO:0006412","translation","biological_process","360"\n'
 )
 IPR_CSV = b'"360","IPR036388","Winged helix-like DNA-binding domain superfamily"\n'
+# mtime=0: without it gzip writes the current time into the header, so these
+# bytes differ between processes. They are parametrize arguments, so the test
+# ids differ too, and xdist workers then disagree about what was collected and
+# fail the whole job.
 GO_TSV = gzip.compress(
-    b"go\tterm\tcategory\tcount\nGO:0016020\tmembrane\tcellular_component\t77630\n"
+    b"go\tterm\tcategory\tcount\nGO:0016020\tmembrane\tcellular_component\t77630\n",
+    mtime=0,
 )
 IPR_TSV = gzip.compress(
     b"interpro_accession\tdescription\tcount\n"
-    b"IPR027417\tP-loop containing nucleoside triphosphate hydrolase\t170622\n"
+    b"IPR027417\tP-loop containing nucleoside triphosphate hydrolase\t170622\n",
+    mtime=0,
 )
 SAMPLE = {
     "accession": "SAMEA2620950",
