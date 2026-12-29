@@ -10,6 +10,8 @@ API: https://api.cellxgene.cziscience.com/
 No authentication required. Free public access.
 """
 
+import re
+
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
@@ -23,6 +25,57 @@ CXG_BASE_URL = "https://api.cellxgene.cziscience.com"
 # datasets. Each summary list is capped at this and the full count reported.
 AUTHORS_PER_COLLECTION = 25
 TERMS_PER_COLLECTION = 25
+
+# One dataset can annotate dozens of cell types (72 on the largest human
+# embryonic dataset) and span dozens of developmental stages.
+TERMS_PER_DATASET = 25
+
+
+def _labels(record: Dict[str, Any], key: str) -> List[str]:
+    """The distinct labels of one record's ontology list, in order.
+
+    The Discover index writes some of these as ``[{"label": ..., ...}]`` and
+    some, such as ``suspension_type``, as a bare list of strings.
+    """
+    labels: List[str] = []
+    for term in record.get(key) or []:
+        label = term.get("label") if isinstance(term, dict) else term
+        if isinstance(label, str) and label and label not in labels:
+            labels.append(label)
+    return labels
+
+
+def _term_filter(
+    datasets: List[Dict[str, Any]], key: str, wanted: str
+) -> tuple[List[Dict[str, Any]], bool]:
+    """Datasets one of whose ``key`` labels matches ``wanted`` as a word.
+
+    A bare substring made cell_type='T cell' match 'goblet cell',
+    'myofibroblast cell' and 'premigratory neural crest cell': of the 1,172
+    datasets it returned, 299 annotate no T cell at all. Matching at a word
+    boundary keeps tissue='lung' matching 'lung parenchyma' and drops those.
+    A fragment that is no whole word ('fibro') would then match nothing, so
+    the plain substring is tried again when the boundary matches none, and
+    the answer says for which filter that happened.
+
+    Returns:
+        tuple: the datasets kept, and whether the substring had to be used.
+    """
+    at_word = re.compile(r"\b" + re.escape(wanted), re.I)
+    kept = [d for d in datasets if any(at_word.search(x) for x in _labels(d, key))]
+    if kept:
+        return kept, False
+    low = wanted.lower()
+    return [d for d in datasets if any(low in x.lower() for x in _labels(d, key))], True
+
+
+def _matches_first(labels: List[str], wanted: str) -> List[str]:
+    """The labels a filter matched, then the rest, so a cap cannot hide them."""
+    if not wanted:
+        return labels
+    wanted = wanted.lower()
+    hit = [label for label in labels if wanted in label.lower()]
+    return hit + [label for label in labels if label not in hit]
 
 
 def _publication(collection: Dict[str, Any]) -> Dict[str, Any]:
@@ -340,46 +393,18 @@ class CellxGeneDiscoveryTool(BaseTool):
 
         # Filter datasets
         filtered = all_datasets
-        if tissue:
-            tissue_lower = tissue.lower()
-            filtered = [
-                d
-                for d in filtered
-                if any(
-                    tissue_lower in t.get("label", "").lower()
-                    for t in d.get("tissue", [])
-                )
-            ]
-        if disease:
-            disease_lower = disease.lower()
-            filtered = [
-                d
-                for d in filtered
-                if any(
-                    disease_lower in dis.get("label", "").lower()
-                    for dis in d.get("disease", [])
-                )
-            ]
-        if organism:
-            org_lower = organism.lower()
-            filtered = [
-                d
-                for d in filtered
-                if any(
-                    org_lower in o.get("label", "").lower()
-                    for o in d.get("organism", [])
-                )
-            ]
-        if cell_type:
-            ct_lower = cell_type.lower()
-            filtered = [
-                d
-                for d in filtered
-                if any(
-                    ct_lower in ct.get("label", "").lower()
-                    for ct in d.get("cell_type", [])
-                )
-            ]
+        loose = []
+        for key, wanted in (
+            ("tissue", tissue),
+            ("disease", disease),
+            ("organism", organism),
+            ("cell_type", cell_type),
+        ):
+            if not wanted:
+                continue
+            filtered, as_substring = _term_filter(filtered, key, wanted)
+            if as_substring:
+                loose.append(key)
 
         total = len(filtered)
         # Sort by cell count descending
@@ -388,22 +413,44 @@ class CellxGeneDiscoveryTool(BaseTool):
 
         results = []
         for d in filtered:
-            tissues = [t.get("label") for t in d.get("tissue", []) if t.get("label")]
-            diseases = [
-                dis.get("label") for dis in d.get("disease", []) if dis.get("label")
-            ]
-            organisms = [
-                o.get("label") for o in d.get("organism", []) if o.get("label")
-            ]
+            tissues = _labels(d, "tissue")
+            diseases = _labels(d, "disease")
+            organisms = _labels(d, "organism")
+            cell_types = _matches_first(_labels(d, "cell_type"), cell_type)
+            assays = _labels(d, "assay")
+            stages = _labels(d, "development_stage")
             results.append(
                 {
                     "dataset_id": d.get("id"),
                     "name": d.get("name", ""),
                     "cell_count": d.get("cell_count"),
+                    # cell_count counts every cell in the file; only the
+                    # primary ones are this dataset's own measurement, the
+                    # rest being cells it re-uses from another dataset.
+                    "primary_cell_count": d.get("primary_cell_count"),
+                    "is_primary_data": d.get("is_primary_data"),
+                    "mean_genes_per_cell": d.get("mean_genes_per_cell"),
                     "collection_id": d.get("collection_id"),
                     "tissues": tissues,
                     "diseases": diseases,
                     "organisms": organisms,
+                    # The annotated cell types. cell_type is one of this
+                    # tool's own filters and the matching labels never
+                    # reached the caller, so a search for "T cell" returned
+                    # datasets with nothing in them naming a T cell. Capped,
+                    # because one dataset annotates 72; a label matching the
+                    # filter is listed before the cap.
+                    "cell_types": cell_types[:TERMS_PER_DATASET],
+                    "cell_type_count": len(cell_types),
+                    "cell_types_truncated": len(cell_types) > TERMS_PER_DATASET,
+                    # Which single-cell technology produced it -- the sibling
+                    # collection handlers report this and the dataset search,
+                    # the one place a caller compares datasets, did not.
+                    "assays": assays,
+                    "development_stages": stages[:TERMS_PER_DATASET],
+                    "development_stage_count": len(stages),
+                    "sexes": _labels(d, "sex"),
+                    "suspension_types": _labels(d, "suspension_type"),
                     "explorer_url": d.get("explorer_url"),
                 }
             )
@@ -429,6 +476,20 @@ class CellxGeneDiscoveryTool(BaseTool):
                     "organism": organism or None,
                     "cell_type": cell_type or None,
                 },
+                "filters_matched_as_substring": loose or None,
+                **(
+                    {
+                        "filter_note": (
+                            "No label matched "
+                            + ", ".join(loose)
+                            + " as a whole word, so the text was matched anywhere "
+                            "inside a label instead; those rows may name "
+                            "something else that merely contains it."
+                        )
+                    }
+                    if loose
+                    else {}
+                ),
                 "total_datasets_searched": len(all_datasets),
             },
         }

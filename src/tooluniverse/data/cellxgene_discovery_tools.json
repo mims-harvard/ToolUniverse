@@ -809,6 +809,70 @@
                       "null"
                     ],
                     "description": "The collection the dataset belongs to, e.g. 'c114c20f-1ef4-49a5-9c2e-d965787fb90c'. Datasets from one collection share a study and must not be treated as independent."
+                  },
+                  "primary_cell_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Cells this dataset measured itself. cell_count counts every cell in the file, re-used cells from other datasets included, so the two differ: 1,926,653 of 2,282,447 on one lung dataset."
+                  },
+                  "is_primary_data": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PRIMARY, SECONDARY or BOTH -- whether the cells are this study's own measurement, re-used from another, or a mix."
+                  },
+                  "mean_genes_per_cell": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Mean genes detected per cell: the depth of the assay."
+                  },
+                  "cell_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Annotated cell types. A label matching the cell_type filter is listed first, so the cap cannot hide the reason the dataset matched."
+                  },
+                  "cell_type_count": {
+                    "type": "integer",
+                    "description": "Cell types annotated in the dataset, before the 25-label cap; one human embryonic dataset annotates 72."
+                  },
+                  "cell_types_truncated": {
+                    "type": "boolean"
+                  },
+                  "assays": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Single-cell technology, e.g. '10x 3' v3', 'Smart-seq2', 'sci-RNA-seq3'."
+                  },
+                  "development_stages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "development_stage_count": {
+                    "type": "integer"
+                  },
+                  "sexes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "suspension_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "'cell' or 'nucleus' -- whether whole cells or nuclei were sequenced."
                   }
                 }
               }
