@@ -86,7 +86,10 @@ STANDARD_CODON_TABLE = {
 COMPLEMENT = str.maketrans("ATGCatgc", "TACGtacg")
 
 # Codon frequency tables: species -> amino_acid -> preferred codon
-# Source: Codon Usage Database (highest-frequency codon per amino acid per species)
+# Built-in static preferred-codon tables for four species. These are not
+# pulled live from the Codon Usage Database and can differ at individual amino
+# acids from CodonUsage_get_optimal_codons (e.g. E. coli K-12 His/Ile/Arg and
+# S. cerevisiae Lys).
 CODON_FREQ_TABLES = {
     "human": {
         "A": "GCC",
@@ -1602,9 +1605,11 @@ class DNATool(BaseTool):
             # the CAI of the original sequence using an external tool (e.g., the
             # OPTIMIZER web server or CAI2 Python package).
             "cai_note": (
-                "CAI = 1.0 is expected: this tool selects the highest-frequency "
-                f"codon for each amino acid in {species}. To assess how much "
-                "your original sequence differed, compute its CAI independently."
+                "CAI = 1.0 is expected: this tool selects the single codon from its "
+                f"built-in static preferred-codon table for {species} (not live-queried "
+                "from the Codon Usage Database; use CodonUsage_get_optimal_codons when "
+                "you need database-wide top codons). To assess how much your original "
+                "sequence differed, compute its CAI independently."
             )
             if cai is not None
             else None,
