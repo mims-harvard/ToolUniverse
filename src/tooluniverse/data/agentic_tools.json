@@ -136,7 +136,8 @@
     },
     "optional_api_keys": [
       "GEMINI_API_KEY",
-      "OPENROUTER_API_KEY"
+      "OPENROUTER_API_KEY",
+      "TRUSTEDROUTER_API_KEY"
     ],
     "api_key_info": {
       "GEMINI_API_KEY": {
@@ -152,6 +153,13 @@
         "register_url": "https://openrouter.ai/keys",
         "purpose": "Use OpenRouter-hosted models for LLM-backed (agentic) tools.",
         "without": "Only needed if you select OpenRouter as the agentic LLM provider."
+      },
+      "TRUSTEDROUTER_API_KEY": {
+        "domain": "Models & Infrastructure",
+        "type": "secret",
+        "register_url": "https://trustedrouter.com",
+        "purpose": "Use TrustedRouter-hosted models for LLM-backed (agentic) tools.",
+        "without": "Only needed if you select TrustedRouter as the agentic LLM provider."
       }
     }
   },

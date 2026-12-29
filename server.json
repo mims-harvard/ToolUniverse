@@ -62,6 +62,12 @@
           "isSecret": true
         },
         {
+          "name": "TRUSTEDROUTER_API_KEY",
+          "description": "TrustedRouter API key for accessing LLM models through an attested gateway",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
           "name": "AZURE_OPENAI_API_KEY",
           "description": "Azure OpenAI API key (alternative to OpenAI)",
           "isRequired": false,

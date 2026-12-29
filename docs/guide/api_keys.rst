@@ -478,7 +478,7 @@ Environment Variables
 
 .. code-block:: bash
 
-   # Default LLM provider (CHATGPT, OPENAI, OPENROUTER, GEMINI, VLLM, BEDROCK)
+   # Default LLM provider (CHATGPT, OPENAI, OPENROUTER, TRUSTEDROUTER, GEMINI, VLLM, BEDROCK)
    TOOLUNIVERSE_LLM_DEFAULT_PROVIDER=OPENAI
 
    # Model configuration per task

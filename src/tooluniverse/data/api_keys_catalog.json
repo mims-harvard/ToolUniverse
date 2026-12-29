@@ -891,6 +891,18 @@
     ]
   },
   {
+    "name": "TRUSTEDROUTER_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://trustedrouter.com",
+    "purpose": "Use TrustedRouter-hosted models for LLM-backed (agentic) tools.",
+    "without": "Only needed if you select TrustedRouter as the agentic LLM provider.",
+    "used_by": [
+      "agentic_tools.json"
+    ]
+  },
+  {
     "name": "TXAGENT_MCP_SERVER_HOST",
     "requirement": "required",
     "type": "endpoint",
