@@ -50,12 +50,18 @@ _USEFUL_FIELDS = (
     "comments",
     "url",
     "status",
+    # The registry marks a withdrawn product "Discontinued" here. It was never
+    # surfaced, so a discontinued antibody read exactly like one still for sale:
+    # 7 of the first 100 "phospho" search hits carry it (measured 2026-12-28).
+    "discDate",
 )
 
 
 def _normalize(item: Dict[str, Any]) -> Dict[str, Any]:
     """Trim a raw antibody record to useful fields and add the derived RRID."""
     out = {k: item.get(k) for k in _USEFUL_FIELDS if item.get(k) not in (None, "")}
+    if "discDate" in out:
+        out["discontinued"] = out.pop("discDate")
     ab_id = item.get("abId")
     if ab_id is not None:
         out["rrid"] = f"AB_{ab_id}"
@@ -123,7 +129,10 @@ class AntibodyRegistryTool(BaseTool):
                 "error": "Parameter 'query' is required (e.g. a target like 'GFAP' or 'anti-CD3').",
             }
         try:
-            raw_size = arguments.get("size", 10)
+            # `limit` is the name nearly every other ToolUniverse search takes,
+            # and it was accepted and ignored here: size=10 answered a caller
+            # who asked for limit=50.
+            raw_size = arguments.get("size", arguments.get("limit", 10))
             raw_page = arguments.get("page", 1)
             if isinstance(raw_size, bool) or isinstance(raw_page, bool):
                 raise ValueError
@@ -211,11 +220,32 @@ class AntibodyRegistryTool(BaseTool):
                 "status": "error",
                 "error": f"No antibody found for RRID AB_{numeric}.",
             }
+        # One RRID can hold several vendor listings: the registry answers
+        # AB_2298772 -- the example in this tool's own description -- with both
+        # Millipore MAB377 and Sigma-Aldrich MAB377, each with its own name,
+        # clonality and defining citations. Returning records[0] alone dropped
+        # the current supplier of an antibody whose vendor was acquired, and
+        # said nothing. 2 of 59 sampled RRIDs resolve to more than one listing
+        # (measured 2026-12-28).
+        listings = [_normalize(r) for r in records]
+        data = dict(listings[0])
+        data["vendor_listing_count"] = len(listings)
+        data["additional_vendor_listings"] = listings[1:]
+        metadata = {
+            "source": "Antibody Registry (antibodyregistry.org)",
+            "rrid": f"AB_{numeric}",
+            "vendor_listing_count": len(listings),
+        }
+        if len(listings) > 1:
+            vendors = [r.get("vendorName") or "unnamed vendor" for r in listings]
+            metadata["note"] = (
+                f"RRID AB_{numeric} is registered against {len(listings)} vendor "
+                f"listings ({', '.join(vendors)}). The fields at the top of `data` "
+                "are the first of them; the rest are in "
+                "`data.additional_vendor_listings`."
+            )
         return {
             "status": "success",
-            "data": _normalize(records[0]),
-            "metadata": {
-                "source": "Antibody Registry (antibodyregistry.org)",
-                "rrid": f"AB_{numeric}",
-            },
+            "data": data,
+            "metadata": metadata,
         }

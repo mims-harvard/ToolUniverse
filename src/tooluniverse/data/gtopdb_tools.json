@@ -466,7 +466,7 @@
               },
               "chemblId": {
                 "type": "null",
-                "description": "Always null: not in this copy. ChEMBL_search_compounds finds a compound by name."
+                "description": "Always null: not in this copy. ChEMBL_search_molecules finds a compound by name."
               },
               "uniprotId": {
                 "type": "null",
@@ -956,7 +956,7 @@
             },
             "chemblId": {
               "type": "null",
-              "description": "Always null: not in this copy. ChEMBL_search_compounds finds a compound by name."
+              "description": "Always null: not in this copy. ChEMBL_search_molecules finds a compound by name."
             },
             "uniprotId": {
               "type": "null",

@@ -1,7 +1,7 @@
 [
   {
     "name": "MetaCyc_search_pathways",
-    "description": "Search MetaCyc for metabolic pathways by name or keyword. Returns pathway IDs and basic information. MetaCyc contains 2,800+ experimentally elucidated metabolic pathways. Note: BioCyc/MetaCyc now requires a free account (https://biocyc.org/register.shtml). This tool will return an auth error until BIOCYC_API_KEY is configured.",
+    "description": "Search MetaCyc for metabolic pathways whose name contains the query. Returns each matching pathway's MetaCyc id and common name. MetaCyc holds 4,400+ experimentally elucidated metabolic pathways. No account is needed; BIOCYC_EMAIL and BIOCYC_PASSWORD are used when set, which lifts BioCyc's anonymous rate limits.",
     "type": "MetaCycTool",
     "parameter": {
       "type": "object",
@@ -83,33 +83,33 @@
         "query": "glycolysis"
       }
     ],
-    "required_api_keys": [
-      "BIOCYC_EMAIL",
-      "BIOCYC_PASSWORD"
-    ],
     "api_key_info": {
       "BIOCYC_EMAIL": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account email — unlocks MetaCyc pathway/compound/reaction web services.",
-        "without": "MetaCyc tools are blocked without an account (paired with the password)."
+        "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+        "without": "MetaCyc tools still answer anonymously; heavy use may be throttled."
       },
       "BIOCYC_PASSWORD": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account password — authenticates the MetaCyc web-service session.",
-        "without": "Required together with the BioCyc email."
+        "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+        "without": "MetaCyc tools still answer anonymously."
       }
     },
     "fields": {
       "operation": "search_pathways"
-    }
+    },
+    "optional_api_keys": [
+      "BIOCYC_EMAIL",
+      "BIOCYC_PASSWORD"
+    ]
   },
   {
     "name": "MetaCyc_get_pathway",
-    "description": "Get metabolic pathway details from MetaCyc by pathway ID. Returns pathway information, URL to pathway diagram, and associated reactions/compounds. Note: requires a free BioCyc account (https://biocyc.org/register.shtml); returns auth error without BIOCYC_API_KEY.",
+    "description": "Get metabolic pathway details from MetaCyc by pathway ID. Returns the pathway's own common name, synonyms, curator comment, the ids of the reactions in its reaction list (and of any sub-pathways), and URLs to its page and diagram. Reaction names are not in this record: pass each id to MetaCyc_get_reaction. No account is needed; BIOCYC_EMAIL and BIOCYC_PASSWORD are used when set.",
     "type": "MetaCycTool",
     "parameter": {
       "type": "object",
@@ -191,33 +191,33 @@
         "pathway_id": "GLYCOLYSIS"
       }
     ],
-    "required_api_keys": [
-      "BIOCYC_EMAIL",
-      "BIOCYC_PASSWORD"
-    ],
     "api_key_info": {
       "BIOCYC_EMAIL": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account email — unlocks MetaCyc pathway/compound/reaction web services.",
-        "without": "MetaCyc tools are blocked without an account (paired with the password)."
+        "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+        "without": "MetaCyc tools still answer anonymously; heavy use may be throttled."
       },
       "BIOCYC_PASSWORD": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account password — authenticates the MetaCyc web-service session.",
-        "without": "Required together with the BioCyc email."
+        "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+        "without": "MetaCyc tools still answer anonymously."
       }
     },
     "fields": {
       "operation": "get_pathway"
-    }
+    },
+    "optional_api_keys": [
+      "BIOCYC_EMAIL",
+      "BIOCYC_PASSWORD"
+    ]
   },
   {
     "name": "MetaCyc_get_compound",
-    "description": "Get metabolite/compound details from MetaCyc by compound ID. Returns compound information and URL to compound page. Note: requires a free BioCyc account (https://biocyc.org/register.shtml); returns auth error without BIOCYC_API_KEY.",
+    "description": "Get metabolite/compound details from MetaCyc by compound ID. Returns the compound's own common name and synonyms, molecular formula, average and monoisotopic molecular weight, SMILES, InChI and InChIKey, its cross-references to other chemical databases (HMDB, ChEBI, KEGG, DrugBank, MetaNetX and more), and a URL to its page. No account is needed; BIOCYC_EMAIL and BIOCYC_PASSWORD are used when set.",
     "type": "MetaCycTool",
     "parameter": {
       "type": "object",
@@ -299,33 +299,33 @@
         "compound_id": "PYRUVATE"
       }
     ],
-    "required_api_keys": [
-      "BIOCYC_EMAIL",
-      "BIOCYC_PASSWORD"
-    ],
     "api_key_info": {
       "BIOCYC_EMAIL": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account email — unlocks MetaCyc pathway/compound/reaction web services.",
-        "without": "MetaCyc tools are blocked without an account (paired with the password)."
+        "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+        "without": "MetaCyc tools still answer anonymously; heavy use may be throttled."
       },
       "BIOCYC_PASSWORD": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account password — authenticates the MetaCyc web-service session.",
-        "without": "Required together with the BioCyc email."
+        "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+        "without": "MetaCyc tools still answer anonymously."
       }
     },
     "fields": {
       "operation": "get_compound"
-    }
+    },
+    "optional_api_keys": [
+      "BIOCYC_EMAIL",
+      "BIOCYC_PASSWORD"
+    ]
   },
   {
     "name": "MetaCyc_get_reaction",
-    "description": "Get reaction details from MetaCyc by reaction ID. Returns reaction information including substrates, products, enzymes, and URL to reaction page. Note: requires a free BioCyc account (https://biocyc.org/register.shtml); returns auth error without BIOCYC_API_KEY.",
+    "description": "Get reaction details from MetaCyc by reaction ID. Returns the reaction's substrates and products (as MetaCyc compound ids with coefficient and compartment), the enzymes that catalyse it (enzymatic-reaction id, name and protein id), its EC numbers, direction, standard Gibbs free energy, the pathways it belongs to and its cross-references. Compound and protein names are not in this record: pass the ids to MetaCyc_get_compound and the protein tools. No account is needed; BIOCYC_EMAIL and BIOCYC_PASSWORD are used when set.",
     "type": "MetaCycTool",
     "parameter": {
       "type": "object",
@@ -407,28 +407,28 @@
         "reaction_id": "PEPDEPHOS-RXN"
       }
     ],
-    "required_api_keys": [
-      "BIOCYC_EMAIL",
-      "BIOCYC_PASSWORD"
-    ],
     "api_key_info": {
       "BIOCYC_EMAIL": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account email — unlocks MetaCyc pathway/compound/reaction web services.",
-        "without": "MetaCyc tools are blocked without an account (paired with the password)."
+        "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+        "without": "MetaCyc tools still answer anonymously; heavy use may be throttled."
       },
       "BIOCYC_PASSWORD": {
         "domain": "Biological Pathways",
         "type": "secret",
         "register_url": "https://biocyc.org/signup.shtml",
-        "purpose": "BioCyc account password — authenticates the MetaCyc web-service session.",
-        "without": "Required together with the BioCyc email."
+        "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+        "without": "MetaCyc tools still answer anonymously."
       }
     },
     "fields": {
       "operation": "get_reaction"
-    }
+    },
+    "optional_api_keys": [
+      "BIOCYC_EMAIL",
+      "BIOCYC_PASSWORD"
+    ]
   }
 ]

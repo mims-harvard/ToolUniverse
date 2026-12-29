@@ -1,9 +1,11 @@
 """MetaCyc BioCyc-account authentication (revival from broken_apis).
 
-BioCyc gates its web services behind a free account. The tool now logs in
+A BioCyc account is optional: its web services answer anonymous requests
+(measured 2026-12-28). When credentials are supplied the tool logs in
 (POST email+password -> session cookie) and carries that session on every
-getxml/xmlquery request. These tests cover the credential paths with mocks
-(no live BioCyc account needed) plus the no-credentials guard.
+getxml/xmlquery request, because an account lifts the anonymous rate limits.
+These tests cover the credential paths with mocks (no live BioCyc account
+needed) plus the anonymous path.
 """
 
 import unittest
@@ -61,15 +63,22 @@ class TestMetaCycAuth(unittest.TestCase):
         os.environ.pop("BIOCYC_EMAIL", None)
         os.environ.pop("BIOCYC_PASSWORD", None)
 
-    def test_no_credentials_returns_actionable_error(self):
+    def test_without_credentials_the_question_is_still_asked(self):
+        """BioCyc answers anonymously, so no account must not read as no data."""
         import os
 
         os.environ.pop("BIOCYC_EMAIL", None)
         os.environ.pop("BIOCYC_PASSWORD", None)
         tool = _make_tool()
+        tool.session.post = MagicMock(return_value=_resp(200))
+        tool.session.get = MagicMock(return_value=_resp(200, _PATHWAY_XML))
+
         result = tool.run({"operation": "get_pathway", "pathway_id": "GLYCOLYSIS"})
-        self.assertEqual(result["status"], "error")
-        self.assertIn("BIOCYC_EMAIL", result["error"])
+
+        tool.session.post.assert_not_called()  # nothing to log in with
+        tool.session.get.assert_called_once()  # but the record was still fetched
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["data"]["name"], "glycolysis")
 
     def test_get_pathway_logs_in_then_parses(self):
         tool = _make_tool()

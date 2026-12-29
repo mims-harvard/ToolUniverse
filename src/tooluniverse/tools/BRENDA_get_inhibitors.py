@@ -1,7 +1,7 @@
 """
 BRENDA_get_inhibitors
 
-Get enzyme inhibitor data from BRENDA via SPARQL endpoint. Returns Ki (inhibition constant) value...
+Get enzyme inhibitor data from BRENDA. Returns two lists: `inhibitors`, BRENDA's inhibitor list, ...
 """
 
 from typing import Any, Optional, Callable
@@ -9,16 +9,17 @@ from ._shared_client import get_shared_client
 
 
 def BRENDA_get_inhibitors(
-    ec_number: str,
-    operation: Optional[str] = None,
-    organism: Optional[str] = None,
+    operation: Optional[str] = "get_inhibitors",
+    ec_number: Optional[str] = None,
+    organism: Optional[str | int] = None,
+    enzyme_id: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get enzyme inhibitor data from BRENDA via SPARQL endpoint. Returns Ki (inhibition constant) value...
+    Get enzyme inhibitor data from BRENDA. Returns two lists: `inhibitors`, BRENDA's inhibitor list, ...
 
     Parameters
     ----------
@@ -26,8 +27,10 @@ def BRENDA_get_inhibitors(
         Operation type (fixed: get_inhibitors)
     ec_number : str
         EC number
-    organism : str
-        Optional organism filter
+    organism : str | int
+        Optional organism filter. Common name ('human'), scientific name ('Homo sapie...
+    enzyme_id : str
+        Alias for ec_number. Enzyme identifier in EC notation (e.g., 1.1.1.1).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def BRENDA_get_inhibitors(
             "operation": operation,
             "ec_number": ec_number,
             "organism": organism,
+            "enzyme_id": enzyme_id,
         }.items()
         if v is not None
     }
