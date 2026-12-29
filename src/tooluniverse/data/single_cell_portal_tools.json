@@ -145,6 +145,13 @@
                     "description": "Single-cell library preparation protocol(s)"
                   }
                 }
+              },
+              "detached": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the portal has detached the study's data workspace. 17 of the 1,074 public studies are detached, nine of them reporting cell_count 0; they are listed and returned like any other, so this is the only mark on them."
               }
             }
           }
@@ -327,6 +334,13 @@
                     "description": "Single-cell library preparation protocol(s)"
                   }
                 }
+              },
+              "detached": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "True when the portal has detached the study's data workspace. 17 of the 1,074 public studies are detached, nine of them reporting cell_count 0; they are listed and returned like any other, so this is the only mark on them."
               }
             }
           }
@@ -430,6 +444,13 @@
                 "null"
               ],
               "description": "Study-level facet metadata (species, disease, organ, sex, library preparation protocol). Null here: the public catalog endpoint SCP_get_study uses omits it. Use SCP_search_studies for it."
+            },
+            "detached": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "True when the portal has detached the study's data workspace. 17 of the 1,074 public studies are detached, nine of them reporting cell_count 0; they are listed and returned like any other, so this is the only mark on them."
             }
           },
           "description": "A single study record",

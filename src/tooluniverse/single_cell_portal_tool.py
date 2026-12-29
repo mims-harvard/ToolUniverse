@@ -56,6 +56,14 @@ def _summarize_study(study: Dict[str, Any], description_chars: int) -> Dict[str,
         "gene_count": study.get("gene_count"),
         "study_url": study_url,
         "study_source": study.get("study_source"),
+        # The portal marks a study whose data workspace has been detached.
+        # It was dropped, and 17 of the 1,074 public studies carry it -- nine
+        # of them with cell_count 0 and eleven with gene_count 0, against 349
+        # of the 1,057 attached ones with no cell count -- so a detached study
+        # was answered with exactly like any other. This tool's own
+        # "not found" message said detached studies are not exposed by the
+        # public API; they are listed, and SCP_get_study returns them.
+        "detached": study.get("detached"),
         "metadata": metadata,
     }
 
@@ -272,8 +280,9 @@ class SingleCellPortalTool(BaseTool):
             return {
                 "status": "error",
                 "error": f"No public study found with accession '{accession}'. "
-                "Accessions look like 'SCP1'. Note that private or detached "
-                "studies are not exposed by the public API.",
+                "Accessions look like 'SCP1'. Private studies are not exposed "
+                "by the public API; detached studies are, and are marked "
+                "detached: true in the answer.",
             }
 
         return {
