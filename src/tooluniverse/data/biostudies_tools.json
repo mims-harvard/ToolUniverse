@@ -309,13 +309,26 @@
   {
     "type": "BioStudiesRESTTool",
     "name": "biostudies_get_study_files",
-    "description": "Get list of files associated with a BioStudies study. Returns file metadata including paths, sizes, types, and attributes. Files are extracted from the study's section hierarchy.",
+    "description": "List the files of a BioStudies study from the archive's own file manifest (/files/{accession}), with per-file path, size, type, section and the depositor's per-file annotations (description, staining, treatment, channel, figure number, ...). Pages with limit/offset; metadata reports records_total, has_more and next_offset, so a partial listing is never mistaken for the whole one. This covers both studies whose files are listed in their sections and studies described by a file list -- every BioImage Archive S-BIAD study is the latter, and reading the study record instead reported them as having no files.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
-          "description": "BioStudies accession number"
+          "description": "BioStudies accession number, e.g. 'S-BIAD144', 'S-BSST429', 'E-GEOD-26319'."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Files per page (default 100, max 500).",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based file offset. Continue with metadata.next_offset.",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -323,7 +336,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/biostudies/api/v1/studies/{accession}/files",
+      "endpoint": "https://www.ebi.ac.uk/biostudies/api/v1/files/{accession}",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -334,11 +347,14 @@
         "properties": {
           "path": {
             "type": "string",
-            "description": "File path within the study"
+            "description": "File path within the study, as used for download."
           },
           "size": {
-            "type": "integer",
-            "description": "File size in bytes"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "File size in bytes."
           },
           "type": {
             "type": "string",
@@ -346,7 +362,7 @@
           },
           "attributes": {
             "type": "array",
-            "description": "File attributes/metadata",
+            "description": "Per-file annotations the depositor attached (Description, Type, staining, treatment, channels, figure number, ...), as name/value pairs.",
             "items": {
               "type": "object",
               "properties": {
@@ -358,13 +374,28 @@
                 }
               }
             }
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "File name without its directory."
+          },
+          "section": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Study section or component the file belongs to."
           }
         }
       }
     },
     "test_examples": [
       {
-        "accession": "S-BSST1254"
+        "accession": "S-BIAD144",
+        "limit": 5
       },
       {
         "accession": "E-GEOD-26319"
