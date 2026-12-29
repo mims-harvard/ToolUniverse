@@ -67,9 +67,7 @@ def _associated_products(row: Dict[str, Any]) -> List[Dict[str, Any]]:
                     f"indicate_drug_or_biological_or_device_or_medical_supply_{i}"
                 )
                 or None,
-                "therapeutic_area": row.get(
-                    f"product_category_or_therapeutic_area_{i}"
-                )
+                "therapeutic_area": row.get(f"product_category_or_therapeutic_area_{i}")
                 or None,
                 "covered": row.get(f"covered_or_noncovered_indicator_{i}") or None,
             }
@@ -212,9 +210,34 @@ class CMSOpenPaymentsTool(BaseTool):
                 "fields are exact-match only and take roughly 25s.",
             }
 
-        year = arguments.get("program_year")
-        if not isinstance(year, int) or year not in _YEAR_DATASETS:
+        # A program year this tool cannot serve must not be answered with a
+        # different year's payments: the amounts, companies and dates would all
+        # belong to a year the caller never asked about, and only a reader who
+        # cross-checked metadata.program_year would notice.
+        raw_year = arguments.get("program_year")
+        if raw_year is None or (isinstance(raw_year, str) and not raw_year.strip()):
             year = _DEFAULT_YEAR
+        else:
+            if isinstance(raw_year, bool):
+                year = None
+            elif isinstance(raw_year, int):
+                year = raw_year
+            else:
+                try:
+                    year = int(str(raw_year).strip())
+                except ValueError:
+                    year = None
+            if year not in _YEAR_DATASETS:
+                known = ", ".join(str(y) for y in sorted(_YEAR_DATASETS))
+                return {
+                    "status": "error",
+                    "error": f"Open Payments program year {raw_year!r} is not "
+                    f"available through this tool. General Payment Data is "
+                    f"published per program year; the years served here are: "
+                    f"{known}. No payments were returned (an earlier release of "
+                    "this tool answered an out-of-range year with "
+                    f"{_DEFAULT_YEAR} data).",
+                }
         dataset_id = _YEAR_DATASETS[year]
 
         limit = arguments.get("limit")

@@ -108,7 +108,7 @@ Separate from target deorphanization itself, ToolUniverse has 7 small, single-pr
 
 | Database | Tools | Property covered | Search fields |
 |---|---|---|---|
-| **DBAASP** | `DBAASP_search_peptides`, `DBAASP_get_peptide` | Antimicrobial activity — per-target MIC values, terminus modifications, structure | `sequence`, `name`, `target_species`, `target_group`, `kingdom`, `uniprot`, `dbaasp_id` |
+| **DBAASP** | `DBAASP_search_peptides`, `DBAASP_get_peptide` | Antimicrobial activity — per-target MIC values, terminus modifications, structure | `sequence`, `name`, `target_species`, `target_group`, `kingdom`, `sequence_length`, `dbaasp_id` |
 | **AMPSphere** | `AMPSphere_search_amps`, `AMPSphere_get_family`, `AMPSphere_get_amp_distributions`, `AMPSphere_get_amp_features` | Antimicrobial peptides predicted from 863K+ prokaryotic metagenomic smORFs — family clustering, geographic/ecological distribution, physicochemical features (MW, pI, charge, molar extinction) | `habitat`, `family`, `microbial_source`, `pep_length_interval`, `mw_interval`, `charge_interval`, or a specific `accession` |
 | **ConoServer** | `ConoServer_search_conopeptides`, `ConoServer_get_conopeptide` | Cone-snail venom peptides (conotoxins) — sequence, PTMs, cysteine framework, gene superfamily, pharmacological family | `name`, `sequence`, `pharmacological_family`, `gene_superfamily`, `cysteine_framework`, `organism`, or `conoserver_id` |
 | **Hemolytik 2.0** | `Hemolytik2_search_peptides` | Experimentally validated hemolytic/toxic activity | `dataType` in `{nature, source, seq}` + `dataValue` — **no name-based search**; use `seq` for a sequence/substring query |

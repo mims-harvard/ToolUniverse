@@ -124,8 +124,9 @@ class DBAASPGetPeptideTool(BaseTool):
         "description": (
             "Search/filter DBAASP antimicrobial peptides by sequence "
             "(exact/substring), peptide name, target organism/species, target "
-            "group, sequence length, synthesis type, source kingdom, UniProt "
-            "xref, or DBAASP ID. Returns a paginated list of matching AMPs "
+            "group, sequence length (exact or min-max range), synthesis type, "
+            "source kingdom ('Animalia', 'Plantae', 'Bacteria', ...), "
+            "or DBAASP ID. Returns a paginated list of matching AMPs "
             "with a total count. Enables sequence->AMP lookup, 'what peptides "
             "are active against organism X', and target-organism activity "
             "surveys. Keyless DBAASP v3/v4 API; pagination is limit/offset."
@@ -169,7 +170,11 @@ class DBAASPGetPeptideTool(BaseTool):
                 "sequence_length": {
                     "type": ["integer", "string"],
                     "description": (
-                        "Exact peptide length filter. Maps to sequenceLength.value."
+                        "Peptide length filter. A bare number is an EXACT "
+                        "length (13 -> only 13-mers); a 'min-max' string is an "
+                        "inclusive range ('10-20'). DBAASP's own "
+                        "sequenceLength.value is a lower bound, so the exact "
+                        "form is sent as '13-13'."
                     ),
                 },
                 "synthesis_type": {
@@ -183,12 +188,6 @@ class DBAASPGetPeptideTool(BaseTool):
                     "type": "string",
                     "description": (
                         "Source kingdom/taxonomy filter. Maps to kingdom.value."
-                    ),
-                },
-                "uniprot": {
-                    "type": "string",
-                    "description": (
-                        "UniProt accession cross-reference. Maps to uniprot.value."
                     ),
                 },
                 "dbaasp_id": {
@@ -222,10 +221,24 @@ class DBAASPSearchPeptidesTool(BaseTool):
         "sequence_length": "sequenceLength.value",
         "synthesis_type": "synthesisType.value",
         "kingdom": "kingdom.value",
-        "uniprot": "uniprot.value",
         "dbaasp_id": "id.value",
     }
     _FILTER_KEYS = tuple(k for k in _PARAM_MAP if k != "sequence_option")
+
+    @staticmethod
+    def _length_param(value: Any) -> Any:
+        """Turn a requested peptide length into DBAASP's range syntax.
+
+        ``sequenceLength.value=13`` is a LOWER BOUND upstream: it answers with
+        every peptide at least 13 residues long (15,686 of 25,542 records, the
+        first of them a 26-mer), so a bare number silently answers a different
+        question than the one asked. ``13-13`` is the exact filter. A
+        caller-supplied ``min-max`` string is passed through unchanged.
+        """
+        text = str(value).strip()
+        if text.isdigit():
+            return f"{text}-{text}"
+        return text
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         arguments = arguments or {}
@@ -234,10 +247,25 @@ class DBAASPSearchPeptidesTool(BaseTool):
             val = arguments.get(key)
             return val is not None and str(val).strip() != ""
 
+        if _provided("uniprot"):
+            return _err(
+                "DBAASP's uniprot.value filter is accepted by the API but never "
+                "matches: every accession returns zero peptides, including ones "
+                "the records themselves cross-reference (peptide 500 carries "
+                "P84868, yet uniprot.value=P84868 returns 0). This tool does not "
+                "offer it rather than answer 'no peptides' for a peptide that "
+                "exists. Search by 'sequence' instead (sequence_option='full' "
+                "for the UniProt sequence, 'part' for a fragment), or read the "
+                "'uniprots' list on a DBAASP_get_peptide record."
+            )
+
         params: Dict[str, Any] = {}
         for arg_key, api_key in self._PARAM_MAP.items():
             if _provided(arg_key):
-                params[api_key] = arguments[arg_key]
+                value = arguments[arg_key]
+                if arg_key == "sequence_length":
+                    value = self._length_param(value)
+                params[api_key] = value
 
         # Require at least one substantive filter (not just sequence_option).
         if not any(_provided(k) for k in self._FILTER_KEYS):

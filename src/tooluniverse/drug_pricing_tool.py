@@ -27,11 +27,14 @@ from .http_utils import upstream_reason_suffix
 from .tool_registry import register_tool
 
 MEDICAID_DATASTORE = "https://data.medicaid.gov/api/1/datastore/query"
-MEDICAID_METASTORE = (
-    "https://data.medicaid.gov/api/1/metastore/schemas/dataset/items"
-)
+MEDICAID_METASTORE = "https://data.medicaid.gov/api/1/metastore/schemas/dataset/items"
 CMS_DATA_API = "https://data.cms.gov/data-api/v1/dataset"
 TIMEOUT = 30
+
+# How many weekly NADAC rows are pulled before collapsing to the latest row per
+# NDC. The caller's ``limit`` then applies to the distinct NDCs found inside
+# this window, so the window size has to be disclosed with the answer.
+NADAC_SCAN_ROWS = 500
 
 # Known NADAC yearly dataset ids (data.medicaid.gov publishes one per calendar
 # year). The latest known year is the default; if a caller asks for a newer
@@ -180,7 +183,13 @@ class MedicaidNADACTool(BaseTool):
             conditions.append(
                 {
                     "property": "ndc_description",
-                    "value": f"{drug.upper()}%",
+                    # Wildcard on BOTH sides: the documented behaviour is a
+                    # substring match on the NDC description, and the
+                    # description leads with the first ingredient, so an
+                    # anchored pattern hides every combination product whose
+                    # second ingredient the caller asked for (e.g. 'clav' ->
+                    # 'AMOX-CLAV 200-28.5 MG/5 ML SUS').
+                    "value": f"%{drug.upper()}%",
                     "operator": "like",
                 }
             )
@@ -189,7 +198,7 @@ class MedicaidNADACTool(BaseTool):
             "sorts": [{"property": "effective_date", "order": "desc"}],
             # Fetch a generous page of the most recent rows, then collapse to the
             # latest effective_date per distinct NDC below.
-            "limit": 500,
+            "limit": NADAC_SCAN_ROWS,
         }
 
         try:
@@ -232,7 +241,9 @@ class MedicaidNADACTool(BaseTool):
                 enriched = dict(row)
                 enriched["nadac_per_unit_value"] = _to_float(row.get("nadac_per_unit"))
                 latest_by_ndc[key] = enriched
+        distinct_found = len(latest_by_ndc)
         records = list(latest_by_ndc.values())[:limit]
+        rows_scanned = len(rows)
 
         if not records:
             return {
@@ -247,6 +258,21 @@ class MedicaidNADACTool(BaseTool):
                     "different year, or an exact 11-digit NDC.",
                 },
             }
+        truncated = distinct_found > len(records)
+        scan_window_full = rows_scanned >= NADAC_SCAN_ROWS
+        completeness: List[str] = []
+        if truncated:
+            completeness.append(
+                f"Only the first {len(records)} of {distinct_found} distinct NDCs "
+                f"found in this scan are in 'data' because limit={limit}; raise "
+                "limit (max 200) or narrow 'drug' to see the rest."
+            )
+        if scan_window_full and distinct_found >= len(records):
+            completeness.append(
+                f"The match was resolved from the {NADAC_SCAN_ROWS} most recent "
+                "weekly rows only, so further NDCs may exist beyond that window; "
+                "narrow 'drug' (e.g. add the strength) for an exhaustive list."
+            )
         return {
             "status": "success",
             "data": records,
@@ -254,7 +280,13 @@ class MedicaidNADACTool(BaseTool):
                 "source": f"Medicaid NADAC {year} (data.medicaid.gov, public domain)",
                 "query": {"drug": drug or None, "ndc": ndc or None, "year": year},
                 "distinct_ndcs_returned": len(records),
+                "distinct_ndcs_found_in_scan": distinct_found,
+                "truncated_by_limit": truncated,
+                "rows_scanned": rows_scanned,
+                "scan_row_window": NADAC_SCAN_ROWS,
                 "total_matching_rows": payload.get("count"),
+                "completeness_note": " ".join(completeness)
+                or "Every distinct NDC matching this query is in 'data'.",
                 "field_note": "nadac_per_unit is the US-dollar acquisition cost per "
                 "pricing_unit (EA each, ML, GM); multiply by the package quantity for "
                 "a pack price. pharmacy_type_indicator C/I = chain+independent; otc Y/N "
