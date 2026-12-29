@@ -219,17 +219,53 @@ class OpenAlexTool(BaseTool):
             data = response.json()
 
             papers = []
+            skipped = 0
             for work in data.get("results", []):
                 try:
                     paper_info = self._extract_paper_info(work)
                     papers.append(paper_info)
                 except Exception:
                     # Skip papers with missing data rather than failing completely
+                    skipped += 1
                     continue
 
             logger.info(
                 "Retrieved %d papers for keywords: '%s'", len(papers), search_keywords
             )
+
+            # OpenAlex reports how many works match; this tool used to discard
+            # that and return a bare list, so a caller who asked for 10 papers
+            # out of the 253,996 matching "CRISPR base editing" had no way to
+            # tell a complete answer from the top of a very long one, nor that
+            # this tool cannot reach past its first page. Carry the page
+            # envelope on every row, the way PMC_search_papers does, so the
+            # historical list return type is unchanged.
+            meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+            total = meta.get("count")
+            total = total if isinstance(total, int) else None
+            requested = min(max_results, 200)
+            page = {
+                "total_results": total,
+                "returned": len(papers),
+                "requested": requested,
+                "per_page_cap": 200,
+                "has_more": (total is not None and len(papers) < total),
+                "result_set_complete": total is not None and len(papers) >= total,
+                "paging_note": (
+                    "This tool returns one page only: raise max_results (up to "
+                    "200) for a larger slice, and use openalex_search_works "
+                    "with cursor='*' to page past it."
+                ),
+            }
+            if skipped:
+                page["records_skipped"] = skipped
+                page["records_skipped_note"] = (
+                    f"{skipped} work(s) OpenAlex returned could not be parsed "
+                    "and are missing from this page, so `returned` is lower "
+                    "than the page OpenAlex sent."
+                )
+            for paper in papers:
+                paper["search_pagination"] = page
             return papers
 
         except requests.exceptions.RequestException as e:
