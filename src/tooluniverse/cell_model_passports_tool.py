@@ -41,6 +41,10 @@ _USER_AGENT = (
     "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 )
 
+# Short attempts then one long one, as DepMapTool uses against this same host.
+_ATTEMPTS = 4
+_ATTEMPT_TIMEOUT = 8
+
 
 @register_tool("CellModelPassportsTool")
 class CellModelPassportsTool(BaseTool):
@@ -80,12 +84,34 @@ class CellModelPassportsTool(BaseTool):
     # helpers
     # ------------------------------------------------------------------ #
     def _get(self, path: str, params: Optional[Dict[str, Any]] = None):
-        return requests.get(
-            f"{CMP_BASE_URL}{path}",
-            params=params or {},
-            headers={"User-Agent": _USER_AGENT},
-            timeout=self.timeout,
-        )
+        """GET with the retry its sibling DepMapTool already had.
+
+        api.cellmodelpassports.sanger.ac.uk stalls for the whole timeout and
+        then fails on a large share of requests -- roughly one in three while
+        this was measured on 2026-12-29 -- and both tools in this file had a
+        bare 30 s request, so they answered "Cell Model Passports API timeout
+        after 30s" on about that share of calls. DepMapTool._get hits the same
+        host and already retries short attempts before one long final one;
+        this is that same loop.
+        """
+        url = f"{CMP_BASE_URL}{path}"
+        attempt_timeout = min(self.timeout, _ATTEMPT_TIMEOUT)
+        for attempt in range(1, _ATTEMPTS + 1):
+            last = attempt == _ATTEMPTS
+            try:
+                response = requests.get(
+                    url,
+                    params=params or {},
+                    headers={"User-Agent": _USER_AGENT},
+                    timeout=self.timeout if last else attempt_timeout,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+                if last:
+                    raise
+                continue
+            if last or response.status_code < 500:
+                return response
+        raise AssertionError("unreachable")
 
     def _resolve_model_id(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Return {"model_id": ...} or {"error": ...} / {"not_found": ...}.
@@ -181,7 +207,25 @@ class CellModelPassportsTool(BaseTool):
             resp.raise_for_status()
             body = resp.json()
 
-            item = body.get("data", {}) or {}
+            # /models/{id} answers HTTP 200 with `{"data": null}` for an id it
+            # does not hold -- it never sends 404 -- so the `or {}` above
+            # turned "no such model" into a successful answer whose every
+            # field was null, with model_id echoed back as null. An agent that
+            # asked for a model's TNM stage read that as "the annotation is
+            # blank". get_model_datafiles below already answers this case
+            # correctly, so the two siblings disagreed on the same input.
+            item = body.get("data") or {}
+            if not item:
+                return {
+                    "status": "success",
+                    "data": None,
+                    "message": (
+                        f"Model not found: {model_id}. Cell Model Passports "
+                        "identifies models by Sanger SIDM accession (e.g. "
+                        "SIDM00846); a DepMap ACH- id is a different namespace "
+                        "and will not resolve here."
+                    ),
+                }
             attrs = item.get("attributes", {}) or {}
             index = self._indexed(body.get("included", []) or [])
 
@@ -270,7 +314,15 @@ class CellModelPassportsTool(BaseTool):
                         "dataset_model_id": meta.get("dataset_model_id"),
                         # "0"/"1": whether this file fed the model's reference
                         # molecular annotation (provenance for the DepMap view).
-                        "used_for_annotation": meta.get("used_for_annotation"),
+                        # Some rows spell the key with spaces -- HeLa's file
+                        # 7857 carries "used for annotation": "0" -- so reading
+                        # only the underscored name reported null on rows that
+                        # do record it.
+                        "used_for_annotation": (
+                            meta.get("used_for_annotation")
+                            if meta.get("used_for_annotation") is not None
+                            else meta.get("used for annotation")
+                        ),
                     }
                 )
 

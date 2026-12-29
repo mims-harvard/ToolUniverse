@@ -5,7 +5,8 @@ Provides programmatic access to Addgene's plasmid catalog via the official
 Addgene Developers API (https://developers.addgene.org/).
 
 Supports:
-- Searching plasmids by name, gene, species, vector type, purpose, etc.
+- Searching plasmids by name, insert gene, free-text relevance, species and
+  vector type
 - Retrieving detailed plasmid information (cloning, inserts, resistance, growth)
 - Browsing depositors (PIs) via plasmid catalog queries
 
@@ -115,12 +116,29 @@ class AddgeneTool(BaseTool):
         """
         Search Addgene plasmid catalog.
 
-        Supports filtering by name, genes, species, vector_types, purpose,
-        experimental_use, expression, and more.
+        ``query`` is the ``name`` filter, which matches the plasmid's own name
+        only. Addgene's catalog also carries a ``genes`` filter (the insert's
+        gene) and a ``q`` relevance search over the whole record; both are
+        declared in the API's own OpenAPI schema at
+        https://docs.developers.addgene.org/docs/schema/ and are exposed here as
+        ``gene`` and ``keyword``. Without them a gene or keyword request had to
+        be squeezed into ``name``, which silently answered with the much smaller
+        set of plasmids whose *name* happens to contain the gene symbol.
         """
         query = arguments.get("query")
+        gene = arguments.get("gene")
+        keyword = arguments.get("keyword")
         organism = arguments.get("organism")
         vector_type = arguments.get("vector_type")
+        if not any((query, gene, keyword, organism, vector_type)):
+            return {
+                "status": "error",
+                "error": (
+                    "Provide at least one of 'query' (plasmid name), 'gene' "
+                    "(insert gene symbol), 'keyword' (free-text relevance "
+                    "search), 'organism' or 'vector_type'."
+                ),
+            }
         pagination = self._pagination(arguments, 10)
         if isinstance(pagination, dict):
             return pagination
@@ -130,6 +148,10 @@ class AddgeneTool(BaseTool):
 
         if query:
             params["name"] = query
+        if gene:
+            params["genes"] = gene
+        if keyword:
+            params["q"] = keyword
         if organism:
             params["species"] = organism
         if vector_type:
@@ -167,8 +189,13 @@ class AddgeneTool(BaseTool):
             "metadata": {
                 "source": "Addgene",
                 "query": query,
+                "gene": gene,
+                "keyword": keyword,
                 "organism": organism,
                 "vector_type": vector_type,
+                "filters_sent": {
+                    k: v for k, v in params.items() if k not in ("page", "page_size")
+                },
                 "page": page,
                 "page_size": limit,
                 "returned": len(results),

@@ -4623,6 +4623,12 @@ def test_a_cell_line_row_says_whether_it_has_knockout_data():
     and cancer type live on related sample and patient resources, one request
     per model, which is what DepMap_get_cell_line is for -- so the
     description now says that instead of claiming to return them.
+
+    The last assertion used to be the literal phrase "NOT on this endpoint",
+    which only pinned the wording. It now pins what the wording was for: the
+    row fields are claimed, the per-row tissue is not, and the caller is told
+    where to get it. (A row's tissue being absent is separate from filtering
+    the list BY tissue, which the service does support and the tool now does.)
     """
     source = _source("depmap_tool.py")
     assert '"data_available"' in source
@@ -4630,7 +4636,11 @@ def test_a_cell_line_row_says_whether_it_has_knockout_data():
     assert 'attributes.get("ploidy_wes")' in source
     description = _config("DepMap_get_cell_lines")["description"]
     assert "data_available" in description
-    assert "NOT on this endpoint" in description
+    row_fields = {"tissue", "cancer_type", "cancer type"}
+    assert not any(f"carries {field}" in description.lower() for field in row_fields), (
+        "the description must not claim a row carries its tissue or cancer type"
+    )
+    assert "DepMap_get_cell_line" in description
 
 
 def test_a_conservation_status_names_the_authority_that_issued_it():

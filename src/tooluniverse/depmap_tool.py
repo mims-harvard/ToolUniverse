@@ -27,6 +27,31 @@ from .tool_registry import register_tool
 # Base URL for Sanger Cell Model Passports API
 DEPMAP_BASE_URL = "https://api.cellmodelpassports.sanger.ac.uk"
 
+
+# /search/models returns at most this many hits whatever page[size] asks for.
+_SEARCH_RESULT_CAP = 20
+
+
+def _related_name_filter(relationship: str, value: str) -> dict:
+    """A flask-rest-jsonapi filter on the `name` of a model's related resource.
+
+    The Cell Model Passports API takes `filter` as a JSON *list* of filter
+    objects, and `op: "has"` walks a relationship, so a model is selected by
+    its sample's tissue (or cancer type) name like this. The bracketed-key
+    form `filter[tissue]=Lung` that an earlier round tried is refused by the
+    service, which is why this was believed impossible.
+    """
+    return {
+        "name": "sample",
+        "op": "has",
+        "val": {
+            "name": relationship,
+            "op": "has",
+            "val": {"name": "name", "op": "eq", "val": value},
+        },
+    }
+
+
 # One request returns every CRISPR knockout record of a gene at this page
 # size. _CRISPR_MAX_PAGES stops the loop if the API ever pages without end.
 _CRISPR_PAGE_SIZE = 2000
@@ -185,24 +210,41 @@ class DepMapTool(BaseTool):
         tissue = arguments.get("tissue")
         cancer_type = arguments.get("cancer_type")
         page_size = arguments.get("page_size", 20)
+        page = arguments.get("page", 1)
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            return {
+                "status": "error",
+                "error": "page must be an integer of 1 or more.",
+            }
 
         try:
-            # Fix-R19C-3: `filter[model]` on this endpoint doesn't
-            # actually filter (confirmed live across multiple syntax
-            # variants -- filtered and unfiltered requests return
-            # identical results and the identical total count), and
-            # `model_name`/`tissue`/`cancer_type`/`sample_site`/`gender`/
-            # `ethnicity` aren't real attributes on the model resource at
-            # all (only `names`, a list; the rest live on related sample/
-            # tissue/cancer_type/patient resources, reachable per-model
-            # via `include=`, which isn't practical for a whole page of
-            # results without an N+1 request per row). Rather than
-            # silently accepting a tissue/cancer_type filter and
-            # returning unfiltered results, warn that filtering isn't
-            # currently supported by the upstream API; model_name is
-            # fixed since it's cheap (no extra request needed).
+            # tissue/cancer_type are not attributes of the model resource --
+            # they live on its related sample/tissue/cancer_type resources --
+            # and `filter[tissue]=Lung` really does fail. An earlier round
+            # measured only that bracketed-key form and concluded the service
+            # cannot filter at all, so the tool accepted both parameters,
+            # dropped them, and told the caller upstream filtering was
+            # impossible. It is not: the API is flask-rest-jsonapi and takes a
+            # filter LIST, whose `has` operator walks relationships. Measured
+            # live 2026-12-29 against /models: unfiltered count 2292,
+            # tissue=Lung 343, tissue=Breast 82, cancer_type="Non-Small Cell
+            # Lung Carcinoma" 125, each with matching rows.
             url = f"{DEPMAP_BASE_URL}/models"
-            params = {"page[size]": min(page_size, 100)}
+            params = {
+                "page[size]": min(page_size, 100),
+                # Zero rows past the first page were reachable: the endpoint
+                # pages with page[number] (verified live: page[number]=3 at
+                # page[size]=2 returns MUTZ-5 and TM-31, and links.last names
+                # page 1146), and no page argument was ever sent.
+                "page[number]": page,
+            }
+            filters = []
+            if tissue:
+                filters.append(_related_name_filter("tissue", tissue))
+            if cancer_type:
+                filters.append(_related_name_filter("cancer_type", cancer_type))
+            if filters:
+                params["filter"] = json.dumps(filters)
             response = self._get(url, params)
             response.raise_for_status()
             data = response.json()
@@ -214,31 +256,43 @@ class DepMapTool(BaseTool):
             # -- left unset here rather than reading nonexistent keys.
             cell_lines = self._parse_model_list(data)
 
+            total = data.get("meta", {}).get("count", len(cell_lines))
+            size = min(page_size, 100)
+            returned_so_far = (page - 1) * size + len(cell_lines)
+            has_more = returned_so_far < total
             result = {
                 "status": "success",
                 "data": {
                     "cell_lines": cell_lines,
                     "count": len(cell_lines),
-                    "total": data.get("meta", {}).get("count", len(cell_lines)),
+                    "total": total,
+                },
+                "metadata": {
+                    "page": page,
+                    "page_size": size,
+                    "returned": len(cell_lines),
+                    "total_matching": total,
+                    "has_more": has_more,
+                    "next_page": page + 1 if has_more else None,
+                    "truncated": page > 1 or has_more,
+                    "filters_applied": {
+                        key: value
+                        for key, value in (
+                            ("tissue", tissue),
+                            ("cancer_type", cancer_type),
+                        )
+                        if value
+                    },
+                    "note": (
+                        "'total' counts the models matching the filters, not "
+                        "the rows returned; advance 'page' while has_more is "
+                        "true. tissue and cancer_type match the resource name "
+                        "exactly and case-sensitively (e.g. 'Lung', 'Breast', "
+                        "'Non-Small Cell Lung Carcinoma'); a name the registry "
+                        "does not use matches nothing rather than erroring."
+                    ),
                 },
             }
-            # The Cell Model Passports /models endpoint does not support
-            # server-side tissue/cancer_type filtering (confirmed live:
-            # every filter[...] syntax tried -- filter[model], filter[
-            # tissue.name], filter[sample.tissue.name], bare tissue=/
-            # cancer_type= -- returned the identical unfiltered page).
-            # Say so explicitly instead of silently ignoring the filter.
-            if tissue or cancer_type:
-                result["metadata"] = {
-                    "note": (
-                        "The upstream API does not support server-side "
-                        "tissue/cancer_type filtering on this endpoint; "
-                        "results above are unfiltered. Use "
-                        "DepMap_search_cell_lines by name, or "
-                        "DepMap_get_cell_line per model_id to check its "
-                        "tissue/cancer_type."
-                    )
-                }
             return result
         except requests.exceptions.Timeout:
             return {
@@ -335,7 +389,26 @@ class DepMapTool(BaseTool):
             response.raise_for_status()
             data = response.json()
 
-            item = data.get("data", {})
+            # The API answers HTTP 200 with `{"data": null}` for a model id it
+            # does not hold -- a DepMap ACH- id passed to this Sanger lookup,
+            # or a well-formed SIDM id that does not exist. `data.get("data",
+            # {})` cannot help: the key is present with the value null, so the
+            # default never applies and the next `.get` raised, surfacing as
+            # "Unexpected error: 'NoneType' object has no attribute 'get'" --
+            # indistinguishable from this host's frequent stalls, and no help
+            # to a caller who simply used the wrong identifier namespace.
+            item = data.get("data")
+            if not item:
+                return {
+                    "status": "success",
+                    "data": None,
+                    "message": (
+                        f"Cell line not found: {model_id or model_name}. Cell "
+                        "Model Passports identifies models by Sanger SIDM "
+                        "accession (e.g. SIDM00846); a DepMap ACH- id is a "
+                        "different namespace and will not resolve here."
+                    ),
+                }
             attrs = item.get("attributes", {})
             # `id` comes back as a string for most included types (e.g.
             # sample, patient) but as an int for lookup-table types like
@@ -412,7 +485,7 @@ class DepMapTool(BaseTool):
             # match), so re-sort client-side with exact matches first rather
             # than trusting upstream order.
             url = f"{DEPMAP_BASE_URL}/search/models"
-            params = {"q": query, "page[size]": 20}
+            params = {"q": query, "page[size]": _SEARCH_RESULT_CAP}
 
             response = self._get(url, params)
             response.raise_for_status()
@@ -434,12 +507,40 @@ class DepMapTool(BaseTool):
                 cell_lines.append(row)
             cell_lines.sort(key=lambda c: (not c["exact_match"], c["model_name"]))
 
+            # /search/models caps at 20 hits whatever page[size] says, reports
+            # that 20 as its `meta.count`, and sends no paging links -- so the
+            # answer was a cut list presented as the whole match set. Measured
+            # live 2026-12-29: q=NCI with page[size]=200 still returns 20 rows
+            # and count 20, yet q=NCI-H1975 finds SIDM00759, which is not among
+            # those 20. There is no way to ask this endpoint for more, so say
+            # that the list is cut rather than letting the caller read 20 as a
+            # total.
+            capped = len(cell_lines) >= _SEARCH_RESULT_CAP
             return {
                 "status": "success",
                 "data": {
                     "query": query,
                     "cell_lines": cell_lines,
                     "count": len(cell_lines),
+                },
+                "metadata": {
+                    "returned": len(cell_lines),
+                    "upstream_result_cap": _SEARCH_RESULT_CAP,
+                    "truncated": capped,
+                    "count_is_a_total": not capped,
+                    "note": (
+                        (
+                            f"The search endpoint returns at most "
+                            f"{_SEARCH_RESULT_CAP} hits and does not page, so "
+                            "'count' is the number returned and not the number "
+                            "of matching cell lines. Narrow the query (a fuller "
+                            "name) to see the rest, or use "
+                            "DepMap_get_cell_lines with tissue/cancer_type, "
+                            "which does page."
+                        )
+                        if capped
+                        else None
+                    ),
                 },
             }
         except requests.exceptions.Timeout:

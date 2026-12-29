@@ -14,6 +14,7 @@ API: https://api.bacdive.dsmz.de
 No authentication required for the routes used here.
 """
 
+import re
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
@@ -101,12 +102,30 @@ class BacDiveTool(BaseTool):
         path = f"{genus.strip()}/{species.strip()}" if species else genus.strip()
         url = f"{BACDIVE_BASE_URL}/taxon/{path}"
 
-        response = requests.get(url, timeout=self.timeout)
+        page = arguments.get("page", 0)
+        if isinstance(page, bool) or not isinstance(page, int) or page < 0:
+            return {
+                "status": "error",
+                "error": (
+                    "page must be an integer of 0 or more "
+                    "(BacDive pages are zero-based)."
+                ),
+            }
+
+        response = requests.get(url, params={"page": page}, timeout=self.timeout)
         if response.status_code == 404:
             return {
                 "status": "error",
                 "error": f"No BacDive entries for taxon '{path}'. "
                 "Check spelling and capitalization (genus is capitalized).",
+            }
+        if response.status_code == 400:
+            return {
+                "status": "error",
+                "error": (
+                    f"BacDive rejected page {page} for taxon '{path}'; "
+                    "it is past the last page of results."
+                ),
             }
         response.raise_for_status()
         raw = response.json()
@@ -132,7 +151,16 @@ class BacDiveTool(BaseTool):
                 return v.rstrip("/").rsplit("/", 1)[-1]
             return v
 
-        ids = [_sid(v) for v in strain_ids][:limit]
+        on_page = [_sid(v) for v in strain_ids]
+        ids = on_page[:limit]
+
+        # BacDive serves the taxon index in zero-based pages of 100. Without a
+        # page argument every strain past the first page was unreachable --
+        # 'Bacillus subtilis' has 294 strains and only the first 100 could ever
+        # be returned. ``has_more`` is true either because this page was cut by
+        # ``limit`` or because BacDive offers a further page.
+        has_next_page = bool(raw.get("next"))
+        truncated_by_limit = len(ids) < len(on_page)
 
         return {
             "status": "success",
@@ -141,11 +169,78 @@ class BacDiveTool(BaseTool):
                 "taxon": path,
                 "total_matching": raw.get("count"),
                 "returned": len(ids),
+                "page": page,
+                "strains_on_page": len(on_page),
+                "truncated_by_limit": truncated_by_limit,
+                "has_more": has_next_page or truncated_by_limit,
+                "next_page_number": page + 1 if has_next_page else None,
                 "next_page": raw.get("next"),
-                "note": "Pass a bacdive_id to BacDive_get_strain for phenotype detail.",
+                "note": (
+                    "Pass a bacdive_id to BacDive_get_strain for phenotype detail. "
+                    "BacDive pages this index zero-based, 100 strains per page: "
+                    "raise 'limit' to see the whole page and advance 'page' to "
+                    "reach the rest."
+                ),
                 "source": "BacDive (DSMZ)",
             },
         }
+
+    def _resolve_collection_number(self, text: str) -> Any:
+        """Turn a culture collection number into the BacDive ID it names.
+
+        A BacDive ID is not a catalogue number. BacDive strain 962 is
+        'Bacillus subtilis DSM 1088', and BacDive strain 1088 is
+        'Sutcliffiella cohnii' (DSM 6356) -- so a caller holding the number
+        printed on the ampoule, which is what a methods section cites, used to
+        get a different organism back as a success. BacDive resolves collection
+        numbers itself at /culturecollectionno/, and wants them spelled
+        'PREFIX NUMBER': 'DSM1088' returns nothing where 'DSM 1088' returns
+        962. Verified live 2026-12-29, including 'ATCC 6051' and 'JCM 1465'
+        both resolving to strain 1172.
+
+        Returns the BacDive ID, or an error dict the caller should return.
+        """
+        match = re.fullmatch(
+            r"([A-Za-z][A-Za-z.\-]*)\s*[:\s]?\s*([0-9][0-9A-Za-z\-]*)", text
+        )
+        if not match:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{text}' is neither a BacDive ID nor a culture collection "
+                    "number. Give a BacDive ID (e.g. 24493) or a collection "
+                    "number with its prefix (e.g. 'DSM 1088', 'ATCC 6051')."
+                ),
+            }
+        collection_number = f"{match.group(1).upper()} {match.group(2)}"
+        response = requests.get(
+            f"{BACDIVE_BASE_URL}/culturecollectionno/{collection_number}",
+            timeout=self.timeout,
+        )
+        if response.status_code == 404:
+            return {
+                "status": "error",
+                "error": f"BacDive has no strain for collection number '{collection_number}'.",
+            }
+        response.raise_for_status()
+        found = (response.json() or {}).get("results") or []
+        if not found:
+            # The endpoint answers 200 with an empty list for a number it does
+            # not hold, which must not be reported as a successful lookup.
+            return {
+                "status": "error",
+                "error": f"BacDive has no strain for collection number '{collection_number}'.",
+            }
+        if len(found) > 1:
+            return {
+                "status": "error",
+                "error": (
+                    f"Collection number '{collection_number}' names "
+                    f"{len(found)} BacDive strains: {found}. Ask for one of "
+                    "them by its BacDive ID."
+                ),
+            }
+        return found[0]
 
     def _get_strain(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Retrieve one strain's curated phenotype record."""
@@ -156,6 +251,15 @@ class BacDiveTool(BaseTool):
                 "error": "bacdive_id is required, e.g. 24493. "
                 "Use BacDive_search_by_taxon to find IDs for a species.",
             }
+
+        asked_for = str(bacdive_id).strip()
+        resolved_from = None
+        if not asked_for.isdigit():
+            resolved = self._resolve_collection_number(asked_for)
+            if isinstance(resolved, dict):
+                return resolved
+            resolved_from = asked_for
+            bacdive_id = resolved
 
         url = f"{BACDIVE_BASE_URL}/fetch/{str(bacdive_id).strip()}"
         response = requests.get(url, timeout=self.timeout)
@@ -243,6 +347,8 @@ class BacDiveTool(BaseTool):
             },
             "metadata": {
                 "bacdive_id": bacdive_id,
+                "requested": asked_for,
+                "resolved_from_collection_number": resolved_from,
                 "sections_available": sorted(record.keys()),
                 "source": "BacDive (DSMZ) — Global Core Biodata Resource",
             },

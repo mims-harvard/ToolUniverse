@@ -2,7 +2,7 @@
   {
     "name": "BacDive_search_by_taxon",
     "type": "BacDiveTool",
-    "description": "List BacDive strain IDs described for a bacterial or archaeal taxon. BacDive is the DSMZ strain-level phenotype resource and a Global Core Biodata Resource, covering morphology, growth conditions, physiology, and isolation source for 100k+ strains. Give genus alone, or genus plus species. Example: genus='Bacillus', species='subtilis'. Pass a returned bacdive_id to BacDive_get_strain for the full phenotype.",
+    "description": "List BacDive strain IDs described for a bacterial or archaeal taxon. BacDive is the DSMZ strain-level phenotype resource and a Global Core Biodata Resource, covering morphology, growth conditions, physiology, and isolation source for 100k+ strains. Give genus alone, or genus plus species. Example: genus='Bacillus', species='subtilis'. BacDive serves this index in zero-based pages of 100 strains: metadata reports total_matching, page, has_more and next_page_number, so advance 'page' to reach every strain of a large taxon (Bacillus subtilis has 294). Pass a returned bacdive_id to BacDive_get_strain for the full phenotype.",
     "fields": {
       "operation": "search_by_taxon"
     },
@@ -28,7 +28,16 @@
             "integer",
             "null"
           ],
-          "description": "Maximum strain IDs to return (default 25, max 100)."
+          "description": "Maximum strain IDs to return from the requested page (default 25, max 100). BacDive's own page holds 100 strains, so this only truncates the page; metadata.truncated_by_limit says when it did."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based BacDive result page of 100 strains (default 0). Continue with metadata.next_page_number while metadata.has_more is true."
         }
       }
     },
@@ -80,13 +89,19 @@
       {
         "genus": "Phaeobacter",
         "limit": 5
+      },
+      {
+        "genus": "Bacillus",
+        "species": "subtilis",
+        "page": 1,
+        "limit": 5
       }
     ]
   },
   {
     "name": "BacDive_get_strain",
     "type": "BacDiveTool",
-    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures, pH, and media, oxygen tolerance, isolation source, and biosafety risk group. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Example: bacdive_id=24493. Use BacDive_search_by_taxon to find IDs.",
+    "description": "Retrieve one BacDive strain's curated phenotype: taxonomy down to species, cell morphology and Gram stain, culture temperatures, pH, and media, oxygen tolerance, isolation source, and biosafety risk group. Accepts either a BacDive strain ID (e.g. 24493) or a culture collection number with its prefix (e.g. 'DSM 1088', 'ATCC 6051', 'JCM 1465'), which BacDive resolves to the strain. The two numbering systems are different: BacDive 962 is the strain catalogued as DSM 1088, while BacDive 1088 is a different organism entirely, so pass a catalogue number with its prefix rather than as a bare number. Complements GTDB (taxonomy only) and MGnify (metagenomes) by describing how the organism actually grows. Use BacDive_search_by_taxon to find IDs.",
     "fields": {
       "operation": "get_strain"
     },
@@ -101,7 +116,7 @@
             "integer",
             "string"
           ],
-          "description": "BacDive strain ID, e.g. 24493."
+          "description": "A BacDive strain ID as a number (e.g. 24493), or a culture collection number with its collection prefix (e.g. 'DSM 1088', 'ATCC 6051'). A bare number is read as a BacDive ID, never as a DSM number."
         }
       }
     },
@@ -361,6 +376,9 @@
       },
       {
         "bacdive_id": "1"
+      },
+      {
+        "bacdive_id": "DSM 1088"
       }
     ]
   }

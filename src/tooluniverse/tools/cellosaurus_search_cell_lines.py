@@ -30,7 +30,7 @@ def cellosaurus_search_cell_lines(
     size : int
         Maximum number of results to return
     fields : list[str]
-        Field abbreviations to return, e.g. ['id','ac','ox','ca']. A full record is v...
+        Field tags to return, e.g. ['id','ac','ox','ca']. Both forms the service publ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

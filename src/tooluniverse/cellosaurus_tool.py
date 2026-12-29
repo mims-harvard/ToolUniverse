@@ -8,69 +8,158 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
-# Cellosaurus query-field abbreviations accepted by the API's `fields`
-# parameter. These are query tags, not JSON response keys.
+# Every field tag the Cellosaurus API accepts in its `fields` parameter, as
+# https://api.cellosaurus.org/api-fields publishes them. That page gives the
+# canonical name in its "Field tag" column and an abbreviation in a second
+# "Short name" column; 25 fields have both ("genome-ancestry"/"anc",
+# "characteristics"/"char", "sequence-variation"/"var" and so on). This set
+# held only the abbreviations, so a caller who followed the link in the
+# tool's own parameter description and used the page's primary column was
+# refused -- verified live 2026-12-29: the service accepts all 25 long names
+# and returns the same content as the short form. These are query tags, not
+# JSON response keys.
+# Solr boolean operators. They are query syntax, never a value to map to a
+# Cellosaurus field.
+_BOOLEANS = {"and", "or", "not"}
+
+# Words that name the thing every record in a cell-line registry already is.
+# They carry no selectivity, and mapping one into a field made a conjunct that
+# matches nothing: measured live on 2026-12-29, `cell:cells` -> 0 of 169,026
+# cell lines, so it zeroed every query the word "cells" appeared in.
+_GENERIC_NOUNS = {"cell", "cells", "cellline", "celllines", "line", "lines"}
+
+# Function words. ``_convert_query`` already strips these before building its
+# fallback query, but the term extraction ran on the raw text, so "cell lines
+# from breast tissue" emitted ``from:from`` -- the word "from" matched the
+# field tag of the same name and became its own value.
+_STOPWORDS = {
+    "with",
+    "from",
+    "in",
+    "of",
+    "for",
+    "the",
+    "a",
+    "an",
+    "to",
+    "by",
+    "on",
+    "at",
+    "that",
+    "any",
+    "all",
+}
+
+
+def _is_evidence_of_a_field(reason: str) -> bool:
+    """Whether a term-to-field match is semantic rather than a spelling fluke.
+
+    ``_map_term_to_field`` scored a term against each field's own *name* and
+    *description* with ``SequenceMatcher`` and treated the ratio as confidence.
+    Spelling a little like a field's name is not evidence that a word is a
+    value for that field: "crispr" scored 0.44 against "registration" and so
+    became ``reg:crispr``, "tissue" 0.47 against "misspelling", "lung" 0.40
+    against "misspelling" -- every one of those is pure character overlap. The
+    keyword lists and the species table are the parts that carry meaning, and
+    on the queries measured they produced a 1.0 match whenever a term really
+    did belong to a field.
+    """
+    return reason in ("direct_field_tag", "species_mapping") or reason.startswith(
+        "keyword_match:"
+    )
+
+
+_ACCESSION_RE = re.compile(r"^CVCL_[A-Z0-9]{4}$")
+
+# The field tags that bring `reference-list` into the reply.
+_REFERENCE_FIELDS = {"ref", "rx", "ra", "rt", "rl"}
+
 CELLOSAURUS_FIELDS = {
-    "id",
-    "sy",
-    "idsy",
     "ac",
     "acas",
-    "dr",
-    "ref",
-    "rx",
-    "ra",
-    "rt",
-    "rl",
-    "ww",
+    "ag",
     "anc",
-    "hla",
-    "reg",
-    "var",
     "anec",
+    "anecdotal",
     "biot",
+    "biotechnology",
     "breed",
+    "ca",
     "caution",
-    "cell",
-    "char",
-    "donor",
-    "site",
-    "disc",
-    "time",
-    "from",
-    "group",
-    "kar",
-    "ko",
-    "msi",
-    "misc",
-    "miss",
-    "mabi",
-    "mabt",
-    "omics",
-    "part",
-    "pop",
-    "prob",
-    "res",
-    "sen",
-    "int",
-    "tfor",
-    "vir",
     "cc",
-    "str",
+    "cell",
+    "cell-type",
+    "ch",
+    "char",
+    "characteristics",
+    "derived-from-site",
     "di",
     "din",
     "dio",
-    "ox",
-    "sx",
-    "ag",
-    "oi",
-    "hi",
-    "ch",
-    "ca",
+    "disc",
+    "discontinued",
+    "donor",
+    "donor-info",
+    "doubling-time",
+    "dr",
     "dt",
     "dtc",
     "dtu",
     "dtv",
+    "from",
+    "genome-ancestry",
+    "group",
+    "hi",
+    "hla",
+    "id",
+    "idsy",
+    "int",
+    "integrated",
+    "kar",
+    "karyotype",
+    "knockout",
+    "ko",
+    "mab-isotype",
+    "mab-target",
+    "mabi",
+    "mabt",
+    "misc",
+    "miscellaneous",
+    "miss",
+    "misspelling",
+    "msi",
+    "oi",
+    "omics",
+    "ox",
+    "part",
+    "part-of",
+    "pop",
+    "population",
+    "prob",
+    "problematic",
+    "ra",
+    "ref",
+    "reg",
+    "registration",
+    "res",
+    "resistance",
+    "rl",
+    "rt",
+    "rx",
+    "sen",
+    "senescence",
+    "sequence-variation",
+    "site",
+    "str",
+    "sx",
+    "sy",
+    "tfor",
+    "time",
+    "transformant",
+    "var",
+    "vir",
+    "virology",
+    "ww",
 }
 
 
@@ -102,9 +191,7 @@ def _publication_record(publication: dict) -> dict:
         if not isinstance(author, dict):
             continue
         name = author.get("name") or " ".join(
-            part
-            for part in (author.get("last-name"), author.get("first-name"))
-            if part
+            part for part in (author.get("last-name"), author.get("first-name")) if part
         )
         if name:
             authors.append(name.strip())
@@ -1179,8 +1266,16 @@ class CellosaurusQueryConverterTool(BaseTool):
         terms = []
         query_lower = query.lower()
 
-        # Split query into words and phrases
-        words = re.findall(r"\b\w+\b", query_lower)
+        # Split query into words and phrases. Boolean operators are Solr syntax,
+        # never content: "HeLa cells AND lung" used to map "and" to the
+        # anecdotal field by string similarity and emit "anec:and", and to build
+        # the adjacent-word phrases "cells and" and "and lung" on top of that,
+        # so three of the six conjuncts were the word "and".
+        words = [
+            w
+            for w in re.findall(r"\b\w+\b", query_lower)
+            if w not in _BOOLEANS and w not in _GENERIC_NOUNS and w not in _STOPWORDS
+        ]
 
         # Also extract common phrases
         phrases = []
@@ -1194,7 +1289,11 @@ class CellosaurusQueryConverterTool(BaseTool):
             if len(term) < 2:  # Skip very short terms
                 continue
 
-            field_matches = self._map_term_to_field(term)
+            field_matches = [
+                match
+                for match in self._map_term_to_field(term)
+                if _is_evidence_of_a_field(match[2])
+            ]
 
             # Take the best match if confidence is high enough
             if field_matches and field_matches[0][1] > 0.4:
@@ -1219,7 +1318,49 @@ class CellosaurusQueryConverterTool(BaseTool):
                 seen.add(key)
                 unique_terms.append((field_tag, value, confidence, reason))
 
-        return unique_terms
+        # A two-word phrase and its own two words are competing readings of the
+        # same text, not two independent conditions. AND-ing them made the
+        # query strictly narrower than either reading: "human cancer cells"
+        # produced ox:9606 AND char:cancer AND cell:cells AND char:"human
+        # cancer" AND char:"cancer cells", which matched nothing. Keep a phrase
+        # only when neither of its words contributed a term of its own.
+        single_word_values = {
+            value.lower()
+            for _tag, value, _c, _r in unique_terms
+            if value and " " not in value
+        }
+        # A species word ("human", "mouse") maps to ox:<taxid> with no value of
+        # its own, so it has to be counted as consumed too, or "mouse liver
+        # cancer" kept ox:"mouse liver" beside ox:10090.
+        single_word_values |= {
+            word for word in words if word in self.species_mappings and " " not in word
+        }
+        kept = []
+        for field_tag, value, confidence, reason in unique_terms:
+            if value and " " in value:
+                parts = value.lower().split()
+                if any(part in single_word_values for part in parts):
+                    continue
+            # A value identical to the name of the field it is being put in
+            # states nothing: `ko:knockout`, `from:from`, `char:characteristics`
+            # are no-ops that only narrow the query to nothing.
+            if value and value.lower() in self._field_self_names(field_tag):
+                continue
+            kept.append((field_tag, value, confidence, reason))
+
+        return kept
+
+    def _field_self_names(self, field_tag: str) -> set:
+        """The names the field itself goes by, which can never be its value."""
+        tag = field_tag.split(":")[0]
+        names = {tag}
+        info = self.cellosaurus_fields.get(tag) or {}
+        canonical = info.get("short_name")
+        if canonical and canonical != "-":
+            names.add(canonical)
+            names.add(canonical.replace("-", " "))
+            names.update(canonical.replace("-", " ").split())
+        return names
 
     def _apply_boolean_operators(self, query: str) -> str:
         """Convert natural language boolean operators to Solr syntax."""
@@ -1266,7 +1407,35 @@ class CellosaurusQueryConverterTool(BaseTool):
             else:
                 # Escape special characters in values
                 escaped_value = re.sub(r'([+\-&|!(){}[\]^"~*?:\\/])', r"\\\1", value)
+                # A multi-word value must be quoted: Lucene reads
+                # `char:human cancer` as `char:human` plus a bare term
+                # `cancer` on the default field, which is a different query
+                # from the one the converter meant to write.
+                if " " in escaped_value:
+                    escaped_value = f'"{escaped_value}"'
                 field_queries.append(f"{field_tag}:{escaped_value}")
+
+        # Words that mapped to no field were dropped from the query entirely,
+        # so the answer was about something else: "HeLa cells AND lung" became
+        # `site:lung` and returned 4,323 lung lines with no HeLa among the
+        # criteria. Keep them as free-text conjuncts instead
+        # (`hela AND site:lung` -> 9 HeLa-derived lung lines).
+        mapped_values = {value.lower() for _t, value, _c, _r in terms if value}
+        mapped_words = set()
+        for value in mapped_values:
+            mapped_words.update(value.split())
+        for word in re.findall(r"\b\w+\b", original_query.lower()):
+            if (
+                len(word) < 2
+                or word in _BOOLEANS
+                or word in _GENERIC_NOUNS
+                or word in _STOPWORDS
+                or word in mapped_words
+                or word in self.species_mappings
+                or word in field_queries
+            ):
+                continue
+            field_queries.append(word)
 
         # Join with AND by default (most restrictive)
         if len(field_queries) == 1:
@@ -1291,7 +1460,16 @@ class CellosaurusQueryConverterTool(BaseTool):
             if re.search(r":\s*$", query):
                 return False, f"Empty field value in query: {query}"
 
-            return True, "Valid Solr query"
+            # This is a syntax check only: balanced delimiters and no dangling
+            # field. It says nothing about whether the query matches anything,
+            # and reporting "Valid Solr query" invited the caller to read it as
+            # a working query when the conjuncts could match no cell line.
+            return (
+                True,
+                "Syntax check passed (balanced delimiters, no empty field). "
+                "Whether the query matches any cell line was not tested: run it "
+                "through cellosaurus_search_cell_lines and check results.total.",
+            )
 
         except Exception as e:
             return False, f"Query validation error: {str(e)}"
@@ -1390,16 +1568,26 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
     def _get_cell_line_info(self, accession, format_type, fields):
         """Get detailed cell line information by accession number."""
         try:
-            # Validate accession format
-            # (Cellosaurus accessions start with CVCL_)
-            if not accession.startswith("CVCL_"):
+            # Validate accession format. A Cellosaurus accession is 'CVCL_'
+            # plus four uppercase alphanumeric characters; only 9,838 of the
+            # 169,026 cell lines have a digits-only suffix (measured against
+            # the service's own index on 2026-12-29), so a digits-only rule
+            # hides 94% of the registry -- including rows this family's own
+            # search returns, such as CVCL_WH96 ("HeLa 292").
+            if not _ACCESSION_RE.match(accession):
                 return {
                     "status": "error",
-                    "error": ("Accession must start with 'CVCL_' (Cellosaurus format)"),
+                    "error": (
+                        f"'{accession}' is not a Cellosaurus accession: expected "
+                        "'CVCL_' plus four uppercase alphanumeric characters, "
+                        "e.g. 'CVCL_0030' or 'CVCL_A2EX'."
+                    ),
                 }
 
-            # Validate format
-            valid_formats = ["json", "xml", "txt", "fasta"]
+            # Validate format. The API answers 422 for 'fasta' on every
+            # accession -- it has no fasta representation of a cell line -- and
+            # accepts 'tsv', which was declared nowhere.
+            valid_formats = ["json", "xml", "txt", "tsv"]
             if format_type not in valid_formats:
                 return {
                     "status": "error",
@@ -1419,7 +1607,10 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                 if invalid_fields:
                     return {
                         "status": "error",
-                        "error": f"Invalid fields: {list(invalid_fields)}",
+                        "error": (
+                            f"Invalid fields: {sorted(invalid_fields)}. Valid "
+                            "field tags: " + ", ".join(sorted(CELLOSAURUS_FIELDS))
+                        ),
                     }
 
             # Prepare request parameters
@@ -1427,14 +1618,14 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
             if fields:
                 params["fields"] = ",".join(fields)
 
-            # Make API request
+            # Make API request. The service selects the representation from the
+            # `format` query parameter; sending Accept: application/txt would
+            # name a media type that does not exist.
             url = f"{self.base_url}/cell-line/{accession}"
-            headers = {"Accept": f"application/{format_type}"}
 
             resp = requests.get(
                 url,
                 params=params,
-                headers=headers,
                 timeout=self.timeout_seconds,
             )
             resp.raise_for_status()
@@ -1464,10 +1655,8 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                 # against those abbreviations matched no JSON key and emptied
                 # every record, including this tool's own test example.
 
-                publications = _cell_line_publications(
-                    cellosaurus_data, cell_line_data
-                )
-                return {
+                publications = _cell_line_publications(cellosaurus_data, cell_line_data)
+                answer = {
                     "success": True,
                     "accession": accession,
                     "data": cell_line_data,
@@ -1475,13 +1664,30 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                     # pointers; these are the publications they point at,
                     # with the PubMed ids and DOIs under cross_references.
                     "publications": publications,
-                    "publication_count": len(cell_line_data.get("reference-list") or []),
-                    "publications_truncated": len(
-                        cell_line_data.get("reference-list") or []
-                    )
-                    > len(publications),
                     "format": format_type,
                 }
+                # A `fields` selection that leaves out the reference tags
+                # removes `reference-list` from the reply, and counting it then
+                # reported "publication_count": 0 as a fact about the cell
+                # line: HeLa (CVCL_0030) carries 83 references but answered 0
+                # for fields=["id","ac"], flagged as not truncated. The count
+                # is only knowable when references were asked for.
+                if fields and not (set(fields) & _REFERENCE_FIELDS):
+                    answer["publication_count"] = None
+                    answer["publications_requested"] = False
+                    answer["publications_note"] = (
+                        "Publications were not requested: add 'ref' to 'fields' "
+                        "(or omit 'fields') to retrieve them. This answer says "
+                        "nothing about how many references the cell line has."
+                    )
+                else:
+                    reference_count = len(cell_line_data.get("reference-list") or [])
+                    answer["publication_count"] = reference_count
+                    answer["publications_requested"] = True
+                    answer["publications_truncated"] = reference_count > len(
+                        publications
+                    )
+                return answer
             else:
                 # For non-JSON formats, return the raw content
                 return {

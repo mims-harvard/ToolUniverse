@@ -30,6 +30,7 @@ note when a tissue/cancer_type filter is passed, since the API can't
 honor it.
 """
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -204,25 +205,35 @@ class TestGetCellLinesListEndpoint:
         assert result["data"]["cell_lines"][0]["model_name"] == "PK-59"
         assert result["data"]["total"] == 2266
 
-    def test_tissue_filter_gets_honest_note_not_silent_no_op(self):
-        # The upstream API silently ignores every filter[...] syntax on
-        # this endpoint (confirmed live) -- a tissue/cancer_type filter
-        # must surface a note, not pretend it was applied.
+    def test_tissue_filter_is_sent_to_the_service(self):
+        # These two tests used to require the opposite: that a tissue filter
+        # come back with the note "the upstream API does not support
+        # server-side tissue/cancer_type filtering". That claim rested on
+        # trying only the bracketed-key form `filter[tissue]=Lung`, which the
+        # service does refuse. The API is flask-rest-jsonapi and takes a
+        # filter LIST whose `has` operator walks relationships; measured live
+        # 2026-12-29, the list form returns 343 of the 2,292 models for
+        # tissue Lung. So the filter is forwarded now, and the note is gone.
+        # See tests/unit/test_depmap_cell_line_filters_reach_the_service.py.
         tool = DepMapTool({"fields": {"operation": "get_cell_lines"}})
-        payload = {"data": [], "meta": {"count": 0}}
+        payload = {"data": [], "meta": {"count": 343}}
         with patch(
             "tooluniverse.depmap_tool.requests.get", return_value=_resp(payload)
-        ):
+        ) as get:
             result = tool.run({"tissue": "Lung"})
 
-        assert "does not support server-side" in result["metadata"]["note"]
+        sent = json.loads(get.call_args.kwargs["params"]["filter"])
+        assert sent[0]["val"]["val"]["val"] == "Lung"
+        assert result["metadata"]["filters_applied"] == {"tissue": "Lung"}
+        assert "does not support" not in (result["metadata"]["note"] or "")
 
-    def test_no_filter_gets_no_note(self):
+    def test_no_filter_sends_no_filter_parameter(self):
         tool = DepMapTool({"fields": {"operation": "get_cell_lines"}})
         payload = {"data": [], "meta": {"count": 0}}
         with patch(
             "tooluniverse.depmap_tool.requests.get", return_value=_resp(payload)
-        ):
+        ) as get:
             result = tool.run({})
 
-        assert "metadata" not in result
+        assert "filter" not in get.call_args.kwargs["params"]
+        assert result["metadata"]["filters_applied"] == {}

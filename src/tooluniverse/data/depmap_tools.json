@@ -1,17 +1,17 @@
 [
   {
     "name": "DepMap_get_cell_lines",
-    "description": "Get a page of cancer cell line and organoid models from DepMap/Sanger with their metadata. Each row carries the model id and names, its type and growth properties, its tumour mutational burden and ploidy, and data_available: which assays exist for it, including crispr_ko, so a target-validation screen can see whether the line has knockout data at all. Tissue and cancer type are NOT on this endpoint and no tissue or cancer_type filter can be applied upstream; pass a model_id to DepMap_get_cell_line for those.",
+    "description": "Get a page of cancer cell line and organoid models from DepMap/Sanger with their metadata, optionally filtered by tissue or cancer type. Each row carries the model id and names, its type and growth properties, its tumour mutational burden and ploidy, and data_available: which assays exist for it, including crispr_ko, so a target-validation screen can see whether the line has knockout data at all. tissue and cancer_type are applied server-side and match the name exactly and case-sensitively ('Lung' gives 343 of the 2,292 models, 'Non-Small Cell Lung Carcinoma' gives 125). The registry has 2,292 models and a page holds at most 100: metadata reports total_matching, page, has_more and next_page, so advance 'page' to reach them all. The tissue and cancer type of a row are not on this endpoint's records; pass a model_id to DepMap_get_cell_line for those.",
     "parameter": {
       "type": "object",
       "properties": {
         "tissue": {
           "type": "string",
-          "description": "Filter by tissue type (e.g., 'Lung', 'Breast', 'Colon')"
+          "description": "Filter by tissue name, exactly as the registry spells it and case-sensitively, e.g. 'Lung', 'Breast', 'Large Intestine'. A name the registry does not use matches no models rather than erroring."
         },
         "cancer_type": {
           "type": "string",
-          "description": "Filter by cancer type (e.g., 'Non-Small Cell Lung Carcinoma')"
+          "description": "Filter by cancer type name, exactly as the registry spells it and case-sensitively, e.g. 'Non-Small Cell Lung Carcinoma'. A name the registry does not use matches no models rather than erroring."
         },
         "page_size": {
           "type": "integer",
@@ -19,6 +19,12 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Number of results (1-100)"
+        },
+        "page": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "description": "One-based result page (default 1). Continue with metadata.next_page while metadata.has_more is true."
         }
       }
     },
@@ -33,6 +39,14 @@
       },
       {
         "page_size": 10
+      },
+      {
+        "tissue": "Lung",
+        "page_size": 5
+      },
+      {
+        "page_size": 5,
+        "page": 2
       }
     ],
     "return_schema": {
@@ -253,7 +267,7 @@
   },
   {
     "name": "DepMap_get_cell_line",
-    "description": "Get detailed metadata for a specific cancer cell line. Returns tissue, cancer type, MSI status, ploidy, mutational burden. Use model_id (e.g., 'SIDM00001') or model_name (e.g., 'A549').",
+    "description": "Get detailed metadata for a specific cancer cell line. Returns tissue, cancer type, MSI status, ploidy, mutational burden. Use model_id (e.g., 'SIDM00001') or model_name (e.g., 'A549'). Models are identified by Sanger SIDM accession (e.g. SIDM00846); a DepMap ACH- id is a different namespace and resolves to nothing here, which is reported as data: null with a message.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -362,7 +376,7 @@
   },
   {
     "name": "DepMap_search_cell_lines",
-    "description": "Search cancer cell line and organoid models by name. Each match carries the model id and names, whether it is an exact-name match, its type and growth properties, its tumour mutational burden and ploidy, and data_available: which assays (crispr_ko, expression, mutations, drugs and so on) exist for it. Tissue and cancer type are NOT on this endpoint; pass a model_id to DepMap_get_cell_line for those. Use for finding cell models by common names (A549, HeLa, MCF7, etc.).",
+    "description": "Search cancer cell line and organoid models by name. Each match carries the model id and names, whether it is an exact-name match, its type and growth properties, its tumour mutational burden and ploidy, and data_available: which assays (crispr_ko, expression, mutations, drugs and so on) exist for it. Tissue and cancer type are NOT on this endpoint; pass a model_id to DepMap_get_cell_line for those. Use for finding cell models by common names (A549, HeLa, MCF7, etc.). The search endpoint returns at most 20 hits and does not page, so 'count' is the number returned, not the number of matching models: metadata.truncated says when the list was cut. Narrow the query, or use DepMap_get_cell_lines with tissue/cancer_type, which pages.",
     "parameter": {
       "type": "object",
       "properties": {

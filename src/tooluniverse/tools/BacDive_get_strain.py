@@ -21,7 +21,7 @@ def BacDive_get_strain(
     Parameters
     ----------
     bacdive_id : int | str
-        BacDive strain ID, e.g. 24493.
+        A BacDive strain ID as a number (e.g. 24493), or a culture collection number ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
