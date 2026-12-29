@@ -326,13 +326,32 @@
   {
     "type": "GEOGetSampleInfo",
     "name": "geo_get_sample_info",
-    "description": "Get sample information for a GEO dataset including sample characteristics and experimental conditions.",
+    "description": "List the individual samples (GSM records) of a GEO Series (GSE), curated DataSet (GDS) or a single Sample (GSM), with the per-sample metadata GEO curates: title, source name, organism and taxid, characteristics_chN (the experimental conditions, e.g. tissue, age, treatment, genotype), molecule, extract/label/hybridization/scan protocols, data processing, platform id, supplementary file URLs and data row count. For a GDS only the samples that DataSet selects are returned, not every sample of its series. Submitter contact fields are not returned. Paged with limit and offset; total_samples and has_more state what was left out. For the dataset-level record (title, summary, platform, sample count) use geo_get_dataset_info instead.",
     "parameter": {
       "type": "object",
       "properties": {
         "dataset_id": {
           "type": "string",
-          "description": "GEO dataset ID (e.g., 'GDS1234', 'GSE12345')"
+          "description": "GEO Series, DataSet or Sample accession, e.g. 'GSE12345', 'GDS1234' or 'GSM309991'."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 500,
+          "default": 50,
+          "description": "Maximum number of samples to return (1-500, default 50)."
+        },
+        "offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 0,
+          "description": "Number of samples to skip; advance by 'returned' while has_more is true."
         }
       },
       "required": [
@@ -344,97 +363,206 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "type": "object",
-      "description": "GEO sample information",
-      "properties": {
-        "result": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "description": "The sample records, keyed by GEO UID, plus a `uids` key listing which keys are records. The record fields are declared below; the UID keys are data, so the declared-fields audit reports them and that is expected rather than a gap - removing these properties would satisfy the audit by declaring less",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "The samples GEO holds for the accession.",
           "properties": {
-            "uid": {
-              "type": "string",
-              "description": "Dataset UID"
+            "status": {
+              "const": "success"
             },
-            "n_samples": {
-              "type": "string",
-              "description": "Number of samples in the dataset"
+            "data": {
+              "type": "object",
+              "properties": {
+                "accession": {
+                  "type": "string",
+                  "description": "The accession asked for."
+                },
+                "samples": {
+                  "type": "array",
+                  "description": "One record per sample. 'accession' is its GSM id; every other key is a GEO SOFT !Sample_<key> field, a string or a list of strings when the field repeats (characteristics_ch1 normally does).",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "accession": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "source_name_ch1": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "organism_ch1": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "taxid_ch1": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "characteristics_ch1": {
+                        "type": [
+                          "string",
+                          "array"
+                        ],
+                        "description": "The curated experimental conditions of the sample."
+                      },
+                      "molecule_ch1": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "platform_id": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "series_id": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "supplementary_file": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      },
+                      "data_row_count": {
+                        "type": [
+                          "string",
+                          "array"
+                        ]
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "array"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "accession",
+                "samples"
+              ]
             },
-            "title": {
-              "type": "string",
-              "description": "Dataset title"
-            },
-            "summary": {
-              "type": "string",
-              "description": "Dataset summary text"
-            }
-          },
-          "additionalProperties": {
-            "type": [
-              "string",
-              "number",
-              "boolean",
-              "array",
-              "object",
-              "null"
-            ],
-            "additionalProperties": {
-              "type": [
-                "array",
-                "null",
-                "number",
-                "string"
-              ],
-              "additionalProperties": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "array",
-                  "object",
-                  "null"
-                ]
+            "metadata": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "string"
+                },
+                "record_type": {
+                  "type": "string",
+                  "description": "GSE, GDS or GSM."
+                },
+                "series": {
+                  "type": "string",
+                  "description": "The series whose SOFT record was read."
+                },
+                "total_samples": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "integer"
+                },
+                "limit": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "next_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": "string"
+                },
+                "omitted_fields": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "subset_info": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               }
             }
-          }
+          },
+          "required": [
+            "status",
+            "data",
+            "metadata"
+          ]
         },
-        "header": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "description": "The NCBI eUtils response header",
-          "additionalProperties": {
-            "type": [
-              "string",
-              "number",
-              "boolean",
-              "array",
-              "object",
-              "null"
-            ],
-            "additionalProperties": {
-              "type": [
-                "string",
-                "number",
-                "boolean",
-                "array",
-                "object",
-                "null"
-              ]
+        {
+          "type": "object",
+          "description": "The samples were not served.",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "parameter": {
+              "type": "string"
             }
-          }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
-        "dataset_id": "GDS1234"
+        "dataset_id": "GSE12345",
+        "limit": 3
       },
       {
-        "dataset_id": "GSE12345"
+        "dataset_id": "GDS1234",
+        "limit": 3
+      },
+      {
+        "dataset_id": "GSM309991"
       }
     ],
     "label": [

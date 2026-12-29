@@ -10,6 +10,7 @@ genomics data.
 import re
 import requests
 from typing import Dict, Any, List
+from .base_tool import request_url
 from .ncbi_eutils_tool import NCBIEUtilsTool
 from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
@@ -533,33 +534,138 @@ class GEOGetDatasetInfo(GEORESTTool):
 
 @register_tool("GEOGetSampleInfo")
 class GEOGetSampleInfo(GEORESTTool):
-    """Get sample information for a GEO dataset."""
+    """The individual samples (GSM records) of a GEO Series, DataSet or Sample.
+
+    This tool used to be a byte-for-byte copy of ``GEOGetDatasetInfo``: both
+    ran ``esummary`` on the accession and returned the *series* record, so a
+    caller asking for "sample characteristics and experimental conditions"
+    received one dataset summary and no sample at all, reported as a success.
+    The per-sample fields the description promises -- source, organism,
+    ``characteristics_chN``, molecule, protocols, platform -- live only in the
+    SOFT records served by GEO's accession display, which is what is read here.
+    """
+
+    #: GEO's accession display. ``targ=gsm&form=text&view=brief`` returns every
+    #: sample of a Series as a SOFT record in ONE request; ``targ=self`` on a
+    #: GSM returns that one sample.
+    ACC_CGI = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi"
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.endpoint_template = "/esummary.fcgi"
 
     def _build_params(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Build parameters for GEO sample info retrieval."""
-        dataset_id = arguments.get("dataset_id", "")
+        """Build the esummary parameters used to resolve the asked-for record."""
+        dataset_id = str(arguments.get("dataset_id", "")).strip()
         if not dataset_id:
             return {"status": "error", "error": "dataset_id is required"}
+        return {
+            "db": self._detect_database(dataset_id),
+            "id": dataset_id,
+            "retmode": "json",
+        }
 
-        # Detect database type
-        db = self._detect_database(dataset_id)
+    @staticmethod
+    def _parse_soft_samples(text: str) -> List[Dict[str, Any]]:
+        """SOFT ``^SAMPLE``/``!Sample_<key> = <value>`` blocks as sample records.
 
-        # Check if dataset_id is already a numeric UID
-        if dataset_id.isdigit():
-            return {"db": db, "id": dataset_id, "retmode": "json"}
+        A key that repeats (``characteristics_ch1`` normally does) keeps every
+        value as a list; a key seen once stays a scalar. Submitter contact
+        fields are not copied -- see ``_SKIPPED_SOFT_PREFIXES``.
+        """
+        samples: List[Dict[str, Any]] = []
+        fields: Dict[str, Any] = {}
+        for line in text.splitlines():
+            if line.startswith("^SAMPLE"):
+                fields = {}
+                samples.append(
+                    {
+                        "accession": line.partition("=")[2].strip(),
+                        "fields": fields,
+                    }
+                )
+            elif line.startswith("!Sample_") and samples:
+                key, sep, value = line[len("!Sample_") :].partition("=")
+                if not sep:
+                    continue
+                key = key.strip()
+                value = value.strip()
+                if key in fields:
+                    existing = fields[key]
+                    if isinstance(existing, list):
+                        existing.append(value)
+                    else:
+                        fields[key] = [existing, value]
+                else:
+                    fields[key] = value
+        return samples
 
-        # For accession numbers, we need to convert to UID first
-        # This will be handled in the run method
-        return {"db": db, "id": dataset_id, "retmode": "json"}
+    #: Submitter name, e-mail, phone and postal address are in every SOFT
+    #: record and are not sample characteristics; they are left out rather than
+    #: passed on, and the omission is stated in the metadata.
+    _SKIPPED_SOFT_PREFIXES = ("contact_",)
+
+    def _sample_record(self, parsed: Dict[str, Any]) -> Dict[str, Any]:
+        record: Dict[str, Any] = {"accession": parsed["accession"]}
+        for key, value in parsed["fields"].items():
+            if key.startswith(self._SKIPPED_SOFT_PREFIXES):
+                continue
+            record[key] = value
+        return record
+
+    def _fetch_soft(self, accession: str, target: str) -> Dict[str, Any]:
+        """SOFT text for ``accession``, or an error naming what went wrong."""
+        params = {
+            "acc": accession,
+            "targ": target,
+            "form": "text",
+            "view": "brief",
+        }
+        try:
+            resp = requests.get(self.ACC_CGI, params=params, timeout=self.timeout)
+        except requests.exceptions.Timeout:
+            return {
+                "status": "error",
+                "error": (
+                    f"GEO's accession display did not answer within "
+                    f"{self.timeout} seconds for {accession}."
+                ),
+            }
+        except requests.exceptions.ConnectionError:
+            return {"status": "error", "error": "Failed to connect to NCBI GEO"}
+        url = request_url(resp, self.ACC_CGI)
+        if resp.status_code != 200:
+            return {
+                "status": "error",
+                "error": (
+                    f"GEO's accession display returned HTTP {resp.status_code} "
+                    f"for {accession}; nothing is known about its samples."
+                ),
+                "url": url,
+            }
+        # acc.cgi sends no charset, so requests falls back to ISO-8859-1 and
+        # every non-ASCII character in a protocol ("3 µg of total RNA") comes
+        # back doubly encoded. The records are UTF-8.
+        text = (resp.content or b"").decode("utf-8", errors="replace")
+        if "^SAMPLE" not in text:
+            # A missing accession, a private/embargoed record and a service
+            # problem all come back as an HTML page here, so say that the
+            # samples were not served rather than that there are none.
+            return {
+                "status": "error",
+                "error": (
+                    f"GEO did not serve SOFT sample records for {accession}. "
+                    "The accession may be unreleased or withdrawn, or GEO may "
+                    "have answered with a web page instead of the record; this "
+                    "is not an answer that the record has no samples."
+                ),
+                "url": url,
+            }
+        return {"status": "success", "text": text, "url": url}
 
     @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
-        # Validate required parameters
         for param in self.required:
             if param not in arguments:
                 return {
@@ -567,29 +673,138 @@ class GEOGetSampleInfo(GEORESTTool):
                     "error": f"Missing required parameter: {param}",
                 }
 
-        dataset_id = arguments.get("dataset_id", "")
+        dataset_id = str(arguments.get("dataset_id", "")).strip()
         if not dataset_id:
             return {"status": "error", "error": "dataset_id is required"}
 
-        # Detect database type
-        db = self._detect_database(dataset_id)
+        limit = arguments.get("limit", 50)
+        offset = arguments.get("offset", 0)
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 500
+        ):
+            return {
+                "status": "error",
+                "error": "limit must be an integer between 1 and 500",
+                "parameter": "limit",
+            }
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            return {
+                "status": "error",
+                "error": "offset must be a non-negative integer",
+                "parameter": "offset",
+            }
 
-        # Check if dataset_id is already a numeric UID
-        if dataset_id.isdigit():
-            # Direct UID, use esummary directly
+        form = _ACCESSION.fullmatch(dataset_id)
+        if not form:
+            return {
+                "status": "error",
+                "error": (
+                    f"'{dataset_id}' is not a GEO accession: pass a Series "
+                    "(GSE...), a curated DataSet (GDS...) or a Sample (GSM...), "
+                    "e.g. GSE12345."
+                ),
+            }
+        accession = f"{form[1].upper()}{form[2]}"
+        kind = form[1].lower()
+
+        if kind == "gpl":
+            return {
+                "status": "error",
+                "error": (
+                    f"{accession} is a platform, not a series: GEO does not "
+                    "serve the samples of a platform (there are up to hundreds "
+                    "of thousands). Use geo_search_datasets with platform="
+                    f"'{accession}' to find its series, then ask for one of those."
+                ),
+            }
+
+        # A curated DataSet is a selected subset of its series' samples, so the
+        # series' sample list is NOT the DataSet's. Take the accessions the GDS
+        # record itself lists and keep only those.
+        gds_samples: List[str] = []
+        subset_info = None
+        series = accession
+        if kind == "gds":
+            uid_result = self._accession_to_uid(accession, "gds")
+            if uid_result.get("status") != "success":
+                return uid_result
             self.endpoint = self.endpoint_template
-            params = {"db": db, "id": dataset_id, "retmode": "json"}
-            return self._make_request(self.endpoint, params)
+            summary = self._make_request(
+                self.endpoint,
+                {"db": "gds", "id": uid_result["uid"], "retmode": "json"},
+            )
+            if summary.get("status") != "success":
+                return summary
+            record = ((summary.get("data") or {}).get("result") or {}).get(
+                uid_result["uid"]
+            ) or {}
+            gds_samples = [
+                str(entry.get("accession"))
+                for entry in (record.get("samples") or [])
+                if isinstance(entry, dict) and entry.get("accession")
+            ]
+            subset_info = record.get("subsetinfo") or None
+            gse_number = str(record.get("gse") or "").strip()
+            if not gse_number:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"GEO's record for {accession} does not name the series "
+                        "its samples belong to, so they cannot be fetched."
+                    ),
+                }
+            series = f"GSE{gse_number}"
 
-        # For accession numbers, first convert to UID using esearch
-        search_result = self._accession_to_uid(dataset_id, db)
+        target = "self" if kind == "gsm" else "gsm"
+        fetched = self._fetch_soft(series, target)
+        if fetched.get("status") != "success":
+            return fetched
 
-        if search_result.get("status") != "success":
-            return search_result
+        parsed = self._parse_soft_samples(fetched["text"])
+        if gds_samples:
+            wanted = set(gds_samples)
+            parsed = [p for p in parsed if p["accession"] in wanted]
 
-        uid = search_result["uid"]
+        total = len(parsed)
+        page = [self._sample_record(p) for p in parsed[offset : offset + limit]]
+        next_offset = offset + len(page)
+        has_more = next_offset < total
 
-        # Now use esummary with the UID
-        self.endpoint = self.endpoint_template
-        params = {"db": db, "id": uid, "retmode": "json"}
-        return self._make_request(self.endpoint, params)
+        metadata: Dict[str, Any] = {
+            "source": "NCBI GEO (accession display, SOFT)",
+            "query": accession,
+            "record_type": form[1].upper(),
+            "series": series,
+            "total_samples": total,
+            "returned": len(page),
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "truncated": has_more,
+            "next_offset": next_offset if has_more else None,
+            "url": fetched["url"],
+            "omitted_fields": (
+                "Submitter contact fields (!Sample_contact_*) are not returned."
+            ),
+        }
+        if kind == "gds":
+            metadata["note"] = (
+                f"{accession} is a curated DataSet: these are the "
+                f"{len(gds_samples)} samples it selects from {series}, not "
+                "every sample of that series."
+            )
+            if subset_info:
+                metadata["subset_info"] = subset_info
+        if not page and total == 0:
+            metadata["note"] = (
+                f"GEO served the SOFT record for {series} but it lists no "
+                f"sample matching {accession}."
+            )
+
+        return {
+            "status": "success",
+            "data": {"accession": accession, "samples": page},
+            "metadata": metadata,
+        }
