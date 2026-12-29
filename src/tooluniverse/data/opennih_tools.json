@@ -655,7 +655,7 @@
   },
   {
     "name": "OpenNIH_search_grants",
-    "description": "Search NIH project-year rows. WARNING: total_funding is a row sum, and repeated full project numbers can double-count parent/component dollars. Covers FY1985-present and filters by topic, project number, PI, institution, Institute/Center, activity code, or fiscal-year window. Returns matching rows, distinct-award counts, recorded funding totals, IDs, and provenance. Results are paged by at most 50 rows with offset capped at 100000, so a slice above 100050 rows cannot be fully retrieved: narrow the year or filters before custom aggregation. total_funding is null, not zero, when no matching row reports an award amount.",
+    "description": "Search NIH project-year rows. WARNING: total_funding is a row sum, and repeated full project numbers can double-count parent/component dollars. Covers FY1985-present and filters by topic, project number, PI, institution, Institute/Center, activity code, or fiscal-year window. Returns matching rows, distinct-award counts, recorded funding totals, IDs, and provenance. Each row carries its ids rather than links built from them: the RePORTER page is https://reporter.nih.gov/project-details/{appl_id}. Results are paged by at most 50 rows with offset capped at 100000, so a slice above 100050 rows cannot be fully retrieved: narrow the year or filters before custom aggregation. total_funding is null, not zero, when no matching row reports an award amount.",
     "type": "OpenNIHTool",
     "operation": "search_grants",
     "server_url": "https://mcp.opennih.org/mcp",
@@ -1430,7 +1430,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "NIH application id for this specific year's record."
+                    "description": "NIH application id for this specific year's record. The official NIH RePORTER page for the row is https://reporter.nih.gov/project-details/{appl_id}; that link is not sent separately, because it is this id and nothing else."
                   },
                   "title": {
                     "type": [

@@ -102,8 +102,8 @@ def test_pubmed_search_include_abstract_adds_abstract(monkeypatch):
     assert papers[0]["pmid"] == "1"
     assert papers[0]["abstract"] == "Abstract text."
     assert papers[0]["abstract_source"] == "PubMed"
-    assert papers[0]["doi_url"] == "https://doi.org/10.1000/example"
-    assert papers[0]["pmc_url"].endswith("/PMC12345/")
+    assert papers[0]["doi"] == "10.1000/example"
+    assert papers[0]["pmcid"] == "PMC12345"
 
 
 @pytest.mark.unit

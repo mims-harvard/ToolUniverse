@@ -164,10 +164,13 @@ def test_existing_article_fields_are_untouched():
         "pmcid",
         "article_type",
         "url",
-        "doi_url",
-        "pmc_url",
     ):
         assert key in article, f"previously-returned key {key!r} disappeared"
+
+    # `doi_url` and `pmc_url` were removed on purpose later: each was an
+    # f-string over an id in the same row, together 17.0% of a 200-row answer.
+    # The ids they were built from are in the list above.
+    assert "doi_url" not in article and "pmc_url" not in article
 
 
 def test_config_documents_the_new_disclosure_fields():

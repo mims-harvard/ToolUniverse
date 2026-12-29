@@ -253,13 +253,11 @@ class PubMedRESTTool(BaseRESTTool):
                 "doi": doi,
                 "pmcid": pmcid,
                 "article_type": ", ".join(article_data.get("pubtype", [])),
+                # `url` is the one link here. The DOI and PMC links used to be
+                # sent as well, each an f-string over an id in this same row
+                # (`doi`, `pmcid`); together they were 17.0% of a 200-row
+                # answer. Their templates are in the tool descriptions.
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                "doi_url": f"https://doi.org/{doi}" if doi else None,
-                "pmc_url": (
-                    f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/"
-                    if pmcid
-                    else None
-                ),
             }
 
         try:
