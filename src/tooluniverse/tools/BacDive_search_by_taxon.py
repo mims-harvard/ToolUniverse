@@ -12,6 +12,7 @@ def BacDive_search_by_taxon(
     genus: str,
     species: Optional[str] = None,
     limit: Optional[int] = None,
+    page: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,7 +28,9 @@ def BacDive_search_by_taxon(
     species : str
         Species epithet, lowercase, e.g. 'subtilis'.
     limit : int
-        Maximum strain IDs to return (default 25, max 100).
+        Maximum strain IDs to return from the requested page (default 25, max 100). B...
+    page : int
+        Zero-based BacDive result page of 100 strains (default 0). Continue with meta...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def BacDive_search_by_taxon(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"genus": genus, "species": species, "limit": limit}.items()
+        for k, v in {
+            "genus": genus,
+            "species": species,
+            "limit": limit,
+            "page": page,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

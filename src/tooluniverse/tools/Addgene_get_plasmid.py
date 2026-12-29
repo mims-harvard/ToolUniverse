@@ -9,13 +9,13 @@ from ._shared_client import get_shared_client
 
 
 def Addgene_get_plasmid(
-    operation: str,
     plasmid_id: int,
+    operation: Optional[str] = "get_plasmid",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> Any:
+) -> dict[str, Any]:
     """
     Get detailed information about a specific Addgene plasmid by its catalog ID. Returns full record:...
 
@@ -34,14 +34,20 @@ def Addgene_get_plasmid(
 
     Returns
     -------
-    Any
+    dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
+    # Strip None values so optional parameters don't trigger schema validation errors
+    _args = {
+        k: v
+        for k, v in {"operation": operation, "plasmid_id": plasmid_id}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "Addgene_get_plasmid",
-            "arguments": {"operation": operation, "plasmid_id": plasmid_id},
+            "arguments": _args,
         },
         stream_callback=stream_callback,
         use_cache=use_cache,
