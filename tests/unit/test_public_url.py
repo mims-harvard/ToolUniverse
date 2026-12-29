@@ -153,7 +153,8 @@ def test_the_owner_of_the_machine_can_allow_private_addresses(server, monkeypatc
     url, _ = server
     monkeypatch.setenv(public_url.ALLOW_PRIVATE_ENV, "1")
     assert tool(URLHTMLTagTool, return_key="title").run({"url": url + "/away"}) == {
-        "title": SECRET
+        "title": SECRET,
+        "status": "success",
     }
 
 

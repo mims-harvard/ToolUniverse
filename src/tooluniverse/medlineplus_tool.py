@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 import requests
 import xmltodict
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .http_utils import quote_value, upstream_reason_suffix
 from .logging_config import get_logger
@@ -957,7 +958,9 @@ class MedlinePlusRESTTool(BaseTool):
             result = self._format_response(response, tool_name, arguments)
             if resolved and isinstance(result, dict):
                 result["resolved_name"] = resolved
-            return result
+            # `_format_response` says `status` on each of its refusals and on
+            # none of the records it formats.
+            return with_success_status(result)
 
         except requests.RequestException as e:
             return {

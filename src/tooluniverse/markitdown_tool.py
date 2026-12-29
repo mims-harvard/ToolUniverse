@@ -13,6 +13,7 @@ import urllib.request
 import tempfile
 from typing import Dict, Any
 from . import public_url
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -28,7 +29,7 @@ class MarkItDownTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute MarkItDown tool."""
         try:
-            return self._convert_to_markdown(arguments)
+            return with_success_status(self._convert_to_markdown(arguments))
         except Exception as e:
             return {"status": "error", "error": str(e)}
 

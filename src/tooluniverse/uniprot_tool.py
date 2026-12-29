@@ -3,6 +3,7 @@ import time
 import requests
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
+from .answer_status import with_success_status
 from .base_tool import BaseTool, ToolError
 from .tool_registry import register_tool
 from .utils import error_payload
@@ -1273,7 +1274,7 @@ class UniProtRESTTool(BaseTool):
             elif isinstance(result, dict) and "error" in result:
                 return result
 
-            return result
+            return with_success_status(result)
 
         publication_metadata: Dict[str, Any] = {}
         publications = None
@@ -1316,7 +1317,7 @@ class UniProtRESTTool(BaseTool):
             if publications is not None:
                 data["additionalPublications"] = publications
             data["_tooluniverseMetadata"] = publication_metadata
-        return data
+        return with_success_status(data)
 
     # Method bindings for backward compatibility
     def get_entry_by_accession(self, accession: str) -> Any:

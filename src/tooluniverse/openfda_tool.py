@@ -11,6 +11,7 @@ from typing import Any, Dict
 
 import requests
 
+from .answer_status import with_success_status
 from .base_rest_tool import BaseRESTTool
 from .base_tool import BaseTool
 from .http_utils import redact_url_secrets
@@ -1692,7 +1693,9 @@ def search_openfda(
             )
         if parts:
             out["note"] = " ".join(parts)
-        return out
+        # Every answer this function builds for a query that worked is returned
+        # through here, and its failures already say so in `status`.
+        return with_success_status(out)
 
     if isinstance(response_data, dict) and "error" in response_data:
         # When no results are found, return a helpful suggestion instead of None.
@@ -4504,7 +4507,7 @@ class FDADrugLabelGetDrugGenericNameTool(FDADrugLabelTool):
                 }
             for field in ("openfda.generic_name", "openfda.brand_name"):
                 drug_info[field] = rows[0][field][0]
-        return drug_info
+        return with_success_status(drug_info)
 
 
 @register_tool("FDADrugLabelAggregated")
@@ -4652,7 +4655,7 @@ class FDADrugLabelGetDrugNamesByIndicationAggregated(FDADrugLabelTool):
                 f"{stopped}, so these names come from the first {total_fetched} of "
                 f"{total_available} matching labels. Use a narrower indication."
             )
-        return {"meta": out_meta, "results": result_list}
+        return with_success_status({"meta": out_meta, "results": result_list})
 
 
 @register_tool("FDADrugLabelStats")
@@ -4722,18 +4725,20 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
             all_generic_names_data = generic_count_result.get("results", [])
 
         if not all_generic_names_data:
-            return {
-                "meta": {
-                    "total_generic_names": 0,
-                    "total_brand_names": 0,
-                    "indication": indication,
-                    "generic_names_complete": True,
-                    "brand_names_complete": True,
-                    "api_count_term_limit": 1000,
-                    "warning": None,
-                },
-                "results": {"generic_names": [], "brand_names": []},
-            }
+            return with_success_status(
+                {
+                    "meta": {
+                        "total_generic_names": 0,
+                        "total_brand_names": 0,
+                        "indication": indication,
+                        "generic_names_complete": True,
+                        "brand_names_complete": True,
+                        "api_count_term_limit": 1000,
+                        "warning": None,
+                    },
+                    "results": {"generic_names": [], "brand_names": []},
+                }
+            )
 
         # Step 2: Get all brand names using count API (only 2 API calls total)
         brand_count_params = {
@@ -4797,29 +4802,31 @@ class FDADrugLabelGetDrugNamesByIndicationStats(FDADrugLabelTool):
                 "brand-name distribution reached openFDA's 1,000-term count limit"
             )
 
-        return {
-            "meta": {
-                "total_generic_names": len(generic_names_list),
-                "total_brand_names": len(brand_names_list),
-                "indication": indication,
-                "generic_names_complete": generic_names_complete,
-                "brand_names_complete": brand_names_complete,
-                "counts_are_lower_bounds": not (
-                    generic_names_complete and brand_names_complete
-                ),
-                "api_count_term_limit": 1000,
-                "warning": (
-                    "; ".join(incomplete_parts)
-                    + "; additional distinct names may exist"
-                    if incomplete_parts
-                    else None
-                ),
-            },
-            "results": {
-                "generic_names": generic_names_list,
-                "brand_names": brand_names_list,
-            },
-        }
+        return with_success_status(
+            {
+                "meta": {
+                    "total_generic_names": len(generic_names_list),
+                    "total_brand_names": len(brand_names_list),
+                    "indication": indication,
+                    "generic_names_complete": generic_names_complete,
+                    "brand_names_complete": brand_names_complete,
+                    "counts_are_lower_bounds": not (
+                        generic_names_complete and brand_names_complete
+                    ),
+                    "api_count_term_limit": 1000,
+                    "warning": (
+                        "; ".join(incomplete_parts)
+                        + "; additional distinct names may exist"
+                        if incomplete_parts
+                        else None
+                    ),
+                },
+                "results": {
+                    "generic_names": generic_names_list,
+                    "brand_names": brand_names_list,
+                },
+            }
+        )
 
 
 # In a Lucene query: quoted phrases and ranges, whose text can hold colons.

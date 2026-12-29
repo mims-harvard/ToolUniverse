@@ -617,6 +617,10 @@
       "type": "object",
       "description": "Single GWAS association object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "association_id": {
           "type": "integer",
           "description": "Unique association identifier"
@@ -751,6 +755,10 @@
       "type": "object",
       "description": "Single GWAS study object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "accession_id": {
           "type": "string",
           "description": "Study accession identifier"
@@ -891,6 +899,10 @@
       "type": "object",
       "description": "Single SNP object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "rs_id": {
           "type": "string",
           "description": "dbSNP rs identifier"
@@ -2414,6 +2426,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "gene_name": {
           "type": "string"
         },

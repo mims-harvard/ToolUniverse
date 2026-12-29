@@ -3,6 +3,7 @@ import copy
 import time
 import requests
 import urllib.parse
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
 from .http_utils import redact_url_secrets, request_with_retry
@@ -682,7 +683,7 @@ class FDADrugAdverseEventTool(BaseTool):
         note = _reaction_spelling_note(arguments, self.search_fields)
         if note:
             envelope["reaction_spelling_note"] = note
-        return envelope
+        return with_success_status(envelope)
 
     # ---- count paging / truncation disclosure ----
 

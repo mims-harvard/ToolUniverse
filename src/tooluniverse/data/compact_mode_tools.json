@@ -73,6 +73,10 @@
       "type": "object",
       "description": "Tool listing results. Format varies by mode: 'names' returns {total_tools, limit, offset, has_more, tools: string[]}, 'basic' returns {total_tools, limit, offset, has_more, tools: [{name, description}]}, 'categories' returns {categories: {category: count}}, 'by_category' returns {total_tools, limit, offset, has_more, tools_by_category: {category: [tool_names]}}, 'summary' returns {total_tools, limit, offset, has_more, tools: [{name, description, type, has_parameters}]}, 'custom' returns {total_tools, limit, offset, has_more, tools: [...]}.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "total_tools": {
           "type": "integer",
           "description": "Total number of tools"
@@ -202,6 +206,10 @@
       "type": "object",
       "description": "Search results containing matching tools with pagination metadata",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "total_matches": {
           "type": "integer",
           "description": "Total number of matching tools"
@@ -319,7 +327,7 @@
     ],
     "return_schema": {
       "type": "object",
-      "description": "Tool information. For single tool query, returns the tool info directly. For batch query, returns an object with total_requested, total_found, and tools array."
+      "description": "Tool information. For single tool query, returns the tool info directly. For batch query, returns an object with total_requested, total_found, and tools array. Either shape carries `status`, \"success\" when the call worked."
     },
     "test_examples": [
       {

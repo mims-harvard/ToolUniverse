@@ -1,6 +1,7 @@
 import requests
 import re
 from . import public_url
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from html import unescape
 from .extras import install_hint
@@ -98,7 +99,7 @@ class URLHTMLTagTool(BaseTool):
         cleaned = re.sub(r"\s+", " ", raw_content)
         cleaned = unescape(cleaned)
 
-        return {self.return_key: cleaned}
+        return with_success_status({self.return_key: cleaned})
 
 
 @register_tool("URLToPDFTextTool")
@@ -269,7 +270,7 @@ class URLToPDFTextTool(BaseTool):
                         "status": "error",
                         "error": "File appears to be empty or binary.",
                     }
-                return {self.return_key: text.strip()}
+                return with_success_status({self.return_key: text.strip()})
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
@@ -430,6 +431,6 @@ class URLToPDFTextTool(BaseTool):
                     "status": "error",
                     "error": "No text could be extracted from rendered PDF.",
                 }
-            return {self.return_key: text.strip()}
+            return with_success_status({self.return_key: text.strip()})
         except Exception as e:
             return {"status": "error", "error": f"Failed to extract text from PDF: {e}"}

@@ -70,7 +70,12 @@ def test_only_the_path_and_a_repeated_name_are_left_out(universe, config, batch)
     if config["original_name"] == name:
         left_out.add("original_name")
     specification = universe.tool_specification(name)
-    assert tool == {k: v for k, v in specification.items() if k not in left_out}
+    expected = {k: v for k, v in specification.items() if k not in left_out}
+    if not batch:
+        # The single-name answer is the record itself, so it carries the
+        # answer's own `status`; in a batch that sits on the roll-up instead.
+        expected["status"] = "success"
+    assert tool == expected
     assert PATH not in json.dumps(answer)
 
 

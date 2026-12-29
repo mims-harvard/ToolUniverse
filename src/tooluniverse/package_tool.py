@@ -2,6 +2,7 @@
 
 import requests
 import json
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from typing import Dict, Any
 from .tool_registry import register_tool
@@ -70,19 +71,19 @@ class PackageTool(BaseTool):
 
         try:
             if source == "local":
-                return self._get_local_info(include_examples)
+                return with_success_status(self._get_local_info(include_examples))
             elif source == "pypi":
-                return self._get_pypi_info(include_examples)
+                return with_success_status(self._get_pypi_info(include_examples))
             else:  # auto - try PyPI first, fallback to local
                 try:
-                    return self._get_pypi_info(include_examples)
+                    return with_success_status(self._get_pypi_info(include_examples))
                 except Exception as e:
                     local = self._get_local_info(include_examples)
                     # The caller could not see why the live data is missing:
                     # the reason went to stdout and the answer looked normal.
                     if isinstance(local, dict):
                         local["pypi_error"] = str(e)
-                    return local
+                    return with_success_status(local)
 
         except Exception as e:
             return {
