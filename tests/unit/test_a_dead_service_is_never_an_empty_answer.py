@@ -97,8 +97,6 @@ EMPTY_WHEN_ANSWERED_BY_A_WEB_PAGE = set(
     KEGG_search_drug
     KEGG_search_network
     KEGG_search_variant
-    MGnify_list_analyses
-    MGnify_search_studies
     MaveDB_get_variant_scores
     MetaboAnalyst_name_to_id
     MetabolomicsWorkbench_find_studies_by_phenotype

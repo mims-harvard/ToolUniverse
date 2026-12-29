@@ -2,7 +2,7 @@
   {
     "name": "MGnify_search_studies",
     "type": "MGnifyStudiesTool",
-    "description": "Search MGnify studies with explicit page pagination. Preserves upstream JSON:API links and pagination totals so all matching microbiome studies are reachable.",
+    "description": "Search MGnify studies with explicit page pagination. Preserves upstream JSON:API links and pagination totals so all matching microbiome studies are reachable. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names the attributes v2 does not have.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -30,7 +30,7 @@
       }
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/metagenomics/api/latest/studies",
+      "endpoint": "https://www.ebi.ac.uk/metagenomics/api/v1/studies",
       "format": "json"
     },
     "return_schema": {
@@ -68,7 +68,7 @@
   {
     "name": "MGnify_list_analyses",
     "type": "MGnifyAnalysesTool",
-    "description": "List analyses for a study with explicit page pagination. Preserves upstream JSON:API links, total result count, total pages, and next_page.",
+    "description": "List analyses for a study with explicit page pagination. Preserves upstream JSON:API links, total result count, total pages, and next_page. Reads MGnify API v1 while it answers (data frozen since June 2026, without pipeline V6 analyses), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names the attributes v2 does not have.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -93,7 +93,7 @@
       "required": ["study_accession"]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/metagenomics/api/latest/analyses",
+      "endpoint": "https://www.ebi.ac.uk/metagenomics/api/v1/analyses",
       "format": "json"
     },
     "return_schema": {
