@@ -1164,7 +1164,7 @@ def test_edge_cases():
         'score': [1.5, 2.3, 1.8, 2.9, 2.1],
     })
     record("Mixed metadata types",
-           meta_mixed['condition'].dtype == object and meta_mixed['age'].dtype in [np.int64, int],
+           pd.api.types.is_string_dtype(meta_mixed['condition'].dtype) and meta_mixed['age'].dtype in [np.int64, int],
            f"Types: {dict(meta_mixed.dtypes)}")
 
     # Test 14.7: Zero-variance genes
