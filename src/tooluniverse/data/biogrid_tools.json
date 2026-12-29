@@ -19,8 +19,11 @@
           "description": "Alias for gene_names: single gene symbol (e.g., 'TP53'). Converted to gene_names list automatically."
         },
         "organism": {
-          "type": "string",
-          "description": "Organism name (e.g., 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606 (human)",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Organism name (e.g., 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292.",
           "default": "9606"
         },
         "interaction_type": {
@@ -196,8 +199,11 @@
           "description": "List of chemical compound names (e.g., ['Aspirin', 'Metformin', 'Imatinib']). Leave empty to search by gene only."
         },
         "organism": {
-          "type": "string",
-          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292.",
           "default": "9606"
         },
         "interaction_action": {
@@ -321,8 +327,11 @@
           "minItems": 1
         },
         "organism": {
-          "type": "string",
-          "description": "NCBI taxonomy ID to filter interactions by organism (e.g., '9606' for human, '559292' for S. cerevisiae). Leave empty for all organisms."
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "NCBI taxonomy ID to filter interactions by organism (e.g., '9606' for human, '559292' for S. cerevisiae). Leave empty for all organisms. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292."
         },
         "interaction_type": {
           "type": "string",
@@ -421,8 +430,11 @@
           "minItems": 1
         },
         "organism": {
-          "type": "string",
-          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292.",
           "default": "9606"
         },
         "ptm_type": {

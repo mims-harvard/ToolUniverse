@@ -111,3 +111,13 @@ def test_an_organism_the_species_table_does_not_know_is_refused():
     assert result["status"] == "error"
     assert "not a species this tool knows by name" in result["error"]
     assert params == {}
+
+
+def test_a_taxon_id_given_as_a_number_is_not_refused_by_the_schema():
+    # The schema said "string", so organism=9606 failed validation before the
+    # wrapper ever saw it, even though the description invites a taxonomy ID.
+    for name, config in _configs().items():
+        schema = config["parameter"]["properties"].get("organism")
+        if schema is None:
+            continue
+        assert "integer" in schema["type"], name

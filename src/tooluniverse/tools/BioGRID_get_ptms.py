@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def BioGRID_get_ptms(
     gene_names: list[str],
-    organism: Optional[str] = "9606",
+    organism: Optional[int | str] = "9606",
     ptm_type: Optional[list[str]] = None,
     residue: Optional[str] = None,
     include_enzymes: Optional[bool] = True,
@@ -29,8 +29,8 @@ def BioGRID_get_ptms(
     ----------
     gene_names : list[str]
         List of gene names to query for PTMs (e.g., ['TP53', 'AKT1', 'EGFR', 'ERK1'])...
-    organism : str
-        NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606
+    organism : int | str
+        NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606. ...
     ptm_type : list[str]
         Filter by PTM types (e.g., ['Phosphorylation', 'Ubiquitination', 'Acetylation...
     residue : str
