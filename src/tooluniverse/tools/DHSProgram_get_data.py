@@ -1,7 +1,7 @@
 """
 DHSProgram_get_data
 
-Retrieve DHS Program survey results for one indicator, optionally filtered by country (ISO2-like ...
+Retrieve DHS Program survey results for one indicator, optionally filtered by country and survey ...
 """
 
 from typing import Any, Optional, Callable
@@ -20,14 +20,14 @@ def DHSProgram_get_data(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Retrieve DHS Program survey results for one indicator, optionally filtered by country (ISO2-like ...
+    Retrieve DHS Program survey results for one indicator, optionally filtered by country and survey ...
 
     Parameters
     ----------
     indicator_id : str
         DHS indicator id, e.g. 'FE_FRTR_W_TFR'.
     country_code : str
-        Optional DHS country code, e.g. 'EG' (Egypt), 'KE' (Kenya).
+        Country to restrict results to: a DHS country code ('EG' Egypt, 'KE' Kenya, '...
     survey_year_start : int
         Optional earliest survey year to include.
     survey_year_end : int

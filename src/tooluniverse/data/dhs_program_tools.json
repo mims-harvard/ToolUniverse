@@ -52,7 +52,7 @@
   {
     "name": "DHSProgram_get_data",
     "type": "DHSProgramTool",
-    "description": "Retrieve DHS Program survey results for one indicator, optionally filtered by country (ISO2-like DHS country code) and survey year range, broken down by subgroup (wealth quintile, region, education) where available. Example: indicator_id='FE_FRTR_W_TFR' (total fertility rate), country_code='EG' (Egypt) returns 4.5 births per woman from the 1988 survey. Use DHSProgram_search_indicators to find an indicator_id.",
+    "description": "Retrieve DHS Program survey results for one indicator, optionally filtered by country and survey year range, broken down by subgroup (wealth quintile, region, education) where available. country_code takes a DHS country code, an ISO alpha-2 or alpha-3 code, or a country name; DHS's own two-letter codes differ from ISO for 16 of its 92 countries, so the value is resolved against the DHS country list and metadata.country names the country the rows are for. Example: indicator_id='FE_FRTR_W_TFR' (total fertility rate), country_code='EG' (Egypt) returns 4.5 births per woman from the 1988 survey. Use DHSProgram_search_indicators to find an indicator_id.",
     "fields": {
       "operation": "get_data"
     },
@@ -66,7 +66,7 @@
         },
         "country_code": {
           "type": ["string", "null"],
-          "description": "Optional DHS country code, e.g. 'EG' (Egypt), 'KE' (Kenya)."
+          "description": "Country to restrict results to: a DHS country code ('EG' Egypt, 'KE' Kenya, 'NC' Nicaragua), an ISO alpha-2 or alpha-3 code, or the country name -- all are resolved against the 92 countries The DHS Program has surveyed, and the answer reports the DHS code it used. DHS codes are not ISO codes: 16 of the 92 differ (India is 'IA', Nicaragua 'NC', Moldova 'MB', Kazakhstan 'KK'), and 'NI' and 'MD' are refused as ambiguous because each is one country's DHS code and a different surveyed country's ISO alpha-2 code. A value that is no DHS country at all is an error rather than an empty result. Omit for every surveyed country."
         },
         "survey_year_start": {
           "type": ["integer", "null"],
@@ -113,6 +113,7 @@
     },
     "test_examples": [
       {"indicator_id": "FE_FRTR_W_TFR", "country_code": "EG", "limit": 5},
+      {"indicator_id": "FE_FRTR_W_TFR", "country_code": "IND", "limit": 5},
       {"indicator_id": "FE_FRTR_W_TFR", "survey_year_start": 2010, "limit": 5}
     ]
   }
