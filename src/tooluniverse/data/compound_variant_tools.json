@@ -2,7 +2,7 @@
   {
     "type": "CompoundVariantAnnotationTool",
     "name": "annotate_variant_multi_source",
-    "description": "Annotate a genetic variant from ClinVar, gnomAD, CIViC, and UniProt in a single call. Returns pathogenicity classification, population constraints, clinical evidence, and protein function. Use when you need comprehensive variant interpretation from multiple databases at once.",
+    "description": "Annotate a genetic variant from ClinVar, gnomAD, CIViC, and UniProt in a single call. Returns pathogenicity classification, population constraints, clinical evidence, and protein function. Use when you need comprehensive variant interpretation from multiple databases at once. Each source's block names the search that produced its counts: read annotations.clinvar.search_scope and annotations.civic.exact_match before treating any count as the gene's total or any row as the queried variant.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -123,7 +123,7 @@
           "properties": {
             "clinvar": {
               "type": "object",
-              "description": "Typically {total_gene_variants, matched, exact_match, variants: [{name, classification, review_status}]}."
+              "description": "{search_scope, total_matching_search, records_examined, search_results_truncated, next_offset, matched, exact_match, total_gene_variants, variants: [{name, classification, review_status}]}. search_scope names WHICH ClinVar search produced the counts: 'variant_name' (a server-side search for the queried change; total_matching_search then counts that variant's records only, and total_gene_variants is fetched by a separate gene-level count) or 'gene' (a gene-wide browse, which also carries the gene_* completeness keys). Read search_scope before reading any count: the numbers mean different things under the two."
             },
             "gnomad": {
               "type": "object",
@@ -131,11 +131,11 @@
             },
             "civic": {
               "type": "object",
-              "description": "Typically {total_gene_variants, matched, exact_match, variants: [{name, civic_id, feature}]}."
+              "description": "{total_gene_variants, gene_variants_examined, gene_results_truncated, gene_result_set_complete, next_gene_cursor, matched, exact_name_matches, exact_match, variants: [{name, civic_id, feature}]}. CIViC names a variant by the change alone, so `matched` counts rows whose name CONTAINS the queried change -- which includes multi-allele profiles ('V600E+V600K') and other isoforms ('p61BRAF(V600E)'). exact_name_matches and exact_match count only rows that ARE the queried variant; exact rows are listed first, and inexact_match_note appears when the two differ."
             },
             "uniprot": {
               "type": "object",
-              "description": "Typically {accession, protein_name, gene_name, function}."
+              "description": "{accession, protein_name, gene_name, function}, plus function_evidences (the UniProt evidence codes backing the function comment) and, when the text was cut, function_truncated and function_full_length."
             }
           }
         }

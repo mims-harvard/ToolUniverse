@@ -8,6 +8,7 @@ exist under site-packages and the tool failed for every install from PyPI.
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any, Dict
 
@@ -15,6 +16,12 @@ import pandas as pd
 
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+# This ran as a standalone script before it was inlined here, and kept its
+# progress `print()` calls: a tool writing to stdout corrupts any caller that
+# parses stdout (the CLI and the MCP server both do), and the same facts are
+# already in the returned payload. Log them instead.
+logger = logging.getLogger(__name__)
 
 
 CODING_SO_TERMS = {
@@ -68,8 +75,7 @@ def compute_variant_fraction(
         df = pd.read_csv(file_path, sep="\t" if "\t" in header else ",")
 
     total = len(df)
-    print(f"Loaded: {df.shape}")
-    print(f"Columns: {list(df.columns)[:10]}")
+    logger.debug("Loaded: %s; columns: %s", df.shape, list(df.columns)[:10])
 
     # Auto-detect VAF and SO columns if not provided
     if not vaf_col:
@@ -92,8 +98,7 @@ def compute_variant_fraction(
             f"Available columns: {list(df.columns)}"
         )
 
-    print(f"VAF column: {vaf_col}")
-    print(f"SO column: {so_col}")
+    logger.debug("VAF column: %s; SO column: %s", vaf_col, so_col)
 
     # Filter by VAF threshold
     vaf_text = df[vaf_col].astype("string").str.strip()
@@ -112,7 +117,7 @@ def compute_variant_fraction(
             f"the threshold is {vaf_threshold:g}. Give vaf_threshold in the same unit."
         )
     df_filtered = df[vaf < vaf_threshold]
-    print(f"Variants with VAF < {vaf_threshold}: {len(df_filtered)}")
+    logger.debug("Variants with VAF < %s: %d", vaf_threshold, len(df_filtered))
 
     # Filter to coding variants only
     coding_mask = pd.Series(
@@ -121,7 +126,7 @@ def compute_variant_fraction(
         dtype=bool,
     )
     df_coding = df_filtered[coding_mask]
-    print(f"Coding variants: {len(df_coding)}")
+    logger.debug("Coding variants: %d", len(df_coding))
 
     # Count target annotation
     target_mask = (
@@ -129,24 +134,66 @@ def compute_variant_fraction(
     )
     n_target = int(target_mask.sum())
     fraction = n_target / len(df_coding) if len(df_coding) > 0 else None
-    naive = n_target / len(df_filtered) if len(df_filtered) > 0 else None
+    # The naive fraction is documented as the fraction "over all VAF-filtered
+    # records", but its numerator used to be `n_target`, counted over the CODING
+    # subset only -- a coding-restricted numerator over an unrestricted
+    # denominator, which is the fraction of nothing. Count the annotation over
+    # the same VAF-filtered frame the denominator comes from. Confirmed on a
+    # 6-row table (3 intron_variant, 1 synonymous, 1 missense, 1 3'UTR, all VAF
+    # below threshold): annotation=intron_variant reported naive_fraction 0.0
+    # where 3 of the 6 VAF-filtered records are intron_variant, i.e. 0.5.
+    naive_mask = (
+        df_filtered[so_col].astype(str).str.contains(annotation, na=False, regex=False)
+    )
+    n_target_all = int(naive_mask.sum())
+    naive = n_target_all / len(df_filtered) if len(df_filtered) > 0 else None
     if fraction is None:
         notes.append(
             f"No coding variant has a VAF below {vaf_threshold:g}, so there is no fraction."
         )
+    # A requested annotation outside the CODING allowlist cannot be found by a
+    # search of the coding subset, so `fraction` is 0.0 by construction rather
+    # than by observation. Reported bare it reads as "this annotation does not
+    # occur in the data": for annotation=intron_variant above, matching_annotation
+    # 0 and fraction 0.0 came back a plain success for a table that is half
+    # intron_variant.
+    if annotation not in CODING_SO_TERMS:
+        where = (
+            "a NON-coding term"
+            if annotation in NON_CODING_SO_TERMS
+            else "not one of the coding terms"
+        )
+        notes.append(
+            f"'{annotation}' is {where}, so it is excluded from the coding "
+            f"denominator this tool counts over: matching_annotation and "
+            f"fraction are 0 by construction, not because the annotation is "
+            f"absent from the data. {n_target_all} of the {len(df_filtered)} "
+            f"VAF-filtered record(s) carry it -- see naive_fraction, which "
+            f"counts over all VAF-filtered records. The coding allowlist is: "
+            + ", ".join(sorted(CODING_SO_TERMS))
+            + "."
+        )
 
-    print(f"{annotation}: {n_target}")
-    if fraction is not None:
-        print(f"Fraction (coding denominator): {fraction:.4f}")
-        print(f"For comparison, naive fraction (all variants): {naive:.4f}")
+    logger.debug(
+        "%s: %d (coding fraction %s, naive fraction %s)",
+        annotation,
+        n_target,
+        fraction,
+        naive,
+    )
     for note in notes:
-        print(f"Note: {note}")
+        logger.debug("Note: %s", note)
 
     return {
         "total_variants": int(total),
         "vaf_filtered": int(len(df_filtered)),
         "coding_variants_below_vaf": int(len(df_coding)),
         "matching_annotation": n_target,
+        # The same annotation counted over every VAF-filtered record, which is
+        # the numerator of naive_fraction. Published beside it so the two
+        # fractions' numerators are both visible rather than one being implied.
+        "matching_annotation_all_records": n_target_all,
+        "annotation_is_coding": annotation in CODING_SO_TERMS,
         "fraction": fraction,
         "naive_fraction": naive,
         "vaf_column": str(vaf_col),

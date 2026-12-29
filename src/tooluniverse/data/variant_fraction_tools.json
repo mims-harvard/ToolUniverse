@@ -2,7 +2,7 @@
   {
     "type": "CodingVariantFractionTool",
     "name": "coding_variant_fraction",
-    "description": "Compute the fraction of CODING variants in an Excel/CSV variant table that match a given Sequence Ontology annotation and fall below a VAF threshold. Uses the CODING-only denominator convention (synonymous_variant, missense_variant, splice_region_variant, stop_gained, stop_lost, start_lost, frameshift_variant, inframe_insertion, inframe_deletion) - intronic, UTR, intergenic, and up/downstream records are excluded. Auto-detects 'variant allele frequency'/'VAF' and 'Sequence Ontology' columns if not specified. Supports flat headers (header_rows=1) and MultiIndex headers (header_rows=2) common in cancer variant reports. Returns the fraction with coding denominator plus the 'naive' fraction (over all VAF-filtered records) for comparison.",
+    "description": "Compute the fraction of CODING variants in an Excel/CSV variant table that match a given Sequence Ontology annotation and fall below a VAF threshold. Uses the CODING-only denominator convention (synonymous_variant, missense_variant, splice_region_variant, stop_gained, stop_lost, start_lost, frameshift_variant, inframe_insertion, inframe_deletion) - intronic, UTR, intergenic, and up/downstream records are excluded. Auto-detects 'variant allele frequency'/'VAF' and 'Sequence Ontology' columns if not specified. Supports flat headers (header_rows=1) and MultiIndex headers (header_rows=2) common in cancer variant reports. Returns the fraction with coding denominator plus the 'naive' fraction (over all VAF-filtered records) for comparison. When the requested annotation is NOT one of the coding terms, 'fraction' is 0 by construction rather than by observation; 'annotation_is_coding' is false, 'notes' says so, and 'naive_fraction' / 'matching_annotation_all_records' give the count over all VAF-filtered records.",
     "requires_local_input": true,
     "parameter": {
       "type": "object",
@@ -61,19 +61,22 @@
               "type": "integer"
             },
             "matching_annotation": {
-              "type": "integer"
+              "type": "integer",
+              "description": "How many CODING records below the VAF threshold carry the requested annotation. Numerator of `fraction`. 0 by construction when the requested annotation is not a coding term."
             },
             "fraction": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "matching_annotation / coding_variants_below_vaf. Null when no coding record is below the threshold."
             },
             "naive_fraction": {
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "matching_annotation_all_records / vaf_filtered -- the same annotation counted over every VAF-filtered record, for comparison with the coding-denominator fraction. Null when nothing is below the threshold."
             },
             "vaf_column": {
               "type": "string"
@@ -91,7 +94,16 @@
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "Caveats about this answer: an unreadable VAF column, a VAF unit mismatch, no coding record below the threshold, or a requested annotation outside the coding allowlist."
+            },
+            "matching_annotation_all_records": {
+              "type": "integer",
+              "description": "How many of ALL VAF-filtered records carry the requested annotation, coding or not. Numerator of `naive_fraction`."
+            },
+            "annotation_is_coding": {
+              "type": "boolean",
+              "description": "False when the requested annotation is outside the coding allowlist, in which case `fraction` is 0 by construction rather than by observation and `notes` says so."
             }
           },
           "required": [
