@@ -222,6 +222,11 @@ def _with_route(query: str, route: str | None) -> str:
     return f"({query}) AND {route_clause(route)}" if route else query
 
 
+def _and_clause(query: str, clause: str | None) -> str:
+    """AND one more bound clause onto a query, or leave the query alone."""
+    return f"({query}) AND ({clause})" if clause else query
+
+
 def _route_argument(arguments: dict) -> tuple[str | None, str | None]:
     """(route, error) from the caller's optional `route`; (None, None) when absent."""
     route = arguments.get("route")
@@ -580,6 +585,7 @@ class FDALabelTool(BaseTool):
         max_chars: int | None = None,
         route: str | None = None,
         offset: int = 0,
+        extra: str | None = None,
     ) -> tuple[list[dict] | None, list[str], dict]:
         """Search generic_name then brand_name, exact phrase then all-tokens,
         then the product text of labels openFDA never linked.
@@ -590,15 +596,20 @@ class FDALabelTool(BaseTool):
         query would page through other labels. `paging` carries
         the match `total` and the `matched_query`. See `_name_queries` for the
         query forms and why every term has to stay bound to the name field.
-        A `route` (openFDA's spelling) is ANDed onto every query.
+        A `route` (openFDA's spelling) is ANDed onto every query, and so is
+        `extra` -- the caller's `indication` clause, which used to be dropped
+        whenever a drug_name was also given.
         """
         for field in ("openfda.generic_name", "openfda.brand_name"):
             for q in _name_queries(field, drug_name):
-                results, total = self._page(_with_route(q, route), limit, offset)
+                sent = _and_clause(_with_route(q, route), extra)
+                results, total = self._page(sent, limit, offset)
                 if results or offset >= total > 0:
                     labels, truncated = self._extract_all(results, max_chars)
-                    return labels, truncated, {"total": total, "matched_query": q}
-        return self._query_unlinked_labels(drug_name, limit, max_chars, route, offset)
+                    return labels, truncated, {"total": total, "matched_query": sent}
+        return self._query_unlinked_labels(
+            drug_name, limit, max_chars, route, offset, extra
+        )
 
     def _query_unlinked_labels(
         self,
@@ -607,6 +618,7 @@ class FDALabelTool(BaseTool):
         max_chars: int | None,
         route: str | None,
         offset: int = 0,
+        extra: str | None = None,
     ) -> tuple[list[dict] | None, list[str], dict]:
         """Last resort: labels openFDA never linked, found by their product text.
 
@@ -617,7 +629,9 @@ class FDALabelTool(BaseTool):
         than being sent upstream as `skip`.
         """
         fetch = min(max(offset + limit, _PRODUCT_TEXT_FETCH), 1000)
-        q = _with_route(_phrase(_PRODUCT_TEXT_FIELD, drug_name), route)
+        q = _and_clause(
+            _with_route(_phrase(_PRODUCT_TEXT_FIELD, drug_name), route), extra
+        )
         body = self._ask(q, fetch)
         if is_no_match(body):
             return None, [], {}
@@ -673,8 +687,18 @@ class FDALabelTool(BaseTool):
         if error:
             return {"status": "error", "error": error}
         if drug_name:
+            # 'indication' used to be dropped on the floor whenever a drug_name
+            # came with it: the request went out as the name query alone and the
+            # metadata named drug_name as the only field, so "lisinopril labels
+            # for hypertension" and "lisinopril labels for glaucoma" returned the
+            # same 230 labels. openFDA ANDs the two clauses
+            # (openfda.generic_name:"lisinopril" AND
+            # (indications_and_usage:"glaucoma") is NOT_FOUND).
+            clause = (
+                _phrase("indications_and_usage", indication) if indication else None
+            )
             labels, truncated, paging = self._query_drug_fields(
-                drug_name, limit, max_chars, route, offset
+                drug_name, limit, max_chars, route, offset, clause
             )
             labels = labels or []
             total = paging.get("total", 0)
@@ -685,9 +709,10 @@ class FDALabelTool(BaseTool):
                 _ok(
                     labels,
                     query=drug_name,
-                    query_field="drug_name",
+                    query_field="drug_name+indication" if indication else "drug_name",
                     max_section_chars=max_chars or 0,
                     **({"route": route} if route else {}),
+                    **({"indication": indication} if indication else {}),
                     matched_query=paging.get("matched_query"),
                     **_paging(total, len(labels), offset),
                     **extra,
@@ -696,7 +721,14 @@ class FDALabelTool(BaseTool):
                 max_chars,
             )
             if not total:
-                response["suggestion"] = _no_match_suggestion(route)
+                response["suggestion"] = (
+                    f"No label matched both drug_name={drug_name!r} and "
+                    f"indication={indication!r}. The two are ANDed, so this can mean "
+                    "either that openFDA has no such drug or that its labels do not "
+                    "carry that indication: drop the indication to tell them apart."
+                    if indication
+                    else _no_match_suggestion(route)
+                )
             return response
 
         q = _with_route(_phrase("indications_and_usage", indication), route)

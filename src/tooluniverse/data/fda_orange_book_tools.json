@@ -216,7 +216,7 @@
         },
         "application_number": {
           "type": "string",
-          "description": "FDA application number (e.g., 'NDA020402')"
+          "description": "FDA application number, e.g. 'NDA020402', 'ANDA078394' or 'BLA125514'. The Orange Book's own short forms ('N020402', 'A078394') and a bare number ('020402') are accepted and expanded; a bare number can mean an NDA, an ANDA or a BLA, so check the returned application_number and other_matching_applications."
         }
       }
     },
@@ -224,7 +224,19 @@
       "type": "object",
       "properties": {
         "application_number": {
-          "type": "string"
+          "type": "string",
+          "description": "The application this history is about, as Drugs@FDA names it in full. Not necessarily the string that was asked for: a short or bare form is expanded, and 'requested_application_number' keeps the original."
+        },
+        "requested_application_number": {
+          "type": "string",
+          "description": "The application_number as the caller gave it."
+        },
+        "other_matching_applications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other applications whose number matched the form asked for. Non-empty only for an ambiguous bare number, which can belong to an NDA, an ANDA and a BLA at once; this history is about 'application_number' alone."
         },
         "sponsor_name": {
           "type": "string"

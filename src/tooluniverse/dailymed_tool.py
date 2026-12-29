@@ -17,6 +17,46 @@ except ImportError:
 DAILYMED_BASE = "https://dailymed.nlm.nih.gov/dailymed/services/v2"
 
 
+def _normalize_metadata(metadata: Any) -> Dict[str, Any]:
+    """DailyMed's pagination block with its string "null" links made real nulls.
+
+    Fix-R6A-2/R6D-3/R6E-3: DailyMed's own API literally serializes absent
+    pagination links as the JSON string "null" rather than a real null, so a
+    caller's ``if metadata["next_page_url"]:`` truthy check treats a missing
+    next page as present. The search tool normalized this; the media and
+    history sub-resources returned ``result["metadata"]`` untouched and so
+    still said next_page_url == "null" on a single-page answer.
+    """
+    if not isinstance(metadata, dict):
+        return {}
+    return {k: (None if v == "null" else v) for k, v in metadata.items()}
+
+
+def _ndc_format_note(ndc: str) -> str:
+    """Why an NDC search came back empty, when the NDC is not in DailyMed's form.
+
+    DailyMed matches only the hyphenated NDC exactly as printed on the package
+    (58151-155-77, or its product part 58151-155). The zero-padded 11-digit form
+    that RxNorm, openFDA and NADAC return -- 58151015577 -- matches nothing, and
+    so does its hyphenated version 58151-0155-77: measured live on 2026-12-29.
+    Padding cannot be undone here, because 00071015523 is both 0071-0155-23 and
+    00071-0155-23 and only a lookup says which.
+    """
+    if "-" not in ndc:
+        return (
+            f"No SPL matched ndc={ndc!r}. DailyMed matches only the hyphenated NDC as "
+            "printed on the package ('58151-155-77', or the product part "
+            "'58151-155'); a digits-only or zero-padded 11-digit NDC never matches, "
+            "whatever product it names. RxNorm_get_ndc_properties returns the "
+            "hyphenated 'ndc10' for an 11-digit NDC."
+        )
+    return (
+        f"No SPL matched ndc={ndc!r}. DailyMed holds the NDC exactly as printed on the "
+        "package, with no zero padding: '58151-155-77' matches and '58151-0155-77' "
+        "does not. Check the segments, or search by drug_name or rxcui instead."
+    )
+
+
 @register_tool("SearchSPLTool")
 class SearchSPLTool(BaseTool):
     """
@@ -106,15 +146,7 @@ class SearchSPLTool(BaseTool):
                 "content": resp.text,
             }
 
-        # Fix-R6A-2/R6D-3/R6E-3: DailyMed's own API literally serializes
-        # absent pagination links as the JSON string "null" rather than a
-        # real null, so a caller's `if metadata["next_page_url"]:` truthy
-        # check treats a missing next page as present. Normalize before
-        # returning instead of passing the upstream quirk straight through.
-        metadata = {
-            k: (None if v == "null" else v)
-            for k, v in result.get("metadata", {}).items()
-        }
+        metadata = _normalize_metadata(result.get("metadata", {}))
         records = result.get("data", [])
         if not isinstance(records, list):
             records = []
@@ -140,6 +172,9 @@ class SearchSPLTool(BaseTool):
                 "pagination_scope": "dailymed_exact_one_based_page",
             }
         )
+
+        if arguments.get("ndc") and not records:
+            metadata["ndc_format_note"] = _ndc_format_note(str(arguments["ndc"]))
 
         # Return with standard status envelope
         return {
@@ -230,10 +265,28 @@ class GetSPLBySetIDTool(BaseTool):
                 "history": data.get("history", []) or [],
             }
 
+        metadata = _normalize_metadata(result.get("metadata"))
+        entries = payload["media"] if self.resource == "media" else payload["history"]
+        total = metadata.get("total_elements")
+        total_is_exact = isinstance(total, int) and not isinstance(total, bool)
+        next_page = metadata.get("next_page")
+        has_more = isinstance(next_page, int) and not isinstance(next_page, bool)
+        metadata.update(
+            {
+                "returned": len(entries),
+                "total_results": total if total_is_exact else None,
+                "total_results_is_exact": total_is_exact,
+                "has_more": has_more,
+                "next_page": next_page if has_more else None,
+                "result_set_complete": bool(
+                    total_is_exact and not has_more and len(entries) == total
+                ),
+            }
+        )
         return {
             "status": "success",
             "data": payload,
-            "metadata": result.get("metadata", {}),
+            "metadata": metadata,
         }
 
     def _get_full_spl(self, arguments):

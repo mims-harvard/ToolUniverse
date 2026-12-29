@@ -13,7 +13,7 @@
         },
         "ndc": {
           "type": "string",
-          "description": "National Drug Code (NDC)."
+          "description": "National Drug Code (NDC), hyphenated exactly as printed on the package: '58151-155-77' (package) or '58151-155' (product). DailyMed does not match a digits-only or zero-padded 11-digit NDC such as '58151015577' or '58151-0155-77'; RxNorm_get_ndc_properties converts an 11-digit NDC to the hyphenated 'ndc10'."
         },
         "rxcui": {
           "type": "string",

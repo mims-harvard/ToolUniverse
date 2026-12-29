@@ -10,14 +10,14 @@
             "string",
             "null"
           ],
-          "description": "Brand or generic drug name to search (e.g., 'metformin', 'atorvastatin', 'lisinopril'). Mutually exclusive with indication."
+          "description": "Brand or generic drug name to search (e.g., 'metformin', 'atorvastatin', 'lisinopril'). May be combined with 'indication', which is then ANDed onto the name query; metadata.matched_query shows the query that was sent."
         },
         "indication": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Medical condition to search in indications sections (e.g., 'hypertension', 'type 2 diabetes', 'atrial fibrillation'). Mutually exclusive with drug_name."
+          "description": "Medical condition to search in indications sections (e.g., 'hypertension', 'type 2 diabetes', 'atrial fibrillation'). Used alone it finds every label whose indications section names the condition; given with 'drug_name' it narrows that drug's labels to the ones carrying the indication."
         },
         "limit": {
           "type": "integer",

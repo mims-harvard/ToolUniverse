@@ -30,7 +30,7 @@ def Medicare_get_partd_drug_spending(
     limit : int
         Maximum records to return (1-100). Default 20.
     offset : int
-        Zero-based record offset for pagination. Default 0.
+        Zero-based record offset for pagination. Default 0. One keyword can match far...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

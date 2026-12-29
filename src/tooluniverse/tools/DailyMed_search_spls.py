@@ -31,7 +31,7 @@ def DailyMed_search_spls(
     drug_name : str
         Generic or brand name of the drug, e.g., 'TAMSULOSIN HYDROCHLORIDE'.
     ndc : str
-        National Drug Code (NDC).
+        National Drug Code (NDC), hyphenated exactly as printed on the package: '5815...
     rxcui : str
         RxNorm Code (RXCUI).
     setid : str

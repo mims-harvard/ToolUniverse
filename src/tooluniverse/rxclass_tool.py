@@ -64,6 +64,45 @@ def _source(value):
     return name if name in RELA_SOURCES or name == "ALL" else None
 
 
+# classGraph names its vocabularies by classType, not by the relaSource names
+# the other operations take: 'source=ATC' -- the value this tool's own parameter
+# description called the default -- is answered with HTTP 400. These are the
+# values classGraph accepts (measured against the live endpoint).
+GRAPH_SOURCES = (
+    "ATC1-4",
+    "CHEM",
+    "DISEASE",
+    "DISPOS",
+    "EPC",
+    "MESHPA",
+    "MOA",
+    "PE",
+    "PK",
+    "SCHEDULE",
+    "STRUCT",
+    "TC",
+    "VA",
+)
+
+# What a caller is likely to name instead of the classType classGraph wants.
+_GRAPH_ALIASES = {
+    "ATC": "ATC1-4",
+    "ATC14": "ATC1-4",
+    "WHOATC": "ATC1-4",
+    "MESH": "MESHPA",
+    "FDASPL": "EPC",
+    "FDA": "EPC",
+    "RXNORM": "SCHEDULE",
+}
+
+
+def _graph_source(value):
+    """The classGraph source a caller means, or None when there is no such source."""
+    name = re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+    name = _GRAPH_ALIASES.get(name, name)
+    return name if name in GRAPH_SOURCES else None
+
+
 def _no_members_note(class_id, rela_source, found_class):
     if not found_class:
         return f"RxClass has no class with id '{class_id}'."
@@ -562,7 +601,21 @@ class RxClassTool(BaseTool):
 
         params: Dict[str, Any] = {"classId": str(class_id).strip()}
         if source:
-            params["source"] = str(source).strip()
+            graph_source = _graph_source(source)
+            if graph_source is None:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Unknown source '{source}' for the class graph. classGraph "
+                        "names its vocabularies by class type, not by the relaSource "
+                        "names the other RxClass tools take; use one of: "
+                        + ", ".join(GRAPH_SOURCES)
+                        + " ('ATC' is accepted as ATC1-4). Most ATC class ids need no "
+                        "source at all."
+                    ),
+                }
+            params["source"] = graph_source
+            source = graph_source
 
         result = self._api_get(f"{RXCLASS_BASE}/classGraph.json", params)
         if not result["ok"]:

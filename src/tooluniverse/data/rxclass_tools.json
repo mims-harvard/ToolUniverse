@@ -302,7 +302,7 @@
         },
         "source": {
           "type": ["string", "null"],
-          "description": "Optional classification source/vocabulary for the graph. Default: ATC (the API default when omitted). Most ATC class IDs do not require this."
+          "description": "Optional vocabulary for the graph, named by CLASS TYPE: 'ATC1-4' (accepted as 'ATC'), 'EPC', 'MOA', 'PE', 'PK', 'TC', 'VA', 'CHEM', 'DISEASE', 'DISPOS', 'MESHPA' (accepted as 'MESH'), 'SCHEDULE', 'STRUCT'. These are not the relaSource names the other RxClass tools take. Most ATC class IDs need no source; omitting it lets RxClass pick the class's own vocabulary."
         }
       },
       "required": ["class_id"]
