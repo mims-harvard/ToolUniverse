@@ -19,6 +19,19 @@ from .tool_registry import register_tool
 COSMIC_API_URL = "https://clinicaltables.nlm.nih.gov/api/cosmic/v4/search"
 
 
+def _genome_position(value: Any) -> Optional[str]:
+    """A COSMIC genome position, or None when it carries no coordinates.
+
+    COSMIC renders an absent position as its separators alone (":-", ":", "-"),
+    which splits into an empty chromosome and empty coordinates rather than
+    failing, so the absence has to be reported as one.
+    """
+    text = str(value or "").strip()
+    if not text or not re.search(r"\d", text):
+        return None
+    return text
+
+
 @register_tool("COSMICTool")
 class COSMICTool(BaseTool):
     """
@@ -244,8 +257,14 @@ class COSMICTool(BaseTool):
                         extra_data, "MutationDescription", index
                     )
                     or None,
-                    "genome_position": self._field(
-                        extra_data, "MutationGenomePosition", index
+                    # COSMIC writes a position it does not hold as the
+                    # separators alone -- confirmed live: COSM228279452 (BRAF
+                    # V600E) comes back as ":-". Forwarded as written, a caller
+                    # splitting "chrom:start-stop" gets an empty chromosome and
+                    # empty coordinates that look like real ones, so report the
+                    # absence as null instead.
+                    "genome_position": _genome_position(
+                        self._field(extra_data, "MutationGenomePosition", index)
                     ),
                     "mutation_strand": self._field(extra_data, "MutationStrand", index),
                     "fathmm_prediction": self._field(extra_data, "Fathmm", index),
