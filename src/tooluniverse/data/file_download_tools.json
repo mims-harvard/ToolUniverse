@@ -281,7 +281,21 @@
             "string",
             "null"
           ],
-          "description": "The character encoding used to decode it. A wrong guess here corrupts non-ASCII text silently."
+          "description": "The character encoding the text was actually decoded with: the 'encoding' argument when one was given, otherwise the server's declared/auto-detected codec. A wrong guess here corrupts non-ASCII text silently."
+        },
+        "encoding_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "'caller' when the 'encoding' argument chose the codec, 'server/auto-detected' when requests did."
+        },
+        "declared_encoding": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the server itself declared, which can differ from the codec used when 'encoding' was supplied."
         }
       }
     },

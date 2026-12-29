@@ -211,7 +211,10 @@ class FileDownloadTool(BaseTool):
         except requests.exceptions.ConnectionError as e:
             return {"status": "error", "error": f"Connection error: {e}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
+            return {
+                "status": "error",
+                "error": public_url.failure_text("Request failed", e),
+            }
         except IOError as e:
             return {"status": "error", "error": f"Failed to write file: {e}"}
         except Exception as e:
@@ -303,7 +306,10 @@ class BinaryDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": public_url.failure_text("Failed to download binary file", e)}
+            return {
+                "status": "error",
+                "error": public_url.failure_text("Failed to download binary file", e),
+            }
 
 
 @register_tool("TextDownloadTool")
@@ -343,18 +349,45 @@ class TextDownloadTool(BaseTool):
             response = public_url.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
             response.raise_for_status()
 
+            # ``encoding`` must name the codec the text was actually decoded
+            # with. Reporting the server's own guess while a caller-supplied
+            # codec did the decoding describes a different decode than the one
+            # that happened, and that is precisely the field a reader checks
+            # when non-ASCII text comes back corrupted.
             if encoding:
-                content = response.content.decode(encoding)
+                try:
+                    content = response.content.decode(encoding)
+                except LookupError:
+                    return {
+                        "status": "error",
+                        "error": f"Unknown text encoding {encoding!r}. The "
+                        f"server declared {response.encoding!r}; omit "
+                        "'encoding' to use that.",
+                    }
+                except UnicodeDecodeError as exc:
+                    return {
+                        "status": "error",
+                        "error": f"The body downloaded but is not valid "
+                        f"{encoding}: {exc}. The server declared "
+                        f"{response.encoding!r}; omit 'encoding' to use that.",
+                    }
+                encoding_used = encoding
             else:
                 content = response.text
+                encoding_used = response.encoding
 
             return {
                 "content": content,
-                "encoding": response.encoding,
+                "encoding": encoding_used,
+                "encoding_source": "caller" if encoding else "server/auto-detected",
+                "declared_encoding": response.encoding,
                 "size": len(content),
                 "url": url,
                 "content_type": response.headers.get("Content-Type", ""),
             }
 
         except Exception as e:
-            return {"status": "error", "error": public_url.failure_text("Failed to download text content", e)}
+            return {
+                "status": "error",
+                "error": public_url.failure_text("Failed to download text content", e),
+            }
