@@ -386,7 +386,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_related",
-    "description": "Get related PubMed articles for a specific PMID using elink. Returns a list of computationally similar articles based on title, abstract, and MeSH terms. Use this to discover additional relevant literature, find similar studies, or explore a research topic more comprehensively. The algorithm identifies articles with similar content, methodology, or subject matter. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/.",
+    "description": "Get related PubMed articles for a specific PMID using elink. Returns a list of computationally similar articles based on title, abstract, and MeSH terms. Use this to discover additional relevant literature, find similar studies, or explore a research topic more comprehensively. The algorithm identifies articles with similar content, methodology, or subject matter. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/. PubMed's link lists are not paged: `limit` (default 20) cuts them here, and `total_available`, `has_more` and `truncation_note` beside the rows say how many links there were in all.",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -641,7 +641,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_cited_by",
-    "description": "Get a list of PubMed articles that cite a specific PMID using elink. Returns PMIDs of articles that have cited the input article in their reference list. Use this to track citation impact, find more recent work building on a paper, or explore how research has been applied. Essential for literature reviews, impact analysis, and staying current with research developments. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/.",
+    "description": "Get a list of PubMed articles that cite a specific PMID using elink. Returns PMIDs of articles that have cited the input article in their reference list. Use this to track citation impact, find more recent work building on a paper, or explore how research has been applied. Essential for literature reviews, impact analysis, and staying current with research developments. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/. PubMed's link lists are not paged: `limit` (default 20) cuts them here, and `total_available`, `has_more` and `truncation_note` beside the rows say how many links there were in all.",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],

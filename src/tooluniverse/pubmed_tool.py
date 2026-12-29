@@ -74,6 +74,9 @@ _DOI_QUERY = re.compile(
     r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s\[\]]+)", re.I
 )
 
+# The default both elink tools declare for `limit`.
+_ELINK_DEFAULT_LIMIT = 20
+
 # A PubMed field tag, hyphens and all: [Date - Publication], [Author - First].
 _FIELD_TAG = re.compile(r"\[[^\[\]]*\]")
 
@@ -830,15 +833,26 @@ class PubMedRESTTool(BaseRESTTool):
                             linksetdbs = linkset.get("linksetdbs", [])
                             if linksetdbs and len(linksetdbs) > 0:
                                 links = linksetdbs[0].get("links", [])
+                                # elink ignores retmax: it returns every link
+                                # there is -- measured live, PMID 25741868 came
+                                # back with 20,108 pubmed_pubmed_citedin links
+                                # for a request that asked for 20. With no
+                                # `limit` the tool used to keep all of them and
+                                # then fetch an esummary for each, 202
+                                # rate-limited batches for that one call, while
+                                # both tools declare "default: 20". Apply the
+                                # declared default, and report how many links
+                                # there were either way so the cut is visible.
+                                total_available = len(links)
                                 try:
                                     limit = (
                                         int(arguments.get("limit"))
                                         if arguments.get("limit") is not None
-                                        else None
+                                        else _ELINK_DEFAULT_LIMIT
                                     )
                                 except (TypeError, ValueError):
-                                    limit = None
-                                if limit is not None:
+                                    limit = _ELINK_DEFAULT_LIMIT
+                                if limit is not None and limit >= 0:
                                     links = links[:limit]
 
                                 # Enrich with article metadata
@@ -864,12 +878,26 @@ class PubMedRESTTool(BaseRESTTool):
                                         if score is not None:
                                             item["relevance_score"] = score
                                     links = summary["data"]
-                                return {
+                                result = {
                                     "status": "success",
                                     "data": links,
                                     "count": len(links),
+                                    "total_available": total_available,
+                                    "returned": len(links),
+                                    "limit": limit,
+                                    "has_more": len(links) < total_available,
                                     "url": redact_url_secrets(response.url),
                                 }
+                                if len(links) < total_available:
+                                    result["truncation_note"] = (
+                                        f"PubMed lists {total_available} linked "
+                                        f"articles; the first {len(links)} are "
+                                        "returned, ordered as PubMed returns "
+                                        "them. Raise `limit` for more -- every "
+                                        "additional 100 costs one more NCBI "
+                                        "summary request."
+                                    )
+                                return result
                         # Extract LinkOut URLs (idurllist)
                         elif "idurllist" in linkset:
                             return {
