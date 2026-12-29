@@ -1,7 +1,7 @@
 """
 Gramene_search_species
 
-Resolve plant species and taxonomy metadata in Gramene. Search by scientific name, common name, o...
+Resolve plant species and taxonomy metadata in Gramene release 70. Search by scientific name, com...
 """
 
 from typing import Any, Optional, Callable
@@ -18,16 +18,16 @@ def Gramene_search_species(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Resolve plant species and taxonomy metadata in Gramene. Search by scientific name, common name, o...
+    Resolve plant species and taxonomy metadata in Gramene release 70. Search by scientific name, com...
 
     Parameters
     ----------
     query : str
         Species scientific name, common name, or synonym (e.g., 'Oryza', 'maize'). Om...
     rows : int
-        Maximum number of species records to return (1-200, default 10).
+        Maximum number of species records to return in one page (1-500, default 10).
     start : int
-        Zero-based offset for pagination (default 0).
+        Zero-based offset for pagination (default 0); pass the answer's next_start.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

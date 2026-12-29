@@ -32,9 +32,9 @@ def NCBI_AMR_reference_gene_lookup(
     query : str
         Free-text search over allele/gene family/product name (e.g. 'colistin', 'carb...
     allele : str
-        Exact allele symbol, e.g. 'blaNDM-1', 'mcr-1.1'.
+        Allele symbol, case-insensitive, e.g. 'blaNDM-1', 'mcr-1.1'.
     gene_family : str
-        Gene family to return all alleles for, e.g. 'blaNDM', 'blaKPC', 'mcr-1'.
+        Gene family to return all alleles for, case-insensitive, e.g. 'blaNDM', 'blaK...
     element_type : str
         Element type: AMR, STRESS or VIRULENCE (case-insensitive).
     drug_class : str

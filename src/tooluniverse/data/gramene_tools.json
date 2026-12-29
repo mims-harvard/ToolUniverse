@@ -1,7 +1,7 @@
 [
   {
     "name": "Gramene_search_genes",
-    "description": "Search plant genes across ~130 reference crop genomes in Gramene (rice, maize, wheat, sorghum, Arabidopsis, soybean, grape, etc.), a Global Core Biodata Resource built on Ensembl Plants. Query by gene symbol, name, or ID; optionally restrict to one species with its NCBI taxon id (e.g., 39947 = Oryza sativa). Returns full gene records with biotype, genomic location, assembly map, and cross-references (UniProt, RAP-DB, etc.). Covers plant genomes not served by ToolUniverse's vertebrate Ensembl/NCBI tools. Example: query 'waxy', taxon_id 39947.",
+    "description": "Search plant genes across the reference crop genomes in Gramene release 70 (267 genomes, 16.1 million genes: rice, maize, wheat, sorghum, Arabidopsis, soybean, peanut, oat, grape and more), a Global Core Biodata Resource built on Ensembl Plants. Query by gene symbol, name, or ID; optionally restrict to one species with its NCBI taxon id (e.g., 39947 = Oryza sativa). Returns full gene records with biotype, genomic location, assembly map, and cross-references (UniProt, RAP-DB, etc.), plus 'total', the exact number of matching genes. Covers plant genomes not served by ToolUniverse's vertebrate Ensembl/NCBI tools. Example: query 'waxy', taxon_id 39947.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -14,21 +14,21 @@
             "integer",
             "null"
           ],
-          "description": "Optional NCBI taxonomy id to restrict results to one species (e.g., 39947 for Oryza sativa, 4577 for Zea mays). Omit to search all plant genomes."
+          "description": "Optional NCBI taxonomy id to restrict results to one species (e.g., 39947 for Oryza sativa, 4577 for Zea mays, 3818 for Arachis hypogaea). Omit to search all plant genomes. Release 70 gives each assembly its own id (NCBI id * 1000 + an index, so Oryza sativa genes carry 39947001); an NCBI id is widened to that species' whole block, and an id already in that form is used as given."
         },
         "rows": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Maximum number of gene records to return (1-200, default 10)."
+          "description": "Maximum number of gene records to return in one page (1-500, default 10). Use 'start' with 'next_start' for the rest."
         },
         "start": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Zero-based offset for pagination (default 0)."
+          "description": "Zero-based offset for pagination (default 0); pass the answer's next_start."
         }
       },
       "required": [
@@ -74,7 +74,7 @@
             },
             "has_more": {
               "type": "boolean",
-              "description": "True when more matching records exist beyond this page (detected by a look-ahead row)"
+              "description": "True when more matching records exist beyond this page (start + returned < total)"
             },
             "truncated": {
               "type": "boolean",
@@ -89,6 +89,14 @@
             },
             "data": {
               "type": "array"
+            },
+            "total": {
+              "type": "integer",
+              "description": "Exact number of records matching the query, not just this page"
+            },
+            "release": {
+              "type": "string",
+              "description": "The Gramene release these records come from"
             }
           },
           "required": [
@@ -116,7 +124,7 @@
   },
   {
     "name": "Gramene_search_species",
-    "description": "Resolve plant species and taxonomy metadata in Gramene. Search by scientific name, common name, or synonym (e.g., 'Oryza', 'maize', 'rice'); omit the query to list available genomes. Returns NCBI taxon id, Gramene system_name (used by other Gramene queries), gene count per genome, NCBI lineage, synonyms, and the Plant Reactome species prefix. Use to find which plant genomes Gramene carries and to map a species to its taxon id before a gene search. Example: query 'Oryza'.",
+    "description": "Resolve plant species and taxonomy metadata in Gramene release 70. Search by scientific name, common name, system name, or synonym (e.g., 'Oryza', 'maize', 'peanut'); omit the query to list every genome Gramene carries. Matching is a case-insensitive substring over the name and synonyms of the 733 taxa in the release. Returns NCBI taxon id, Gramene system_name (used by other Gramene queries), gene count per genome, NCBI lineage, synonyms, and 'total', the exact number of matches. Use to find which plant genomes Gramene carries and to map a species to its taxon id before a gene search. Example: query 'Oryza'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -132,14 +140,14 @@
             "integer",
             "null"
           ],
-          "description": "Maximum number of species records to return (1-200, default 10)."
+          "description": "Maximum number of species records to return in one page (1-500, default 10)."
         },
         "start": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Zero-based offset for pagination (default 0)."
+          "description": "Zero-based offset for pagination (default 0); pass the answer's next_start."
         }
       },
       "required": []
@@ -181,7 +189,7 @@
             },
             "has_more": {
               "type": "boolean",
-              "description": "True when more matching records exist beyond this page (detected by a look-ahead row)"
+              "description": "True when more matching records exist beyond this page (start + returned < total)"
             },
             "truncated": {
               "type": "boolean",
@@ -196,6 +204,14 @@
             },
             "data": {
               "type": "array"
+            },
+            "total": {
+              "type": "integer",
+              "description": "Exact number of records matching the query, not just this page"
+            },
+            "release": {
+              "type": "string",
+              "description": "The Gramene release these records come from"
             }
           },
           "required": [

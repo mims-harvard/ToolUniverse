@@ -1,7 +1,7 @@
 """
 Gramene_search_genes
 
-Search plant genes across ~130 reference crop genomes in Gramene (rice, maize, wheat, sorghum, Ar...
+Search plant genes across the reference crop genomes in Gramene release 70 (267 genomes, 16.1 mil...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def Gramene_search_genes(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search plant genes across ~130 reference crop genomes in Gramene (rice, maize, wheat, sorghum, Ar...
+    Search plant genes across the reference crop genomes in Gramene release 70 (267 genomes, 16.1 mil...
 
     Parameters
     ----------
@@ -28,9 +28,9 @@ def Gramene_search_genes(
     taxon_id : int
         Optional NCBI taxonomy id to restrict results to one species (e.g., 39947 for...
     rows : int
-        Maximum number of gene records to return (1-200, default 10).
+        Maximum number of gene records to return in one page (1-500, default 10). Use...
     start : int
-        Zero-based offset for pagination (default 0).
+        Zero-based offset for pagination (default 0); pass the answer's next_start.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

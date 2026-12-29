@@ -32,6 +32,12 @@ _UA = (
 )
 
 
+#: Every filterable field in the pathogen schema has a lower-cased twin named
+#: <field>_nocase; querying that one with a lower-cased token makes a filter
+#: case-insensitive without changing which records match.
+_NOCASE_SUFFIX = "_nocase"
+
+
 def _clean(value: Any) -> str:
     """Strip characters that would break the ngram DSL."""
     return str(value).replace("\\", "").replace('"', "").strip()
@@ -52,8 +58,8 @@ class NCBIPathogenAMRTool(BaseTool):
                 collection="amr",
                 arguments=arguments,
                 field_map={
-                    "element_symbol": "element_symbol",
-                    "organism": "taxgroup_name",
+                    "element_symbol": "element_symbol_nocase",
+                    "organism": "taxgroup_name_nocase",
                     "element_type": "type",
                     "drug_class": "class",
                 },
@@ -63,8 +69,8 @@ class NCBIPathogenAMRTool(BaseTool):
                 collection="refgene",
                 arguments=arguments,
                 field_map={
-                    "allele": "allele",
-                    "gene_family": "gene_family",
+                    "allele": "allele_nocase",
+                    "gene_family": "gene_family_nocase",
                     "element_type": "type",
                     "drug_class": "class",
                 },
@@ -90,6 +96,19 @@ class NCBIPathogenAMRTool(BaseTool):
                 token = _clean(value)
                 if field_name in ("type", "class"):
                     token = token.upper()
+                elif field_name.endswith(_NOCASE_SUFFIX):
+                    # The case-sensitive field answers a mis-cased value with
+                    # an ordinary empty result set, which reads as "NCBI has no
+                    # such gene". Measured live 2026-12-29:
+                    #   element_symbol==["blandm-1"]         -> 0
+                    #   element_symbol_nocase==["blandm-1"]  -> 42,400
+                    #   taxgroup_name==["klebsiella pneumoniae"]        -> 0
+                    #   taxgroup_name_nocase==["klebsiella pneumoniae"] -> 6,949,087
+                    # and the _nocase field returns the same total as the
+                    # correctly-cased exact field (blaNDM-1: 42,400 both;
+                    # mecA: 151,538 both), so this only recovers the silent
+                    # zeroes -- it does not widen a match.
+                    token = token.lower()
                 clauses.append(f'{field_name}==["{token}"]')
 
         query = arguments.get("query")

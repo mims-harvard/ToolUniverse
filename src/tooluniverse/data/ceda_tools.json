@@ -1,7 +1,7 @@
 [
   {
     "name": "CEDA_search_datasets",
-    "description": "Search the CEDA environmental data catalogue with a real case-insensitive Django filter over one selected field (title, abstract, or keywords). The API has no full-text OR query across fields; search_field defaults to title. Returns exact count and offset continuation metadata.",
+    "description": "Search the CEDA environmental data catalogue with a real case-insensitive Django filter over one selected field (title, abstract, or keywords). `q` is matched as a substring of that one field, not as a phrase query across fields, so a sentence such as 'climate model temperature' matches nothing while 'rainfall' matches 54 titles: send one term or an exact phrase that appears in the field. The API has no full-text OR query across fields; search_field defaults to title. Returns exact count and offset continuation metadata.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -10,7 +10,7 @@
             "string",
             "null"
           ],
-          "description": "Case-insensitive substring applied to search_field. Omit to list all observations."
+          "description": "Case-insensitive substring of search_field, e.g. 'rainfall' or 'sea surface temperature'. A multi-word phrase matches only if it appears verbatim in the field. Omit to list all observations."
         },
         "search_field": {
           "type": "string",
@@ -51,15 +51,21 @@
     "type": "BaseRESTTool",
     "test_examples": [
       {
-        "q": "climate model temperature",
+        "q": "rainfall",
         "limit": 5
       },
       {
-        "q": "sea surface temperature satellite",
+        "q": "sea surface temperature",
         "limit": 5
       },
       {
-        "q": "atmospheric CO2 measurements",
+        "q": "carbon dioxide",
+        "search_field": "abstract",
+        "limit": 5
+      },
+      {
+        "q": "ozone",
+        "search_field": "keywords",
         "limit": 5
       }
     ],

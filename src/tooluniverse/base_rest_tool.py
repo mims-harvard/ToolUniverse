@@ -10,6 +10,7 @@ This module provides a reusable base class for REST API tools that handles:
 
 import csv
 import io
+import re
 import requests
 import urllib.parse
 from datetime import date
@@ -30,6 +31,21 @@ from .shared_http_session import create_shared_pool_session
 
 # Kept for callers and tests that import it from here.
 _upstream_reason = upstream_reason
+
+#: A body that is only an HTTP status line, e.g. "404 File Not Found" or
+#: "HTTP/1.1 503 Service Unavailable". Never a valid payload, and some
+#: services send one under a 200.
+_STATUS_LINE_RE = re.compile(
+    r"^(?:HTTP/\d(?:\.\d)?\s+)?([45]\d\d)\b[^\n]{0,80}$", re.IGNORECASE
+)
+
+
+def _status_line_refusal(text: str) -> Optional[str]:
+    """The status line when a response body is nothing else, else None."""
+    body = (text or "").strip()
+    if not body or len(body) > 120 or "\n" in body:
+        return None
+    return body if _STATUS_LINE_RE.match(body) else None
 
 
 @lru_cache(maxsize=1)
@@ -291,6 +307,24 @@ class BaseRESTTool(BaseTool):
                     "status": "error",
                     "error": f"{self.api_name}: server returned an HTML page instead of data. "
                     + (missing_key or "The requested resource may not exist."),
+                    "url": redact_url_secrets(url),
+                }
+            # A short plain-text body that is nothing but an HTTP status line
+            # is a refusal, whatever status the server attached to it. The
+            # USGS earthquake feed answers an address it does not serve -- a
+            # period or magnitude outside its fixed set -- with HTTP 200 and
+            # the body "404 File Not Found" (confirmed live 2026-12-29 for
+            # 4.5_yearrr.geojson), which was handed to the caller as
+            # {"status": "success", "data": "404 File Not Found"}.
+            status_only = _status_line_refusal(text)
+            if status_only:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"{self.api_name} answered HTTP {response.status_code} with "
+                        f'"{status_only}" as its whole body: the requested address '
+                        "is not one this service serves."
+                    ),
                     "url": redact_url_secrets(url),
                 }
             # Non-JSON response (e.g., BibTeX, plain text) - return as string
