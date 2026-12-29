@@ -576,13 +576,26 @@
   },
   {
     "name": "PubChem_get_compound_synonyms_by_CID",
-    "description": "Get complete list of synonyms for compound by CID.",
+    "description": "Get the synonyms PubChem records for a compound by CID: trade names, systematic names, CAS numbers and depositor names. The list is long -- 9,523 names for ethanol (CID 702), 738 for aspirin -- so it is paged: 200 per call by default, with metadata.total_results giving the full count and metadata.next_offset the next page. Raise limit (up to 100000) to take more at once.",
     "parameter": {
       "type": "object",
       "properties": {
         "cid": {
           "type": "integer",
           "description": "Compound ID to query synonyms for, e.g., 2244."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "How many synonyms to return (default 200). metadata.total_results gives the full count."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset for the next page."
         }
       },
       "required": [
@@ -593,7 +606,9 @@
       "endpoint": "/compound/cid/{cid}/synonyms/JSON",
       "use_pugview": false,
       "input_description": "Input is compound ID (cid), PubChem will return all synonyms recorded in database for this compound.",
-      "output_description": "Returns a JSON object with structure example:\n{\n  \"InformationList\": {\n    \"Information\": [\n      {\n        \"CID\": 2244,\n        \"Synonym\": [\"Aspirin\", \"Acetylsalicylic acid\", ...]\n      }\n    ]\n  }\n}\n\nWhere: InformationList.Information[0].Synonym is a string list containing all synonyms. LLM can use this to identify various chemical nomenclature."
+      "output_description": "Returns InformationList.Information[0].Synonym, one page of the name list, with metadata.total_results, metadata.has_more and metadata.next_offset describing the whole list.",
+      "page_mode": "lists",
+      "page_size_default": 200
     },
     "type": "PubChemRESTTool",
     "test_examples": [
@@ -625,6 +640,10 @@
               }
             }
           }
+        },
+        "metadata": {
+          "type": "object",
+          "description": "How much of the synonym list this page holds: total_results, returned, offset, limit, has_more, next_offset."
         }
       }
     }

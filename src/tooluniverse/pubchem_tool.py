@@ -606,8 +606,17 @@ class PubChemRESTTool(BaseTool):
         return {"status": "success", "data": payload, "metadata": metadata}
 
     def _page_lists(self, payload: dict, arguments: dict) -> dict:
-        """Cut the long lists of an InformationList answer to one page."""
-        limit, offset = self._page_bounds(arguments, DEFAULT_IDS)
+        """Cut the long lists of an InformationList answer to one page.
+
+        ``fields.page_size_default`` sets the page a caller gets when it asks
+        for no limit. Identifier lists are cheap to read in thousands, hence
+        DEFAULT_IDS; a list of names is not, so the synonyms config sets its
+        own.
+        """
+        limit, offset = self._page_bounds(
+            arguments,
+            self.tool_config.get("fields", {}).get("page_size_default", DEFAULT_IDS),
+        )
         totals = {}
         for info in (payload.get("InformationList") or {}).get("Information") or []:
             for key, values in info.items():

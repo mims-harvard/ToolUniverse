@@ -1908,7 +1908,7 @@
   "PubChem_get_compound_2D_image_by_CID": "6c95cda57a6892d67828ce8dbd654f20",
   "PubChem_get_compound_bioactivity": "111c8a73cd7011a9081b356c4c1a9d0f",
   "PubChem_get_compound_properties_by_CID": "3e20fdf59298c110c01f6b81e317d5fe",
-  "PubChem_get_compound_synonyms_by_CID": "7a0bdb3ce18e8b758e00d51812e3e0f2",
+  "PubChem_get_compound_synonyms_by_CID": "76a2dc0b6cce391a90324e40a6944480",
   "PubChem_get_compound_xrefs_by_CID": "6853eb97f14840ee59b1da9687a8d09a",
   "PubChem_get_experimental_properties": "59b540ccc8687afd577928f0d2992a5d",
   "PubChem_get_substance_by_SID": "cfcdf3770eae79ef4a800b36e5c8a003",
