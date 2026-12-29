@@ -1,7 +1,7 @@
 [
   {
     "name": "alphafold_get_prediction",
-    "description": "Retrieve full AlphaFold 3D structure predictions for a given protein. IMPORTANT: The qualifier must be a UniProt ACCESSION (e.g., 'P69905' for HBA_HUMAN). Do NOT use UniProt entry names like 'HBA_HUMAN' - they will cause API errors. To find UniProt accession from a gene/protein name, use `UniProt_search` (e.g., query='gene:HBA' organism='human') or `UniProt_id_mapping` for ID conversion. Returns residue-level metadata including sequence, per-residue confidence scores (pLDDT), and structure download links (PDB, CIF, PAE). If you already have the accession and want UniProt details, call `UniProt_get_entry_by_accession`. For a quick overview, use `alphafold_get_summary`. For mutation/variant impact, see `alphafold_get_annotations`.",
+    "description": "Retrieve full AlphaFold 3D structure predictions for a given protein. IMPORTANT: The qualifier must be a UniProt ACCESSION (e.g., 'P69905' for HBA_HUMAN). Do NOT use UniProt entry names like 'HBA_HUMAN' - they will cause API errors. To find UniProt accession from a gene/protein name, use `UniProt_search` (e.g., query='gene:HBA' organism='human') or `UniProt_id_mapping` for ID conversion. Returns the modelled sequence, the model's own confidence summary -- mean pLDDT as globalMetricValue and the fraction of residues in each pLDDT band -- its version (latestVersion, allVersions, modelCreatedDate), and download links for the structure (PDB, CIF, BCIF) and for the per-residue files. The per-residue pLDDT values are NOT in this answer: they are in the confidence file at plddtDocUrl (and in the B-factor column of the PDB/CIF), with the predicted aligned error at paeDocUrl. If you already have the accession and want UniProt details, call `UniProt_get_entry_by_accession`. For a quick overview, use `alphafold_get_summary`. For mutation/variant impact, see `alphafold_get_annotations`.",
     "type": "AlphaFoldRESTTool",
     "parameter": {
       "type": "object",
@@ -24,7 +24,7 @@
         },
         "sequence_checksum": {
           "type": "string",
-          "description": "Optional CRC64 checksum of the UniProt sequence."
+          "description": "Optional CRC64 checksum of the UniProt sequence. AlphaFold ignores this parameter (a deliberately wrong checksum returns the same model), so it is applied here: only models whose sequenceChecksum matches are returned, and a checksum AlphaFold holds no model for is an error naming the checksums it does hold."
         }
       },
       "required": []

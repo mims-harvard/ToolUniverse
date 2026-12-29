@@ -1,7 +1,7 @@
 """
 PDBeSIFTS_get_pdb_to_uniprot
 
-Map PDB entry chains to UniProt accessions using PDBe SIFTS. Chain mappings within every returned...
+Map PDB entry chains to UniProt accessions using PDBe SIFTS. Each mapping names its chain in both...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def PDBeSIFTS_get_pdb_to_uniprot(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Map PDB entry chains to UniProt accessions using PDBe SIFTS. Chain mappings within every returned...
+    Map PDB entry chains to UniProt accessions using PDBe SIFTS. Each mapping names its chain in both...
 
     Parameters
     ----------

@@ -306,7 +306,9 @@ class RCSBGraphQLTool(BaseTool):
                 rcsb_polymer_entity_annotation {
                     annotation_id
                     type
+                    name
                     description
+                    provenance_source
                 }
                 rcsb_entity_source_organism {
                     scientific_name
@@ -322,11 +324,19 @@ class RCSBGraphQLTool(BaseTool):
         annotations_raw = entity.get("rcsb_polymer_entity_annotation") or []
         organisms_raw = entity.get("rcsb_entity_source_organism") or []
 
+        # `name` is what makes an annotation readable -- "hemoglobin complex"
+        # for GO:0005833, "Globin (Globin)" for PF00042. RCSB leaves
+        # `description` null on these records (all 27 of 4HHB_1's GO/Pfam/
+        # InterPro annotations carry a name and none carries a description),
+        # so asking only for `description` returned a list of bare accessions
+        # under a tool that promises annotations and descriptions.
         annotations = [
             {
                 "id": a.get("annotation_id"),
                 "type": a.get("type"),
+                "name": a.get("name"),
                 "description": a.get("description"),
+                "provenance_source": a.get("provenance_source"),
             }
             for a in annotations_raw
         ]

@@ -184,7 +184,7 @@
   },
   {
     "name": "PDBeSIFTS_get_pdb_to_uniprot",
-    "description": "Map PDB entry chains to UniProt accessions using PDBe SIFTS. Chain mappings within every returned accession are paginated with mapping_offset/mapping_limit. Inspect total_chain_mappings, chain_mappings_returned, chain_mappings_truncated, and next_mapping_offset; large assemblies such as 3j3q contain more than one thousand mappings for one accession.",
+    "description": "Map PDB entry chains to UniProt accessions using PDBe SIFTS. Each mapping names its chain in both of the PDB's namings -- chain_id is the author chain and struct_asym_id the label (asym) chain, which differ in most multi-entity entries -- plus the entity it belongs to, and gives the residue range in both PDB and author numbering. Chain mappings within every returned accession are paginated with mapping_offset/mapping_limit. Inspect total_chain_mappings, chain_mappings_returned, chain_mappings_truncated, and next_mapping_offset; large assemblies such as 3j3q contain more than one thousand mappings for one accession.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -260,7 +260,22 @@
                             "string",
                             "null"
                           ],
-                          "description": "Chain ID"
+                          "description": "Author chain ID (the chain letter a paper cites)"
+                        },
+                        "struct_asym_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Label (asym) chain ID, which PDBe's graph endpoints and RCSB's polymer entity instances are keyed by; 1TUP's author chain A is label asym C."
+                        },
+                        "entity_id": {
+                          "type": [
+                            "integer",
+                            "string",
+                            "null"
+                          ],
+                          "description": "The polymer entity this chain is a copy of."
                         },
                         "pdb_start": {
                           "type": [

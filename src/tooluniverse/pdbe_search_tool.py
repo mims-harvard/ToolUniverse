@@ -357,50 +357,126 @@ class PDBeSearchTool(BaseTool):
                 "error": "organism parameter is required (e.g., 'Homo sapiens', 'Escherichia coli')",
             }
 
+        raw_scan_budget = arguments.get("max_rows_scanned")
+        default_scan_budget = min(max((start + limit + 1) * 20, 500), 200_000)
+        max_rows_scanned, scan_error = _integer_in_range(
+            default_scan_budget if raw_scan_budget is None else raw_scan_budget,
+            name="max_rows_scanned",
+            minimum=1,
+            maximum=200_000,
+        )
+        if scan_error:
+            return {"status": "error", "error": scan_error}
+        assert max_rows_scanned is not None
+
         # Build Solr query with organism filter
         full_query = f'{query} AND organism_scientific_name:"{organism}"'
 
-        params = {
-            "q": full_query,
-            "rows": limit,
-            "start": start,
-            "fl": "pdb_id,title,resolution,experimental_method,deposition_date,organism_scientific_name",
-            "wt": "json",
-            "sort": "resolution asc",
-        }
+        # Ordering: relevance first, resolution as the tie-breaker, pdb_id last
+        # so pages neither repeat nor skip. Sorting purely by resolution puts
+        # the best-resolved structure that merely *matches the organism* first
+        # and ignores the text query entirely. sort_by="resolution" keeps the
+        # old behavior for callers that want it.
+        if arguments.get("sort_by", "relevance") == "resolution":
+            solr_sort = "resolution asc,pdb_id asc"
+        else:
+            solr_sort = "score desc,resolution asc,pdb_id asc"
 
-        response = requests.get(PDBE_SEARCH_URL, params=params, timeout=self.timeout)
-        response.raise_for_status()
-        raw = response.json()
-
-        solr_response = raw.get("response", {})
-        total = solr_response.get("numFound", 0)
-
+        # PDBe's Solr index is entity-level, not deduplicated by PDB entry: one
+        # structure with many matching chains appears as many docs sharing one
+        # pdb_id. Asking for `rows=limit` therefore answered a request for ten
+        # structures with ten copies of one entry -- measured live, 'organism:
+        # Escherichia coli, query: 70S ribosome, limit: 10' returned 8FTO ten
+        # times, reported as `returned: 10`. Page through Solr accumulating
+        # unique entries instead, with a safety cap on rows scanned.
+        page_size = 1000
+        target_unique_count = start + limit + 1
+        total = 0
         structures = []
-        for doc in solr_response.get("docs", []):
-            entry = {
-                "pdb_id": doc.get("pdb_id", ""),
-                "title": doc.get("title", ""),
-                "resolution": doc.get("resolution"),
-                "experimental_method": doc.get("experimental_method", []),
-                "deposition_date": doc.get("deposition_date"),
-                "organism": doc.get("organism_scientific_name", []),
+        seen_pdb_ids = set()
+        scanned = 0
+        docs_exhausted = False
+        while len(structures) < target_unique_count and scanned < max_rows_scanned:
+            requested_rows = min(page_size, max_rows_scanned - scanned)
+            params = {
+                "q": full_query,
+                "rows": requested_rows,
+                "start": scanned,
+                "fl": "pdb_id,title,resolution,experimental_method,deposition_date,organism_scientific_name",
+                "wt": "json",
+                "sort": solr_sort,
             }
-            structures.append(entry)
+
+            response = requests.get(
+                PDBE_SEARCH_URL, params=params, timeout=self.timeout
+            )
+            response.raise_for_status()
+            raw = response.json()
+
+            solr_response = raw.get("response", {})
+            total = solr_response.get("numFound", 0)
+            docs = solr_response.get("docs", [])
+
+            for doc in docs:
+                pdb_id = doc.get("pdb_id", "")
+                if pdb_id and pdb_id in seen_pdb_ids:
+                    continue
+                seen_pdb_ids.add(pdb_id)
+                structures.append(
+                    {
+                        "pdb_id": pdb_id,
+                        "title": doc.get("title", ""),
+                        "resolution": doc.get("resolution"),
+                        "experimental_method": doc.get("experimental_method", []),
+                        "deposition_date": doc.get("deposition_date"),
+                        "organism": doc.get("organism_scientific_name", []),
+                    }
+                )
+                if len(structures) >= target_unique_count:
+                    break
+
+            scanned += len(docs)
+            if len(docs) < requested_rows or scanned >= total:
+                docs_exhausted = True
+                break
+
+        page = structures[start : start + limit]
+        has_more = bool(
+            len(structures) > start + limit or (not docs_exhausted and scanned < total)
+        )
+        page_complete = len(page) == limit or docs_exhausted
+        scan_limit_reached = bool(not page_complete and scanned >= max_rows_scanned)
+        warning = None
+        if scan_limit_reached:
+            warning = (
+                "The entity-level scan budget was exhausted before the requested "
+                "unique-PDB page was filled. Increase max_rows_scanned and rerun "
+                "the same start; the partial page is not complete."
+            )
 
         return {
             "status": "success",
-            "data": structures,
+            "data": page,
             "metadata": {
                 "source": "PDBe Search",
                 "total_found": total,
-                "returned": len(structures),
-                "start": start,
-                "has_more": start + len(structures) < total,
-                "truncated": start + len(structures) < total,
-                "next_start": (
-                    start + len(structures) if start + len(structures) < total else None
+                "total_found_note": (
+                    "Entity-level Solr match count, not unique PDB entries -- "
+                    "a single structure can contribute many matching chains/"
+                    "entities, so this is typically far larger than `returned`."
                 ),
+                "returned": len(page),
+                "limit": limit,
+                "start": start,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_start": (start + len(page)) if has_more and page else None,
+                "page_complete": page_complete,
+                "rows_scanned": scanned,
+                "unique_pdb_ids_scanned": len(structures),
+                "max_rows_scanned": max_rows_scanned,
+                "scan_limit_reached": scan_limit_reached,
+                "warning": warning,
                 "query": query,
                 "organism_filter": organism,
                 "endpoint": "search_by_organism",

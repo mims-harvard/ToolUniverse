@@ -2,7 +2,7 @@
   {
     "type": "InterProMemberDBTool",
     "name": "InterPro_get_member_signature",
-    "description": "Retrieve detail for a single InterPro MEMBER-DATABASE signature (not an integrated InterPro IPR entry). Member databases include Pfam (PF...), SMART (SM...), PANTHER (PTHR...), CDD (cd...), NCBIfam/TIGRFAM (NF.../TIGR...), SUPERFAMILY (SSF...), CATH-Gene3D (G3DSA...), PRINTS (PR...), HAMAP, PIRSF, PROSITE patterns/profiles, SFLD, and AntiFam. Returns the signature name, type (family/domain/homologous_superfamily/site), the integrated InterPro entry it maps to (if any), description, GO terms, and protein/structure/taxa counts. Distinct from InterPro_get_domain_details which only accepts integrated IPR accessions. No API key.",
+    "description": "Retrieve detail for a single InterPro MEMBER-DATABASE signature (not an integrated InterPro IPR entry). Member databases include Pfam (PF...), SMART (SM...), PANTHER (PTHR...), CDD (cd...), NCBIfam/TIGRFAM (NF.../TIGR...), SUPERFAMILY (SSF...), CATH-Gene3D (G3DSA...), PRINTS (PR...), HAMAP, PIRSF, PROSITE patterns/profiles, SFLD, and AntiFam. Returns the signature name, type (family/domain/homologous_superfamily/site), the integrated InterPro entry it maps to (if any), description, GO terms, and protein/structure/taxa counts. InterPro records GO terms, and often the abstract, on its own integrated entries rather than on the member signature, so both are read from the integrated entry when the signature itself carries none; description_source and go_terms_source say where each came from, or why it is missing. Distinct from InterPro_get_domain_details which only accepts integrated IPR accessions. No API key.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -66,6 +66,13 @@
                 "null"
               ]
             },
+            "description_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where the description came from: the signature itself, the InterPro entry it is integrated into, or why there is none."
+            },
             "go_terms": {
               "type": "array",
               "items": {
@@ -91,6 +98,13 @@
                   }
                 }
               }
+            },
+            "go_terms_source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where the GO terms came from: the signature itself, the InterPro entry it is integrated into, or why there are none."
             },
             "counters": {
               "type": "object",

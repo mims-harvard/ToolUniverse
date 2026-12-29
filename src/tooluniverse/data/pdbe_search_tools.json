@@ -276,7 +276,7 @@
   },
   {
     "name": "PDBeSearch_search_by_organism",
-    "description": "Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are offset-paginated: pass metadata.next_start as start while metadata.has_more is true. PDBe's total_found is an entity-level Solr count, so one PDB entry can occur in multiple records.",
+    "description": "Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are deduplicated to one record per PDB entry and ordered by text relevance first, resolution second (pass sort_by='resolution' for the best-resolved entries regardless of relevance). Offset-paginated over unique entries: pass metadata.next_start as start while metadata.has_more is true. PDBe's total_found is an entity-level Solr count, so it is typically far larger than the number of unique entries returned.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -301,13 +301,35 @@
           ],
           "minimum": 1,
           "maximum": 10000,
-          "description": "PDBe Solr records per page (1-10000, default 10), matching the verified upstream capability. Invalid values return an error rather than being silently clamped."
+          "description": "Unique PDB entries per page (1-10000, default 10). Invalid values return an error rather than being silently clamped."
         },
         "start": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Zero-based PDBe Solr record offset (default 0)."
+          "description": "Zero-based offset into the deduplicated list of PDB entries (default 0)."
+        },
+        "sort_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "relevance",
+            "resolution",
+            null
+          ],
+          "default": "relevance",
+          "description": "Result ordering. 'relevance' (default) ranks by how well the entry matches `query`, with resolution as the tie-breaker; 'resolution' sorts purely by resolution and ignores text relevance."
+        },
+        "max_rows_scanned": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 200000,
+          "description": "Safety cap on entity-level Solr rows read while collecting unique PDB entries (default 20x the requested page, min 500, max 200000). When the cap is hit before the page is filled, metadata.scan_limit_reached is true and metadata.warning says so."
         }
       },
       "required": [

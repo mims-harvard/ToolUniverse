@@ -1,7 +1,7 @@
 """
 PDBeSearch_search_by_organism
 
-Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are of...
+Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are de...
 """
 
 from typing import Any, Optional, Callable
@@ -13,13 +13,15 @@ def PDBeSearch_search_by_organism(
     query: Optional[str] = None,
     limit: Optional[int] = None,
     start: Optional[int] = 0,
+    sort_by: Optional[str] = "relevance",
+    max_rows_scanned: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are of...
+    Search PDBe Solr records filtered by organism, optionally combined with a keyword. Results are de...
 
     Parameters
     ----------
@@ -28,9 +30,13 @@ def PDBeSearch_search_by_organism(
     query : str
         Optional keyword query to combine with organism filter. Examples: 'kinase', '...
     limit : int
-        PDBe Solr records per page (1-10000, default 10), matching the verified upstr...
+        Unique PDB entries per page (1-10000, default 10). Invalid values return an e...
     start : int
-        Zero-based PDBe Solr record offset (default 0).
+        Zero-based offset into the deduplicated list of PDB entries (default 0).
+    sort_by : str
+        Result ordering. 'relevance' (default) ranks by how well the entry matches `q...
+    max_rows_scanned : int
+        Safety cap on entity-level Solr rows read while collecting unique PDB entries...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +58,8 @@ def PDBeSearch_search_by_organism(
             "query": query,
             "limit": limit,
             "start": start,
+            "sort_by": sort_by,
+            "max_rows_scanned": max_rows_scanned,
         }.items()
         if v is not None
     }

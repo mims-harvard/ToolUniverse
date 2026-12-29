@@ -452,12 +452,26 @@
                       ],
                       "description": "Annotation type (Pfam, GO, etc.)"
                     },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Human-readable label for the annotation, e.g. 'hemoglobin complex' for GO:0005833 or 'Globin (Globin)' for PF00042. RCSB populates this where it leaves `description` null."
+                    },
                     "description": {
                       "type": [
                         "string",
                         "null"
                       ],
                       "description": "Annotation description"
+                    },
+                    "provenance_source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Which resource supplied the annotation (UNIPROT, Pfam, ...)."
                     }
                   }
                 },

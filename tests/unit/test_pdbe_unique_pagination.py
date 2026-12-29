@@ -66,17 +66,24 @@ def test_scan_budget_exhaustion_is_explicit_instead_of_silent_short_page():
     assert "Increase max_rows_scanned" in result["metadata"]["warning"]
 
 
-def test_organism_search_forwards_rows_above_old_fifty_cap():
+def test_organism_search_allows_limits_above_old_fifty_cap():
+    """A limit past the old 50-row cap is accepted.
+
+    Rows are now read in internal pages and deduplicated by pdb_id, so the
+    rows asked of Solr are a scan size rather than the caller's limit.
+    """
+    docs = [{"pdb_id": f"{index:04d}"} for index in range(60)]
     with patch(
         "tooluniverse.pdbe_search_tool.requests.get",
-        return_value=_response([{"pdb_id": "1aaa"}], total=100),
+        return_value=_response(docs, total=100),
     ) as get:
         result = _tool("search_by_organism").run(
             {"organism": "Homo sapiens", "limit": 51, "start": 0}
         )
 
     assert result["status"] == "success"
-    assert get.call_args.kwargs["params"]["rows"] == 51
+    assert len(result["data"]) == 51
+    assert get.call_args.kwargs["params"]["rows"] >= 51
 
 
 @pytest.mark.parametrize(

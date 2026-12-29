@@ -1,6 +1,6 @@
 import requests
 import re
-from typing import Dict, Any, List
+from typing import Any, Dict, List, Optional
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -142,6 +142,24 @@ class AlphaFoldRESTTool(BaseTool):
                     return len(value)
         return 1
 
+    @staticmethod
+    def _matching_checksum(data: Any, checksum: str) -> Optional[List[Any]]:
+        """The records whose sequenceChecksum is *checksum*, or None if none is.
+
+        Returns None rather than an empty list so the caller can tell "this
+        filter removed everything" from "the service answered nothing".
+        """
+        if not isinstance(data, list):
+            return None
+        wanted = str(checksum).strip().lower()
+        kept = [
+            record
+            for record in data
+            if isinstance(record, dict)
+            and str(record.get("sequenceChecksum") or "").lower() == wanted
+        ]
+        return kept or None
+
     def run(self, arguments: Dict[str, Any]):
         """Execute the tool with provided arguments."""
         # Normalize uniprot_id / uniprot_accession → qualifier
@@ -158,6 +176,16 @@ class AlphaFoldRESTTool(BaseTool):
                 "status": "error",
                 "error": f"Missing required parameter(s): {', '.join(missing)}. Tip: pass qualifier=<UniProt accession>, e.g. 'P69905'.",
             }
+
+        # `sequence_checksum` pins the answer to one version of the UniProt
+        # sequence, and AlphaFold does nothing with it: confirmed live that
+        # /prediction/P69905 answers the same model for the entry's own CRC64,
+        # for 'deadbeefdeadbeefdeadbeefdeadbeef' and for a parameter name that
+        # does not exist. Forwarding it therefore filtered nothing while
+        # looking like it did. Hold it back and apply it here instead.
+        requested_checksum = arguments.get("sequence_checksum")
+        if requested_checksum:
+            arguments = {k: v for k, v in arguments.items() if k != "sequence_checksum"}
 
         # Build URL
         url = self._build_url(arguments)
@@ -187,6 +215,36 @@ class AlphaFoldRESTTool(BaseTool):
                         "query": arguments,
                     }
 
+                if requested_checksum:
+                    filtered = self._matching_checksum(data, requested_checksum)
+                    if filtered is None:
+                        served = sorted(
+                            {
+                                str(record.get("sequenceChecksum"))
+                                for record in (data if isinstance(data, list) else [])
+                                if isinstance(record, dict)
+                                and record.get("sequenceChecksum")
+                            }
+                        )
+                        return {
+                            "status": "error",
+                            "error": (
+                                "AlphaFold has no model for sequence checksum "
+                                f"{requested_checksum}"
+                                + (
+                                    f"; it holds {', '.join(served)}."
+                                    if served
+                                    else "; the records it returned carry no "
+                                    "checksum to compare."
+                                )
+                            ),
+                            "endpoint": url,
+                            "query": arguments,
+                            "requested_sequence_checksum": requested_checksum,
+                            "served_sequence_checksums": served,
+                        }
+                    data = filtered
+
                 return {
                     "status": "success",
                     "data": data,
@@ -195,6 +253,11 @@ class AlphaFoldRESTTool(BaseTool):
                         "source": "AlphaFold Protein Structure DB",
                         "endpoint": url,
                         "query": arguments,
+                        **(
+                            {"sequence_checksum_filter": requested_checksum}
+                            if requested_checksum
+                            else {}
+                        ),
                     },
                 }
             except Exception as e:

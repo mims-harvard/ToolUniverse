@@ -1,7 +1,7 @@
 [
   {
     "name": "RCSBData_get_entry",
-    "description": "Get comprehensive structure metadata for a PDB entry from the RCSB Data API. Returns experimental method, resolution, deposition/release dates, polymer/nonpolymer entity counts, molecular weight, assembly count, space group, and unit cell dimensions. This is the direct REST endpoint for PDB entry details, complementing GraphQL-based tools. Example: '4HHB' returns hemoglobin at 1.74A by X-ray diffraction, deposited 1984-03-07, 2 polymer entities.",
+    "description": "Get comprehensive structure metadata for a PDB entry from the RCSB Data API. Returns experimental method, resolution, deposition/release dates, polymer/nonpolymer entity counts, molecular weight in kilodaltons, assembly count, space group, and unit cell dimensions. This is the direct REST endpoint for PDB entry details, complementing GraphQL-based tools. Example: '4HHB' returns hemoglobin at 1.74A by X-ray diffraction, deposited 1984-03-07, 2 polymer entities.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -128,12 +128,12 @@
               ],
               "description": "Number of modeled polymer monomers (residues resolved in the deposited coordinates)"
             },
-            "molecular_weight": {
+            "molecular_weight_kda": {
               "type": [
                 "number",
                 "null"
               ],
-              "description": "Total molecular weight in kDa"
+              "description": "Molecular mass of the deposited polymer and non-polymer entities, in kilodaltons (RCSB reports this field in kDa, not daltons)."
             },
             "assembly_count": {
               "type": [
@@ -351,7 +351,7 @@
   },
   {
     "name": "RCSBData_get_nonpolymer_entity",
-    "description": "Get non-polymer entity (ligand/small molecule) details from a PDB structure via the RCSB Data API. Returns the chemical name, component ID, formula weight, chain assignments, and any DrugBank or other database annotations. Useful for identifying what ligands, cofactors, or ions are bound in a structure. Example: '4HHB' entity 3 returns 'PROTOPORPHYRIN IX CONTAINING FE' (HEM), the heme group bound to hemoglobin.",
+    "description": "Get non-polymer entity (ligand/small molecule) details from a PDB structure via the RCSB Data API. Returns the chemical name, component ID, formula weight (in both kilodaltons and daltons -- RCSB reports this field in kDa), chain assignments, and any DrugBank or other database annotations. Useful for identifying what ligands, cofactors, or ions are bound in a structure. Example: '4HHB' entity 3 returns 'PROTOPORPHYRIN IX CONTAINING FE' (HEM), the heme group bound to hemoglobin.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -416,12 +416,19 @@
               ],
               "description": "Chemical component ID (e.g., HEM, ATP, ZN)"
             },
-            "formula_weight": {
+            "formula_weight_kda": {
               "type": [
                 "number",
                 "null"
               ],
-              "description": "Formula weight in kDa"
+              "description": "Formula mass of the entity in kilodaltons, as RCSB reports it (heme is 0.616 kDa)."
+            },
+            "formula_weight_da": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The same formula mass converted to daltons, the unit every chemical-component and ligand source reports (heme: 616.0 here against 616.49 from the chemical component itself). RCSB rounds the kDa value to three decimals, so this is accurate to about 1 Da; for the exact mass read the chemical component with RCSBGraphQL_get_ligand_info."
             },
             "number_of_molecules": {
               "type": [

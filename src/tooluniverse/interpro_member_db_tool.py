@@ -269,21 +269,69 @@ class InterProMemberDBTool(BaseTool):
 
         meta = payload.get("metadata", {})
         counters = meta.get("counters", {}) or {}
+        integrated = meta.get("integrated")
+        go_terms = self._go_term_records(meta.get("go_terms"))
+        description = self._first_description(meta.get("description"))
+        go_source = "the signature itself" if go_terms else None
+        description_source = "the signature itself" if description else None
+
+        # InterPro keeps GO terms, and often the abstract, on its own
+        # integrated entries rather than on the member-database signature.
+        # Measured live: PF00069, SM00220, cd00001, PR00386 and SSF49417 all
+        # report `go_terms: null`, while the InterPro entries they are
+        # integrated into carry them (IPR000719 has 2). Pfam_get_family_detail
+        # already follows that hop; this tool did not, so a tool whose own
+        # description promises "description, GO terms" answered `go_terms: []`
+        # and `description: null` for signatures that have both.
+        if integrated and (not go_terms or not description):
+            parent, parent_err = self._get(
+                f"{INTERPRO_BASE_URL}/entry/interpro/{integrated}"
+            )
+            parent_meta = (parent or {}).get("metadata") or {}
+            if parent_err or not parent_meta:
+                unread = (
+                    f"not read: InterPro entry {integrated}, which carries them, "
+                    "did not answer. This does not mean there are none; try again."
+                )
+                if not go_terms:
+                    go_terms, go_source = None, unread
+                if not description:
+                    description_source = unread
+            else:
+                if not go_terms:
+                    go_terms = self._go_term_records(parent_meta.get("go_terms"))
+                    go_source = (
+                        f"InterPro entry {integrated}, which this signature is "
+                        "integrated into"
+                    )
+                if not description:
+                    description = self._first_description(
+                        parent_meta.get("description")
+                    )
+                    description_source = (
+                        f"InterPro entry {integrated}, which this signature is "
+                        "integrated into"
+                    )
+        elif not integrated:
+            unintegrated = (
+                "none: InterPro records GO terms on its own entries, and this "
+                "signature is not integrated into one"
+            )
+            if not go_terms:
+                go_source = unintegrated
+            if not description:
+                description_source = unintegrated
+
         result = {
             "accession": meta.get("accession"),
             "name": self._entry_name(meta.get("name")),
             "source_database": meta.get("source_database"),
             "type": meta.get("type"),
-            "integrated_interpro": meta.get("integrated"),
-            "description": self._first_description(meta.get("description")),
-            "go_terms": [
-                {
-                    "identifier": g.get("identifier"),
-                    "name": g.get("name"),
-                    "category": (g.get("category") or {}).get("name"),
-                }
-                for g in (meta.get("go_terms") or [])
-            ],
+            "integrated_interpro": integrated,
+            "description": description,
+            "description_source": description_source,
+            "go_terms": go_terms if go_terms is not None else [],
+            "go_terms_source": go_source,
             "counters": {
                 "proteins": counters.get("proteins"),
                 "structures": counters.get("structures"),
@@ -291,6 +339,21 @@ class InterProMemberDBTool(BaseTool):
             },
         }
         return {"status": "success", "data": result}
+
+    @staticmethod
+    def _go_term_records(go_terms: Any) -> list:
+        """InterPro GO terms, flattened to identifier / name / category."""
+        return [
+            {
+                "identifier": g.get("identifier"),
+                "name": g.get("name"),
+                "category": (g.get("category") or {}).get("name")
+                if isinstance(g.get("category"), dict)
+                else g.get("category"),
+            }
+            for g in (go_terms or [])
+            if isinstance(g, dict)
+        ]
 
     @staticmethod
     def _first_description(desc: Any) -> Any:
