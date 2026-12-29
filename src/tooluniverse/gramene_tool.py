@@ -3,7 +3,7 @@ Gramene REST API tool for ToolUniverse.
 
 Gramene (https://www.gramene.org) is a curated, open-source resource for
 comparative functional genomics in plants and crop species, and a designated
-ELIXIR / Global Core Biodata Resource. It integrates ~130 reference plant
+ELIXIR / Global Core Biodata Resource. It integrates the reference plant
 genomes (rice, maize, wheat, sorghum, Arabidopsis, soybean, grape, etc.)
 built on the Ensembl Plants infrastructure, together with Plant Reactome
 pathways, gene trees, and species taxonomy.
@@ -22,9 +22,30 @@ from typing import Dict, Any, List
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-# Pin a concrete release path so results are reproducible; the data API keeps
-# released versions online (v62 = Gramene release 62).
-GRAMENE_BASE = "https://data.gramene.org/v62"
+# The release this tool reads. data.gramene.org keeps older releases online, so
+# a pin is stable -- but it is also a pin on how much of Gramene exists. What
+# each release actually answers, enumerated live 2026-12-29:
+#
+#   release  /maps  genes in root  /genes?q=   /taxonomy?q=  /search (Solr)
+#   v61         -           -      answers     empty         -
+#   v62        67     2,508,671    answers     answers       -
+#   v63/v64     -           -      answers     answers       -
+#   v65         -           -      HTTP 503    HTTP 503      -
+#   v66/v67/v68 -           -      empty       v66 only      -
+#   v69         -           -      empty       empty         answers
+#   v70       267    16,127,051    empty       empty         answers
+#   v71/v72     -           -      404 page    404 page      404 page
+#
+# So v62 answers free-text queries, but over 67 of the 267 genomes Gramene now
+# carries: a species search for Arachis (peanut), Ananas (pineapple), Avena
+# (oat) or Asparagus returned nothing, reported as a successful empty result,
+# although Gramene carries all four. v70 is the current release -- the API root
+# redirects to /v70/docs -- and on it the MongoDB collection endpoints no longer
+# answer `q` at all; the gene search that does is the Solr core at /search,
+# which also reports an exact numFound. Species search falls back to the
+# taxonomy collection, which still answers `subset=gramene` with every genome.
+GRAMENE_RELEASE = "v70"
+GRAMENE_BASE = f"https://data.gramene.org/{GRAMENE_RELEASE}"
 _UA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 
@@ -69,25 +90,37 @@ class GrameneTool(BaseTool):
                 "error": f"Gramene returned HTTP {resp.status_code} for {resp.url}",
             }
         ctype = resp.headers.get("content-type", "")
-        if "json" not in ctype:
-            return {
-                "status": "error",
-                "error": (
-                    f"Gramene returned a {ctype or 'non-JSON'} body (not JSON) for "
-                    f"{resp.url}; the search API may be unavailable."
-                ),
-            }
+        # Content-type alone does not say whether a body is JSON: the Solr core
+        # behind /search answers JSON labelled text/plain, and rejecting it on
+        # the label made every gene search read as "the API may be
+        # unavailable". Parse first, and report the label only when parsing
+        # fails -- an HTML error page, for one.
         try:
             data = resp.json()
         except ValueError:
+            if "html" in ctype or resp.text.lstrip().startswith("<"):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"Gramene returned an HTML page, not data, for {resp.url}; "
+                        "the release may no longer be served."
+                    ),
+                }
             return {
                 "status": "error",
-                "error": f"Could not decode JSON from {resp.url}",
+                "error": (
+                    f"Could not decode JSON from {resp.url} "
+                    f"(content-type {ctype or 'unset'})"
+                ),
             }
         return data
 
-    # Gramene caps a page at 200 rows; a larger request is clamped here.
-    _MAX_ROWS = 200
+    #: Page cap applied by this wrapper, not by Gramene: rows=500 is served
+    #: (v62 /genes?q=kinase returns 500, v70 /search?q=kinase returns 500), so
+    #: the earlier comment that "Gramene caps a page at 200 rows" was this
+    #: wrapper's own limit attributed to the service. 500 keeps one page to a
+    #: size an agent can read; `start` reaches the rest.
+    _MAX_ROWS = 500
 
     @classmethod
     def _rows(cls, arguments: Dict[str, Any]) -> int:
@@ -109,82 +142,185 @@ class GrameneTool(BaseTool):
         except (TypeError, ValueError):
             return 0
 
-    # ---- pagination --------------------------------------------------
-    def _paged_search(
-        self, collection: str, base_params: Dict[str, Any], arguments: Dict[str, Any]
+    # ---- page assembly -----------------------------------------------
+    @staticmethod
+    def _page(
+        records: List[Dict[str, Any]],
+        rows: int,
+        start: int,
+        total: int,
+        extra: Dict[str, Any] = None,
     ) -> Dict[str, Any]:
-        """Run a Gramene search and disclose whether more rows exist.
+        """One page plus the exact total, so a caller can tell it is a page."""
+        has_more = start + len(records) < total
+        result = {
+            "status": "success",
+            "count": len(records),
+            "returned": len(records),
+            "total": total,
+            "rows": rows,
+            "start": start,
+            "has_more": has_more,
+            "truncated": has_more,
+            "next_start": start + len(records) if has_more else None,
+            "release": GRAMENE_RELEASE,
+            "data": records,
+        }
+        if extra:
+            result.update(extra)
+        return result
 
-        The Gramene collection endpoints return a bare list of matched docs
-        with no total count (no Solr-style numFound), so a caller who asked for
-        `rows` records and got exactly `rows` could not tell whether that was
-        the whole result set or a silent truncation.
+    # ---- operations --------------------------------------------------
+    @staticmethod
+    def _taxon_filter(taxon_id: Any) -> Any:
+        """A Solr filter for an NCBI taxon id, however the caller wrote it.
 
-        Below the 200-row page cap, request one look-ahead row beyond the page
-        and report has_more from whether it came back -- an exact signal. At the
-        cap (rows == 200) a sentinel row cannot be fetched without exceeding the
-        limit Gramene enforces, so request exactly 200 and treat a full page as
-        possible truncation. Either way the effective request never exceeds the
-        cap, and the extra row (when any) is trimmed before returning.
+        Release 70 gives each assembly its own taxon id, built as the NCBI id
+        times 1000 plus an index -- Oryza sativa is 39947001, Arabidopsis
+        3702001, maize 4577001 -- so an NCBI id on its own matches nothing.
+        A plain NCBI id is widened to that species' whole block; an id already
+        in the release's own form is used as it stands.
+        """
+        try:
+            value = int(taxon_id)
+        except (TypeError, ValueError):
+            return None
+        if value <= 0:
+            return None
+        if value >= 1_000_000:
+            return f"taxon_id:{value}"
+        return f"taxon_id:[{value * 1000} TO {value * 1000 + 999}]"
+
+    def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        query = arguments.get("query")
+        if not query:
+            return {"status": "error", "error": "Missing required parameter: query"}
+        rows = self._rows(arguments)
+        start = self._start(arguments)
+
+        params: Dict[str, Any] = {"q": query, "rows": rows, "start": start}
+        taxon_id = arguments.get("taxon_id")
+        if taxon_id is not None:
+            taxon_filter = self._taxon_filter(taxon_id)
+            if taxon_filter is None:
+                return {
+                    "status": "error",
+                    "error": f"taxon_id must be a positive integer, got {taxon_id!r}",
+                }
+            params["fq"] = taxon_filter
+
+        data = self._get("search", params)
+        if isinstance(data, dict) and data.get("status") == "error":
+            return data
+        response = (data or {}).get("response") if isinstance(data, dict) else None
+        if not isinstance(response, dict):
+            return {
+                "status": "error",
+                "error": "Unexpected response shape from the Gramene gene search",
+            }
+        docs = response.get("docs") or []
+        total = response.get("numFound")
+        if not isinstance(total, int):
+            total = len(docs)
+
+        # The search core carries a gene's identity but not its location or
+        # cross-references; those live on the gene documents, fetched in one
+        # request by id. If that second request fails, the search hits are
+        # still a real answer, so they are returned with a note.
+        extra = {}
+        records = docs
+        ids = [doc.get("id") for doc in docs if doc.get("id")]
+        if ids:
+            full = self._get("genes", {"idList": ",".join(ids)})
+            if isinstance(full, list) and full:
+                by_id = {rec.get("_id"): rec for rec in full if isinstance(rec, dict)}
+                records = [by_id.get(i) or doc for i, doc in zip(ids, docs)]
+            else:
+                extra["note"] = (
+                    "Gramene's gene documents could not be fetched for this page; "
+                    "the records below are the search core's summaries, without "
+                    "genomic location and cross-references."
+                )
+        return self._page(records, rows, start, total, extra)
+
+    def _search_species(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """Resolve plant species against the release's own genome list.
+
+        Release 70's taxonomy collection no longer answers `q`, but it answers
+        `subset=gramene` with every taxon Gramene carries (733 documents,
+        ~265 KB), so the name match is done here and the exact number of
+        matches is reported.
         """
         rows = self._rows(arguments)
         start = self._start(arguments)
-        rows_to_request = min(rows + 1, self._MAX_ROWS)
-        have_sentinel = rows_to_request > rows
-        params = dict(base_params)
-        params["rows"] = rows_to_request
-        params["start"] = start
+        query = (arguments.get("query") or "").strip().lower()
 
-        data = self._get(collection, params)
+        data = self._get("taxonomy", {"subset": "gramene", "rows": 5000})
         if isinstance(data, dict) and data.get("status") == "error":
             return data
         if not isinstance(data, list):
             return {
                 "status": "error",
-                "error": f"Unexpected response shape from Gramene {collection} endpoint",
+                "error": "Unexpected response shape from the Gramene taxonomy endpoint",
             }
 
-        if have_sentinel:
-            # An exact look-ahead: more exist iff the sentinel row came back.
-            has_more = len(data) > rows
+        if query:
+            matches = [
+                record
+                for record in data
+                if isinstance(record, dict) and self._species_matches(record, query)
+            ]
         else:
-            # At the cap we cannot look past the page, so a full page means
-            # more may exist; disclose it conservatively.
-            has_more = len(data) >= rows
-        page = data[:rows]
-        return {
-            "status": "success",
-            "count": len(page),
-            "returned": len(page),
-            "rows": rows,
-            "start": start,
-            "has_more": has_more,
-            "truncated": has_more,
-            "next_start": start + len(page) if has_more else None,
-            "data": page,
-        }
+            matches = [record for record in data if isinstance(record, dict)]
 
-    # ---- operations --------------------------------------------------
-    def _search_genes(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        query = arguments.get("query")
-        if not query:
-            return {"status": "error", "error": "Missing required parameter: query"}
-        params: Dict[str, Any] = {"q": query}
-        taxon_id = arguments.get("taxon_id")
-        if taxon_id is not None:
-            params["taxon_id"] = taxon_id
-        return self._paged_search("genes", params, arguments)
+        return self._page(
+            matches[start : start + rows], rows, start, len(matches)
+        )
 
-    def _search_species(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        query = arguments.get("query")
-        params: Dict[str, Any] = {"q": query if query else "*"}
-        return self._paged_search("taxonomy", params, arguments)
+    @staticmethod
+    def _species_matches(record: Dict[str, Any], query: str) -> bool:
+        haystack = [str(record.get("name") or ""), str(record.get("system_name") or "")]
+        haystack.extend(str(s) for s in (record.get("synonym") or []))
+        return any(query in value.lower() for value in haystack)
 
     def _search_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        query = arguments.get("query")
+        """Search Plant Reactome pathway names in this Gramene release.
+
+        As with taxonomy, the pathways collection no longer answers `q`, so the
+        names are listed once (2,451 documents with `fl` applied) and matched
+        here; the page's full documents are then fetched by id.
+        """
+        query = (arguments.get("query") or "").strip().lower()
         if not query:
             return {"status": "error", "error": "Missing required parameter: query"}
-        return self._paged_search("pathways", {"q": query}, arguments)
+        rows = self._rows(arguments)
+        start = self._start(arguments)
+
+        names = self._get(
+            "pathways", {"rows": 10000, "fl": "_id,name,type"}
+        )
+        if isinstance(names, dict) and names.get("status") == "error":
+            return names
+        if not isinstance(names, list):
+            return {
+                "status": "error",
+                "error": "Unexpected response shape from the Gramene pathways endpoint",
+            }
+
+        matches = [
+            record
+            for record in names
+            if isinstance(record, dict) and query in str(record.get("name") or "").lower()
+        ]
+        page = matches[start : start + rows]
+        ids = [str(record.get("_id")) for record in page if record.get("_id") is not None]
+        records = page
+        if ids:
+            full = self._get("pathways", {"idList": ",".join(ids)})
+            if isinstance(full, list) and full:
+                by_id = {str(rec.get("_id")): rec for rec in full if isinstance(rec, dict)}
+                records = [by_id.get(i) or rec for i, rec in zip(ids, page)]
+        return self._page(records, rows, start, len(matches))
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         handlers = {
