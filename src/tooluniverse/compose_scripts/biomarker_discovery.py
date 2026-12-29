@@ -164,7 +164,7 @@ def compose(arguments, tooluniverse, call_tool):
                 # Tool 1: HPA biological processes
                 try:
                     hpa_processes = call_tool(
-                        "HPA_get_biological_processes_by_gene", {"gene": gene_name}
+                        "HPA_get_biological_processes_by_gene", {"gene_name": gene_name}
                     )
                     pathway_results["hpa_biological_processes"] = hpa_processes
                     print(f"✅ HPA biological processes completed for {gene_name}")
@@ -176,7 +176,7 @@ def compose(arguments, tooluniverse, call_tool):
                 try:
                     contextual_analysis = call_tool(
                         "HPA_get_contextual_biological_process_analysis",
-                        {"gene": gene_name},
+                        {"gene_name": gene_name, "context_name": sample_type},
                     )
                     pathway_results["hpa_contextual_analysis"] = contextual_analysis
                     print(f"✅ HPA contextual analysis completed for {gene_name}")
@@ -187,7 +187,7 @@ def compose(arguments, tooluniverse, call_tool):
                 # Tool 3: HPA protein interactions
                 try:
                     protein_interactions = call_tool(
-                        "HPA_get_protein_interactions_by_gene", {"gene": gene_name}
+                        "HPA_get_protein_interactions_by_gene", {"gene_name": gene_name}
                     )
                     pathway_results["hpa_protein_interactions"] = protein_interactions
                     print(f"✅ HPA protein interactions completed for {gene_name}")
@@ -195,16 +195,42 @@ def compose(arguments, tooluniverse, call_tool):
                     pathway_results["hpa_protein_interactions"] = {"error": str(e)}
                     print(f"⚠️ HPA protein interactions failed for {gene_name}: {e}")
 
-                # Tool 4: HPA cancer prognostics (if relevant)
-                try:
-                    cancer_prognostics = call_tool(
-                        "HPA_get_cancer_prognostics_by_gene", {"gene": gene_name}
+                # Tool 4: HPA cancer prognostics (if relevant). This tool is
+                # keyed by Ensembl gene ID and declares no gene-symbol
+                # parameter, so it is only reached when the HPA search that
+                # produced this gene also returned an Ensembl ID. Passing the
+                # symbol instead left the required argument missing and the
+                # call was rejected every time.
+                candidates = results["expression_data"].get("all_candidates") or []
+                first = (
+                    candidates[0] if isinstance(candidates, list) and candidates else {}
+                )
+                ensembl_id = (
+                    first.get("ensembl_id") if isinstance(first, dict) else None
+                )
+                if ensembl_id and ensembl_id != "unknown":
+                    try:
+                        cancer_prognostics = call_tool(
+                            "HPA_get_cancer_prognostics_by_gene",
+                            {"ensembl_id": ensembl_id},
+                        )
+                        pathway_results["hpa_cancer_prognostics"] = cancer_prognostics
+                        print(f"✅ HPA cancer prognostics completed for {gene_name}")
+                    except Exception as e:
+                        pathway_results["hpa_cancer_prognostics"] = {"error": str(e)}
+                        print(f"⚠️ HPA cancer prognostics failed for {gene_name}: {e}")
+                else:
+                    pathway_results["hpa_cancer_prognostics"] = {
+                        "error": (
+                            "No Ensembl gene ID available for "
+                            f"{gene_name}; HPA_get_cancer_prognostics_by_gene "
+                            "is keyed by Ensembl gene ID."
+                        )
+                    }
+                    print(
+                        "⚠️ Skipping HPA cancer prognostics: no Ensembl gene ID "
+                        f"for {gene_name}"
                     )
-                    pathway_results["hpa_cancer_prognostics"] = cancer_prognostics
-                    print(f"✅ HPA cancer prognostics completed for {gene_name}")
-                except Exception as e:
-                    pathway_results["hpa_cancer_prognostics"] = {"error": str(e)}
-                    print(f"⚠️ HPA cancer prognostics failed for {gene_name}: {e}")
 
                 pathway_data[gene_name] = pathway_results
             else:
@@ -214,7 +240,8 @@ def compose(arguments, tooluniverse, call_tool):
             # Fallback: use disease condition for pathway search
             try:
                 processes = call_tool(
-                    "HPA_get_biological_processes_by_gene", {"gene": disease_condition}
+                    "HPA_get_biological_processes_by_gene",
+                    {"gene_name": disease_condition},
                 )
                 pathway_data[disease_condition] = {
                     "hpa_biological_processes": processes,
