@@ -72,7 +72,7 @@ Every finding must have inline source attribution:
 | `NCBIDatasets_get_taxonomy` | `name` | `tax_id` (integer) or use `BVBRC_search_taxonomy` for keyword search |
 | `UniProt_search` | `name` | `query` |
 | `ChEMBL_search_targets` | `query`, `target` | `pref_name__contains` (substring match) |
-| `get_diffdock_info` | `protein_file` | `protein` (content) |
+| `NvidiaNIM_diffdock` | `protein_file` | `protein` (PDB content) and `ligand` (molblock). `get_diffdock_info` only describes the DiffDock package and takes `info_type` |
 | `drugbank_full_search` | _(may fail)_ | Use `drugbank_vocab_search` as primary DrugBank lookup |
 
 > **PubMed tip**: Use `sort="relevance"` (default) not `sort="pub_date"` — date-sorted queries can return empty for narrow topics. Tool name: `PubMed_search_articles`.

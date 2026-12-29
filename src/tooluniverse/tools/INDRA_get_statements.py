@@ -14,6 +14,7 @@ def INDRA_get_statements(
     type_: Optional[str] = None,
     agent2: Optional[str] = None,
     limit: Optional[int] = 10,
+    offset: Optional[int] = 0,
     ev_limit: Optional[int] = 2,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -34,7 +35,9 @@ def INDRA_get_statements(
     agent2 : str
         Second agent for pairwise queries (e.g., agent='BRAF' agent2='MAP2K1')
     limit : int
-        Maximum statements to return (default: 10)
+        Maximum statements to return in one call (default: 10). INDRA caps this at 50...
+    offset : int
+        How many statements to skip, for paging past 'limit'. Omit (or 0) for the fir...
     ev_limit : int
         Maximum evidence items per statement (default: 2)
     stream_callback : Callable, optional
@@ -59,6 +62,7 @@ def INDRA_get_statements(
             "type": type_,
             "agent2": agent2,
             "limit": limit,
+            "offset": offset,
             "ev_limit": ev_limit,
         }.items()
         if v is not None

@@ -13,11 +13,14 @@ Supports 144 organisms.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, Optional
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 PANTHER_BASE_URL = "https://pantherdb.org/services/oai/pantherdb"
+# PANTHER files these four under the strain of the reference genome.
+PANTHER_TAXID = TAXID_INT(yeast=559292, pombe=284812, ecoli=83333, rice=39947)
 
 
 @register_tool("PANTHERTool")
@@ -38,6 +41,7 @@ class PANTHERTool(BaseTool):
             "endpoint_type", "gene_info"
         )
 
+    @species_params(organism=PANTHER_TAXID, target_organism=PANTHER_TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the PANTHER API call."""
         try:
@@ -106,6 +110,8 @@ class PANTHERTool(BaseTool):
         raw = response.json()
 
         search = raw.get("search", {})
+        if search.get("error"):
+            return {"status": "error", "error": f"PANTHER: {search['error']}"}
         mapped = search.get("mapped_genes", {})
         gene_data = mapped.get("gene", {})
 
@@ -234,6 +240,9 @@ class PANTHERTool(BaseTool):
         response.raise_for_status()
         raw = response.json()
 
+        refused = (raw.get("search") or {}).get("error")
+        if refused:
+            return {"status": "error", "error": f"PANTHER: {refused}"}
         results = raw.get("results", {}).get("result", [])
         if isinstance(results, dict):
             results = [results]
@@ -322,6 +331,36 @@ class PANTHERTool(BaseTool):
             },
         }
 
+    def _unsupported(self, *organisms: Any) -> Optional[str]:
+        """The error text for a taxon PANTHER has no genome of, else None.
+
+        It answers an unknown target like a gene without an ortholog.
+
+        This second request only ever adds a refusal, so a list it could not
+        read leaves the answer as PANTHER gave it rather than becoming the
+        claim that PANTHER has no such genome.
+        """
+        try:
+            response = requests.get(
+                f"{PANTHER_BASE_URL}/supportedgenomes", timeout=self.timeout
+            )
+            response.raise_for_status()
+            listed = response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            return None
+        search = (listed.get("search") if isinstance(listed, dict) else None) or {}
+        genomes = ((search.get("output") or {}).get("genomes") or {}).get("genome")
+        supported = {
+            str(one.get("taxon_id")) for one in genomes or [] if isinstance(one, dict)
+        }
+        for organism in organisms:
+            if supported and str(organism) not in supported:
+                return (
+                    f"no genome with taxon id {organism} among the {len(supported)} "
+                    "that PANTHER compares."
+                )
+        return None
+
     def _ortholog(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Find orthologs of a gene across species."""
         gene_id = arguments.get("gene_id", "")
@@ -385,8 +424,13 @@ class PANTHERTool(BaseTool):
                 "target_persistent_id": item.get("target_persistent_id", None),
             }
             for item in (mapped if isinstance(mapped, list) else [mapped])
-            if item
+            # A gene without an ortholog comes back as its bare id.
+            if item and item.get("target_gene")
         ]
+        if not mappings:
+            error = search.get("error") or self._unsupported(organism, target_organism)
+            if error:
+                return {"status": "error", "error": f"PANTHER: {error}"}
 
         result = {
             "gene_id": gene_id,

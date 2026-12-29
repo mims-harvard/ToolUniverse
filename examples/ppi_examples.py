@@ -154,8 +154,7 @@ def example_4_biogrid_interactions():
         gene_names=["TP53"],
         organism="Homo sapiens",
         interaction_type="physical",  # Physical interactions only
-        limit=10,
-        api_key=api_key  # Or omit if BIOGRID_API_KEY env var is set
+        limit=10,  # the key comes from BIOGRID_ACCESS_KEY in the environment
     )
     
     if "error" not in result:

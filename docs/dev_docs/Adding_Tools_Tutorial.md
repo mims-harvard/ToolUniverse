@@ -237,7 +237,7 @@ tu = ToolUniverse()
 tu.load_tools()
 
 # Your tool is now available!
-result = tu.run_one_function({
+result = tu.run_one_function({  # noqa: skill-call -- the tool you just wrote
    "name": "get_weather",
    "arguments": {"city": "San Francisco", "units": "metric"}
 })

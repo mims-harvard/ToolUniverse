@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def BMRB_search_chemical_shifts(
     comp_id: str,
     atom_id: str,
+    shift: Optional[float] = None,
+    threshold: Optional[float] = None,
     shift_low: Optional[float] = None,
     shift_high: Optional[float] = None,
     limit: Optional[int] = 100,
@@ -29,10 +31,14 @@ def BMRB_search_chemical_shifts(
         Residue/compound 3-letter code (e.g. 'HIS', 'ALA', 'GLY'). Nucleotides use 'A...
     atom_id : str
         Atom name within the residue (e.g. 'CA', 'CB', 'N', 'HA', 'H').
+    shift : float
+        Optional chemical-shift value (ppm) to centre the search on. Sent to BMRB, wh...
+    threshold : float
+        Optional half-width (ppm) of the window around 'shift'. The API's own default...
     shift_low : float
-        Optional lower bound (ppm) on the chemical-shift value to filter results.
+        Optional lower bound (ppm) on the chemical-shift value, applied here to every...
     shift_high : float
-        Optional upper bound (ppm) on the chemical-shift value to filter results.
+        Optional upper bound (ppm) on the chemical-shift value, applied here to every...
     limit : int
         Rows to return (default 100). All rows of a common atom are about 2 MB.
     offset : int
@@ -56,6 +62,8 @@ def BMRB_search_chemical_shifts(
         for k, v in {
             "comp_id": comp_id,
             "atom_id": atom_id,
+            "shift": shift,
+            "threshold": threshold,
             "shift_low": shift_low,
             "shift_high": shift_high,
             "limit": limit,

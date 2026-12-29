@@ -33,18 +33,19 @@ tu.load_tools()
 
 # Example 1: Search for metabolite information
 result = tu.tools.HMDB_search(
-    operation="search",  # SOAP tool - required parameter
+    operation="search",
     query="glucose"
 )
-print(result)
-# Output: {status: "success", data: [{accession: "HMDB0000122", name: "Glucose", ...}]}
+print(result["data"]["results"][0])
+# Output: {pubchem_cid: 5793, name: "D-Glucose", formula: "C6H12O6", ...}
+# HMDB has no open API: the compound data come from PubChem, without an HMDB accession.
 
 # Example 2: Get detailed metabolite information
 result = tu.tools.HMDB_get_metabolite(
-    operation="get_metabolite",  # SOAP tool - required parameter
+    operation="get_info",  # the only value this tool accepts
     hmdb_id="HMDB0000122"
 )
-print(result['data']['chemical_formula'])  # C6H12O6
+print(result['data']['formula'])  # C6H12O6
 
 # Example 3: Search MetaboLights studies
 result = tu.tools.metabolights_search_studies(query="diabetes")
@@ -67,7 +68,7 @@ metabolomics_analysis_pipeline(
     metabolite_list=["glucose", "lactate", "pyruvate"],
     output_file="metabolite_analysis.md"
 )
-# Creates: metabolite_analysis.md with HMDB IDs, formulas, pathways
+# Creates: metabolite_analysis.md with PubChem CIDs and formulas
 
 # Example 2: Retrieve study information
 metabolomics_analysis_pipeline(
@@ -113,11 +114,11 @@ for metabolite in metabolites:
         )
 
         if result.get('status') == 'success':
-            data = result.get('data', [])
-            if data:
-                print(f"✓ {metabolite}: {data[0]['accession']}")
+            compounds = result['data']['results']
+            if compounds:
+                print(f"✓ {metabolite}: PubChem CID {compounds[0]['pubchem_cid']}")
             else:
-                print(f"✗ {metabolite}: Not found in HMDB")
+                print(f"✗ {metabolite}: Not found")
         else:
             print(f"✗ {metabolite}: {result.get('error', 'Unknown error')}")
 
@@ -161,9 +162,9 @@ Once configured, you can use natural language:
 ```
 User: "What is the HMDB ID and chemical formula for glucose?"
 
-Claude: Let me search the HMDB database for glucose.
-[Uses HMDB_search and HMDB_get_metabolite tools]
-Glucose has HMDB ID: HMDB0000122 and formula: C6H12O6
+Claude: Let me look glucose up.
+[Uses HMDB_search, then MetabolomicsWorkbench_get_compound_by_pubchem_cid with the CID]
+D-Glucose (PubChem CID 5793) has formula C6H12O6; Metabolomics Workbench gives HMDB0304632.
 ```
 
 **Example 2: Study search**
@@ -184,7 +185,7 @@ User: "Analyze these metabolites: glucose, lactate, pyruvate.
        Create a comprehensive report."
 
 Claude: I'll execute a 4-phase analysis:
-1. Identifying metabolites in HMDB
+1. Identifying the metabolites
 2. Retrieving MTBLS1 study details
 3. Searching for diabetes studies
 4. Compiling database overview
@@ -195,9 +196,8 @@ Report created: comprehensive_analysis.md
 
 ### MCP with Other Clients
 
-**Cursor IDE:**
+**Cursor IDE** (`.cursor/mcp.json`):
 ```json
-// .cursor/mcp_config.json
 {
   "mcpServers": {
     "tooluniverse": {
@@ -208,11 +208,10 @@ Report created: comprehensive_analysis.md
 }
 ```
 
-**Windsurf:**
+**Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
 ```json
-// settings.json
 {
-  "mcp.servers": {
+  "mcpServers": {
     "tooluniverse": {
       "command": "uvx",
       "args": ["tooluniverse"]
@@ -252,10 +251,9 @@ metabolomics_analysis_pipeline(
 )
 
 # Output: lcms_metabolite_annotation.md with:
-# - HMDB IDs for all metabolites
+# - PubChem CID for each metabolite
 # - Chemical formulas and molecular weights
 # - Biological pathways (e.g., TCA cycle, glycolysis)
-# - PubChem CIDs for further analysis
 ```
 
 ### Workflow 2: Disease-Focused Study Discovery
@@ -364,7 +362,7 @@ print(f"HMDB tools available: {hmdb_tools}")
 # Expected: ['HMDB_search', 'HMDB_get_metabolite', ...]
 ```
 
-### Problem: SOAP tool parameter errors
+### Problem: Missing `operation` parameter
 
 **Symptoms:**
 ```
@@ -378,19 +376,14 @@ result = tu.tools.HMDB_search(query="glucose")
 
 # ✅ CORRECT - Include operation parameter
 result = tu.tools.HMDB_search(
-    operation="search",  # REQUIRED for SOAP tools
+    operation="search",  # required
     query="glucose"
 )
 ```
 
-### Problem: Empty results or "Error querying HMDB: 0"
+### Problem: Empty results
 
-**Symptoms:**
-```
-*Error querying HMDB: 0*
-```
-
-**Cause:** HMDB search returned no results, or result list is empty
+**Cause:** PubChem, which answers `HMDB_search`, does not know the name
 
 **Solution:**
 ```python
@@ -487,10 +480,10 @@ Expected output:
 ================================================================================
 METABOLOMICS SKILL TEST SUITE
 ================================================================================
-✅ Test 1 PASSED: test1_metabolites.md
-✅ Test 2 PASSED: test2_study.md
-✅ Test 3 PASSED: test3_search.md
-✅ Test 4 PASSED: test4_comprehensive.md
+✅ Test 1 PASSED
+✅ Test 2 PASSED
+✅ Test 3 PASSED
+✅ Test 4 PASSED
 
 PASS RATE: 4/4 (100%)
 ✅ ALL TESTS PASSED - Skill is ready to use!

@@ -32,16 +32,18 @@ Tool Categories:
 
 Recommended Workflow:
 
-1. Start with ``list_tools(mode="names")`` or ``list_tools(mode="categories")``
-2. Use ``find_tools`` (for natural language) or ``grep_tools``
-   (for keywords) to find relevant tools
-3. Use ``get_tool_info`` to get full details
-4. Execute tools using ``execute_tool``
+1. Use ``find_tools`` (natural language); its reply holds each tool's inputs
+2. Execute a tool directly using ``execute_tool``
+
+Use ``get_tool_info`` only for a name that came from ``list_tools`` or
+``grep_tools``, or when the shape of the answer is needed.
 """
 
 import json
 import re
+from .answer_status import with_success_status
 from .base_tool import BaseTool, null_result_error, undeclared_arguments
+from .tool_record import is_filled, peek
 from .tool_registry import register_tool
 
 
@@ -236,7 +238,7 @@ class GrepToolsTool(BaseTool):
                     {"name": name, "missing_api_keys": excluded[name]}
                     for name in gated_matches
                 ]
-        return result
+        return with_success_status(result)
 
 
 @register_tool("ListTools")
@@ -254,6 +256,14 @@ class ListToolsTool(BaseTool):
         self.tooluniverse = tooluniverse
 
     def run(self, arguments):
+        """Every mode's listing, with the ``status`` a caller reads.
+
+        Nine of the eleven returns below build a listing and none carried one,
+        while the same method's refusals all did.
+        """
+        return with_success_status(self._list(arguments))
+
+    def _list(self, arguments):
         """
         List tools with configurable output format via mode parameter.
 
@@ -571,7 +581,7 @@ class ListToolsTool(BaseTool):
                             "name": tool_name,
                             "description": description,
                             "type": tool.get("type", "Unknown"),
-                            "has_parameters": bool(tool.get("parameter")),
+                            "has_parameters": is_filled(tool, "parameter"),
                         }
                         tools_info.append(tool_info)
 
@@ -670,37 +680,36 @@ class ListToolsTool(BaseTool):
                         "error": ("fields parameter is required for mode='custom'"),
                     }
 
-                tools_info = []
-                # Feature-22A-09: track which fields are actually found in at least one tool
-                _field_found_count = {
-                    field: 0 for field in fields if field != "category"
-                }
-                for tool_name, tool in tools:
-                    if tool_name:
-                        tool_info = {}
-                        for field in fields:
-                            if field == "category":
-                                # Special handling for category field
-                                tool_info[field] = _get_tool_category(
-                                    tool, tool_name, self.tooluniverse
-                                )
-                            elif field in tool:
-                                tool_info[field] = tool[field]
-                                _field_found_count[field] += 1
-                        tools_info.append(tool_info)
-                # Feature-22A-09: fields with zero occurrences across all tools are unknown
+                tools = [(name, tool) for name, tool in tools if name]
+                # Feature-22A-09: fields that no tool has are unknown
                 _unknown_fields = [
-                    f for f, cnt in _field_found_count.items() if cnt == 0
+                    field
+                    for field in dict.fromkeys(fields)
+                    if field != "category"
+                    and not any(field in tool for _, tool in tools)
                 ]
 
                 # Apply pagination
-                total_count = len(tools_info)
+                total_count = len(tools)
                 if offset > 0 or limit is not None:
-                    tools_info = (
-                        tools_info[offset : offset + limit]
+                    tools = (
+                        tools[offset : offset + limit]
                         if limit is not None
-                        else tools_info[offset:]
+                        else tools[offset:]
                     )
+
+                tools_info = []
+                for tool_name, tool in tools:
+                    tool_info = {}
+                    for field in fields:
+                        if field == "category":
+                            # Special handling for category field
+                            tool_info[field] = _get_tool_category(
+                                tool, tool_name, self.tooluniverse
+                            )
+                        elif field in tool:
+                            tool_info[field] = peek(tool, field)
+                    tools_info.append(tool_info)
 
                 _has_more_custom = (
                     total_count > offset
@@ -731,6 +740,20 @@ class ListToolsTool(BaseTool):
                 "error": error_msg,
                 "error_type": type(e).__name__,
             }
+
+
+def _without_server_details(tool):
+    """Copy a tool definition without what a caller cannot use.
+
+    ``source_file`` is the absolute path of a file on this server and can hold a user's name.
+    ``original_name`` is kept where it says something: for the tools with a shortened name.
+    """
+    return {
+        key: value
+        for key, value in tool.items()
+        if key != "source_file"
+        and not (key == "original_name" and value == tool.get("name"))
+    }
 
 
 @register_tool("GetToolInfo")
@@ -864,14 +887,16 @@ class GetToolInfoTool(BaseTool):
 
                 # Return single tool directly, or batch format
                 if is_single:
-                    return results[0]
+                    return with_success_status(results[0])
                 else:
                     found_count = sum(1 for r in results if "error" not in r)
-                    return {
-                        "total_requested": len(tool_names),
-                        "total_found": found_count,
-                        "tools": results,
-                    }
+                    return with_success_status(
+                        {
+                            "total_requested": len(tool_names),
+                            "total_found": found_count,
+                            "tools": results,
+                        }
+                    )
 
             else:  # detail_level == "full"
                 # Use existing methods for full definitions
@@ -894,7 +919,7 @@ class GetToolInfoTool(BaseTool):
                             "status": "error",
                             "error": error,
                         }
-                    return tool_config
+                    return with_success_status(_without_server_details(tool_config))
                 else:
                     # Batch: use get_tool_specification_by_names
                     tools_definitions = (
@@ -912,13 +937,17 @@ class GetToolInfoTool(BaseTool):
                     ]
 
                     # Combine found and missing tools
-                    all_tools = tools_definitions + missing_tools
+                    all_tools = [
+                        _without_server_details(tool) for tool in tools_definitions
+                    ] + missing_tools
 
-                    return {
-                        "total_requested": len(tool_names),
-                        "total_found": len(tools_definitions),
-                        "tools": all_tools,
-                    }
+                    return with_success_status(
+                        {
+                            "total_requested": len(tool_names),
+                            "total_found": len(tools_definitions),
+                            "tools": all_tools,
+                        }
+                    )
 
         except Exception as e:
             elapsed = time.time() - start_time

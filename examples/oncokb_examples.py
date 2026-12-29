@@ -6,7 +6,8 @@ the effects and treatment implications of specific cancer gene alterations.
 
 API access requires registration: https://www.oncokb.org/apiAccess
 Set ONCOKB_API_TOKEN environment variable for full access.
-Demo mode (limited to BRAF, TP53, ROS1) available without token.
+Without a token OncoKB answers nothing: demo.oncokb.org was retired and
+www.oncokb.org/api/v1 replies HTTP 401 to every endpoint but /info.
 """
 
 from tooluniverse import ToolUniverse

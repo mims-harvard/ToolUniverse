@@ -1703,8 +1703,8 @@ class BaseRESTTool(BaseTool):
                 eonet_requested_limit = limit
                 arguments = dict(arguments)
                 arguments["limit"] = limit + 1
-                if status is not None:
-                    arguments["status"] = status
+                # Without a status EONET sends the open events only.
+                arguments["status"] = status or "all"
 
             if self.tool_config.get("fields", {}).get("pagination") == "dataone_solr":
                 props = self.tool_config.get("parameter", {}).get("properties", {})
@@ -1993,6 +1993,10 @@ class BaseRESTTool(BaseTool):
 
             # Inject an API key from a request credential (or environment fallback).
             # Config: {"env_var": "MY_API_KEY", "header": "x-api-key", "required": true}.
+            # `value_prefix` goes in front of the key, for the services that
+            # want a scheme rather than a bare value -- GeneNetwork answers
+            # every path with 401 and "Send your token as 'Authorization:
+            # Bearer <token>'", which "Authorization: <token>" does not satisfy.
             auth_header_cfg = self.tool_config.get("fields", {}).get("auth_header")
             api_key = ""
             if auth_header_cfg:
@@ -2015,7 +2019,8 @@ class BaseRESTTool(BaseTool):
                         ),
                     }
                 if api_key:
-                    custom_headers[header_name] = api_key
+                    prefix = auth_header_cfg.get("value_prefix", "")
+                    custom_headers[header_name] = f"{prefix}{api_key}"
 
             rate_limit_cfg = self.tool_config.get("fields", {}).get("rate_limit")
             if rate_limit_cfg:
@@ -2782,7 +2787,7 @@ class BaseRESTTool(BaseTool):
 
             if self.tool_config.get("fields", {}).get("pagination") == "eonet_top_n":
                 data = result.get("data")
-                events = data.get("events", []) if isinstance(data, dict) else []
+                events = data.get("events") if isinstance(data, dict) else None
                 if not isinstance(events, list):
                     return {
                         "status": "error",

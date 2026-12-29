@@ -44,46 +44,59 @@
                 {
                     "type": "object",
                     "properties": {
-                        "data": {
-                            "type": "object",
-                            "properties": {
-                                "query_id": {
-                                    "type": "string",
-                                    "description": "The ontology term that was queried"
-                                },
-                                "query_label": {
-                                    "type": ["string", "null"],
-                                    "description": "Human-readable label for the queried term"
-                                },
-                                "total_mappings": {
-                                    "type": "integer",
-                                    "description": "Total number of cross-reference mappings found"
-                                },
-                                "mappings": {
-                                    "type": "array",
-                                    "description": "List of mapped terms with target database prefix, CURIE identifier, label, mapping distance, and the source ontology prefixes the mapping was derived from",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "curie": {"type": "string"},
-                                            "label": {"type": ["string", "null"]},
-                                            "prefix": {"type": "string"},
-                                            "distance": {"type": "integer"},
-                                            "source_prefixes": {
-                                                "type": "array",
-                                                "items": {"type": "string"},
-                                                "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
-                                            }
-                                        }
+                        "query_id": {
+                            "type": "string",
+                            "description": "The ontology term that was queried"
+                        },
+                        "query_label": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Human-readable label for the queried term"
+                        },
+                        "total_mappings": {
+                            "type": "integer",
+                            "description": "Total number of cross-reference mappings found"
+                        },
+                        "mappings": {
+                            "type": "array",
+                            "description": "List of mapped terms with target database prefix, CURIE identifier, label, mapping distance, and the source ontology prefixes the mapping was derived from",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "curie": {
+                                        "type": "string"
+                                    },
+                                    "label": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "prefix": {
+                                        "type": "string"
+                                    },
+                                    "distance": {
+                                        "type": "integer"
+                                    },
+                                    "source_prefixes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
                                     }
                                 }
                             }
-                        },
-                        "metadata": {
-                            "type": "object"
                         }
                     },
-                    "required": ["data"]
+                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+                    "required": [
+                        "query_id",
+                        "total_mappings",
+                        "mappings"
+                    ]
                 },
                 {
                     "type": "object",
@@ -92,7 +105,9 @@
                             "type": "string"
                         }
                     },
-                    "required": ["error"]
+                    "required": [
+                        "error"
+                    ]
                 }
             ]
         }
@@ -140,49 +155,68 @@
                 {
                     "type": "object",
                     "properties": {
-                        "data": {
-                            "type": "object",
-                            "properties": {
-                                "queries": {
-                                    "type": "integer",
-                                    "description": "Number of terms queried"
-                                },
-                                "results": {
-                                    "type": "array",
-                                    "description": "Mapping results for each queried term",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "query_id": {"type": "string"},
-                                            "query_label": {"type": ["string", "null"], "description": "Human-readable label for the queried term"},
-                                            "mappings_count": {"type": "integer"},
-                                            "mappings": {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "curie": {"type": "string"},
-                                                        "label": {"type": ["string", "null"]},
-                                                        "prefix": {"type": "string"},
-                                                        "distance": {"type": "integer"},
-                                                        "source_prefixes": {
-                                                            "type": "array",
-                                                            "items": {"type": "string"},
-                                                            "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
-                                                        }
-                                                    }
+                        "queries": {
+                            "type": "integer",
+                            "description": "Number of terms queried"
+                        },
+                        "results": {
+                            "type": "array",
+                            "description": "Mapping results for each queried term",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "query_id": {
+                                        "type": "string"
+                                    },
+                                    "query_label": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Human-readable label for the queried term"
+                                    },
+                                    "mappings_count": {
+                                        "type": "integer"
+                                    },
+                                    "mappings": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "curie": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prefix": {
+                                                    "type": "string"
+                                                },
+                                                "distance": {
+                                                    "type": "integer"
+                                                },
+                                                "source_prefixes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        },
-                        "metadata": {
-                            "type": "object"
                         }
                     },
-                    "required": ["data"]
+                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+                    "required": [
+                        "queries",
+                        "results"
+                    ]
                 },
                 {
                     "type": "object",
@@ -191,7 +225,9 @@
                             "type": "string"
                         }
                     },
-                    "required": ["error"]
+                    "required": [
+                        "error"
+                    ]
                 }
             ]
         }

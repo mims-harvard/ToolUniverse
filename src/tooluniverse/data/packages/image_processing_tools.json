@@ -4,6 +4,13 @@
     "name": "get_pillow_info",
     "description": "Get information about the pillow package. Python Imaging Library fork",
     "package_name": "pillow",
+    "local_info": {
+      "import_name": "PIL",
+      "installation": {
+        "pip": "pip install pillow",
+        "conda": "conda install -c conda-forge pillow"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -16,6 +23,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "package_name": {
           "type": "string",
           "description": "Name of the package"
@@ -100,6 +111,12 @@
     "name": "get_imageio_info",
     "description": "Get information about the imageio package. Python library for reading and writing image data",
     "package_name": "imageio",
+    "local_info": {
+      "installation": {
+        "pip": "pip install imageio",
+        "conda": "conda install -c conda-forge imageio"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -112,6 +129,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "package_name": {
           "type": "string",
           "description": "Name of the package"
@@ -196,6 +217,12 @@
     "name": "get_albumentations_info",
     "description": "Get information about the albumentations package. Fast image augmentation library",
     "package_name": "albumentations",
+    "local_info": {
+      "installation": {
+        "pip": "pip install albumentations",
+        "conda": "conda install -c conda-forge albumentations"
+      }
+    },
     "parameter": {
       "type": "object",
       "properties": {},
@@ -208,6 +235,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "package_name": {
           "type": "string",
           "description": "Name of the package"

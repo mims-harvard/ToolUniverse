@@ -64,7 +64,7 @@ For resistance workup: query `civic_search_evidence_items` with the drug name + 
 | Tool | WRONG | CORRECT |
 |------|-------|---------|
 | `civic_get_variant` | `variant_name` | `variant_id` (numeric, e.g., 4170) |
-| `civic_get_evidence_item` | `variant_id` | `id` (numeric) |
+| `civic_get_evidence_item` | `variant_id`, `id` | `evidence_id` (numeric) |
 | `OpenTargets_*` | `ensemblID` | `ensemblId` (camelCase) |
 | `search_clinical_trials` | `disease` | `condition` |
 
@@ -112,7 +112,7 @@ Phase 6: Report Synthesis -> Executive summary + prioritized recommendations
 - `CELLxGENE_get_expression_data` / `CELLxGENE_get_cell_metadata` - Cell-type expression
 
 ### Phase 3: Treatment Options
-- `OpenTargets_get_associated_drugs_by_target_ensemblID` - Approved drugs (param: `ensemblId`, camelCase)
+- `OpenTargets_get_associated_drugs_by_target_ensemblID` - Approved drugs and trial candidates (param: `ensemblId`, camelCase). `drug.maximumClinicalStage` `APPROVAL` means approved for some disease, not necessarily this cancer
 - `DGIdb_get_drug_gene_interactions` - Drug-gene interactions (param: `genes` as array, e.g., `["EGFR"]`). Comprehensive; covers inhibitors, antibodies, and investigational agents.
 - `DailyMed_search_spls` - FDA label details
 - `ChEMBL_get_drug_mechanisms` - Drug mechanism
@@ -141,7 +141,7 @@ Phase 6: Report Synthesis -> Executive summary + prioritized recommendations
 - `CPIC_list_guidelines` - Check for relevant PGx guidelines (e.g., DPYD for fluoropyrimidines in chemo regimens, UGT1A1 for irinotecan). No CPIC guidelines exist for EGFR TKIs.
 - `fda_pharmacogenomic_biomarkers` - FDA-labeled PGx biomarkers for the drug
 
-> **OncoKB demo mode**: Without `ONCOKB_API_TOKEN` env var, OncoKB only covers BRAF, TP53, ROS1. For other genes (EGFR, KRAS, ALK, etc.), set the API key or use CIViC as the primary evidence source.
+> **OncoKB needs a login**: without the `ONCOKB_API_TOKEN` env var OncoKB answers for no gene at all. Set the API key, or use CIViC as the primary evidence source.
 
 ### Phase 6: Literature
 - `PubMed_search_articles` - Published evidence (use `limit`, `mindate`, `maxdate` for date filtering)

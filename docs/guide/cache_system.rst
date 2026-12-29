@@ -132,6 +132,8 @@ Use environment variables to tune cache behavior before creating a
      - Deduplicate concurrent misses (``true``)
    * - ``TOOLUNIVERSE_CACHE_ASYNC_PERSIST``
      - Write cache entries to SQLite on a background thread (``true``)
+   * - ``TOOLUNIVERSE_CACHE_MAX_BYTES``
+     - Size limit of the SQLite file in bytes (default ``1073741824``, 1 GB; ``0`` for no limit)
 
 .. seealso::
    :doc:`../reference/environment_variables` for complete environment variable reference including logging, LLM, and other configuration options.
@@ -143,11 +145,27 @@ Example configuration:
     import os
     from tooluniverse import ToolUniverse
 
-    os.environ["TOOLUNIVERSE_CACHE_PATH"] = "/tmp/tooluniverse/cache.sqlite"
+    os.environ["TOOLUNIVERSE_CACHE_PATH"] = os.path.expanduser(
+        "~/.cache/tooluniverse/results.sqlite"
+    )
     os.environ["TOOLUNIVERSE_CACHE_MEMORY_SIZE"] = "1024"
     os.environ["TOOLUNIVERSE_CACHE_DEFAULT_TTL"] = "3600"  # expire after 1 hour
 
     tu = ToolUniverse()
+
+Choose a folder of your own, not one in ``/tmp``. Entries are Python pickles, and
+reading a pickle can run code. So ``ToolUniverse`` does not use
+
+- a file or folder that belongs to another user, or a folder inside one that another
+  user made in a place like ``/tmp``. This also holds for ``root``
+  (``sudo``) and for a group that shares one file: give each user a file.
+- a file that everybody can write to, or a folder in which everybody can replace
+  files (mode ``0777`` without the sticky bit), also further up the path.
+
+It says so in a warning and keeps answers in memory only. A folder that your group
+can write to is used if it is yours, so choose one whose group you trust. In a
+container that runs as ``root``, a mounted folder is used if its owner has no account
+in the container.
 
 Inspecting & Managing Cache
 ---------------------------
@@ -164,6 +182,48 @@ Inspecting & Managing Cache
 
     # Clear all cached data (both layers)
     tu.clear_cache()
+
+Clearing the whole cache also gives its disk space back, unless another process
+is writing to the file at that moment.
+
+Size Limit
+----------
+
+The SQLite file is kept to about 1 GB. Its size is checked at the first result a
+process stores and every few hundred results after that. When it is over the
+limit, expired results are deleted first, then those that were not used for the
+longest time, until the file is a tenth below the limit. A result served from
+memory counts as used. Results do not expire by age unless you set a TTL.
+
+Set ``TOOLUNIVERSE_CACHE_MAX_BYTES`` to change the limit, or to ``0`` to keep
+everything, for example when stored results must stay available offline:
+
+.. code-block:: bash
+
+    export TOOLUNIVERSE_CACHE_MAX_BYTES=5000000000   # 5 GB
+    export TOOLUNIVERSE_CACHE_MAX_BYTES=0            # no limit
+
+Good to know:
+
+* A larger file from an earlier version is trimmed step by step, a little with each
+  stored result, and then rewritten once in the background to make it smaller. A
+  process that only reads never trims.
+* While the file is rewritten, reads go on, but closing, clearing, deleting and forking
+  can wait for the last part of it: usually 1 to 3 seconds for a 2 GB file, in some
+  tests up to 14. A script that ends just after the rewrite began gives it up, after up
+  to 900 MB of writes, and the next one starts again.
+* The times of use are written once a minute. Other processes do not see the uses of the
+  last minute, and a killed process loses them.
+* The file is rewritten only if 1 GB or less remains in it, if there is room for
+  three more copies on the disk and in the folder for temporary files, and if results
+  are stored in the background (the default). Otherwise it keeps its size and new
+  results fill the freed space. With a limit well above 1 GB, an old file therefore
+  stops growing but does not shrink; ``tu.clear_cache()`` makes it small at once.
+* A single result larger than half the limit is not stored on disk.
+* SQLite keeps recent writes in a second file, ``cache.sqlite-wal``, which comes on top
+  of the limit. It is emptied when it grows beyond a quarter of the limit, or 16 MB
+  if that is more. It can be larger for a while when several processes write without a
+  pause, and while the file is rewritten.
 
 Versioning & TTL
 ----------------

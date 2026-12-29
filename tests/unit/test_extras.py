@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from helpers.source_scan import names_any
 
 from tooluniverse import extras
 from tooluniverse.extras import (
@@ -309,9 +310,9 @@ BASE_AND_EXTRA_EXEMPT = {
     # A plain install fetches hf: profiles and tool files with it.
     "huggingface-hub",
     # Base too: embedding_database_* and the 21 euhealthinfo_* tools reach
-    # faiss through database_setup/vector_store.py, so taking it out of the
-    # base set removed 24 tools from the catalogue. The embedding and ml extras
-    # still name it, which is redundant but keeps them self-describing.
+    # faiss through database_setup/vector_store.py, so without it their
+    # embedding search fails. The embedding and ml extras still name it, which
+    # is redundant but keeps them self-describing.
     "faiss-cpu",
 }
 
@@ -395,8 +396,11 @@ def test_extras_only_packages_are_never_imported_unguarded_at_module_level():
         # imports them.
         if "remote" in path.relative_to(SRC).parts:
             continue
+        source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
-            tree = ast.parse(path.read_text(errors="ignore"))
+            tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here
             continue
         for node in tree.body:  # module scope only; a try block is nested
@@ -502,9 +506,9 @@ def test_web_search_says_what_to_install_before_spawning_ddgs(monkeypatch):
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        lambda name, *a, **kw: None
-        if name == "ddgs"
-        else real_find_spec(name, *a, **kw),
+        lambda name, *a, **kw: (
+            None if name == "ddgs" else real_find_spec(name, *a, **kw)
+        ),
     )
     tool = WebSearchTool({"name": "web_search", "type": "WebSearchTool"})
 
@@ -538,7 +542,7 @@ def test_only_the_rendering_path_of_url_tool_needs_the_browser_extra(monkeypatch
 
     html_head = MagicMock()
     html_head.headers = {"Content-Type": "text/html; charset=utf-8"}
-    monkeypatch.setattr(url_tool.requests, "head", lambda *a, **kw: html_head)
+    monkeypatch.setattr(url_tool.public_url, "head", lambda *a, **kw: html_head)
 
     tool = url_tool.URLToPDFTextTool(
         {"name": "t", "type": "URLToPDFTextTool", "fields": {"return_key": "text"}}
@@ -562,8 +566,8 @@ def test_a_plain_download_still_works_without_the_browser_extra(monkeypatch):
     body = MagicMock()
     body.status_code = 200
     body.text = "plain text content"
-    monkeypatch.setattr(url_tool.requests, "head", lambda *a, **kw: head)
-    monkeypatch.setattr(url_tool.requests, "get", lambda *a, **kw: body)
+    monkeypatch.setattr(url_tool.public_url, "head", lambda *a, **kw: head)
+    monkeypatch.setattr(url_tool.public_url, "get", lambda *a, **kw: body)
 
     tool = url_tool.URLToPDFTextTool(
         {"name": "t", "type": "URLToPDFTextTool", "fields": {"return_key": "text"}}
@@ -637,6 +641,8 @@ def test_a_module_importing_a_gated_package_declares_a_guard_flag():
         if "remote" in path.relative_to(SRC).parts:
             continue
         source = path.read_text(errors="ignore")
+        if not names_any(source, watched):
+            continue
         try:
             tree = ast.parse(source)
         except SyntaxError:  # pragma: no cover - not our concern here

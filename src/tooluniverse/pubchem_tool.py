@@ -384,11 +384,37 @@ class PubChemRESTTool(BaseTool):
             detail = resp.json()["Fault"].get("Message", detail)
         except Exception:
             pass
+        next_step = PubChemRESTTool._next_step_for(resp)
+        if next_step and isinstance(detail, str) and not detail.rstrip().endswith("."):
+            detail = f"{detail.rstrip()}."
         return {
             "status": "error",
             "error": f"PubChem API returned HTTP {resp.status_code}",
-            "detail": detail,
+            "detail": f"{detail}{next_step}",
         }
+
+    @staticmethod
+    def _next_step_for(resp) -> str:
+        """What to try next when a name lookup finds nothing.
+
+        A misspelled or non-English compound name answered only
+        "PubChem API returned HTTP 404" with the detail "No CID found", and
+        nothing a caller could act on. PubChem looks a name up in its synonym
+        table, which absorbs some misspellings ("acetaminofen" really does
+        return CID 1983), so the names that reach this error are the ones
+        where a next step helps. The structure-based sibling `_cid_not_found`
+        above has said what to try next since Fix-R4A-9; the name path never
+        got the same treatment.
+        """
+        if getattr(resp, "status_code", None) != 404:
+            return ""
+        if "/compound/name/" not in str(getattr(resp, "url", "") or ""):
+            return ""
+        return (
+            " PubChem looks a name up in its synonym table, so check the "
+            "spelling, try a brand name or another synonym, or search by "
+            "structure with PubChem_get_CID_by_SMILES."
+        )
 
     def _run_server_page(self, url: str, arguments: dict) -> dict:
         """One page of a list PubChem keeps: only the page is downloaded.

@@ -3,7 +3,8 @@
 Not a test: ``test_a_dead_service_is_never_an_empty_answer.py`` starts it in its
 own process, because tools keep downloads in module-level caches and a fake
 answer must not reach other tests. Writes a JSON report: tool name -> the start
-of the answer, for tools that sent a request and still reported success.
+of the answer, for tools that sent a request and still reported success
+(``silent``) and for those whose failure has no ``status: error`` (``unmarked``).
 
 ``refused``  every request is answered HTTP 500
 ``web_page`` every request is answered HTTP 200 with an HTML page (what a
@@ -107,7 +108,41 @@ try:
 except ImportError:
     pass
 
+# A browser is a network path too. get_webpage_text_from_url falls back to
+# Playwright when a request is refused, and the browser does its own
+# networking in another process, where none of the patches above reach it.
+# Without this, that tool really navigates to the address while this check
+# believes nothing can answer: on a machine whose browser reaches the internet
+# it returns the live page, and the check never sees it.
+for _module, _name in (
+    ("playwright.sync_api", "sync_playwright"),
+    ("playwright.async_api", "async_playwright"),
+):
+    try:
+        _mod = __import__(_module, fromlist=[_name])
+    except Exception:
+        continue
+
+    def _no_browser(*_args, _name=_name, **_kwargs):
+        _count()
+        raise OSError(f"no network in this check ({_name})")
+
+    setattr(_mod, _name, _no_browser)
+
 from tooluniverse import ToolUniverse  # noqa: E402
+
+
+def _is_an_unmarked_failure(answer):
+    """The shapes a tool builds by hand: {"error": ...} and [{"error": ...}]."""
+    if isinstance(answer, dict):
+        failed = bool(answer.get("error")) or answer.get("success") is False
+        return failed and answer.get("status") is None
+    return (
+        isinstance(answer, list)
+        and len(answer) == 1
+        and isinstance(answer[0], dict)
+        and bool(answer[0].get("error"))
+    )
 
 
 def _reports_failure(answer):
@@ -131,6 +166,7 @@ def main():
     time.monotonic = lambda: real_monotonic() + slept[0]
 
     silent = {}
+    unmarked = {}
     checked = 0
     for name, config in list(tu.all_tool_dict.items()):
         examples = config.get("test_examples") or []
@@ -150,12 +186,14 @@ def main():
             continue
         checked += 1
         text = json.dumps(answer, default=str)
+        if _is_an_unmarked_failure(answer):
+            unmarked[name] = text[:200]
         if not _reports_failure(answer) and not DISCLOSES.search(
             text.replace('"status": "success"', "")
         ):
             silent[name] = text[:200]
     with open(REPORT, "w", encoding="utf-8") as handle:
-        json.dump({"checked": checked, "silent": silent}, handle)
+        json.dump({"checked": checked, "silent": silent, "unmarked": unmarked}, handle)
     os._exit(0)  # do not wait for threads a tool left behind
 
 

@@ -28,8 +28,8 @@ Stem cell differentiation follows developmental biology — to make any target c
 | Tool | Use For |
 |------|---------|
 | `CELLxGENE_get_census_versions` | Discover CELLxGENE Census release versions; then use `CELLxGENE_get_cell_metadata` / `CELLxGENE_get_expression_data` for specific cells / genes. **Requires `cellxgene-census` package (`pip install cellxgene-census`). May not be installed by default.** |
-| `CellMarker_search_by_cell_type` | Cell type marker genes. **Requires `operation="search_by_cell_type"`, `cell_name=` (NOT `cell_type=`)** |
-| `CellMarker_search_by_gene` | Which cell types express a gene. **Requires `operation="search_by_gene"`, `gene_symbol=`** |
+| `CellMarker_search_by_cell_type` | Cell type marker genes. **Takes `cell_name=` (NOT `cell_type=`)** |
+| `CellMarker_search_by_gene` | Which cell types express a gene. **Takes `gene_symbol=`** |
 | `hca_search_projects` | Human Cell Atlas organoid/development projects |
 | `GEO_search_rnaseq_datasets` | Find stem cell RNA-seq datasets |
 | `kegg_search_pathway` | Differentiation signaling pathways (WNT, Notch, Hedgehog) |
@@ -87,7 +87,7 @@ Key signaling pathways for directed differentiation:
 ```python
 # Find stem cell single-cell datasets
 CELLxGENE_get_census_versions()  # discover available Census releases, then use CELLxGENE_get_cell_metadata / CELLxGENE_get_expression_data
-hca_search_projects(query="organoid")
+hca_search_projects(organ="brain", disease="normal")  # no free-text search: filter by organ and/or disease
 GEO_search_rnaseq_datasets(query="iPSC differentiation neural", organism="Homo sapiens")
 ```
 

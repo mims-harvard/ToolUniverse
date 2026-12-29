@@ -9,6 +9,38 @@ This prevents bugs like those found in Metabolomics skill (3 critical bugs from 
 
 from tooluniverse import ToolUniverse
 import json
+import os
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every failed call ends up here and makes the script exit with 1.
+FAILURES = []
+
+
 
 def test_string_tools():
     """Test STRING (Search Tool for Retrieval of Interacting Genes/Proteins) tools"""
@@ -18,13 +50,17 @@ def test_string_tools():
 
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Test 1: Map identifiers
     print("\n1. Testing STRING_map_identifiers...")
     try:
         result = tu.tools.STRING_map_identifiers(
-            protein_ids=["TP53", "MDM2"],  # FIX: parameter is 'protein_ids', not 'identifiers'
-            species=9606  # Homo sapiens
+            protein_ids=[
+                "TP53",
+                "MDM2",
+            ],  # FIX: parameter is 'protein_ids', not 'identifiers'
+            species=9606,  # Homo sapiens
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -40,14 +76,12 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 2: Get interaction network
     print("\n2. Testing STRING_get_network...")
     try:
-        result = tu.tools.STRING_get_network(
-            protein_ids=["TP53", "MDM2"],
-            species=9606
-        )
+        result = tu.tools.STRING_get_network(identifiers="TP53\rMDM2", species=9606)
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
             print(f"  Status: {result.get('status')}")
@@ -65,13 +99,13 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 3: Get interaction partners
     print("\n3. Testing STRING_get_interaction_partners...")
     try:
         result = tu.tools.STRING_get_interaction_partners(
-            protein_ids=["TP53"],
-            species=9606
+            identifiers="TP53", species=9606
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -91,6 +125,7 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 4: Get protein interactions (alternative)
     print("\n4. Testing STRING_get_protein_interactions...")
@@ -111,6 +146,7 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 5: Functional enrichment
     print("\n5. Testing STRING_functional_enrichment...")
@@ -137,6 +173,7 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 6: PPI enrichment
     print("\n6. Testing STRING_ppi_enrichment...")
@@ -158,6 +195,7 @@ def test_string_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     return True
 
@@ -170,16 +208,20 @@ def test_biogrid_tools():
 
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
-    # NOTE: BioGRID requires API key
-    print("\n⚠️  BioGRID requires BIOGRID_API_KEY environment variable")
+    if not os.environ.get("BIOGRID_API_KEY"):
+        print("\n  SKIPPED: BioGRID needs BIOGRID_API_KEY")
+        return None
 
     # Test 1: Get interactions
     print("\n1. Testing BioGRID_get_interactions...")
     try:
         result = tu.tools.BioGRID_get_interactions(
-            gene_names=["TP53"],  # FIX: parameter is 'gene_names' (plural, list), not 'gene_name'
-            organism="9606"  # FIX: Can use taxonomy ID or "Homo sapiens"
+            gene_names=[
+                "TP53"
+            ],  # FIX: parameter is 'gene_names' (plural, list), not 'gene_name'
+            organism="9606",  # FIX: Can use taxonomy ID or "Homo sapiens"
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -199,13 +241,14 @@ def test_biogrid_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 2: Get chemical interactions
     print("\n2. Testing BioGRID_get_chemical_interactions...")
     try:
         result = tu.tools.BioGRID_get_chemical_interactions(
-            chemical_name="Cisplatin",  # Keep as-is, check if list needed
-            organism="9606"
+            chemical_names="Cisplatin",  # Keep as-is, check if list needed
+            organism="9606",
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -219,13 +262,14 @@ def test_biogrid_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 3: Get PTMs
     print("\n3. Testing BioGRID_get_ptms...")
     try:
         result = tu.tools.BioGRID_get_ptms(
             gene_names=["TP53"],  # FIX: parameter is 'gene_names' (plural, list)
-            organism="9606"
+            organism="9606",
         )
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
@@ -239,6 +283,7 @@ def test_biogrid_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 4: Search by PubMed
     print("\n4. Testing BioGRID_search_by_pubmed...")
@@ -258,6 +303,7 @@ def test_biogrid_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     return True
 
@@ -270,13 +316,12 @@ def test_sasbdb_tools():
 
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
 
     # Test 1: Search entries
     print("\n1. Testing SASBDB_search_entries...")
     try:
-        result = tu.tools.SASBDB_search_entries(
-            query="TP53"
-        )
+        result = tu.tools.SASBDB_search_entries()
         print(f"  Type: {type(result)}")
         if isinstance(result, dict):
             print(f"  Status: {result.get('status')}")
@@ -293,6 +338,7 @@ def test_sasbdb_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 2: Get entry data
     print("\n2. Testing SASBDB_get_entry...")
@@ -312,6 +358,7 @@ def test_sasbdb_tools():
             print(f"  Response: {str(result)[:200]}...")
     except Exception as e:
         print(f"  ❌ EXCEPTION: {type(e).__name__}: {str(e)[:200]}")
+        FAILURES.append(str(e))
 
     # Test 3-5: Skip for now (secondary tools)
     print("\n  (Skipping SASBDB_get_entry, get_scattering_profile, download_data for initial test)")
@@ -335,11 +382,16 @@ def main():
     results = {}
     for name, test_func in tests:
         try:
-            success = test_func()
-            results[name] = "✅ PASS" if success else "❌ FAIL"
+            before = len(FAILURES)
+            outcome = test_func()
+            if len(FAILURES) > before:
+                results[name] = f"❌ FAIL ({len(FAILURES) - before} calls)"
+            else:
+                results[name] = "✅ PASS" if outcome else "SKIPPED"
         except Exception as e:
             print(f"\n❌ EXCEPTION in {name}: {e}")
             results[name] = f"❌ EXCEPTION: {str(e)[:100]}"
+            FAILURES.append(str(e))
 
     # Summary
     print("\n" + "="*80)
@@ -374,6 +426,10 @@ def main():
     print("- **SASBDB**: No API key required")
 
     print("\n✅ Tool testing completed. Next: Create working pipeline → then documentation")
+
+    if FAILURES:
+        raise SystemExit(f"{len(FAILURES)} calls failed")
+
 
 if __name__ == "__main__":
     main()

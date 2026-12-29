@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def HAGR_AnAge_get_species(
-    species: str,
+    species: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,8 +20,8 @@ def HAGR_AnAge_get_species(
 
     Parameters
     ----------
-    species : str
-        Binomial scientific name (e.g. 'Homo sapiens', 'Mus musculus') or a common-na...
+    species : str | int
+        Scientific name (e.g. 'Homo sapiens'), NCBI taxon id (9606) or a common-name ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

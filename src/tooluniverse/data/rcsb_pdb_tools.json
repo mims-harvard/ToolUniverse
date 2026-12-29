@@ -39,6 +39,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -162,6 +166,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -241,6 +249,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -333,6 +345,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -473,6 +489,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -607,6 +627,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -728,6 +752,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -859,6 +887,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1028,6 +1060,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1204,6 +1240,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1350,6 +1390,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1480,6 +1524,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1635,6 +1683,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1723,6 +1775,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1857,6 +1913,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1911,6 +1971,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -1963,6 +2027,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2021,6 +2089,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2226,6 +2298,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2301,6 +2377,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2425,6 +2505,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2483,6 +2567,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2615,6 +2703,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2740,6 +2832,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2851,6 +2947,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -2925,6 +3025,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3005,6 +3109,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3078,6 +3186,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3130,6 +3242,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3203,6 +3319,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3276,6 +3396,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3354,6 +3478,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3445,6 +3573,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3544,6 +3676,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3665,6 +3801,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3784,6 +3924,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -3917,6 +4061,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -4060,6 +4208,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {
@@ -4237,6 +4389,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "data": {
           "type": "object",
           "properties": {

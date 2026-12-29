@@ -181,8 +181,11 @@ class PubMedRESTTool(BaseRESTTool):
 
         # Forward sort parameter for esearch
         # Valid values: pub_date, Author, JournalName, relevance
-        if "sort" in args and args["sort"]:
-            params["sort"] = args["sort"]
+        # Without one, NCBI answers newest first: the landmark trial was among the
+        # first 10 hits for 1 of 14 ordinary topic searches, against 13 of 14 by
+        # relevance.
+        if "query" in args:
+            params["sort"] = args.get("sort") or "relevance"
 
         # Set retmode to json for elink and esearch (easier parsing)
         endpoint = self.tool_config["fields"]["endpoint"]
@@ -250,13 +253,11 @@ class PubMedRESTTool(BaseRESTTool):
                 "doi": doi,
                 "pmcid": pmcid,
                 "article_type": ", ".join(article_data.get("pubtype", [])),
+                # `url` is the one link here. The DOI and PMC links used to be
+                # sent as well, each an f-string over an id in this same row
+                # (`doi`, `pmcid`); together they were 17.0% of a 200-row
+                # answer. Their templates are in the tool descriptions.
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                "doi_url": f"https://doi.org/{doi}" if doi else None,
-                "pmc_url": (
-                    f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/"
-                    if pmcid
-                    else None
-                ),
             }
 
         try:

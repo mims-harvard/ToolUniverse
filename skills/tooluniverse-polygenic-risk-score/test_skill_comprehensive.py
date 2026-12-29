@@ -11,7 +11,6 @@ Tests all functionality including:
 """
 
 import sys
-sys.path.insert(0, '/Users/shgao/logs/25.05.28tooluniverse/codes/ToolUniverse-auto/src')
 
 from python_implementation import (
     build_polygenic_risk_score,
@@ -24,6 +23,37 @@ from python_implementation import (
     get_example_genotypes_format,
 )
 import math
+
+from tooluniverse.tools import get_shared_client
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
 
 
 def test_1_build_cad_prs():
@@ -49,7 +79,7 @@ def test_1_build_cad_prs():
             assert hasattr(snp, 'rs_id')
             assert hasattr(snp, 'effect_size')
             assert hasattr(snp, 'p_value')
-            assert snp.p_value <= p_threshold
+            assert snp.p_value <= 5e-8
 
             print(f"✓ Built PRS with {prs.snp_count} SNPs")
             print(f"  Top SNP: {snp.rs_id} (p={snp.p_value:.2e}, beta={snp.effect_size:.3f})")
@@ -308,8 +338,8 @@ def test_7_edge_cases():
             print("✓ Invalid OR rejected")
 
         # Test 4: None effect sizes
-        beta = parse_effect_size(None, None)
-        assert beta is None
+        beta, scale = parse_effect_size(None, None)
+        assert beta is None and scale is None
         print("✓ None effect sizes handled")
 
         return "PASS"
@@ -395,14 +425,21 @@ def test_9_or_vs_beta_conversion():
         print("✓ All OR conversions correct")
 
         # Test parse_effect_size with both formats
-        beta1 = parse_effect_size("0.389", None)
-        assert beta1 == 0.389
+        beta1, scale1 = parse_effect_size("0.389", None)
+        assert beta1 == 0.389 and scale1 == "an unnamed unit"
 
-        beta2 = parse_effect_size(None, "1.5")
-        assert abs(beta2 - math.log(1.5)) < 0.001
+        beta2, scale2 = parse_effect_size(None, "1.5")
+        assert abs(beta2 - math.log(1.5)) < 0.001 and scale2 == "log odds ratio"
 
-        beta3 = parse_effect_size("0.5", "1.5")  # Beta takes precedence
+        beta3, _ = parse_effect_size("0.5", "1.5")  # Beta takes precedence
         assert beta3 == 0.5
+
+        # The shape the Catalog really sends: magnitude, unit, direction.
+        beta4, scale4 = parse_effect_size("0.28 mmol/L decrease", None)
+        assert beta4 == -0.28 and scale4 == "mmol/l"
+
+        beta5, scale5 = parse_effect_size("0.28 unit decrease", None)
+        assert beta5 == -0.28 and scale5 == "an unnamed unit"
 
         print("✓ Effect size parsing correct")
 
@@ -609,34 +646,4 @@ def run_all_tests():
 
 if __name__ == "__main__":
     results, passed, total = run_all_tests()
-
-    # Write report to file
-    with open("SKILL_TESTING_REPORT.md", "w") as f:
-        f.write("# Polygenic Risk Score Builder - Test Report\n\n")
-        f.write(f"**Date**: 2026-02-13\n")
-        f.write(f"**Overall**: {passed}/{total} tests passed ({passed/total*100:.0f}%)\n\n")
-
-        f.write("## Test Results\n\n")
-        for i, (name, status) in enumerate(results.items(), 1):
-            symbol = "✅" if status == "PASS" else "❌"
-            f.write(f"{i}. {symbol} **{name}**: {status}\n")
-
-        f.write("\n## Summary\n\n")
-        if passed == total:
-            f.write("All tests passed. Skill is fully validated and ready for use.\n")
-        else:
-            f.write(f"{total - passed} test(s) failed. See details above.\n")
-
-        f.write("\n## Test Coverage\n\n")
-        f.write("- [x] PRS building for multiple traits (CAD, T2D, AD)\n")
-        f.write("- [x] Personal PRS calculation from genotypes\n")
-        f.write("- [x] Percentile interpretation and risk categories\n")
-        f.write("- [x] Documentation examples validation\n")
-        f.write("- [x] Edge case handling\n")
-        f.write("- [x] Data structure validation\n")
-        f.write("- [x] OR vs Beta conversion\n")
-        f.write("- [x] MAF filtering interface\n")
-        f.write("- [x] Real trait validation\n")
-        f.write("- [x] Full workflow integration\n")
-
-    print("\n📄 Test report saved to: SKILL_TESTING_REPORT.md")
+    sys.exit(0 if passed == total else 1)

@@ -1,7 +1,7 @@
 [
   {
     "name": "BioPortal_search_ontology_terms",
-    "description": "Search across 900+ biomedical ontologies in BioPortal (NCBO) for concepts matching a query. Returns every synonym supplied for each result, plus synonym_count, labels, IDs, definitions, and match metadata. Optionally filter by ontology and use the 1-based page parameter to retrieve every result page; metadata reports total_count, page_count, has_more, and next_page.",
+    "description": "Search across 900+ biomedical ontologies in BioPortal (NCBO) for concepts matching a query. Returns every synonym supplied for each result, plus synonym_count, labels, IDs, definitions, and match metadata. Optionally filter by ontology and use the 1-based page parameter to retrieve every result page; metadata reports total_count, page_count, has_more, and next_page. BioPortal requires an API key on every call. Set BIOPORTAL_API_KEY to your own free key (register at https://bioportal.bioontology.org/ and copy it from your account page) to get your own rate allowance; without it the tool falls back to a key built into ToolUniverse and shared by every installation, so a busy neighbour can use up the allowance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -141,11 +141,23 @@
           ]
         }
       ]
+    },
+    "optional_api_keys": [
+      "BIOPORTAL_API_KEY"
+    ],
+    "api_key_info": {
+      "BIOPORTAL_API_KEY": {
+        "domain": "Clinical & Safety",
+        "type": "secret",
+        "register_url": "https://bioportal.bioontology.org/",
+        "purpose": "Your own rate allowance for BioPortal's 900+ biomedical ontologies (search, concept lookup, Annotator, hierarchy).",
+        "without": "The BioPortal tools fall back to a key shared by every ToolUniverse install, whose rate allowance is shared with it."
+      }
     }
   },
   {
     "name": "BioPortal_get_concept",
-    "description": "Get detailed information about a specific concept from a BioPortal ontology, including full definition, synonyms, CUI codes, and semantic types. Requires knowing the ontology acronym and concept IRI. Use BioPortal_search_ontology_terms first to find concept IDs, then use this tool for complete details. Example: get details for DOID:1909 (melanoma) from the DOID ontology, or GO:0006915 (apoptotic process) from the GO ontology.",
+    "description": "Get detailed information about a specific concept from a BioPortal ontology, including full definition, synonyms, CUI codes, and semantic types. Requires knowing the ontology acronym and concept IRI. Use BioPortal_search_ontology_terms first to find concept IDs, then use this tool for complete details. Example: get details for DOID:1909 (melanoma) from the DOID ontology, or GO:0006915 (apoptotic process) from the GO ontology. BioPortal requires an API key on every call. Set BIOPORTAL_API_KEY to your own free key (register at https://bioportal.bioontology.org/ and copy it from your account page) to get your own rate allowance; without it the tool falls back to a key built into ToolUniverse and shared by every installation, so a busy neighbour can use up the allowance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -247,11 +259,14 @@
           ]
         }
       ]
-    }
+    },
+    "optional_api_keys": [
+      "BIOPORTAL_API_KEY"
+    ]
   },
   {
     "name": "BioPortal_annotate_text",
-    "description": "Annotate biomedical text with ontology terms using BioPortal's Annotator (named entity recognition). Scans free text and identifies mentions of biomedical concepts from 900+ ontologies. Useful for extracting disease mentions, drug names, gene functions, phenotypes, and anatomical terms from clinical notes, papers, or abstracts. Example: annotate 'Melanoma is a malignant tumor of melanocytes' to find DOID:1909 (melanoma) and DOID:162 (cancer).",
+    "description": "Annotate biomedical text with ontology terms using BioPortal's Annotator (named entity recognition). Scans free text and identifies mentions of biomedical concepts from 900+ ontologies. Useful for extracting disease mentions, drug names, gene functions, phenotypes, and anatomical terms from clinical notes, papers, or abstracts. Example: annotate 'Melanoma is a malignant tumor of melanocytes' to find DOID:1909 (melanoma) and DOID:162 (cancer). BioPortal requires an API key on every call. Set BIOPORTAL_API_KEY to your own free key (register at https://bioportal.bioontology.org/ and copy it from your account page) to get your own rate allowance; without it the tool falls back to a key built into ToolUniverse and shared by every installation, so a busy neighbour can use up the allowance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -364,11 +379,14 @@
           ]
         }
       ]
-    }
+    },
+    "optional_api_keys": [
+      "BIOPORTAL_API_KEY"
+    ]
   },
   {
     "name": "BioPortal_get_hierarchy",
-    "description": "Get children, parents, or ancestors of a specific concept in a BioPortal ontology, including every synonym supplied for each returned concept and synonym_count. Use the 1-based page parameter to retrieve complete high-cardinality hierarchies; metadata reports total_count, page_count, has_more, and next_page.",
+    "description": "Get children, parents, or ancestors of a specific concept in a BioPortal ontology, including every synonym supplied for each returned concept and synonym_count. Use the 1-based page parameter to retrieve complete high-cardinality hierarchies; metadata reports total_count, page_count, has_more, and next_page. BioPortal requires an API key on every call. Set BIOPORTAL_API_KEY to your own free key (register at https://bioportal.bioontology.org/ and copy it from your account page) to get your own rate allowance; without it the tool falls back to a key built into ToolUniverse and shared by every installation, so a busy neighbour can use up the allowance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -498,6 +516,9 @@
           ]
         }
       ]
-    }
+    },
+    "optional_api_keys": [
+      "BIOPORTAL_API_KEY"
+    ]
   }
 ]

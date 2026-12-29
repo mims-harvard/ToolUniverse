@@ -75,10 +75,11 @@ def test_search_success_passes_through_full_record():
     assert v["Gene_Symbol"] == "BRCA1"
     assert v["Pathogenicity_expert"] == "Pathogenic"
     assert v["id"] == 1396149
-    # The include workaround + pagination params were forwarded.
+    # Pagination params were forwarded, and the search is not narrowed to
+    # one source.
     _, kwargs = mock_get.call_args
     assert kwargs["params"]["search_term"] == "c.68_69delAG"
-    assert kwargs["params"]["include"] == "Variant_in_ENIGMA"
+    assert kwargs["params"]["include"] == "all"
     assert kwargs["params"]["page_size"] == 10
     assert kwargs["params"]["page_num"] == 0
     assert kwargs["timeout"] == 30
@@ -178,3 +179,29 @@ def test_unknown_operation_returns_error():
     result = tool.run({})
     assert result["status"] == "error"
     assert "Unknown operation" in result["error"]
+
+
+def test_search_is_not_restricted_to_variants_with_an_enigma_record():
+    """`include` filters rows, so asking for one source hid the rest.
+
+    Measured live 2026-12-28: search_term='c.5096' returns 28 records with
+    include=Variant_in_ENIGMA, 139 with include=all, and 0 with no include
+    at all. The 111 variants that carry no ENIGMA record were reported as
+    absent, which for a classification lookup reads as "no such variant".
+    """
+    tool = _tool("search_variants")
+    # A record BRCA Exchange holds but that has no ENIGMA entry: exactly the
+    # kind the ENIGMA-only filter dropped.
+    envelope = {
+        "count": 139,
+        "synonyms": 135,
+        "data": [dict(_VARIANT_RECORD, id=1367419, Variant_in_ENIGMA=False)],
+    }
+    with patch("tooluniverse.brca_exchange_tool.requests.get") as mock_get:
+        mock_get.return_value = _resp(200, envelope)
+        result = tool.run({"search_term": "c.5096"})
+
+    _, kwargs = mock_get.call_args
+    assert kwargs["params"]["include"] != "Variant_in_ENIGMA"
+    assert result["count"] == 139
+    assert result["variants"][0]["Variant_in_ENIGMA"] is False

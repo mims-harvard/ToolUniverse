@@ -21,8 +21,8 @@
         },
         "distance": {
           "type": "integer",
-          "description": "Distance parameter for model (default: 50). Larger values capture more distal effects.",
-          "default": 50
+          "description": "Scanning distance in bases either side of the variant (default: 500, which is what the tool sends when this is omitted). Larger values capture more distal effects and change the scores: for 10-87894077-C-T the acceptor-loss score is 0.043 at distance 50 and 0.172 at distance 500.",
+          "default": 500
         },
         "mask": {
           "type": "boolean",
@@ -882,8 +882,8 @@
         },
         "distance": {
           "type": "integer",
-          "description": "Distance parameter for model (default: 1000)",
-          "default": 1000
+          "description": "Scanning distance in bases either side of the variant (default: 500, which is what the tool sends when this is omitted). Larger values capture more distal effects.",
+          "default": 500
         },
         "mask": {
           "type": "boolean",

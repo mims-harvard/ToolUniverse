@@ -16,8 +16,10 @@ from typing import no_type_check, Optional, Dict, List, Any
 import hashlib
 import inspect
 import re
+from weakref import WeakKeyDictionary
 
 from .credentials import get_credential
+from .fork_connections import reset_sessions_after_fork
 
 
 def request_url(sent: Any, endpoint: str) -> str:
@@ -37,7 +39,11 @@ def request_url(sent: Any, endpoint: str) -> str:
 # tool to get an identifier from.
 _SENTENCE_END = re.compile(r"(?<=[.;])\s+(?=[A-Z])")
 _FINDER_TOOL = re.compile(
-    r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_(?:search|find|lookup|resolve|list|get)_?\w*"
+    r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*"
+    # suggest/map/convert/translate name an id-resolving tool just as plainly
+    # as search/find/lookup do: NCBIDatasets_suggest_taxonomy turns an organism
+    # name into the tax_id that NCBIDatasets_get_taxonomy refuses without.
+    r"_(?:search|find|lookup|resolve|list|get|suggest|map|convert|translate)_?\w*"
 )
 _IDENTIFIER_WORD = re.compile(
     r"\b(?:ids?|identifiers?|accessions?|\w+_ids?)\b", re.IGNORECASE
@@ -141,6 +147,26 @@ def null_result_error(tool_name: Any) -> Dict[str, Any]:
     }
 
 
+# class -> (STATIC_CACHE_VERSION, hasher); weak, for classes made at run time
+_class_version_hashers: "WeakKeyDictionary[type, Any]" = WeakKeyDictionary()
+
+
+def _class_version_hasher(tool_class: type, static_version: str):
+    """The part of get_cache_version() that all tools of a class share.
+
+    Finding the source of a class takes up to 10 ms, so it is done once.
+    """
+    known_version, hasher = _class_version_hashers.get(tool_class, (None, None))
+    if known_version != static_version:
+        hasher = hashlib.sha256(static_version.encode("utf-8"))
+        try:
+            hasher.update(inspect.getsource(tool_class).encode("utf-8"))
+        except (OSError, TypeError):
+            pass
+        _class_version_hashers[tool_class] = (static_version, hasher)
+    return hasher.copy()
+
+
 # Parameter schemas already found to be valid JSON Schema, by content.
 _CHECKED_SCHEMAS: set = set()
 _CHECKED_SCHEMAS_LIMIT = 4096
@@ -188,6 +214,7 @@ class BaseTool:
     def __init__(self, tool_config):
         self.tool_config = self._apply_defaults(tool_config)
         self._cached_version_hash: Optional[str] = None
+        reset_sessions_after_fork(self)
 
     def credential(self, name: str, fallback: Optional[str] = None) -> Optional[str]:
         """Resolve a request-scoped credential with an environment fallback.
@@ -730,6 +757,24 @@ class BaseTool:
                             )
                     error_msg += self._where_to_get(missing_prop)
 
+            # A value the schema's `pattern` refuses is the same problem as a
+            # missing one: the caller has the wrong kind of thing, and a regular
+            # expression does not say what the right kind is.
+            # NCBIDatasets_get_orthologs({"gene_id": "BRCA1"}) answered only
+            # "'BRCA1' does not match '^[1-9][0-9]*$'" -- 1,369 characters that
+            # never say the parameter is an NCBI Gene id, nor which tool turns a
+            # symbol into one, although the parameter's own description says the
+            # first and the pattern rejects the value before any tool code can
+            # say the second. Reuse the hint built for the missing-property case.
+            # Only `pattern`: an `enum` failure already lists the values it
+            # accepts, which is the same information in a shorter form.
+            if (
+                e.validator == "pattern"
+                and len(instance_path) == 1
+                and isinstance(instance_path[0], str)
+            ):
+                error_msg += self._where_to_get(str(instance_path[0]))
+
             # Feature-14B-02: a "oneOf: [{required: [a]}, {required: [b]}, ...]"
             # schema (pick exactly one of several alternative search
             # parameters) produces a bare, unhelpful "is not valid under any
@@ -943,15 +988,7 @@ class BaseTool:
         if self._cached_version_hash:
             return self._cached_version_hash
 
-        hasher = hashlib.sha256()
-        hasher.update(self.STATIC_CACHE_VERSION.encode("utf-8"))
-
-        try:
-            source = inspect.getsource(self.__class__)
-            hasher.update(source.encode("utf-8"))
-        except (OSError, TypeError):
-            pass
-
+        hasher = _class_version_hasher(type(self), self.STATIC_CACHE_VERSION)
         try:
             schema = json.dumps(self.tool_config.get("parameter", {}), sort_keys=True)
             hasher.update(schema.encode("utf-8"))

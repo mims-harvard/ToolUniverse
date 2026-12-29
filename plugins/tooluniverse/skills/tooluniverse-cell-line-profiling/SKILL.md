@@ -45,20 +45,20 @@ Apply for: cell line selection by cancer type/gene, cell line profiling, gene de
 | `cellosaurus_search_cell_lines` | `q` (required), `size` | Solr syntax: `id:HeLa`, `ox:9606 AND char:cancer` |
 | `cellosaurus_get_cell_line_info` | `accession` (required, CVCL_ format) | Full cell line record |
 | `cellosaurus_query_converter` | `query` (required) | Natural language to Solr syntax |
-| `COSMIC_search_mutations` | `terms` OR `query`, `max_results` | Search "BRAF V600E" or gene name |
-| `COSMIC_get_mutations_by_gene` | `gene` OR `gene_name`, `max_results` | All mutations for a gene |
+| `COSMIC_search_mutations` | `terms`, `max_results` | Search "BRAF V600E" or gene name |
+| `COSMIC_get_mutations_by_gene` | `gene`, `max_results` | All mutations for a gene |
 | `PharmacoDB_get_cell_line` | `operation="get_cell_line"`, `cell_name` | Cell line metadata + datasets |
 | `PharmacoDB_get_experiments` | `operation="get_experiments"`, `compound_name`, `cell_line_name`, `dataset_name`, `per_page` | Drug response data (IC50, AAC, EC50) |
 | `PharmacoDB_get_biomarker_assoc` | `operation="get_biomarker_associations"`, `compound_name`, `tissue_name`, `mdata_type`, `per_page` | Gene-drug sensitivity correlations |
 | `PharmacoDB_search` | `operation="search"`, `query` | Find PharmacoDB IDs |
-| `CellMarker_search_cancer_markers` | `operation="search_cancer_markers"`, `cancer_type`, `gene_symbol`, `cell_type` | Cancer cell markers |
-| `CellMarker_search_by_gene` | `operation="search_by_gene"`, `gene_symbol` (required), `species` | Cell types expressing a gene |
+| `CellMarker_search_cancer_markers` | `cancer_type`, `gene_symbol`, `cell_type` | Cancer cell markers |
+| `CellMarker_search_by_gene` | `gene_symbol` (required), `species` | Cell types expressing a gene |
 | `HPA_get_comparative_expression_by_gene_and_cellline` | `gene_name` (required), `cell_line` (required) | Supported lines: ishikawa, hela, mcf7, a549, hepg2, jurkat, pc3, rh30, siha, u251 |
 | `SYNERGxDB_search_combos` | `drug_name_1`, `drug_name_2`, `sample` (tissue or cell ID) | Drug combination synergy (ZIP, Bliss, Loewe) |
 | `SYNERGxDB_list_cell_lines` | - | All cell lines in SYNERGxDB |
 | `DGIdb_get_drug_gene_interactions` | `genes: list[str]` | Druggable gene interactions |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId`, `size` | Drugs targeting a gene |
-| `STRING_get_network` | `protein_ids: list[str]`, `species: int` (9606) | PPI network for gene context |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblId` | Drugs targeting a gene |
+| `STRING_get_network` | `identifiers: str` (join several with `\r`), `species: int` (9606) | PPI network for gene context |
 | `MyGene_query_genes` | `query` (NOT `q`) | Resolve gene symbol to Ensembl ID |
 | `cBioPortal_get_mutations` | `study_id`, `gene_list` (STRING, not array) | Cell line mutations from CCLE |
 
@@ -102,7 +102,7 @@ Phase 5: Target Druggability & Recommendations
 
 **If specific cell line given**: (1) `cellosaurus_search_cell_lines(q="id:<NAME>")` → get CVCL accession, species, disease, contamination flags. (2) `cellosaurus_get_cell_line_info(accession="CVCL_XXXX")` for STR profile. (3) `DepMap_get_cell_line(model_name="...")` for tissue, cancer_type, MSI, ploidy. (4) `PharmacoDB_get_cell_line(operation="get_cell_line", cell_name="...")` for datasets.
 
-**If cancer type only**: (1) `DepMap_get_cell_lines(tissue="Lung", page_size=20)`. (2) Narrow by gene mutations/dependencies in Phases 2-3. (3) `CellMarker_search_cancer_markers(operation="search_cancer_markers", cancer_type="Lung")`.
+**If cancer type only**: (1) `DepMap_get_cell_lines(tissue="Lung", page_size=20)`. (2) Narrow by gene mutations/dependencies in Phases 2-3. (3) `CellMarker_search_cancer_markers(cancer_type="Lung")`.
 
 **OUTPUT**: Table of candidate cell lines with: name, tissue, cancer type, key identifiers.
 
@@ -116,7 +116,7 @@ Phase 5: Target Druggability & Recommendations
 
 **2B Expression**: `HPA_get_comparative_expression_by_gene_and_cellline(gene_name="EGFR", cell_line="a549")`. Only 10 lines supported: hela, mcf7, a549, hepg2, jurkat, pc3, rh30, siha, u251, ishikawa.
 
-**2C Cancer markers**: `CellMarker_search_by_gene(operation="search_by_gene", gene_symbol="EGFR", species="Human")`
+**2C Cancer markers**: `CellMarker_search_by_gene(gene_symbol="EGFR", species="Human")`
 
 **OUTPUT**: Mutation table (gene, AA change, type) + expression summary per cell line.
 
@@ -134,7 +134,7 @@ Phase 5: Target Druggability & Recommendations
 
 **OUTPUT**: Gene validation + mutation status per cell line.
 
-**Per-cell-line Chronos scores** (the API gives Sanger Bayes factors, not Chronos): use the bundled script `scripts/depmap_gene_dependency.py`. It pulls the current DepMap Public release (CRISPRGeneEffect.csv + Model.csv) once via the public download index, caches it, and answers the dependency question directly: NOTE (2026-09-21): DepMap's download index now answers with a bot-check page instead of the file list; the script reports that (exit 2) rather than bypassing it. Download `CRISPRGeneEffect.csv` and `Model.csv` from https://depmap.org/portal/download/all/ in a browser and put them in the cache directory (`$DEPMAP_CACHE_DIR`, default `<tmp>/depmap_cache`); cached files are used without contacting DepMap.
+**Per-cell-line Chronos scores** (the API gives Sanger Bayes factors, not Chronos): use the bundled script `scripts/depmap_gene_dependency.py`. It pulls the current DepMap Public release (CRISPRGeneEffect.csv + Model.csv) once via the public download index, caches it, and answers the dependency question directly: NOTE (2026-09-21): DepMap's download index now answers with a bot-check page instead of the file list; the script reports that (exit 2) rather than bypassing it. Download `CRISPRGeneEffect.csv` and `Model.csv` from https://depmap.org/portal/download/all/ in a browser and put them in the cache directory (`$DEPMAP_CACHE_DIR`, default `~/.cache/tooluniverse/depmap`); cached files are used without contacting DepMap.
 
 ```bash
 # Cell lines most dependent on a gene (optionally within a lineage)
@@ -162,7 +162,7 @@ Output: cell line, lineage, primary disease, Chronos score (most negative = most
 
 ## Phase 5: Target Druggability and Recommendations
 
-**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...", size=10)` + `STRING_get_network(protein_ids=["EGFR"], species=9606)`.
+**5A Druggability**: `DGIdb_get_drug_gene_interactions(genes=["EGFR", "KRAS"])` + `MyGene_query_genes(query="EGFR")` → `OpenTargets_get_associated_drugs_by_target_ensemblID(ensemblId="...")` + `STRING_get_network(identifiers="EGFR", species=9606)`.
 
 **5B Final Recommendation**: Synthesize all phases. **Explain WHY one line is better for this specific use case.**
 

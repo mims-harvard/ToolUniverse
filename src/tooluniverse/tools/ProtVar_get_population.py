@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def ProtVar_get_population(
     accession: str,
     position: int,
-    genomic_location: Optional[int] = None,
+    genomic_variant: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,8 +26,8 @@ def ProtVar_get_population(
         UniProt accession (e.g. 'P22304' for IDS).
     position : int
         Amino acid position in the protein (1-based).
-    genomic_location : int
-        Optional genomic coordinate (GRCh38); ProtVar answers for the whole protein p...
+    genomic_variant : str
+        Optional GRCh38 variant as 'chr-pos-ref-alt' (e.g. '17-7675089-G-A'). It does...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -47,7 +47,7 @@ def ProtVar_get_population(
         for k, v in {
             "accession": accession,
             "position": position,
-            "genomic_location": genomic_location,
+            "genomic_variant": genomic_variant,
         }.items()
         if v is not None
     }

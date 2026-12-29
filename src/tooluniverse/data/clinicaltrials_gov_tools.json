@@ -1283,7 +1283,7 @@
   },
   {
     "name": "ClinicalTrials_search_studies",
-    "description": "Search ClinicalTrials.gov for clinical trial studies by condition, intervention, sponsor, or other criteria. Returns NCT IDs, titles, status, phase, enrollment, and up to five intervention names per study; intervention_count and interventions_truncated disclose longer lists, which ClinicalTrials_get_study returns in full. Example: search for 'breast cancer' trials with 'pembrolizumab' that are RECRUITING in Phase 3. Query rewriting: multi-word intervention/condition/sponsor values are sent to ClinicalTrials.gov as an EXACT PHRASE, and intervention/sponsor values are further restricted to specific registry fields, so a phrase no registrant recorded verbatim can match 0 studies even when many trials mention it. The query actually executed is always returned in `executed_query` (with per-parameter detail in `query_rewrites`); when a rewritten query matches nothing, `relaxed_match_check` reports how many studies your original wording would have matched and how to retrieve them. To opt out of the rewrite, wrap a value in parentheses (e.g. '(donor derived cell therapy)') and it is sent verbatim as a loose keyword match.",
+    "description": "Search ClinicalTrials.gov for clinical trial studies by condition, intervention, sponsor, or other criteria. Returns NCT IDs, titles, status, phase, enrollment, and up to five intervention names per study; intervention_count and interventions_truncated disclose longer lists, which ClinicalTrials_get_study returns in full. Each study's references carry the pmid and type of every publication, counted by reference_count, but not the formatted citation string; ClinicalTrials_get_study returns the references in full. Example: search for 'breast cancer' trials with 'pembrolizumab' that are RECRUITING in Phase 3. Query rewriting: multi-word intervention/condition/sponsor values are sent to ClinicalTrials.gov as an EXACT PHRASE, and intervention/sponsor values are further restricted to specific registry fields, so a phrase no registrant recorded verbatim can match 0 studies even when many trials mention it. The query actually executed is always returned in `executed_query` (with per-parameter detail in `query_rewrites`); when a rewritten query matches nothing, `relaxed_match_check` reports how many studies your original wording would have matched and how to retrieve them. To opt out of the rewrite, wrap a value in parentheses (e.g. '(donor derived cell therapy)') and it is sent verbatim as a loose keyword match.",
     "parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -1686,17 +1686,15 @@
                             "null"
                           ],
                           "description": "BACKGROUND, RESULT or DERIVED."
-                        },
-                        "citation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
                         }
                       }
                     },
                     "type": "array",
-                    "description": "The publications behind this record"
+                    "description": "The publications behind this record: the pmid and type of every one, with no cap. The formatted citation string is not carried here -- it was 18.7% of a measured 50-study search answer -- and ClinicalTrials_get_study returns each trial's references in full, citations included."
+                  },
+                  "reference_count": {
+                    "type": "integer",
+                    "description": "Total number of publications reported for this study, equal to the length of references; no reference is omitted, only each one's citation string."
                   },
                   "facility": {
                     "type": [
@@ -1848,6 +1846,10 @@
                   "description": "What the counts mean and how to widen the query."
                 }
               }
+            },
+            "references_note": {
+              "type": "string",
+              "description": "Present when any study in the page has references: states that the rows carry pmid and type but not the citation string, and names ClinicalTrials_get_study as the route to the full references."
             }
           },
           "required": [

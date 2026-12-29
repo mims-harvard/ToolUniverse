@@ -134,10 +134,12 @@ If `git` is not found, install it from [git-scm.com](https://git-scm.com), then 
 
 **macOS / Linux:**
 ```bash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/mims-harvard/ToolUniverse.git /tmp/tu-skills
-cd /tmp/tu-skills && git sparse-checkout set skills
-mkdir -p ~/.trae/skills && cp -r /tmp/tu-skills/skills/* ~/.trae/skills/
-rm -rf /tmp/tu-skills
+tmp=$(mktemp -d) &&
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/mims-harvard/ToolUniverse.git "$tmp" &&
+  git -C "$tmp" sparse-checkout set skills &&
+  mkdir -p ~/.trae/skills && cp -r "$tmp"/skills/* ~/.trae/skills/ &&
+  echo "Skills installed" || echo "Skills NOT installed"
+rm -rf "$tmp"
 ```
 
 **Windows (PowerShell — run each line separately):**

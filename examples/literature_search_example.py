@@ -42,14 +42,14 @@ result1 = tu.run({
 # Syntax: tu.run({
 #   "name": "PubMed_search_articles",
 #   "arguments": {"query": "cancer immunotherapy", "limit": 2,
-#                  "sort_by": "relevance"}
+#                  "sort": "relevance"}
 # })
 result2 = tu.run({
     "name": "PubMed_search_articles",
     "arguments": {
         "query": "cancer immunotherapy",
         "limit": 2,
-        "sort_by": "relevance",
+        "sort": "relevance",
     },
 })
 
@@ -79,7 +79,7 @@ result4 = tu.run({
 })
 end_time = time.time()
 execution_time = end_time - start_time
-ok_flag = isinstance(result4, (list, dict))
+ok_flag = result4["status"] == "success"
 print(f"Timing: {execution_time:.2f}s, ok={ok_flag}")
 
 # =============================================================================
@@ -108,19 +108,19 @@ except Exception as e:
 # Syntax: Check result structure and extract relevant information
 
 # Process ArXiv results
-if isinstance(result1, dict) and "papers" in result1:
-    papers = result1["papers"]
-    print(f"ArXiv papers: {len(papers)}")
+if result1["status"] == "success":
+    for paper in result1["data"]:
+        print(f"ArXiv: {paper['title']} ({paper['url']})")
 
 # Process PubMed results
-if isinstance(result2, dict) and "articles" in result2:
-    pm_articles = result2["articles"]
-    print(f"PubMed articles: {len(pm_articles)}")
+if result2["status"] == "success":
+    for article in result2["data"]:
+        print(f"PubMed: {article['title']} ({article['url']})")
 
 # Process EuropePMC results
-if isinstance(result3, dict) and "articles" in result3:
-    epmc_articles = result3["articles"]
-    print(f"EuropePMC articles: {len(epmc_articles)}")
+if result3["status"] == "success":
+    for article in result3["data"]:
+        print(f"EuropePMC: {article['title']} ({article['url']})")
 
 # =============================================================================
 # Method 7: Batch Search Operations
@@ -185,13 +185,12 @@ comprehensive_result = tu.run({
 
 def validate_search_result(result, tool_name):
     """Validate search result structure and content"""
-    if isinstance(result, dict):
-        if "error" in result:
-            return False, f"Error in {tool_name}: {result['error']}"
-        if "papers" in result or "articles" in result:
-            return True, "Search completed successfully"
-        return False, f"Unexpected result structure from {tool_name}"
-    return False, f"Unexpected result type from {tool_name}"
+    # A failed call is a value, not an exception
+    if result["status"] == "error":
+        return False, f"Error in {tool_name}: {result['error']}"
+    if not result["data"]:
+        return False, f"Nothing found by {tool_name}"
+    return True, f"{len(result['data'])} papers from {tool_name}"
 
 
 # Validate results
@@ -219,9 +218,10 @@ print(f"Validation: {message}")
 # - sort_by: Sorting criteria (relevance, date, etc.)
 #
 # Result structures:
-# - ArXiv: Returns "papers" array with title, authors, abstract, etc.
-# - PubMed: Returns "articles" array with title, abstract, authors, etc.
-# - EuropePMC: Returns "articles" array with similar structure
+# - All three return "status" and, under "data", a list of papers
+# - ArXiv: title, authors, abstract, published, arxiv_id, url, etc.
+# - PubMed: title, authors, journal, pub_date, pmid, doi, url, etc.
+# - EuropePMC: title, authors, abstract, journal, year, doi, url, etc.
 #
 # Error handling:
 # - Check for "error" key in dictionary responses
@@ -255,7 +255,7 @@ for name, args in quick_tools:
             "name": name,
             "arguments": args,
         })
-        status = "OK" if isinstance(res, (list, dict)) else "UNKNOWN"
-        print(status)
+        failed = isinstance(res, dict) and res.get("error")
+        print(f"ERR: {res['error']}" if failed else "OK")
     except Exception as err:
         print(f"ERR: {err}")

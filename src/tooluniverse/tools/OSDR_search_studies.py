@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def OSDR_search_studies(
     query: str,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     limit: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -24,7 +24,7 @@ def OSDR_search_studies(
     ----------
     query : str
         Free-text search, e.g. 'microgravity bone loss', 'radiation Drosophila'.
-    organism : str
+    organism : str | int
         Optional organism filter, e.g. 'Mus musculus', 'Homo sapiens', 'Arabidopsis t...
     limit : int
         Max studies to return, 1-100. Default 25.

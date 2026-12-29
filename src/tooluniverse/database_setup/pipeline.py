@@ -16,8 +16,7 @@ Notes
 """
 
 from __future__ import annotations
-from typing import List, Dict, Any, Optional, Tuple
-import numpy as np
+from typing import TYPE_CHECKING, List, Dict, Any, Optional, Tuple
 import sqlite3
 
 from .sqlite_store import SQLiteStore
@@ -29,9 +28,14 @@ from tooluniverse.database_setup.provider_resolver import (
 )
 from tooluniverse.database_setup.embed_utils import get_model_dim
 
+if TYPE_CHECKING:
+    import numpy as np
+
 
 def _l2norm(x: np.ndarray) -> np.ndarray:
     """Row-wise L2 normalization with an epsilon guard."""
+    import numpy as np
+
     return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
 
 

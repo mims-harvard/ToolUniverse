@@ -17,6 +17,7 @@ from typing import Dict, List, Any, Optional
 from .base_tool import BaseTool
 from .extras import install_hint
 from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
+from .public_url import PrivateAddressError, failure_text, public_only
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
 
@@ -295,7 +296,7 @@ class CorePDFSnippetsTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "Accept": "application/pdf, */*;q=0.8",
@@ -604,9 +605,9 @@ class CorePDFSnippetsTool(BaseTool):
             )
             return {
                 "status": "error",
-                "error": f"PDF download/processing failed: {str(e)}",
+                "error": failure_text("PDF download/processing failed", e),
                 "pdf_url": pdf_url,
-                "retryable": True,
+                "retryable": not isinstance(e, PrivateAddressError),
                 "retrieval_trace": retrieval_trace,
             }
 

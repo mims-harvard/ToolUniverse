@@ -22,11 +22,16 @@ Reference: Fisher et al., Nucl. Acids Res. 2023 (Xenbase)
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
 ALLIANCE_BASE = "https://www.alliancegenome.org/api"
 XENOPUS_TAXON_IDS = ["NCBITaxon:8364", "NCBITaxon:8355"]
+
+# Xenbase holds the two frogs and nothing else, so a caller who names the genus
+# or asks for both is asking for no filter, not for a species the tool refuses.
+BOTH_FROGS = ("both", "all", "Xenopus", "Xenopus sp.", "Xenopus spp.", "frog", "frogs")
 
 
 @register_tool("XenbaseTool")
@@ -46,6 +51,14 @@ class XenbaseTool(BaseTool):
             "endpoint_type", "search_genes"
         )
 
+    @species_params(
+        species=OneOf(
+            {"Xenopus tropicalis": "tropicalis", "Xenopus laevis": "laevis"},
+            "tropicalis",
+            "laevis",
+            *BOTH_FROGS,
+        )
+    )
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Xenbase/Alliance API call."""
         try:

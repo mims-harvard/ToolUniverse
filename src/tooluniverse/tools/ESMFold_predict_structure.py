@@ -21,7 +21,7 @@ def ESMFold_predict_structure(
     Parameters
     ----------
     sequence : str
-        Protein amino acid sequence in single-letter code. Example: 'MVLSPADKTNVKAAWG...
+        Protein amino acid sequence in single-letter code, complete rather than a fra...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

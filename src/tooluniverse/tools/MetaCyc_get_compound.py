@@ -1,7 +1,7 @@
 """
 MetaCyc_get_compound
 
-Get metabolite/compound details from MetaCyc by compound ID. Returns compound information and URL...
+Get metabolite/compound details from MetaCyc by compound ID. Returns the compound's own common na...
 """
 
 from typing import Any, Optional, Callable
@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def MetaCyc_get_compound(
     compound_id: str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_compound",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get metabolite/compound details from MetaCyc by compound ID. Returns compound information and URL...
+    Get metabolite/compound details from MetaCyc by compound ID. Returns the compound's own common na...
 
     Parameters
     ----------

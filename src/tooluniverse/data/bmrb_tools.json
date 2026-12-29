@@ -1,7 +1,7 @@
 [
   {
     "name": "BMRB_get_entry",
-    "description": "Get NMR data entry from the Biological Magnetic Resonance Data Bank (BMRB). Returns the full NMR-STAR data for a BMRB entry including chemical shifts, coupling constants, relaxation data, structure restraints, and experimental conditions. BMRB archives NMR spectroscopy data for biological macromolecules (proteins, nucleic acids, carbohydrates) and small molecules. Entry IDs are integers (e.g., 15000 for villin headpiece, 17769 for ubiquitin).",
+    "description": "Get NMR data entry from the Biological Magnetic Resonance Data Bank (BMRB). Returns the full NMR-STAR data for a BMRB entry including chemical shifts, coupling constants, relaxation data, structure restraints, and experimental conditions. BMRB archives NMR spectroscopy data for biological macromolecules (proteins, nucleic acids, carbohydrates) and small molecules. Entry IDs are integers (e.g., 15000 for villin headpiece, 4020 for ubiquitin).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -322,7 +322,7 @@
   },
   {
     "name": "BMRB_search_by_sequence",
-    "description": "Search ALL BMRB entries by protein or nucleic-acid sequence similarity (FASTA/BLAST). Given a single-letter sequence, returns every deposited NMR entry whose macromolecule aligns to it, ranked by similarity, with percent identity, alignment length, mismatches, gap openings, query/subject coordinates, e-value, and bit score. This is an archive-wide sequence search you cannot get from a single-entry fetch: e.g. the 76-residue ubiquitin sequence returns ~235 hits including a 100% identity match. Use the 'type' parameter to choose 'polymer' (proteins/nucleic acids) or 'macromolecules'.",
+    "description": "Search ALL BMRB entries by protein or nucleic-acid sequence similarity (FASTA/BLAST). Given a single-letter sequence, returns every deposited NMR entry whose macromolecule aligns to it, ranked by similarity, with percent identity, alignment length, mismatches, gap openings, query/subject coordinates, e-value, and bit score. This is an archive-wide sequence search you cannot get from a single-entry fetch: e.g. the 76-residue ubiquitin sequence returns ~245 hits including a 100% identity match. The 'type' parameter chooses which BMRB sequence database to search and accepts only 'polymer' (default; proteins and nucleic acids), 'rna' or 'dna'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -335,7 +335,12 @@
             "string",
             "null"
           ],
-          "description": "Sequence database to search: 'polymer' (default; proteins and nucleic acids) or 'macromolecules'.",
+          "enum": [
+            "polymer",
+            "rna",
+            "dna"
+          ],
+          "description": "Sequence database to search: 'polymer' (default; proteins and nucleic acids), 'rna', or 'dna'. Any other value is rejected by BMRB with HTTP 400 'Invalid value provided. Please select from [polymer, rna, dna]'.",
           "default": "polymer"
         }
       },
@@ -442,7 +447,7 @@
   },
   {
     "name": "BMRB_search_chemical_shifts",
-    "description": "Distribution of the assigned NMR chemical-shift values of one residue atom over ALL BMRB entries (archive-wide, not a single entry). Given a residue 3-letter code (comp_id, e.g. 'HIS') and an atom name (atom_id, e.g. 'CA'), returns 'summary' over every matching shift (count, median, mean, standard deviation, percentiles, range) and one page of the rows: Entry_ID, entity/assembly/comp index IDs, Comp_ID, Atom_ID, Atom_type, shift value (ppm), value error, ambiguity code, sample pH and temperature. The archive holds deposition errors, so prefer the median and percentiles to the mean and range. Page with limit/offset; bound the values with shift_low/shift_high. Example: HIS CA has about 27,900 rows, median 56.1 ppm.",
+    "description": "Distribution of the assigned NMR chemical-shift values of one residue atom over ALL BMRB entries (archive-wide, not a single entry). Given a residue 3-letter code (comp_id, e.g. 'HIS') and an atom name (atom_id, e.g. 'CA'), returns 'summary' over every matching shift (count, median, mean, standard deviation, percentiles, range) and one page of the rows: Entry_ID, entity/assembly/comp index IDs, Comp_ID, Atom_ID, Atom_type, shift value (ppm), value error, ambiguity code, sample pH and temperature. The archive holds deposition errors, so prefer the median and percentiles to the mean and range. Page with limit/offset. Narrow the values either at BMRB with shift/threshold (a midpoint and a half-width, which is what the API itself accepts) or here with shift_low/shift_high. Example: HIS CA has about 27,900 rows, median 56.1 ppm; shift=55 threshold=0.5 leaves about 5,100.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -454,19 +459,33 @@
           "type": "string",
           "description": "Atom name within the residue (e.g. 'CA', 'CB', 'N', 'HA', 'H')."
         },
+        "shift": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional chemical-shift value (ppm) to centre the search on. Sent to BMRB, which returns only rows within 'threshold' ppm of it, so the whole archive is narrowed before anything is downloaded. The BMRB API has no shift_low / shift_high parameters and rejects them with HTTP 400 'Unknown field'; those two are applied here instead, after the download."
+        },
+        "threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional half-width (ppm) of the window around 'shift'. The API's own default is a very narrow window (about 0.03 ppm), so a range search normally sets this explicitly. Ignored when 'shift' is not given."
+        },
         "shift_low": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Optional lower bound (ppm) on the chemical-shift value to filter results."
+          "description": "Optional lower bound (ppm) on the chemical-shift value, applied here to every matching row before paging (BMRB does not accept it)."
         },
         "shift_high": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Optional upper bound (ppm) on the chemical-shift value to filter results."
+          "description": "Optional upper bound (ppm) on the chemical-shift value, applied here to every matching row before paging (BMRB does not accept it)."
         },
         "limit": {
           "type": "integer",
@@ -498,6 +517,12 @@
       {
         "comp_id": "HIS",
         "atom_id": "CA"
+      },
+      {
+        "comp_id": "HIS",
+        "atom_id": "CA",
+        "shift": 55,
+        "threshold": 0.5
       }
     ],
     "return_schema": {
@@ -541,6 +566,10 @@
               "items": {
                 "type": "array"
               }
+            },
+            "shift_bounds_applied_here": {
+              "type": "object",
+              "description": "Present only when shift_low/shift_high were given: the bounds, the rows before and after they were applied, and a note that BMRB does not accept them."
             }
           },
           "required": [

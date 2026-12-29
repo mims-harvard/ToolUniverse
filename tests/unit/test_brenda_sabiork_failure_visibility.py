@@ -38,7 +38,7 @@ def test_sabiork_timeout_is_surfaced_not_swallowed(monkeypatch):
         },
     )
 
-    def fake_sabiork(ec_number, organism, limit):
+    def fake_sabiork(ec_number, organism, limit, offset=0):
         raise requests.exceptions.ConnectTimeout("connection timed out")
 
     monkeypatch.setattr(tool, "_fetch_sabiork_kinetics", fake_sabiork)
@@ -67,7 +67,7 @@ def test_sabiork_success_reports_no_error(monkeypatch):
     monkeypatch.setattr(
         tool,
         "_fetch_sabiork_kinetics",
-        lambda ec_number, organism, limit: {
+        lambda ec_number, organism, limit, offset=0: {
             "kinetic_laws": [{"parameters": [{"type": "Km", "value": 0.1}]}],
             "total_count": 1,
         },
@@ -94,7 +94,7 @@ def test_sabiork_generic_exception_still_records_error(monkeypatch):
         },
     )
 
-    def fake_sabiork(ec_number, organism, limit):
+    def fake_sabiork(ec_number, organism, limit, offset=0):
         raise ValueError("unexpected SBML shape")
 
     monkeypatch.setattr(tool, "_fetch_sabiork_kinetics", fake_sabiork)

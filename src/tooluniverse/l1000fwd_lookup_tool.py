@@ -23,6 +23,7 @@ from typing import Dict, Any
 import requests
 
 from .base_tool import BaseTool
+from .generic_drug_name import retry_with_generic_name
 from .tool_registry import register_tool
 
 L1000FWD_BASE_URL = "https://maayanlab.cloud/L1000FWD"
@@ -41,6 +42,7 @@ class L1000FWDLookupTool(BaseTool):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", 30)
 
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation")
         if not operation:

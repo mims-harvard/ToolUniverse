@@ -28,8 +28,7 @@ def main():
     print("\nRunning IEDB Tool: Searching for 'KVF' epitopes...")
     try:
         result = tu.tools.iedb_search_epitopes(
-            action="search_epitopes",
-            query="KVF",
+            sequence_contains="KVF",
             limit=2
         )
         print_result("IEDB Search", result)

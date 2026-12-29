@@ -2,7 +2,7 @@
   {
     "name": "OPM_search_structures",
     "type": "OPMTool",
-    "description": "Search the Orientations of Proteins in Membranes database for solved structures positioned in a lipid bilayer. Returns hydrophobic thickness in angstroms, tilt angle, and the calculated transfer free energy, plus the membrane type and protein family. Transfer energy is negative for favourable insertion. Complements EBI_predict_membrane_topology, which predicts topology from sequence: OPM reports what was measured for a solved structure. Example: query='rhodopsin' or query='1uaz'.",
+    "description": "Search the Orientations of Proteins in Membranes database for solved structures positioned in a lipid bilayer. Returns hydrophobic thickness in angstroms, tilt angle, and the calculated transfer free energy, plus the membrane type and protein family. Transfer energy is negative for favourable insertion. Complements EBI_predict_membrane_topology, which predicts topology from sequence: OPM reports what was measured for a solved structure. OPM computes one placement for a group of similar structures: a PDB code can come back under another pdb_id, with the code searched for in matched_pdb_id. Example: query='rhodopsin' or query='1uaz'.",
     "fields": {
       "operation": "search_structures"
     },
@@ -39,7 +39,14 @@
                   "string",
                   "null"
                 ],
-                "description": "PDB identifier"
+                "description": "PDB identifier of the structure that every value in this row belongs to. OPM computes one placement for a group of similar structures, so it can differ from the code searched for; see matched_pdb_id"
+              },
+              "matched_pdb_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The PDB code searched for, when OPM holds no values of its own for it and files it under pdb_id; null otherwise. Example: a search for '1pcr' gives pdb_id '2j8c' and matched_pdb_id '1pcr'"
               },
               "opm_id": {
                 "type": [

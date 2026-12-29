@@ -1,4 +1,6 @@
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
+from .http_utils import split_timeout
 from .tool_registry import register_tool
 import logging
 import re
@@ -109,7 +111,9 @@ def _fields_without_data(data):
 
 def execute_query(endpoint_url, query, variables=None):
     response = requests.post(
-        endpoint_url, json={"query": query, "variables": variables}, timeout=30
+        endpoint_url,
+        json={"query": query, "variables": variables},
+        timeout=split_timeout(30),
     )
     try:
         if not response.ok:
@@ -309,32 +313,9 @@ def _ot_disclose_row_truncation(node, field=None, findings=None):
     return findings
 
 
-_OT_SEARCH_QUERY = """
-query otSearch($q: String!, $entity: [String!]!) {
-  search(queryString: $q, entityNames: $entity, page: {index: 0, size: 1}) {
-    hits { id name }
-  }
-}
-"""
-
-
-def _ot_resolve_id(endpoint_url: str, query_string: str, entity: str) -> str | None:
-    """Resolve a gene symbol or disease name to an OpenTargets ID via search."""
-    result = execute_query(
-        endpoint_url,
-        _OT_SEARCH_QUERY,
-        {"q": query_string, "entity": [entity]},
-    )
-    if result:
-        hits = result.get("data", {}).get("search", {}).get("hits", [])
-        if hits:
-            return hits[0]["id"]
-    return None
-
-
 _OT_NAME_QUERY = """
-query otName($q: String!, $entity: [String!]!) {
-  search(queryString: $q, entityNames: $entity, page: {index: 0, size: 5}) {
+query otName($q: String!, $entity: [String!]!, $size: Int!) {
+  search(queryString: $q, entityNames: $entity, page: {index: 0, size: $size}) {
     hits {
       id
       name
@@ -349,6 +330,9 @@ query otName($q: String!, $entity: [String!]!) {
           synonyms { label }
           proteinIds { id }
         }
+        ... on Disease {
+          diseaseSynonyms: synonyms { relation terms }
+        }
       }
     }
   }
@@ -356,37 +340,87 @@ query otName($q: String!, $entity: [String!]!) {
 """
 
 
-def _ot_entities_named(endpoint_url: str, name: str, entity: str) -> list:
-    """(id, name) of the entities that carry exactly this name or accession.
-
-    The search also returns entities that only mention the text: "EGFR inhibitor"
-    gives aumolertinib first, and TP53's Entrez id 7157 gives MIR7157.
-    """
+def _ot_hits(endpoint_url: str, name: str, entity: str, size: int) -> list:
+    """Open Targets' search hits for a name; raises when it did not answer."""
     result = execute_query(
-        endpoint_url, _OT_NAME_QUERY, {"q": name, "entity": [entity]}
+        endpoint_url, _OT_NAME_QUERY, {"q": name, "entity": [entity], "size": size}
     )
-    hits = ((result or {}).get("data", {}).get("search") or {}).get("hits") or []
+    if result is None:
+        raise requests.exceptions.RequestException(
+            f"Open Targets did not answer the search for '{name}'"
+        )
+    return ((result.get("data") or {}).get("search") or {}).get("hits") or []
+
+
+def _ot_labels(hit: dict, *keys: str) -> list:
+    record = hit.get("object") or {}
+    return [row.get("label") for key in keys for row in record.get(key) or []]
+
+
+def _ot_drugs_named(endpoint_url: str, name: str) -> list:
+    """(id, name) of the drugs that carry exactly this name or accession.
+
+    The search also returns drugs that only mention the text: "EGFR inhibitor"
+    gives aumolertinib first.
+    """
     wanted = name.casefold()
     found = []
-    for hit in hits:
-        record = hit.get("object") or {}
-        names = [hit.get("name"), record.get("approvedName")]
-        for key in ("synonyms", "tradeNames"):
-            names += [row.get("label") for row in record.get(key) or []]
-        names += [row.get("id") for row in record.get("proteinIds") or []]
-        for row in record.get("crossReferences") or []:
+    for hit in _ot_hits(endpoint_url, name, "drug", 5):
+        names = [hit.get("name"), *_ot_labels(hit, "synonyms", "tradeNames")]
+        for row in (hit.get("object") or {}).get("crossReferences") or []:
             names += row.get("ids") or []
         if wanted in {str(n).casefold() for n in names if n}:
             found.append((hit["id"], hit.get("name")))
     return found
 
 
-# What each identifier parameter looks like, and the kind of entity Open Targets'
-# own search resolves a name to.
-_OT_NAMED_IDS = {
-    "chemblId": (re.compile(r"CHEMBL\d+", re.IGNORECASE), "drug"),
-    "ensemblId": (re.compile(r"ENS[A-Z]*G\d+(\.\d+)?", re.IGNORECASE), "target"),
+def _ot_disease_terms(hit: dict, exact: bool) -> list:
+    return [
+        term
+        for row in (hit.get("object") or {}).get("diseaseSynonyms") or []
+        if (row.get("relation") == "hasExactSynonym") is exact
+        for term in row.get("terms") or []
+    ]
+
+
+# The kinds of name each entity has, its own first.
+_OT_NAMES = {
+    "target": (
+        lambda h: [h["id"], h.get("name")],
+        lambda h: [(h.get("object") or {}).get("approvedName")],
+        lambda h: (
+            _ot_labels(h, "synonyms")
+            + [r.get("id") for r in (h.get("object") or {}).get("proteinIds") or []]
+        ),
+    ),
+    "disease": (
+        lambda h: [h["id"], h.get("name")],
+        lambda h: _ot_disease_terms(h, exact=True),
+        lambda h: _ot_disease_terms(h, exact=False),
+    ),
 }
+
+
+def _ot_the_one_named(endpoint_url: str, name: str, entity: str, key: str) -> tuple:
+    """(id, name) of the one gene or disease called ``name``.
+
+    The first search hit is not it: "CD3" gives CD38 and "p38", a synonym of eight
+    genes, gives MAPK1. Raises ``NotOneRecord`` naming the candidates.
+    """
+    hit, _ = the_one_named(
+        name,
+        _ot_hits(endpoint_url, name, entity, 25),
+        _OT_NAMES[entity],
+        id_of=lambda h: h["id"],
+        describe=lambda h: f"{h.get('name')} ({h['id']})",
+        what=f"Open Targets {entity}s",
+        pass_instead=f"Pass the {key} of the one you mean.",
+    )
+    return hit["id"], hit.get("name")
+
+
+_CHEMBL_ID = re.compile(r"CHEMBL\d+", re.IGNORECASE)
+_ENSEMBL_ID = re.compile(r"ENS[A-Z]*G\d+(\.\d+)?", re.IGNORECASE)
 
 
 def _ot_entity_not_found_message(arguments):
@@ -524,18 +558,27 @@ class OpentargetTool(GraphQLTool):
         # A name in an identifier parameter ("imatinib", "PCSK9") can only mean
         # the entity of that name; look it up rather than answer "no entity".
         resolved_names = []
-        for _key, (_form, _entity) in _OT_NAMED_IDS.items():
-            _name = arguments.get(_key)
-            if isinstance(_name, str) and _name and not _form.fullmatch(_name.strip()):
-                _found = _ot_entities_named(self.endpoint_url, _name.strip(), _entity)
-                if _found:
-                    arguments[_key] = _found[0][0]
-                    _note = f"{_key} '{_name}' -> {_found[0][0]} ({_found[0][1]})"
-                    if _found[1:]:
-                        _note += ", also a name of " + ", ".join(
-                            f"{i} ({n})" for i, n in _found[1:]
-                        )
-                    resolved_names.append(_note)
+        _drug = arguments.get("chemblId")
+        if isinstance(_drug, str) and _drug and not _CHEMBL_ID.fullmatch(_drug.strip()):
+            try:
+                _found = _ot_drugs_named(self.endpoint_url, _drug.strip())
+            except requests.exceptions.RequestException as error:
+                return {"status": "error", "error": f"{error}; retry later."}
+            if _found:
+                arguments["chemblId"] = _found[0][0]
+                _note = f"chemblId '{_drug}' -> {_found[0][0]} ({_found[0][1]})"
+                if _found[1:]:
+                    _note += ", also a name of " + ", ".join(
+                        f"{i} ({n})" for i, n in _found[1:]
+                    )
+                resolved_names.append(_note)
+        _gene = arguments.get("ensemblId")
+        if (
+            isinstance(_gene, str)
+            and _gene
+            and not _ENSEMBL_ID.fullmatch(_gene.strip())
+        ):
+            arguments["gene_symbol"] = arguments.pop("ensemblId")
 
         # Normalize common aliases before resolution
         if "ensemblId" not in arguments and "gene_symbol" not in arguments:
@@ -549,41 +592,36 @@ class OpentargetTool(GraphQLTool):
                     arguments["disease_name"] = arguments.pop(alias)
                     break
 
-        # Resolve gene_symbol → ensemblId if ensemblId not provided
+        # Resolve gene_symbol → ensemblId and disease_name → efoId (or diseaseIds)
+        # when the identifier itself was not given.
+        lookups = []
         if "ensemblId" not in arguments and "gene_symbol" in arguments:
-            resolved = _ot_resolve_id(
-                self.endpoint_url, arguments.pop("gene_symbol"), "target"
-            )
-            if resolved:
-                arguments["ensemblId"] = resolved
-            else:
-                return {
-                    "status": "error",
-                    "error": f"Could not resolve gene symbol to Ensembl ID. "
-                    "Try passing ensemblId directly (e.g. ENSG00000141510 for TP53).",
-                }
-
-        # Resolve disease_name → efoId (or diseaseIds) if not provided
-        needs_disease_ids = "diseaseIds" in self.query_schema
+            lookups.append(("gene_symbol", "target", "ensemblId"))
         if (
             "efoId" not in arguments
             and "diseaseIds" not in arguments
             and "disease_name" in arguments
         ):
-            resolved = _ot_resolve_id(
-                self.endpoint_url, arguments.pop("disease_name"), "disease"
-            )
-            if resolved:
-                if needs_disease_ids:
-                    arguments["diseaseIds"] = [resolved]
-                else:
-                    arguments["efoId"] = resolved
-            else:
+            _key = "diseaseIds" if "diseaseIds" in self.query_schema else "efoId"
+            lookups.append(("disease_name", "disease", _key))
+        for _given_as, _entity, _key in lookups:
+            _name = str(arguments.pop(_given_as)).strip()
+            if _entity == "disease":
+                _name = self._normalize_ot_disease_id(_name)
+            elif _ENSEMBL_ID.fullmatch(_name):
+                _name = _name.split(".")[0]
+            try:
+                _id, _label = _ot_the_one_named(self.endpoint_url, _name, _entity, _key)
+            except NotOneRecord as error:
+                return {"status": "error", "error": str(error)}
+            except requests.exceptions.RequestException as error:
                 return {
                     "status": "error",
-                    "error": "Could not resolve disease name to a disease ID. "
-                    "Try passing efoId directly (e.g. MONDO_0005011 for Crohn disease).",
+                    "error": f"{error}. This is not a 'not found'; retry later.",
                 }
+            arguments[_key] = [_id] if _key == "diseaseIds" else _id
+            if _name.casefold() not in (_id.casefold(), str(_label).casefold()):
+                resolved_names.append(f"{_given_as} '{_name}' -> {_id} ({_label})")
 
         # Open Targets retires datasource IDs without keeping the old name as an
         # alias, so a stale ID returns a perfectly successful "count: 0" that is

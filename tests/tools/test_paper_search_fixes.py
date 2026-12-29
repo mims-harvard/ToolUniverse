@@ -71,8 +71,9 @@ class TestPubMedPMCID(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         article = result["data"][0]
         self.assertEqual(article["pmcid"], "PMC9999999")
-        self.assertIn("/PMC9999999/", article["pmc_url"])
         self.assertNotIn("PMCPMC", article["pmcid"])
+        # The PMC link is no longer sent; it is this id in a template.
+        self.assertNotIn("pmc_url", article)
 
     def test_pmcid_numeric_only(self):
         """When esummary returns value='9999999' (no prefix), result should be 'PMC9999999'."""
@@ -790,10 +791,9 @@ class TestPubMedDOIParsing(unittest.TestCase):
 
         article = result["data"][0]
         self.assertEqual(article["doi"], "10.1007/s11325-026-03584-4")
-        self.assertEqual(
-            article["doi_url"], "https://doi.org/10.1007/s11325-026-03584-4"
-        )
         self.assertNotIn("pii", article["doi"])
+        # The resolver link is no longer sent; it is this DOI in a template.
+        self.assertNotIn("doi_url", article)
 
     def test_no_doi_returns_none(self):
         """elocationid without 'doi:' should result in doi=None."""
@@ -826,7 +826,7 @@ class TestPubMedDOIParsing(unittest.TestCase):
 
         article = result["data"][0]
         self.assertIsNone(article["doi"])
-        self.assertIsNone(article["doi_url"])
+        self.assertNotIn("doi_url", article)
 
 
 # ---------------------------------------------------------------------------

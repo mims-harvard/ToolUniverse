@@ -37,7 +37,13 @@ def _summary(values: List[float], entries: int) -> Dict[str, Any]:
 
 @register_tool("BMRBChemicalShiftTool")
 class BMRBChemicalShiftTool(BaseTool):
-    """BMRB has no paging and no bounds here: it sends every row of the atom."""
+    """BMRB has no paging here: it sends every row of the atom in one answer.
+
+    It does accept ``shift`` with ``threshold``, a midpoint and a half-width,
+    and narrows the archive itself for those; ``shift_low``/``shift_high`` it
+    rejects with HTTP 400 "Unknown field", so those two are applied here, over
+    every matching row and before the page is cut, not over the page.
+    """
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
@@ -51,14 +57,19 @@ class BMRBChemicalShiftTool(BaseTool):
         try:
             limit = max(1, min(int(arguments.get("limit") or 100), 50000))
             offset = max(0, int(arguments.get("offset") or 0))
-            low, high = (
+            low, high, centre, threshold = (
                 None if arguments.get(k) is None else float(arguments[k])
-                for k in ("shift_low", "shift_high")
+                for k in ("shift_low", "shift_high", "shift", "threshold")
             )
         except (TypeError, ValueError) as e:
             return {"status": "error", "error": f"Not a number: {e}"}
 
-        params = {"comp_id": comp, "atom_id": atom}
+        params: Dict[str, Any] = {"comp_id": comp, "atom_id": atom}
+        # BMRB narrows these itself, so the download shrinks with them.
+        if centre is not None:
+            params["shift"] = centre
+            if threshold is not None:
+                params["threshold"] = threshold
 
         def fetch() -> str:
             response = requests.get(
@@ -91,6 +102,7 @@ class BMRBChemicalShiftTool(BaseTool):
                     "3-letter residue code (HIS) and the IUPAC atom name (CA, HB2)."
                 ),
             }
+        matched = len(rows)
         rows = [
             r
             for r in rows
@@ -99,7 +111,7 @@ class BMRBChemicalShiftTool(BaseTool):
         ]
         page = rows[offset : offset + limit]
         end = offset + len(page)
-        return {
+        answer: Dict[str, Any] = {
             "status": "success",
             "data": {
                 "columns": columns,
@@ -118,3 +130,15 @@ class BMRBChemicalShiftTool(BaseTool):
                 "data": page,
             },
         }
+        if low is not None or high is not None:
+            answer["data"]["shift_bounds_applied_here"] = {
+                "shift_low": low,
+                "shift_high": high,
+                "rows_before": matched,
+                "rows_after": len(rows),
+                "note": (
+                    "BMRB rejects shift_low/shift_high, so they were applied to "
+                    "every row it sent, before the page was cut."
+                ),
+            }
+        return answer

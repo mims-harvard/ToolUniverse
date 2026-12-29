@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def GO_get_annotations_for_gene(
     gene_id: str,
     rows: Optional[int] = 100,
-    taxon: Optional[str] = None,
+    taxon: Optional[str | int] = None,
     include_closures: Optional[bool] = False,
     start: Optional[int] = 0,
     *,
@@ -28,7 +28,7 @@ def GO_get_annotations_for_gene(
         Gene symbol as its database writes it (e.g. 'TP53'; case matters), UniProt ac...
     rows : int
         Maximum number of annotation rows to return per page (1-1000). Default: 100. ...
-    taxon : str
+    taxon : str | int
         Optional NCBI taxon filter, e.g. 'NCBITaxon:9606' for human. Omit to search a...
     include_closures : bool
         Also return the ancestor terms (*_closure*) and search duplicates (*_searchab...

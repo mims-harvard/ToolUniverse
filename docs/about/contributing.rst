@@ -228,7 +228,7 @@ Use Google-style docstrings:
            >>> from tooluniverse import ToolUniverse
            >>> tooluni = ToolUniverse()
            >>> tooluni.load_tools()
-           >>> query = {"name": "search_targets", "arguments": {"disease_id": "EFO_0000685", "limit": 5}}
+           >>> query = {"name": "search_targets", "arguments": {"disease_id": "MONDO_0008383", "limit": 5}}
            >>> results = tooluni.run(query)
            >>> print(f"Found {len(results['targets'])} targets")
        """

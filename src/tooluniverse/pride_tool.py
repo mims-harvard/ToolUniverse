@@ -1,7 +1,7 @@
 import requests
 from typing import Any, Dict
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
+from .http_utils import quote_value, request_with_retry
 from .tool_registry import register_tool
 
 
@@ -17,7 +17,7 @@ class PRIDERESTTool(BaseTool):
     def _build_url(self, args: Dict[str, Any]) -> str:
         url = self.tool_config["fields"]["endpoint"]
         for k, v in args.items():
-            url = url.replace(f"{{{k}}}", str(v))
+            url = url.replace(f"{{{k}}}", quote_value(v))
 
         # Fix-R12C-1: page_size is declared as a schema parameter but PRIDE's
         # search endpoint takes it as the query-string `pageSize` arg, not a

@@ -1,4 +1,5 @@
 import requests
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -79,7 +80,7 @@ class GWASGeneSearch(BaseTool):
             if fallback_note:
                 result["queried_gene_name"] = gene_name
                 result["gene_name_note"] = fallback_note
-            return result
+            return with_success_status(result)
 
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Request failed: {str(e)}"}

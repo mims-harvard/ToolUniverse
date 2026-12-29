@@ -150,6 +150,58 @@ def _brite_to_depth(node: Dict[str, Any], depth: int) -> tuple:
         cut += n
     return {**rest, "children": kept}, cut
 
+# With compact=true, a record above this many characters has its long sections cut.
+_RECORD_CHARACTERS = 60_000
+_SECTION_LINES = 100
+# A reply holds the record's text more than twice, and one over 100,000 characters
+# is cut on its way to an MCP client.
+_LARGE_TEXT = 40_000
+
+
+def _large_record_note(reply: Dict[str, Any]) -> Dict[str, Any]:
+    """Name compact=true in a reply that will be cut, and before the record itself."""
+    data = reply.get("data")
+    text = data.get("raw_data", "") if isinstance(data, dict) else ""
+    if len(text) <= _LARGE_TEXT:
+        return reply
+    note = (
+        f"KEGG's text of this record has {len(text):,} characters. compact=true "
+        "leaves it out and shortens very long sections."
+    )
+    metadata = {**reply.get("metadata", {}), "note": note}
+    return {"status": reply["status"], "metadata": metadata, "data": data}
+
+
+def _compact_record(reply: Dict[str, Any]) -> Dict[str, Any]:
+    """Send a KEGG record once, and say which long sections were cut.
+
+    An enzyme lists its genes in thousands of organisms: 400,000 characters by
+    section (raw_fields) and the same again as text (raw_data).
+    """
+    data = reply.get("data")
+    if not isinstance(data, dict) or "raw_data" not in data:
+        return reply
+    del data["raw_data"]
+    note = "compact=true left out raw_data, KEGG's original text of the record."
+    fields = data["raw_fields"]
+    size = sum(len(line) for lines in fields.values() for line in lines)
+    cut = {name: len(lines) for name, lines in fields.items()}
+    cut = {name: lines for name, lines in cut.items() if lines > _SECTION_LINES}
+    if cut and size > _RECORD_CHARACTERS:
+        data["raw_fields"] = {
+            name: lines[:_SECTION_LINES] for name, lines in fields.items()
+        }
+        data["raw_fields_cut"] = {
+            name: {"lines": lines, "shown": _SECTION_LINES}
+            for name, lines in cut.items()
+        }
+        note += (
+            f" Long sections of raw_fields ({', '.join(cut)}) show their first "
+            f"{_SECTION_LINES} lines."
+        )
+    reply.setdefault("metadata", {})["note"] = note
+    return reply
+
 
 class KEGGExtTool(BaseTool):
     """
@@ -168,7 +220,10 @@ class KEGGExtTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the KEGG API call."""
         try:
-            return self._query(arguments)
+            reply = self._query(arguments)
+            if arguments.get("compact"):
+                return _compact_record(reply)
+            return _large_record_note(reply)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",

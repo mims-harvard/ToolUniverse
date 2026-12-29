@@ -15,9 +15,10 @@
         "organism": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Filter by source organism (exact match). Examples: 'Homo sapiens', 'Mus musculus', 'Escherichia coli', 'Saccharomyces cerevisiae', 'SARS-CoV-2'."
+          "description": "Filter by source organism (exact match). Examples: 'Homo sapiens', 'Mus musculus', 'Escherichia coli', 'Saccharomyces cerevisiae', 'SARS-CoV-2'. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "max_resolution": {
           "type": [

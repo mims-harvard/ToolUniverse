@@ -171,7 +171,7 @@ if id_type == 'ensembl':
         fields='symbol,entrezgene,ensembl.gene'
     )
     symbol_map = {hit['query']: hit.get('symbol', hit['query'])
-                  for hit in result.get('results', [])}
+                  for hit in result.get('data', {}).get('results', [])}
     gene_symbols = [symbol_map.get(g, g) for g in genes]
 ```
 
@@ -202,8 +202,8 @@ genes_fixed = [fixes.get(g, g) for g in genes]
 # Use MyGene to find aliases
 for gene in unmapped_genes:
     result = tu.tools.MyGene_query_genes(query=gene)
-    if result.get('hits'):
-        official_symbol = result['hits'][0].get('symbol')
+    if result.get('data', {}).get('hits'):
+        official_symbol = result['data']['hits'][0].get('symbol')
         print(f"{gene} -> {official_symbol}")
 ```
 
@@ -401,7 +401,7 @@ mygene_result = tu.tools.MyGene_batch_query(
     fields='uniprot.Swiss-Prot'
 )
 uniprot_ids = [hit['uniprot']['Swiss-Prot']
-               for hit in mygene_result.get('results', [])
+               for hit in mygene_result.get('data', {}).get('results', [])
                if 'uniprot' in hit]
 identifiers = ' '.join(uniprot_ids)
 ```

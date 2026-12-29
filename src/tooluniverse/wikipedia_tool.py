@@ -5,9 +5,30 @@ This module provides access to Wikipedia articles, search, and content
 extraction using the public MediaWiki API. No API key is required.
 """
 
+import re
+
 import requests
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
+
+_LANGUAGE_CODE = re.compile(r"[a-z]+(-[a-z]+)*", re.IGNORECASE)
+
+
+def _language_error(language):
+    """An error for anything but a code such as "en" or "zh-min-nan".
+
+    The code becomes part of the host name, so it decides which site is asked.
+    """
+    if isinstance(language, str) and _LANGUAGE_CODE.fullmatch(language):
+        return None
+    return {
+        "status": "error",
+        "error": (
+            f"`language` must be a Wikipedia language code such as 'en', 'zh' "
+            f"or 'simple', not {language!r}."
+        ),
+    }
 
 
 @register_tool("WikipediaSearchTool")
@@ -29,7 +50,7 @@ class WikipediaSearchTool(BaseTool):
         arguments = arguments or {}
         query = arguments.get("query", "").strip()
         limit = arguments.get("limit", 10)
-        language = arguments.get("language", "en")
+        language = arguments.get("language") or "en"
         try:
             offset = max(0, int(arguments.get("offset", 0)))
         except (TypeError, ValueError):
@@ -41,6 +62,9 @@ class WikipediaSearchTool(BaseTool):
         # Validate limit
         limit = max(1, min(limit, 50))
 
+        bad_language = _language_error(language)
+        if bad_language:
+            return bad_language
         api_url = self.base_url.format(language=language)
 
         params = {
@@ -101,22 +125,24 @@ class WikipediaSearchTool(BaseTool):
             next_offset = data.get("continue", {}).get("sroffset")
             has_more = next_offset is not None
 
-            return {
-                "query": query,
-                "language": language,
-                "offset": offset,
-                # Kept as the per-page count it has always documented.
-                "total_results": len(results),
-                "returned": len(results),
-                # The true number of articles matching the query.
-                "total_hits": total_hits,
-                "suggestion": search_info.get("suggestion"),
-                "has_more": has_more,
-                "next_offset": next_offset,
-                "truncated": has_more or offset > 0,
-                "result_set_complete": offset == 0 and not has_more,
-                "results": results,
-            }
+            return with_success_status(
+                {
+                    "query": query,
+                    "language": language,
+                    "offset": offset,
+                    # Kept as the per-page count it has always documented.
+                    "total_results": len(results),
+                    "returned": len(results),
+                    # The true number of articles matching the query.
+                    "total_hits": total_hits,
+                    "suggestion": search_info.get("suggestion"),
+                    "has_more": has_more,
+                    "next_offset": next_offset,
+                    "truncated": has_more or offset > 0,
+                    "result_set_complete": offset == 0 and not has_more,
+                    "results": results,
+                }
+            )
 
         except requests.RequestException as e:
             return {
@@ -154,7 +180,7 @@ class WikipediaContentTool(BaseTool):
     def run(self, arguments=None):
         arguments = arguments or {}
         title = arguments.get("title", "").strip()
-        language = arguments.get("language", "en")
+        language = arguments.get("language") or "en"
         extract_type = arguments.get("extract_type", "summary")
         max_chars = arguments.get("max_chars", 2000)
         try:
@@ -166,6 +192,9 @@ class WikipediaContentTool(BaseTool):
         if not title:
             return {"status": "error", "error": "`title` parameter is required."}
 
+        bad_language = _language_error(language)
+        if bad_language:
+            return bad_language
         api_url = self.base_url.format(language=language)
 
         # Determine what to extract
@@ -246,7 +275,7 @@ class WikipediaContentTool(BaseTool):
             result["links_has_more"] = bool(next_links_continue)
             result["next_links_continue"] = next_links_continue
 
-            return result
+            return with_success_status(result)
 
         except requests.RequestException as e:
             return {

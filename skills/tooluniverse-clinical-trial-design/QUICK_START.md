@@ -283,11 +283,11 @@ These parameter names apply to **both Python SDK and MCP**:
 | Tool | Parameter | Correct Name | Notes |
 |------|-----------|--------------|-------|
 | drugbank_get_drug_basic_info_by_drug_name_or_id | Drug query | `query` | All DrugBank tools use this |
-| drugbank_get_pharmacology | Drug query | `query` | NOT `drug_name_or_drugbank_id` |
-| drugbank_get_safety | Drug query | `query` | NOT `drug_name_or_drugbank_id` |
-| OpenTargets_get_disease_id | Disease name | `disease_name` | Returns Ensembl disease IDs |
+| drugbank_get_pharmacology_by_drug_name_or_drugbank_id | Drug query | `query` | NOT `drug_name_or_drugbank_id` |
+| drugbank_get_safety_by_drug_name_or_drugbank_id | Drug query | `query` | NOT `drug_name_or_drugbank_id` |
+| OpenTargets_get_disease_id_description_by_name | Disease name | `diseaseName` | Returns Open Targets disease IDs (MONDO, EFO) |
 | search_clinical_trials | Condition | `condition` | Separate from `intervention` |
-| FDA_get_warnings_and_cautions | Drug name | `drug_name` | Simple string parameter |
+| FDA_get_warnings_and_cautions_by_drug_name | Drug name | `drug_name` | Simple string parameter |
 | PubMed_search_articles | Search query | `query` | Supports PubMed query syntax |
 
 **Note**: Whether using Python SDK or MCP, the parameter names are the same

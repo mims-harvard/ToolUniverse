@@ -109,8 +109,8 @@ All tool interactions follow a uniform request format:
    {
        "name": "boltz2_docking",
        "arguments": {
-           "protein_id": "1ABC",
-           "ligand_smiles": "CCO"
+           "sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHF",
+           "ligands": [{"id": "L1", "smiles": "CCO"}]
        }
    }
 
@@ -189,8 +189,9 @@ Call Tool Operation
    request = {
        "name": "boltz2_docking",
        "arguments": {
-           "protein_id": "P05067",
-           "ligand_smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"
+           # the sequence itself, not an accession
+           "sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHF",
+           "ligands": [{"id": "L1", "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"}]
        }
    }
 
@@ -217,10 +218,13 @@ Machine Learning Models
 
 .. code-block:: python
 
-   # Protein structure prediction
+   # Protein-ligand co-folding
    {
        "name": "boltz2_docking",
-       "arguments": {"protein_id": "1ABC", "ligand_smiles": "CCO"}
+       "arguments": {
+           "sequence": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHF",
+           "ligands": [{"id": "L1", "smiles": "CCO"}]
+       }
    }
 
    # ADMET property prediction
@@ -254,7 +258,7 @@ Scientific Software Packages
    # Bioinformatics tools
    {
        "name": "get_biopython_info",
-       "arguments": {"package": "Bio.SeqIO"}
+       "arguments": {"include_examples": True}
    }
 
    # Analysis packages
@@ -277,7 +281,11 @@ AI Agents & Tools
    # Hypothesis generation
    {
        "name": "HypothesisGenerator",
-       "arguments": {"context": "Alzheimer's disease treatment"}
+       "arguments": {
+           "context": "Alzheimer's disease treatment",
+           "domain": "neurodegeneration",
+           "number_of_hypotheses": "3"
+       }
    }
 
 Error Handling & Validation
@@ -346,8 +354,8 @@ Expert feedback integration through the protocol:
        "name": "consult_human_expert",
        "arguments": {
            "question": "Which HMG-CoA reductase inhibitor shows best safety profile?",
-           "context": {"compounds": ["lovastatin", "pravastatin", "simvastatin"]},
-           "expertise_required": "pharmacology"
+           "context": "Compounds: lovastatin, pravastatin, simvastatin",
+           "specialty": "pharmacology"
        }
    }
 

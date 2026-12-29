@@ -11,8 +11,8 @@ from ._shared_client import get_shared_client
 def umls_search_concepts(
     query: str,
     sabs: Optional[str] = None,
+    pageSize: Optional[int] = None,
     pageNumber: Optional[int] = 1,
-    pageSize: Optional[int] = 25,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,10 +27,10 @@ def umls_search_concepts(
         Search query (concept name or term)
     sabs : str
         Source abbreviation(s) to filter by (e.g., 'SNOMEDCT_US', 'ICD10CM', 'LOINC',...
-    pageNumber : int
-        Page number for pagination (default: 1)
     pageSize : int
-        Number of results per page (default: 25, max: 25)
+        How many results per page, 1-200, default 200. NLM's documentation calls this...
+    pageNumber : int
+        Which page of results to read, from 1. NLM's documentation no longer lists th...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -50,8 +50,8 @@ def umls_search_concepts(
         for k, v in {
             "query": query,
             "sabs": sabs,
-            "pageNumber": pageNumber,
             "pageSize": pageSize,
+            "pageNumber": pageNumber,
         }.items()
         if v is not None
     }

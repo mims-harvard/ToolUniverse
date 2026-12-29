@@ -484,6 +484,15 @@ class ComposeTool(BaseTool):
         """
         if not self._is_available(tool_name):
             if self.auto_load_dependencies:
+                # A name this run already failed to load fails again: looking for
+                # it reads every tool file and reloads its category, which a
+                # composition that calls it in a loop would repeat each time.
+                # _is_available() came first, so a tool that has been loaded
+                # since then is still used.
+                if tool_name in self._missing_during_run:
+                    print(f"❌ Failed to load tools: {tool_name}")
+                    return f"Invalid function call: Function name {tool_name} not found in loaded tools."
+
                 # Try to load the tool
                 missing_tools = {tool_name}
                 successfully_loaded, still_missing = self._load_missing_dependencies(

@@ -10,16 +10,17 @@
 ```python
 'PubMed_search_articles'          # 35M+ papers - primary biomedical
 'PMC_search_papers'               # Full-text biomedical archive (NIH)
-'EuropePMC_search_articles'       # 42M+ European biomedical (use source='PPR' for preprints)
+'EuropePMC_search_articles'       # 42M+ European biomedical (put SRC:PPR in the query for preprints)
 'BioRxiv_get_preprint'            # Get bioRxiv preprint by DOI (not keyword search)
 'BioRxiv_list_recent_preprints'   # List recent preprints by subject area
 'MedRxiv_get_preprint'            # Get medRxiv preprint by DOI (not keyword search)
-# For preprint keyword search, use: EuropePMC_search_articles(source='PPR')
+# For preprint keyword search: EuropePMC_search_articles(query='SRC:PPR AND <terms>')
+# There is no source argument; the filter goes in the query itself.
 ```
 
 ### Computer Science
 ```python
-'DBLP_search_publications'        # 6M+ CS publications
+'DBLP_search_publications'        # 8.9M CS publications
 'ArXiv_search_papers'             # Physics/CS/math preprints
 'SemanticScholar_search_papers'   # 200M+ AI-ranked papers
 ```
@@ -390,7 +391,7 @@
 # ArXiv
 {'query': 'ti:"transformer" AND abs:"attention mechanism"', 'limit': 50, 'sort_by': 'submittedDate'}
 
-# DBLP (count param `limit` is REQUIRED, not `max_results`)
+# DBLP (count param is `limit`, not `max_results`)
 {'query': 'graph neural network', 'limit': 50}
 
 # SemanticScholar

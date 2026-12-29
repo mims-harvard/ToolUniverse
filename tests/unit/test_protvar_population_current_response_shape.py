@@ -116,16 +116,8 @@ def test_xrefs_are_capped_but_counted():
     assert len(first["xrefs"]) == 25
 
 
-def test_genomic_location_is_optional():
+def test_the_optional_variant_is_left_off_the_url_when_not_given():
     result, urls = _run({"accession": "P04637", "position": 175})
     assert result["status"] == "success"
-    assert result["data"]["genomic_location"] is None
+    assert result["data"]["genomic_variant"] is None
     assert urls == ["https://www.ebi.ac.uk/ProtVar/api/population/P04637/175"]
-
-
-def test_genomic_location_is_passed_through_when_given():
-    result, urls = _run(
-        {"accession": "P04637", "position": 175, "genomic_location": 7675088}
-    )
-    assert result["data"]["genomic_location"] == 7675088
-    assert urls[0].endswith("/population/P04637/175?genomicLocation=7675088")

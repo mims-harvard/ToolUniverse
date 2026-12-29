@@ -19,6 +19,7 @@ Usage:
     logger.debug("This is a debug message")
 """
 
+import functools
 import logging
 import os
 import sys
@@ -218,18 +219,26 @@ def reconfigure_for_stdio() -> None:
     # Ensure third-party rich/traceback pretty outputs do not go to stdout
     try:
         import rich
-        from rich.console import Console
 
-        # Redirect rich default console to stderr in stdio mode
-        rich_console = Console(
-            file=sys.stderr,
-            force_terminal=False,
-            markup=False,
-            highlight=False,
-            emoji=False,
-            soft_wrap=False,
-        )
-        rich.get_console = lambda: rich_console
+        stderr = sys.stderr
+
+        # Redirect rich default console to stderr in stdio mode. Built when rich
+        # first asks for it: rich.console takes 30 ms to import, and `tu` or a
+        # server that prints nothing through rich never needs it.
+        @functools.lru_cache(maxsize=None)
+        def stderr_console():
+            from rich.console import Console
+
+            return Console(
+                file=stderr,
+                force_terminal=False,
+                markup=False,
+                highlight=False,
+                emoji=False,
+                soft_wrap=False,
+            )
+
+        rich.get_console = stderr_console
     except Exception:
         pass
     # Force Python warnings and tracebacks to stderr

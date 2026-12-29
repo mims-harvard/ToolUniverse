@@ -109,7 +109,7 @@ def extract_safety_sections(tu, setid):
 | `PharmGKB_search_drugs` | Search drug annotations | `query` |
 | `PharmGKB_get_clinical_annotations` | Clinical PGx data (one annotation) | `annotation_id` |
 | `PharmGKB_get_drug_details` | PGx labeling | `drug_id` |
-| `PharmGKB_search_variants` | Relevant variants | `drug_id` |
+| `PharmGKB_search_variants` | Relevant variants | `query` (rsID or variant name) |
 
 **Example - Get PGx data**:
 ```python
@@ -191,7 +191,7 @@ genes = tu.tools.KEGG_get_pathway_genes(pathway_id=pathway_id)
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `ReactomeContent_search` | Search pathways | `query`, `species` |
-| `Reactome_get_participants` | Get pathway entities | `pathway_id` |
+| `Reactome_get_participants` | Get pathway entities | `stId` |
 
 **Use**: Understand drug mechanism pathways to contextualize adverse events.
 
@@ -484,8 +484,8 @@ mapping = tu.tools.AdverseEventICDMapper(
 |------|-------|---------|
 | `FAERS_count_reactions_by_drug_event` | `drug="metformin"` / `drug_name="metformin"` | `medicinalproduct="metformin"` |
 | `DailyMed_search_spls` | `name="aspirin"` | `drug_name="aspirin"` |
-| `PharmGKB_search_drugs` | `drug="warfarin"` | `query="warfarin"` |
-| `OpenFDA_search_drug_events` | `drug_name="X"` | `search="patient.drug.medicinalproduct:X"` |
+| `PharmGKB_search_drugs` | - | `query="warfarin"`; `drug`, `drug_name` and `name` are declared aliases and work too |
+| `OpenFDA_search_drug_events` | - | `drug_name="X"`, or `search="patient.drug.medicinalproduct:X"` for a raw openFDA query; both are declared |
 
 ---
 

@@ -15,6 +15,7 @@ import requests
 
 from .base_tool import BaseTool
 from .credentials import has_credential_context
+from .http_utils import redact_url_secrets
 from .tool_registry import register_tool
 
 LDLINK_URL = "https://ldlink.nih.gov/LDlinkRest"
@@ -93,7 +94,7 @@ class LDlinkTool(BaseTool):
                 "error": f"LDlink timed out after {self.timeout}s",
             }
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"LDlink request failed: {e}"}
+            return {"status": "error", "error": f"LDlink request failed: {redact_url_secrets(str(e))}"}
 
         if text.lstrip().startswith("{") and '"error"' in text:
             import json as _json

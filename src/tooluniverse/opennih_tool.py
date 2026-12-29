@@ -155,6 +155,35 @@ class OpenNIHTool(BaseTool):
         )
         return sorted(project_num for project_num, count in counts.items() if count > 1)
 
+    # OpenNIH sends each grant row an `official_url` that is nothing but this
+    # template over the `appl_id` in the same row -- 1,340 of 16,318 characters
+    # (8.2%) of a 20-row answer, against 380 for the ids themselves. The id
+    # stays; the link is dropped and its template is in the tool description.
+    OFFICIAL_URL_TEMPLATE = "https://reporter.nih.gov/project-details/{appl_id}"
+
+    def _drop_derived_official_url(self, normalized: Dict[str, Any]) -> Dict[str, Any]:
+        """Drop `official_url` from rows where it is built from `appl_id`.
+
+        A value that is not the template is left alone: it would be a link the
+        caller cannot rebuild.
+        """
+        if self.operation != "search_grants" or normalized.get("status") != "success":
+            return normalized
+        data = normalized.get("data")
+        rows = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            return normalized
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            appl_id = row.get("appl_id")
+            if appl_id in (None, ""):
+                continue
+            expected = self.OFFICIAL_URL_TEMPLATE.format(appl_id=appl_id)
+            if row.get("official_url") == expected:
+                del row["official_url"]
+        return normalized
+
     def _annotate_contract_warnings(self, normalized: Dict[str, Any]) -> Dict[str, Any]:
         """Add stable interpretation warnings without changing server values."""
         if normalized.get("status") != "success":
@@ -332,7 +361,9 @@ class OpenNIHTool(BaseTool):
                 "tools/call",
                 {"name": self.operation, "arguments": arguments or {}},
             )
-            return self._annotate_contract_warnings(self._normalize_result(result))
+            return self._annotate_contract_warnings(
+                self._drop_derived_official_url(self._normalize_result(result))
+            )
         except requests.exceptions.Timeout:
             return {
                 "status": "error",

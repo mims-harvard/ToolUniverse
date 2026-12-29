@@ -325,6 +325,12 @@ class CompoundDrugProfileTool(BaseTool):
             rxd = (rx or {}).get("data") or {}
             if rxd.get("primary_rxcui"):
                 out["rxcui"] = str(rxd["primary_rxcui"])
+            elif rxd.get("rxcuis"):
+                note(
+                    "rxnorm",
+                    f"RxNorm has several concepts for this name: "
+                    f"{', '.join(map(str, rxd['rxcuis']))}",
+                )
 
         if CHEMBL_ID.match(drug):
             note(

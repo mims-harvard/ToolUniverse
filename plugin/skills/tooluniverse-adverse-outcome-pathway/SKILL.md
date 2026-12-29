@@ -27,7 +27,7 @@ Do NOT use for FDA-approved drugs with FAERS data — use `tooluniverse-toxicolo
 
 | Tool | Purpose | Key Params |
 |------|---------|-----------|
-| `AOPWiki_list_aops` | Discover AOPs by keyword | `keyword` (organ, effect, or target name) |
+| `AOPWiki_list_aops` | Discover AOPs by keyword | `search` (organ, effect, or target name) |
 | `AOPWiki_get_aop` | Full AOP details: MIE, key events, stressors | `aop_id` (int) |
 | `PubChemTox_get_toxicity_summary` | Narrative toxicity overview | `cid` (PubChem CID) |
 | `PubChemTox_get_ghs_classification` | GHS hazard category + pictograms | `cid` |
@@ -56,9 +56,9 @@ Note: CTD tools accept the chemical name directly (`input_terms` param) — no C
 Find relevant AOPs by searching organ targets and mechanism keywords.
 
 ```
-AOPWiki_list_aops(keyword="lung")          # organ-level
-AOPWiki_list_aops(keyword="DNA damage")    # mechanism-level
-AOPWiki_list_aops(keyword="AhR")           # receptor-level
+AOPWiki_list_aops(search="lung")          # organ-level
+AOPWiki_list_aops(search="DNA damage")    # mechanism-level
+AOPWiki_list_aops(search="AhR")           # receptor-level
 ```
 
 Select 2-4 candidate AOPs from results, then retrieve full details:
@@ -101,7 +101,7 @@ Cross-reference CTD gene targets with AOP key event genes from Phase 2.
 
 | Tool | Required | Optional | Notes |
 |------|---------|---------|-------|
-| `AOPWiki_list_aops` | `keyword` | — | Use organ ("liver"), effect ("apoptosis"), or receptor ("PPARalpha") |
+| `AOPWiki_list_aops` | `search` | — | Use organ ("liver"), effect ("apoptosis"), or receptor ("PPARalpha") |
 | `AOPWiki_get_aop` | `aop_id` | — | Integer ID from list_aops output |
 | `PubChemTox_get_toxicity_summary` | `cid` | — | PubChem CID integer |
 | `PubChemTox_get_ghs_classification` | `cid` | — | Returns pictogram_labels e.g. "Health Hazard" |

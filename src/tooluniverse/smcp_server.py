@@ -9,7 +9,8 @@ It creates a minimal SMCP server that exposes all ToolUniverse tools as MCP tool
 import argparse
 import os
 import sys
-from .smcp import SMCP
+from .blas_threads import one_blas_thread_unless_set
+from .smcp import DEFAULT_MAX_WORKERS, SMCP
 
 
 def _valid_port(value: str) -> int:
@@ -36,6 +37,16 @@ def _enforce_cli_bind_security(transport: str, host: str) -> None:
         enforce_bind_security(host)
 
 
+def _add_max_workers_arg(parser) -> None:
+    """Add the shared --max-workers option to a parser or argument group."""
+    parser.add_argument(
+        "--max-workers",
+        type=_positive_int,
+        default=DEFAULT_MAX_WORKERS,
+        help="Maximum worker threads for concurrent execution (default: %(default)s)",
+    )
+
+
 def _add_profile_args(parser: argparse.ArgumentParser) -> None:
     """Add the shared --load / --workspace / --global argument group to *parser*."""
     group = parser.add_argument_group("Profile Configuration")
@@ -47,12 +58,12 @@ def _add_profile_args(parser: argparse.ArgumentParser) -> None:
         help="""Load profile configuration (preset/workspace).
 
 Supports multiple formats:
-  \u2022 HuggingFace:      username/repo, hf:username/repo@v1.0.0
+  \u2022 HuggingFace:      hf:username/repo
   \u2022 Local files:      ./config.yaml, /absolute/path.yaml
   \u2022 HTTP URLs:        https://example.com/config.yaml
 
 Examples:
-  --load "community/proteomics-toolkit"
+  --load "hf:username/repo"
   --load "./my-config.yaml"
   --load "https://example.com/config.yaml"
         """,
@@ -88,8 +99,8 @@ Examples:
   # Start server with all tools using HTTP transport
   tooluniverse-smcp-server
 
-  # Start with specific categories
-  tooluniverse-smcp-server --categories uniprot ChEMBL opentarget
+  # Load specific categories: use tooluniverse-smcp, this command loads all tools
+  tooluniverse-smcp --categories uniprot ChEMBL opentarget
 
   # Start with hooks enabled
   tooluniverse-smcp-server --hooks-enabled
@@ -104,7 +115,7 @@ Examples:
   tooluniverse-smcp-server --compact-mode
 
   # Load Profile configuration
-  tooluniverse-smcp-server --load "community/proteomics-toolkit"
+  tooluniverse-smcp-server --load "hf:username/repo"
   tooluniverse-smcp-server --load "./my-config.yaml"
         """,
     )
@@ -142,6 +153,7 @@ Examples:
         default="ToolUniverse SMCP Server",
         help="Server name (default: ToolUniverse SMCP Server)",
     )
+    _add_max_workers_arg(server_group)
     parser.add_argument(
         "--compact-mode",
         action="store_true",
@@ -199,7 +211,7 @@ Examples:
             use_global=args.use_global,
             auto_expose_tools=True,
             search_enabled=True,
-            max_workers=5,
+            max_workers=args.max_workers,
             hooks_enabled=hooks_enabled,
             hook_config=hook_config,
             hook_type=args.hook_type,
@@ -208,6 +220,7 @@ Examples:
         )
 
         # Run server with streamable-http transport
+        one_blas_thread_unless_set()
         server.run_simple(transport="http", host=args.host, port=args.port)
 
     except KeyboardInterrupt:
@@ -218,13 +231,8 @@ Examples:
         sys.exit(1)
 
 
-def run_stdio_server():
-    """
-    Run SMCP server with stdio transport for Claude Desktop integration
-
-    This function provides compatibility with the original MCP server's run_claude_desktop function.
-    It accepts the same arguments as run_smcp_server but forces transport='stdio'.
-    """
+def _keep_stdout_for_the_protocol():
+    """Send log lines to stderr: in stdio mode a client reads stdout as JSON-RPC."""
     # Set environment variable and reconfigure logging for stdio mode
     os.environ["TOOLUNIVERSE_STDIO_MODE"] = "1"
 
@@ -241,12 +249,22 @@ def run_stdio_server():
     except Exception:
         pass
 
+
+def run_stdio_server():
+    """
+    Run SMCP server with stdio transport for Claude Desktop integration
+
+    This function provides compatibility with the original MCP server's run_claude_desktop function.
+    It accepts the same arguments as run_smcp_server but forces transport='stdio'.
+    """
+    _keep_stdout_for_the_protocol()
+
     parser = argparse.ArgumentParser(
         description="Start SMCP (Scientific Model Context Protocol) Server with stdio transport",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Start server with all tools using stdio transport (hooks enabled by default)
+  # Start server with all tools using stdio transport
   tooluniverse-smcp-stdio
 
   # Start with specific categories
@@ -293,7 +311,7 @@ Examples:
   tooluniverse-smcp-stdio --compact-mode
 
   # Load Profile configuration
-  tooluniverse-smcp-stdio --load "hf:community/proteomics-toolkit"
+  tooluniverse-smcp-stdio --load "hf:username/repo"
   tooluniverse-smcp-stdio --load "./my-config.yaml"
   tooluniverse-smcp-stdio --load "https://example.com/config.yaml"
         """,
@@ -378,12 +396,7 @@ Examples:
         action="store_true",
         help="Disable intelligent search functionality",
     )
-    parser.add_argument(
-        "--max-workers",
-        type=_positive_int,
-        default=5,
-        help="Maximum worker threads for concurrent execution (default: 5)",
-    )
+    _add_max_workers_arg(parser)
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Enable verbose logging"
     )
@@ -648,6 +661,7 @@ Examples:
         )
 
         # Run server with stdio transport (forced)
+        one_blas_thread_unless_set()
         server.run_simple(transport="stdio")
 
     except KeyboardInterrupt:
@@ -717,7 +731,7 @@ Examples:
   tooluniverse-smcp --compact-mode --transport stdio
 
   # Load Profile configuration
-  tooluniverse-smcp --load "community/proteomics-toolkit" --port 8000
+  tooluniverse-smcp --load "hf:username/repo" --port 8000
   tooluniverse-smcp --load "./my-config.yaml" --transport stdio
         """,
     )
@@ -820,12 +834,7 @@ Examples:
         action="store_true",
         help="Disable intelligent search functionality",
     )
-    parser.add_argument(
-        "--max-workers",
-        type=_positive_int,
-        default=5,
-        help="Maximum worker threads for concurrent execution (default: 5)",
-    )
+    _add_max_workers_arg(parser)
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Enable verbose logging"
     )
@@ -945,8 +954,12 @@ Examples:
             sys.exit(1)
         return
 
+    stdout = sys.stdout
     try:
         _enforce_cli_bind_security(args.transport, args.host)
+        if args.transport == "stdio":
+            _keep_stdout_for_the_protocol()
+            sys.stdout = sys.stderr
         print(f"🚀 Starting {args.name}...")
         print(f"📡 Transport: {args.transport}")
         if args.transport in ["http", "sse"]:
@@ -1052,6 +1065,8 @@ Examples:
         )
 
         # Run server
+        one_blas_thread_unless_set()
+        sys.stdout = stdout
         server.run_simple(transport=args.transport, host=args.host, port=args.port)
 
     except KeyboardInterrupt:
@@ -1064,6 +1079,8 @@ Examples:
 
             traceback.print_exc()
         sys.exit(1)
+    finally:
+        sys.stdout = stdout
 
 
 def run_default_stdio_server():
@@ -1083,7 +1100,7 @@ def run_default_stdio_server():
             "examples:\n"
             "  tooluniverse\n"
             "  tooluniverse --load ./life-science.yaml\n"
-            "  tooluniverse --load hf:community/genomics-tools\n"
+            "  tooluniverse --load hf:username/repo\n"
             "  tooluniverse --global\n\n"
             "For advanced options (hooks, tool filtering, etc.) use:\n"
             "  tooluniverse-smcp-stdio --help\n"

@@ -46,9 +46,10 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. Omit this parameter to include all reports regardless of death outcome."
+          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "reactionmeddraverse": {
           "type": "string",
@@ -130,6 +131,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -347,6 +352,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -554,6 +563,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -761,6 +774,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -971,6 +988,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1185,6 +1206,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1421,6 +1446,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1584,6 +1613,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1746,6 +1779,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1903,9 +1940,10 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. Omit this parameter to include all reports regardless of death outcome."
+          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "manufacturer_name": {
           "type": "string",
@@ -1980,6 +2018,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2192,6 +2234,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2404,6 +2450,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2619,6 +2669,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2838,6 +2892,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3079,6 +3137,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3243,6 +3305,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3416,6 +3482,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3591,6 +3661,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {

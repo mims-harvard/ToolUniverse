@@ -1,7 +1,7 @@
 """
 MetaCyc_search_pathways
 
-Search MetaCyc for metabolic pathways by name or keyword. Returns pathway IDs and basic informati...
+Search MetaCyc for metabolic pathways whose name contains the query. Returns each matching pathwa...
 """
 
 from typing import Any, Optional, Callable
@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def MetaCyc_search_pathways(
     query: str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "search_pathways",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search MetaCyc for metabolic pathways by name or keyword. Returns pathway IDs and basic informati...
+    Search MetaCyc for metabolic pathways whose name contains the query. Returns each matching pathwa...
 
     Parameters
     ----------

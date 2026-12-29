@@ -14,6 +14,8 @@ import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import quote_value
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 EBI_TAXONOMY_BASE = "https://www.ebi.ac.uk/ena/taxonomy/rest"
@@ -38,6 +40,7 @@ class EBITaxonomyTool(BaseTool):
             "endpoint_type", "tax_by_id"
         )
 
+    @species_params(tax_id=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the EBI Taxonomy API call."""
         try:
@@ -146,7 +149,7 @@ class EBITaxonomyTool(BaseTool):
                 ),
             }
 
-        url = f"{EBI_TAXONOMY_BASE}/scientific-name/{name}"
+        url = f"{EBI_TAXONOMY_BASE}/scientific-name/{quote_value(name)}"
         response = requests.get(
             url, headers={"Accept": "application/json"}, timeout=self.timeout
         )
@@ -191,7 +194,7 @@ class EBITaxonomyTool(BaseTool):
         if not name:
             return {"status": "error", "error": "name parameter is required"}
 
-        url = f"{EBI_TAXONOMY_BASE}/any-name/{name}"
+        url = f"{EBI_TAXONOMY_BASE}/any-name/{quote_value(name)}"
         response = requests.get(
             url, headers={"Accept": "application/json"}, timeout=self.timeout
         )
@@ -236,7 +239,7 @@ class EBITaxonomyTool(BaseTool):
         if not query:
             return {"status": "error", "error": "query parameter is required"}
 
-        url = f"{EBI_TAXONOMY_BASE}/suggest-for-search/{query}"
+        url = f"{EBI_TAXONOMY_BASE}/suggest-for-search/{quote_value(query)}"
         response = requests.get(
             url, headers={"Accept": "application/json"}, timeout=self.timeout
         )

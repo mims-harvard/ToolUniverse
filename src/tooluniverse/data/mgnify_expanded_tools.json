@@ -1,7 +1,7 @@
 [
   {
     "name": "MGnify_get_genome",
-    "description": "Get detailed genome information from the MGnify genome catalog. Returns assembly quality metrics (completeness, contamination, N50), taxonomy, geographic origin, rRNA counts, protein count, pangenome statistics, and cross-references to ENA. Example: MGYG000000001 returns a high-quality Firmicutes isolate genome with 98.6% completeness.",
+    "description": "Get detailed genome information from the MGnify genome catalog. Returns assembly quality metrics (completeness, contamination, N50), taxonomy, geographic origin, rRNA counts, protein count, pangenome statistics, and cross-references to ENA. Example: MGYG000000001 returns a high-quality isolate genome (class Clostridia) with more than 98% completeness. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names what v2 leaves empty.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -53,7 +53,10 @@
               "type": "integer"
             },
             "num_proteins": {
-              "type": "integer"
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "gc_content": {
               "type": "number"
@@ -62,7 +65,10 @@
               "type": "integer"
             },
             "geographic_origin": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "accession": {
               "type": [
@@ -283,7 +289,7 @@
   },
   {
     "name": "MGnify_search_genomes",
-    "description": "Search the MGnify genome catalog by GTDB taxonomy lineage with explicit page pagination. Returns genome quality metrics, taxonomy, and protein counts. Response metadata exposes total_results, total_pages, has_more, and next_page. Taxonomy names follow GTDB: use 'Bacteroidota', 'Bacillota', or 'Pseudomonadota' rather than older NCBI-style phylum names.",
+    "description": "Search the MGnify genome catalog by GTDB taxonomy lineage with explicit page pagination. Returns genome quality metrics, taxonomy, and protein counts. Response metadata exposes total_results, total_pages, has_more, and next_page. Taxonomy names follow GTDB: use 'Bacteroidota', 'Bacillota', or 'Pseudomonadota' rather than older NCBI-style phylum names. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names what v2 leaves empty.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -347,7 +353,10 @@
                 "type": "integer"
               },
               "num_proteins": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "gc_content": {
                 "type": [
@@ -408,7 +417,7 @@
               },
               "busco_completeness": {
                 "type": [
-                  "string",
+                  "number",
                   "null"
                 ]
               },
@@ -462,7 +471,7 @@
               },
               "pangenome_size": {
                 "type": [
-                  "string",
+                  "integer",
                   "null"
                 ]
               },
@@ -491,7 +500,7 @@
   },
   {
     "name": "MGnify_list_biomes",
-    "description": "Browse the MGnify biome hierarchy with explicit page pagination. Returns biome identifiers, names, and sample counts. Response metadata exposes total_results, total_pages, has_more, and next_page so the complete hierarchy can be traversed.",
+    "description": "Browse the MGnify biome hierarchy with explicit page pagination. Returns biome identifiers, names, and sample counts. Response metadata exposes total_results, total_pages, has_more, and next_page so the complete hierarchy can be traversed. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names what v2 leaves empty.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -554,7 +563,10 @@
                 "type": "string"
               },
               "samples_count": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             }
           }
@@ -575,7 +587,7 @@
   },
   {
     "name": "MGnify_get_study_detail",
-    "description": "Get detailed information about a specific MGnify metagenomics study. Returns study name, abstract, associated BioProject, centre, public/private status, sample count, and biomes. Complementary to MGnify_search_studies which lists studies; use MGnify_list_analyses / MGnify_list_analysis_downloads for exact analyses/downloads counts (this endpoint does not provide them). Example: MGYS00002008 is a Tara Oceans marine metagenomics study.",
+    "description": "Get detailed information about a specific MGnify metagenomics study. Returns study name, abstract, associated BioProject, centre, public/private status, sample count, and biomes. Complementary to MGnify_search_studies which lists studies; use MGnify_list_analyses / MGnify_list_analysis_downloads for exact analyses/downloads counts (this endpoint does not provide them). Example: MGYS00002008 is a Tara Oceans marine metagenomics study. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names what v2 leaves empty.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -613,13 +625,22 @@
               "type": "string"
             },
             "study_abstract": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "bioproject": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "centre_name": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "biomes": {
               "type": "array",
@@ -754,7 +775,10 @@
             "type": "string"
           },
           "rank": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "domain": {
             "type": [
@@ -763,7 +787,11 @@
             ]
           },
           "count": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Reads or contigs assigned to the taxon. Null when the MGnify API has no number for it (pipeline V6); see metadata.note."
           },
           "lineage": {
             "type": "string"
@@ -799,7 +827,7 @@
   },
   {
     "name": "MGnify_get_go_terms",
-    "description": "Get a page of Gene Ontology annotations from a MGnify analysis, including accession, description, count, and category. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set.",
+    "description": "Get a page of Gene Ontology annotations from a MGnify analysis, including accession, description, count, and category. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set. Read from the summary file that MGnify publishes for the analysis (metadata.source_file).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -879,7 +907,7 @@
   },
   {
     "name": "MGnify_get_interpro",
-    "description": "Get a page of InterPro protein-domain annotations from a MGnify analysis, including accession, description, and count. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set.",
+    "description": "Get a page of InterPro protein-domain annotations from a MGnify analysis, including accession, description, and count. Response metadata exposes total_results, total_pages, has_more, and next_page; follow next_page to retrieve the complete annotation set. Analyses of pipelines V1-V4 have these counts only in MGnify's old API v1, which can fail. Read from the summary file that MGnify publishes for the analysis (metadata.source_file).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -957,7 +985,7 @@
   },
   {
     "name": "MGnify_get_samples",
-    "description": "List MGnify biological samples with geographic, host, and environment provenance. Pass sample_accession for one record, or omit it to page through samples filtered by study_accession or biome. List responses expose total_results, total_pages, has_more, and next_page; follow next_page to avoid first-page truncation.",
+    "description": "List MGnify biological samples with geographic, host, and environment provenance. Pass sample_accession for one record, or omit it to page through samples filtered by study_accession or biome. List responses expose total_results, total_pages, has_more, and next_page; follow next_page to avoid first-page truncation. Reads MGnify API v1 while it answers (data frozen since June 2026), otherwise v2, which holds less: metadata.api_version says which, and metadata.fields_not_provided names what v2 leaves empty.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1234,7 +1262,8 @@
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "description": "Address of the file on MGnify's file server."
               },
               "alias": {
                 "type": [

@@ -16,6 +16,10 @@ crop ontologies together.
 API: https://browser.planteome.org/api (documented at
 planteome.org/web_services)
 No authentication required.
+
+The two search endpoints answer with at most 10 rows, report no result total
+and take no paging parameter, so `limit` is capped at 10 and every answer says
+in `metadata` whether the rows are the whole result set.
 """
 
 from typing import Any, Dict, List
@@ -26,6 +30,23 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 PLANTEOME_API_URL = "https://browser.planteome.org/api"
+
+# Planteome's /api/search/* endpoints answer with exactly 10 rows and nothing
+# else: they expose no result total and accept no paging parameter. Measured
+# 2026-12-28 against /api/search/ontology and /api/search/annotation -- rows,
+# start, limit, size, page, offset, count, n, fl and sort are all ignored (the
+# response's own `arguments` echo keeps only `q` and `fq`), and every query,
+# broad or narrow, comes back with at most 10 hits. So a caller's `limit` can
+# only ever cut those 10 further, never reach past them, and a full page of 10
+# may be a cut result set that the service gives no way to measure or continue.
+PLANTEOME_SEARCH_MAX_ROWS = 10
+
+_SEARCH_CUT_NOTE = (
+    "Planteome's /api/search endpoint returns at most "
+    f"{PLANTEOME_SEARCH_MAX_ROWS} rows per query, exposes no result total and "
+    "accepts no paging parameter, so this result set may be incomplete and the "
+    "remainder cannot be fetched. Narrow the query to surface other matches."
+)
 
 # The fields that make up an ontology term. Besides the label, definition
 # (`description`), synonyms and obsolete flag, a term lookup carries its
@@ -134,11 +155,50 @@ class PlanteomeTool(BaseTool):
             return self._search_annotations(arguments)
         return {"status": "error", "error": f"Unknown operation: {self.operation}"}
 
-    def _limit(self, arguments: Dict[str, Any], default: int = 20) -> int:
+    def _limit(
+        self, arguments: Dict[str, Any], default: int = PLANTEOME_SEARCH_MAX_ROWS
+    ) -> int:
         try:
-            return max(1, min(int(arguments.get("limit") or default), 100))
+            return max(
+                1,
+                min(int(arguments.get("limit") or default), PLANTEOME_SEARCH_MAX_ROWS),
+            )
         except (TypeError, ValueError):
             return default
+
+    @staticmethod
+    def _search_metadata(
+        query: str,
+        hits: List[Dict[str, Any]],
+        limit: int,
+        arguments: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Report what the caller got and what the service would not give.
+
+        The endpoint hands back at most ``PLANTEOME_SEARCH_MAX_ROWS`` rows with
+        no total, so a full page means "there may be more and you cannot ask
+        for them", and a short page is the whole result set. A `limit` above
+        that cap was clamped, which `limit_requested` makes visible.
+        """
+        received = len(hits)
+        capped_by_service = received >= PLANTEOME_SEARCH_MAX_ROWS
+        metadata = {
+            "query": query,
+            "returned": min(received, limit),
+            "limit": limit,
+            "service_max_rows": PLANTEOME_SEARCH_MAX_ROWS,
+            "total_results": None,
+            "truncated_by_limit": received > limit,
+            "result_set_complete": not capped_by_service and received <= limit,
+            "source": "Planteome (planteome.org)",
+        }
+        requested = arguments.get("limit")
+        if isinstance(requested, int) and not isinstance(requested, bool):
+            if requested != limit:
+                metadata["limit_requested"] = requested
+        if not metadata["result_set_complete"]:
+            metadata["note"] = _SEARCH_CUT_NOTE
+        return metadata
 
     def _search_terms(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = (arguments.get("query") or "").strip()
@@ -157,11 +217,7 @@ class PlanteomeTool(BaseTool):
         return {
             "status": "success",
             "data": [_summarize(h, _TERM_FIELDS) for h in hits[:limit]],
-            "metadata": {
-                "query": query,
-                "returned": min(len(hits), limit),
-                "source": "Planteome (planteome.org)",
-            },
+            "metadata": self._search_metadata(query, hits, limit, arguments),
         }
 
     def _get_term(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -218,9 +274,5 @@ class PlanteomeTool(BaseTool):
         return {
             "status": "success",
             "data": [_summarize(h, _ANNOTATION_FIELDS) for h in hits[:limit]],
-            "metadata": {
-                "query": query,
-                "returned": min(len(hits), limit),
-                "source": "Planteome (planteome.org)",
-            },
+            "metadata": self._search_metadata(query, hits, limit, arguments),
         }

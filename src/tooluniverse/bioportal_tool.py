@@ -9,7 +9,9 @@ details, hierarchical browsing, text annotation, and cross-ontology
 mappings.
 
 API: https://data.bioontology.org/
-Uses public demo API key (free, no registration needed).
+Every call needs an API key. BIOPORTAL_API_KEY, if set, is the caller's own;
+without it the tools fall back to a key shared by every ToolUniverse install,
+whose rate allowance is therefore shared too.
 """
 
 import requests
@@ -18,8 +20,12 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 BIOPORTAL_BASE_URL = "https://data.bioontology.org"
-# Public demo API key available at http://bioportal.bioontology.org/
-BIOPORTAL_API_KEY = "8b5b7825-538d-40e0-9e9e-5ab9274a9aeb"
+# Last-resort key, shared by everyone who installs ToolUniverse. BioPortal
+# counts requests per key ("An API Key is required to access any API call" --
+# https://data.bioontology.org/documentation), so one busy installation can
+# spend the allowance for all of them. Set BIOPORTAL_API_KEY to your own key
+# -- free, from your BioPortal account page -- and it is used instead.
+BIOPORTAL_SHARED_API_KEY = "8b5b7825-538d-40e0-9e9e-5ab9274a9aeb"
 
 
 @register_tool("BioPortalTool")
@@ -34,7 +40,7 @@ class BioPortalTool(BaseTool):
     Supports: cross-ontology search, concept detail lookup, text annotation
     with ontology terms, and concept hierarchy traversal.
 
-    Uses public demo API key (no registration required).
+    Uses BIOPORTAL_API_KEY when it is set, otherwise a shared fallback key.
     """
 
     def __init__(self, tool_config: Dict[str, Any]):
@@ -42,6 +48,23 @@ class BioPortalTool(BaseTool):
         self.timeout = tool_config.get("timeout", 30)
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search")
+
+    def _api_key(self) -> str:
+        """The caller's own BioPortal key when there is one.
+
+        BIOPORTAL_API_KEY is read per request (a hosted deployment can scope
+        it to one tenant) and falls back to the environment variable. Only
+        when neither supplies one is the key built into this module used, so
+        a caller with their own key no longer shares an allowance with every
+        other ToolUniverse installation.
+        """
+        return self.credential("BIOPORTAL_API_KEY") or BIOPORTAL_SHARED_API_KEY
+
+    def _key_source(self) -> str:
+        """Which key the last/next call uses, named but never shown."""
+        if self.credential("BIOPORTAL_API_KEY"):
+            return "key from BIOPORTAL_API_KEY"
+        return "shared fallback key (set BIOPORTAL_API_KEY for your own allowance)"
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the BioPortal API call."""
@@ -58,9 +81,31 @@ class BioPortalTool(BaseTool):
                 "error": "Failed to connect to BioPortal API (data.bioontology.org). The server may be blocking connections from your network or IP address.",
             }
         except requests.exceptions.HTTPError as e:
+            code = e.response.status_code
+            if code in (401, 403):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"BioPortal rejected the API key (HTTP {code}). The "
+                        f"request used the {self._key_source()}. A BioPortal "
+                        "key is free: register at "
+                        "https://bioportal.bioontology.org/, copy the key from "
+                        "your account page, and set BIOPORTAL_API_KEY."
+                    ),
+                    "api_key_source": self._key_source(),
+                }
+            if code == 429:
+                return {
+                    "status": "error",
+                    "error": (
+                        "BioPortal refused the request as over its rate limit "
+                        f"(HTTP 429). The request used the {self._key_source()}."
+                    ),
+                    "api_key_source": self._key_source(),
+                }
             return {
                 "status": "error",
-                "error": f"BioPortal API HTTP error: {e.response.status_code}",
+                "error": f"BioPortal API HTTP error: {code}",
             }
         except Exception as e:
             return {
@@ -120,7 +165,7 @@ class BioPortalTool(BaseTool):
         url = f"{BIOPORTAL_BASE_URL}/search"
         params = {
             "q": query,
-            "apikey": BIOPORTAL_API_KEY,
+            "apikey": self._api_key(),
             "pagesize": page_size,
             "page": page,
             "display_links": "false",
@@ -203,7 +248,7 @@ class BioPortalTool(BaseTool):
 
         url = f"{BIOPORTAL_BASE_URL}/ontologies/{ontology}/classes/{encoded_id}"
         params = {
-            "apikey": BIOPORTAL_API_KEY,
+            "apikey": self._api_key(),
             "display_links": "false",
             "display_context": "false",
         }
@@ -242,7 +287,7 @@ class BioPortalTool(BaseTool):
 
         url = f"{BIOPORTAL_BASE_URL}/annotator"
         payload = {
-            "apikey": BIOPORTAL_API_KEY,
+            "apikey": self._api_key(),
             "text": text,
             "longest_only": str(longest_only).lower(),
             "include": "prefLabel",
@@ -318,7 +363,7 @@ class BioPortalTool(BaseTool):
             return controls
         page_size, page = controls
         params = {
-            "apikey": BIOPORTAL_API_KEY,
+            "apikey": self._api_key(),
             "display_links": "false",
             "display_context": "false",
             "pagesize": page_size,

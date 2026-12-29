@@ -2,7 +2,7 @@
   {
     "name": "ZINC_get_compound",
     "type": "ZincTool",
-    "description": "Get the structure and computed properties for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (https://cartblanche22.docking.org/substance/{id}.json). Returns SMILES, molecular formula, molecular weight (mwt), calculated LogP, heavy/hetero atom counts, ring count, InChI, InChIKey, source database (zinc20/zinc22), and the number of vendor catalogs offering it (n_catalogs). Use ZINC_get_purchasable for the full vendor/price list, or ZINC_search_by_smiles to find a ZINC ID from a structure. Replaces the retired zinc15.docking.org service.",
+    "description": "Get the structure and computed properties for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (https://cartblanche22.docking.org/substance/{id}.json). Returns SMILES, molecular formula, molecular weight (mwt), calculated LogP, heavy/hetero atom counts, ring count, InChI, InChIKey, source database (zinc20/zinc22), and the number of vendor catalogs offering it (n_catalogs). Use ZINC_get_purchasable for the full vendor/price list, or ZINC_search_by_smiles to find a ZINC ID from a structure. Replaces the retired zinc15.docking.org service. CartBlanche is usually under a second but goes quiet for stretches (measured 2026-12-28: ten of twelve lookups a minute apart took 0.7 s, one took 29.4 s for the same answer), so this lookup waits up to 120 s before reporting the service as unreachable; a timeout is an outage, never an answer about the compound.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -137,7 +137,7 @@
   {
     "name": "ZINC_get_purchasable",
     "type": "ZincTool",
-    "description": "Get the vendor/catalog purchasability and price list for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (the `catalogs` array of /substance/{id}.json). Returns each catalog's name, supplier code, price, quantity, unit, shipping estimate, purchasable flag, and order URL, plus a total vendor_count. Use this to check commercial availability of a known compound for virtual screening. Find a ZINC ID first with ZINC_search_by_smiles. Replaces the retired zinc15.docking.org service.",
+    "description": "Get the vendor/catalog purchasability and price list for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (the `catalogs` array of /substance/{id}.json). Returns each catalog's name, supplier code, price, quantity, unit, shipping estimate, purchasable flag, and order URL, plus a total vendor_count. Use this to check commercial availability of a known compound for virtual screening. Find a ZINC ID first with ZINC_search_by_smiles. Replaces the retired zinc15.docking.org service. CartBlanche is usually under a second but goes quiet for stretches (measured 2026-12-28: ten of twelve lookups a minute apart took 0.7 s, one took 29.4 s for the same answer), so this lookup waits up to 120 s before reporting the service as unreachable; a timeout is an outage, never an answer about the compound.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -271,7 +271,7 @@
   {
     "name": "ZINC_search_by_smiles",
     "type": "ZincTool",
-    "description": "Structure-search the ZINC22 (and legacy ZINC20) database by SMILES via the CartBlanche22 async structure-search API. Submits the query, polls for completion (within 30s), and returns matching compounds with zinc_id, SMILES, the matched substructure SMILES, formula, MW, LogP, InChIKey, source database, and vendor-catalog count. Use dist=0 (default) for exact matches and a small positive dist (e.g. 1-4) for graph-edit-distance similarity; adist is the anonymized (atom-type-agnostic) distance. Returns the ZINC IDs you then feed to ZINC_get_compound / ZINC_get_purchasable. Replaces the retired zinc15.docking.org service. NOTE (checked 2026-09-20): the CartBlanche structure-search job now submits and completes, but the upstream returned zero hits for every SMILES tried (benzene, aspirin, paracetamol, ibuprofen; zinc20 and zinc22), including when queried directly, so an empty result currently reflects the service rather than the query.",
+    "description": "Structure-search ZINC by SMILES on SmallWorld (https://sw.docking.org), the graph-search service UCSF runs beside ZINC and links from CartBlanche's own pages. Returns the nearest hits with ZINC id, SMILES, the graph edit distance from the query, ECFP4 and Daylight similarity, formula and molecular weight, and names the ZINC database searched with the number of compounds it holds. A hit at distance 0 has the same molecular graph as the query (match 'exact'); stereochemistry is not part of that graph, so every stereoisomer of the query is reported as exact. Measured 2026-12-27: dist 0 answers in about a second on every set, including ZINC20-All's 1.9 billion compounds; from dist 2 up SmallWorld often ends a search on the large sets before it is finished, and the answer then carries search_complete false with the hits found by then. ZINC-22 cannot be searched here (it is on swp.docking.org, which needs a login). CartBlanche's own structure search is not used: it answers SUCCESS with an empty hit list for every SMILES, including the structures of compounds it serves by id.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -285,33 +285,36 @@
         },
         "smiles": {
           "type": "string",
-          "description": "SMILES string to search for. Examples: c1ccccc1 (benzene), CC(=O)Oc1ccccc1C(=O)O (aspirin), CCO (ethanol)"
+          "description": "SMILES of the query structure. Examples: c1ccccc1 (benzene), CC(=O)Oc1ccccc1C(=O)O (aspirin), CCO (ethanol). SmallWorld reads the molecular graph; stereochemistry in the SMILES is ignored."
         },
         "dist": {
           "type": "integer",
           "minimum": 0,
           "maximum": 12,
           "default": 0,
-          "description": "Graph-edit-distance for similarity search. 0 = exact match; higher = more permissive (more, less similar hits)."
-        },
-        "adist": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 12,
-          "default": 0,
-          "description": "Anonymized (atom-type-agnostic) graph-edit-distance. 0 = exact on the anonymized graph."
+          "description": "How many graph edits a hit may be from the query. 0 (default) returns the query's own structure plus the molecules that share its skeleton, each labelled with its own distance, and finishes on every database; 1-4 widens the search to real analogues but is often cut short by the server on the large sets (search_complete then says so). Maximum 12."
         },
         "database": {
           "type": "string",
-          "default": "zinc20,zinc22",
-          "description": "Comma-separated databases to search: zinc20, zinc22, or both (default)."
+          "enum": [
+            "all-zinc",
+            "in-stock",
+            "informer-set",
+            "interesting",
+            "old-in-stock",
+            "wait-ok",
+            "zinc20-all",
+            "zinc20-forsale"
+          ],
+          "default": "zinc20-all",
+          "description": "Which ZINC set to search, resolved against SmallWorld's current release: zinc20-all (1.9B, every ZINC20 compound), zinc20-forsale (1.9B, offered for sale), all-zinc (1.6B, ZINC's current all-compound set), wait-ok (878M, in stock or make-on-demand), old-in-stock (14M, the previous in-stock release), in-stock (11M, a vendor has it on the shelf), informer-set (3.6M, deliverable within about a week), interesting (321K, drugs, bioactives, natural products). The smaller the set, the more often the search finishes. Sizes measured 2026-12-27."
         },
         "count": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100,
           "default": 10,
-          "description": "Maximum number of results to return (default: 10, max: 100)"
+          "description": "Maximum number of hits to return, nearest first (default: 10, max: 100)."
         }
       },
       "required": [
@@ -330,60 +333,60 @@
                   "string",
                   "null"
                 ],
-                "description": "ZINC compound identifier"
+                "description": "ZINC identifier, as CartBlanche serves it (ZINC + 12 digits); null when the database's own id is not a ZINC id."
+              },
+              "database_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The id SmallWorld returned for the hit in this database."
               },
               "smiles": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Canonical SMILES of the hit"
+                "description": "SMILES of the hit."
               },
-              "matched_smiles": {
+              "distance": {
                 "type": [
-                  "string",
+                  "integer",
                   "null"
                 ],
-                "description": "The matched substructure/query SMILES"
+                "description": "Graph edit distance from the query; 0 is the same molecular graph."
+              },
+              "match": {
+                "type": "string",
+                "description": "'exact' at distance 0, 'near' above it."
+              },
+              "ecfp4_similarity": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "ECFP4 Tanimoto similarity to the query, as SmallWorld scores it."
+              },
+              "daylight_similarity": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Daylight fingerprint similarity to the query, as SmallWorld scores it."
               },
               "formula": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Molecular formula"
+                "description": "Molecular formula of the hit."
               },
               "mwt": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "description": "Molecular weight (Da)"
-              },
-              "logp": {
-                "type": [
-                  "number",
-                  "null"
-                ],
-                "description": "Calculated LogP"
-              },
-              "inchikey": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "InChIKey hash"
-              },
-              "database": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Source database (zinc20 or zinc22)"
-              },
-              "n_catalogs": {
-                "type": "integer",
-                "description": "Number of vendor catalogs offering this hit"
+                "description": "Molecular weight of the hit (Da)."
               }
             }
           }
@@ -393,6 +396,24 @@
           "properties": {
             "error": {
               "type": "string"
+            },
+            "query_smiles": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The SMILES that was searched."
+            },
+            "database": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The ZINC database that was searched."
+            },
+            "search_complete": {
+              "type": "boolean",
+              "description": "False when SmallWorld ended the search before it had finished."
             }
           },
           "required": [
@@ -404,9 +425,9 @@
     "test_examples": [
       {
         "operation": "search_by_smiles",
-        "smiles": "c1ccccc1",
-        "dist": 2,
-        "database": "zinc22",
+        "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+        "dist": 0,
+        "database": "in-stock",
         "count": 5
       }
     ],

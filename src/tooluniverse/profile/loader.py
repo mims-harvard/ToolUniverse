@@ -11,7 +11,6 @@ import io
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import yaml
-import requests
 
 from ..utils import get_user_cache_dir
 from .validator import validate_with_schema
@@ -38,6 +37,17 @@ def _is_github_repo_url(uri: str) -> bool:
     if len(parts) >= 7 and parts[5] in ("raw", "blob", "releases", "archive"):
         return False
     return True
+
+
+_SHIPPED_DEFAULT = Path(__file__).parent.parent / "data" / "default_profile.yaml"
+
+
+def _is_shipped_default(uri: str) -> bool:
+    """True for an unchanged copy of the default profile that every workspace gets."""
+    try:
+        return Path(uri).read_bytes() == _SHIPPED_DEFAULT.read_bytes()
+    except (OSError, ValueError):
+        return False
 
 
 class ProfileLoader:
@@ -71,6 +81,7 @@ class ProfileLoader:
             ValueError: If URI is unsupported or configuration is invalid
         """
         config = self._load_raw(uri)
+        shipped = _is_shipped_default(uri)
 
         # Resolve extends on the raw config before filling schema defaults.
         # Filling defaults first would cause absent child fields (e.g. tags=[])
@@ -79,7 +90,9 @@ class ProfileLoader:
 
         # Validate and fill defaults on the fully merged config
         yaml_content = yaml.dump(config, default_flow_style=False, allow_unicode=True)
-        is_valid, errors, processed = validate_with_schema(yaml_content, fill_defaults_flag=True)
+        is_valid, errors, processed = validate_with_schema(
+            yaml_content, fill_defaults_flag=True, known_valid=shipped
+        )
         if not is_valid:
             error_msg = "Configuration validation failed:\n" + "\n".join(
                 f"  - {e}" for e in errors
@@ -118,6 +131,8 @@ class ProfileLoader:
 
     def _load_from_url(self, uri: str) -> Dict[str, Any]:
         """Load configuration from HTTP/HTTPS URL."""
+        import requests
+
         try:
             response = requests.get(uri, timeout=30)
             response.raise_for_status()
@@ -251,6 +266,8 @@ class ProfileLoader:
 
     def _resolve_github_to_dir(self, uri: str) -> Path:
         """Download a GitHub repo as a ZIP and extract it; return extracted dir."""
+        import requests
+
         # Parse: https://github.com/user/repo[/tree/branch]
         parts = uri.rstrip("/").split("/")
         # parts: ['https:', '', 'github.com', 'user', 'repo', ...]
@@ -292,6 +309,8 @@ class ProfileLoader:
 
     def _resolve_http_file_to_dir(self, uri: str) -> Path:
         """Download a single config file from an HTTP(S) URL into cache."""
+        import requests
+
         cache_key = hashlib.md5(uri.encode()).hexdigest()[:12]
         # Preserve the filename extension
         filename = uri.rstrip("/").split("/")[-1] or "profile.yaml"
