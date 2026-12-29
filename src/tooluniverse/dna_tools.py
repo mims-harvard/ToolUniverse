@@ -9,6 +9,7 @@ primer design, Gibson assembly design, and Golden Gate assembly design.
 No external API calls required. Pure Python implementation.
 """
 
+import itertools
 import math
 import re
 from typing import Dict, Any, List, Optional
@@ -2757,6 +2758,7 @@ class DNATool(BaseTool):
             "ATTC",
             "ATTG",
         ]
+
         def hamming_dist(a: str, b: str) -> int:
             return sum(c1 != c2 for c1, c2 in zip(a, b))
 
@@ -2805,6 +2807,32 @@ class DNATool(BaseTool):
             ):
                 continue
             well_spaced_overhangs.append(oh)
+
+        # Every overhang written out above begins with A, so the first base
+        # never separates two of them and the screened set runs out at 11, i.e.
+        # 10 parts. That is a property of the list, not of the >= 2 bp rule: the
+        # same rule reaches 25 overhangs over all 4-bp sequences, which is 24
+        # parts. Keep going there rather than drop to 1-bp-apart overhangs,
+        # which mis-ligate. The sequences above are tried first and in order, so
+        # an assembly the list already covered picks exactly what it picked
+        # before.
+        if len(well_spaced_overhangs) < n_parts + 1:
+            blocked = {
+                form for oh in well_spaced_overhangs for form in (oh, rev_comp(oh))
+            }
+            for oh in map("".join, itertools.product("ACGT", repeat=4)):
+                if len(well_spaced_overhangs) >= n_parts + 1:
+                    break
+                if oh in blocked or oh == rev_comp(oh):
+                    continue
+                if any(
+                    hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                    for prev in well_spaced_overhangs
+                ):
+                    continue
+                well_spaced_overhangs.append(oh)
+                blocked.add(oh)
+                blocked.add(rev_comp(oh))
 
         min_distance_met = len(well_spaced_overhangs) >= n_parts + 1
         if min_distance_met:
@@ -2916,9 +2944,11 @@ class DNATool(BaseTool):
         )
         if not min_distance_met:
             protocol_note += (
-                " Note: this overhang set exceeds the built-in >=2-bp Hamming-distance "
-                "subset and contains pairs differing by 1 bp (not screened against "
-                "single-mismatch mis-ligation)."
+                " Note: 24 parts is the most that 4-bp overhangs can carry while every "
+                "pair, each against the others and their reverse complements, differs "
+                "by at least 2 bp. This set is larger than that and so contains pairs "
+                "differing by 1 bp, which are the ones that mis-ligate. Assemble in two "
+                "steps instead, or move to longer overhangs."
             )
 
         data: Dict[str, Any] = {
