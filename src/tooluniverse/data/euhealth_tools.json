@@ -16,11 +16,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -195,11 +195,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -374,11 +374,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -553,11 +553,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -732,11 +732,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -911,11 +911,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1090,11 +1090,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1269,11 +1269,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1451,11 +1451,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1630,11 +1630,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1809,11 +1809,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -1988,11 +1988,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -2167,11 +2167,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -2346,11 +2346,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -2525,11 +2525,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -2704,11 +2704,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -2883,11 +2883,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -3062,11 +3062,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -3241,11 +3241,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -3420,11 +3420,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -3612,11 +3612,11 @@
         },
         "country": {
           "type": "string",
-          "description": "Country filter applied when resolving seeds from 'topic'. Accepts full names (e.g., 'Germany') or ISO-3166 codes ('DE', 'DEU'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Country filter. Accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code ('DEU') or the English country name ('Germany'); case-insensitive. Matched against the ISO alpha-3 tail of each dataset's spatial IRI, so a value that is not a recognisable country is reported as an error rather than silently returning the unfiltered set."
         },
         "language": {
           "type": "string",
-          "description": "Language filter applied when resolving seeds from 'topic'. Accepts ISO 639-1 codes (e.g., 'en') or full names (e.g., 'English'). Case-insensitive; substring/IRI-tail matching allowed."
+          "description": "Language filter. Accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') or the English language name ('English'); case-insensitive. Matched against the code tail of each dataset's language IRI; an unrecognised value is reported as an error."
         },
         "term_override": {
           "type": "string",
@@ -3717,7 +3717,10 @@
               "type": "array"
             }
           },
-          "required": ["warning", "results"]
+          "required": [
+            "warning",
+            "results"
+          ]
         },
         {
           "type": "object",

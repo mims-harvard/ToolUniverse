@@ -280,32 +280,234 @@ def _shape_from_datastore(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return shaped
 
 
+# The EU FDP writes `spatial` as an EU Vocabularies IRI whose tail is the
+# ISO 3166-1 alpha-3 code, lower-cased (".../authority/country/deu"), and
+# `language` as the same kind of IRI with an ISO 639-2 code (".../language/
+# deu"). Both filters used to be plain substring tests against the whole IRI,
+# which is wrong in both directions, measured live on the shared datastore
+# (338 datasets, 2026-12-29):
+#   country="IT"      -> all 22 cancer datasets, 13 countries, 2 of them
+#                        Italian: "it" is a substring of "authority", so the
+#                        filter matched every record and returned the
+#                        unfiltered set as if it were Italy's.
+#   country="Germany" -> 0, though the tool's own parameter text offers
+#                        "full names (e.g. 'Germany')"; "DEU" returns 4.
+#   language="English"-> 0, though the parameter text offers "full names
+#                        (e.g. 'English')"; "en" returns the English ones.
+# So a caller's value is resolved to the code set the IRI can actually carry
+# and matched against the IRI tail only.
+_COUNTRIES = (
+    # alpha-2, alpha-3, English name
+    ("AL", "alb", "Albania"),
+    ("AM", "arm", "Armenia"),
+    ("AT", "aut", "Austria"),
+    ("BA", "bih", "Bosnia and Herzegovina"),
+    ("BE", "bel", "Belgium"),
+    ("BG", "bgr", "Bulgaria"),
+    ("CH", "che", "Switzerland"),
+    ("CY", "cyp", "Cyprus"),
+    ("CZ", "cze", "Czechia"),
+    ("DE", "deu", "Germany"),
+    ("DK", "dnk", "Denmark"),
+    ("EE", "est", "Estonia"),
+    ("EL", "grc", "Greece"),
+    ("ES", "esp", "Spain"),
+    ("FI", "fin", "Finland"),
+    ("FR", "fra", "France"),
+    ("GB", "gbr", "United Kingdom"),
+    ("GE", "geo", "Georgia"),
+    ("HR", "hrv", "Croatia"),
+    ("HU", "hun", "Hungary"),
+    ("IE", "irl", "Ireland"),
+    ("IS", "isl", "Iceland"),
+    ("IT", "ita", "Italy"),
+    ("LI", "lie", "Liechtenstein"),
+    ("LT", "ltu", "Lithuania"),
+    ("LU", "lux", "Luxembourg"),
+    ("LV", "lva", "Latvia"),
+    ("MD", "mda", "Moldova"),
+    ("ME", "mne", "Montenegro"),
+    ("MK", "mkd", "North Macedonia"),
+    ("MT", "mlt", "Malta"),
+    ("NL", "nld", "Netherlands"),
+    ("NO", "nor", "Norway"),
+    ("PL", "pol", "Poland"),
+    ("PT", "prt", "Portugal"),
+    ("RO", "rou", "Romania"),
+    ("RS", "srb", "Serbia"),
+    ("RU", "rus", "Russia"),
+    ("SE", "swe", "Sweden"),
+    ("SI", "svn", "Slovenia"),
+    ("SK", "svk", "Slovakia"),
+    ("TR", "tur", "Türkiye"),
+    ("UA", "ukr", "Ukraine"),
+)
+
+_COUNTRY_BY_ALIAS: Dict[str, str] = {}
+for _a2, _a3, _name in _COUNTRIES:
+    for _alias in (_a2, _a3, _name):
+        _COUNTRY_BY_ALIAS[_alias.lower()] = _a3
+_COUNTRY_BY_ALIAS.update(
+    {
+        "czech republic": "cze",
+        "the netherlands": "nld",
+        "holland": "nld",
+        "uk": "gbr",
+        "great britain": "gbr",
+        "england": "gbr",
+        "scotland": "gbr",
+        "wales": "gbr",
+        "greece": "grc",
+        "turkey": "tur",
+        "macedonia": "mkd",
+        "slovak republic": "svk",
+    }
+)
+_COUNTRY_NAME_BY_CODE = {a3: name for _a2, a3, name in _COUNTRIES}
+del _a2, _a3, _name, _alias
+
+# The datastore carries ISO 639-2 codes, and for several languages the EU list
+# uses the bibliographic variant or a dialect code (Romanian as "rom",
+# Norwegian as "nno"), so one request maps to a set of acceptable tails.
+_LANGUAGES = (
+    ("bs", ("bos",), "Bosnian"),
+    ("cs", ("ces", "cze"), "Czech"),
+    ("da", ("dan",), "Danish"),
+    ("de", ("deu", "ger"), "German"),
+    ("el", ("ell", "gre"), "Greek"),
+    ("en", ("eng",), "English"),
+    ("es", ("spa",), "Spanish"),
+    ("et", ("est",), "Estonian"),
+    ("fi", ("fin",), "Finnish"),
+    ("fr", ("fra", "fre"), "French"),
+    ("hr", ("hrv",), "Croatian"),
+    ("hu", ("hun",), "Hungarian"),
+    ("hy", ("hye", "arm"), "Armenian"),
+    ("is", ("isl", "ice"), "Icelandic"),
+    ("it", ("ita",), "Italian"),
+    ("lt", ("lit",), "Lithuanian"),
+    ("lv", ("lav",), "Latvian"),
+    ("mt", ("mlt",), "Maltese"),
+    ("nl", ("nld", "dut"), "Dutch"),
+    ("no", ("nor", "nno", "nob"), "Norwegian"),
+    ("pl", ("pol",), "Polish"),
+    ("pt", ("por",), "Portuguese"),
+    ("ro", ("ron", "rum", "rom"), "Romanian"),
+    ("ru", ("rus",), "Russian"),
+    ("sk", ("slk", "slo"), "Slovak"),
+    ("sl", ("slv",), "Slovenian"),
+    ("sr", ("srp", "scc"), "Serbian"),
+    ("sv", ("swe",), "Swedish"),
+    ("tr", ("tur",), "Turkish"),
+    ("uk", ("ukr",), "Ukrainian"),
+)
+
+_LANGUAGE_BY_ALIAS: Dict[str, frozenset] = {}
+for _a2, _codes, _name in _LANGUAGES:
+    _codeset = frozenset(_codes)
+    for _alias in (_a2, _name, *_codes):
+        _LANGUAGE_BY_ALIAS[_alias.lower()] = _codeset
+del _a2, _codes, _name, _codeset, _alias
+
+
+def _iri_tail(value: str) -> str:
+    return (value or "").strip().lower().rstrip("/").rsplit("/", 1)[-1]
+
+
+def resolve_country(want: str) -> Optional[str]:
+    """The ISO 3166-1 alpha-3 code a country filter means, or None.
+
+    None means "this is not a country I can recognise"; the caller turns that
+    into an error rather than into an empty or unfiltered result set.
+    """
+    w = (want or "").strip().lower()
+    if not w:
+        return None
+    code = _COUNTRY_BY_ALIAS.get(w)
+    if code:
+        return code
+    if len(w) == 3 and w.isalpha():
+        # An alpha-3 code outside the table: match it on its own terms, so a
+        # datastore that grows new countries still filters correctly.
+        return w
+    return None
+
+
+def resolve_language(want: str) -> Optional[frozenset]:
+    """The set of ISO 639-2 codes a language filter means, or None."""
+    w = (want or "").strip().lower()
+    if not w:
+        return None
+    codes = _LANGUAGE_BY_ALIAS.get(w)
+    if codes:
+        return codes
+    if len(w) == 3 and w.isalpha():
+        return frozenset({w})
+    return None
+
+
+def country_filter_help() -> str:
+    """What a country filter accepts, for an error a caller can act on."""
+    return (
+        "country accepts an ISO 3166-1 alpha-2 code ('DE'), an alpha-3 code "
+        "('DEU') or the English country name ('Germany')"
+    )
+
+
+def language_filter_help() -> str:
+    return (
+        "language accepts an ISO 639-1 code ('en'), an ISO 639-2 code ('eng') "
+        "or the English language name ('English')"
+    )
+
+
 def _match_country(
     spatial: str, want: str, title: str = "", keywords: Optional[List[str]] = None
 ) -> bool:
-    s = (spatial or "").lower()
-    w = (want or "").lower().strip()
+    """True when this dataset's `spatial` IRI is the requested country.
+
+    `want` is any form a caller may pass -- "DE", "DEU", "Germany" -- and is
+    resolved to the alpha-3 code the IRI carries. Datasets whose spatial IRI
+    is not a country IRI at all (the datastore has 13 pointing at
+    ".../dataset/inconnu") keep the earlier title/keyword rescue, now against
+    the country's name rather than against any substring of the request.
+    """
+    if not (want or "").strip():
+        return True
+    w = resolve_country(want)
     if not w:
+        # Unreadable filters are rejected up front in _topic_search_detail;
+        # reaching here means no dataset can be said to match.
+        return False
+    tail = _iri_tail(spatial)
+    if tail == w:
         return True
-    if s == w or s.endswith(f"/{w}") or w in s:
+    if "/country/" in (spatial or "").lower():
+        # A country IRI that names a different country is simply not a match.
+        return False
+    name = (_COUNTRY_NAME_BY_CODE.get(w) or "").lower()
+    if not name:
+        return False
+    if name in (title or "").lower():
         return True
-    if w in (title or "").lower():
-        return True
-    if any(w in (kw or "").lower() for kw in (keywords or [])):
-        return True
-    return False
+    return any(name in (kw or "").lower() for kw in (keywords or []))
 
 
-def _match_language(langs: Optional[List[str]], want: str) -> bool:
+def _match_language(langs: Optional[List[str]], want) -> bool:
+    """True when any of the dataset's language IRIs is in the wanted code set.
+
+    `want` is either a resolved code set or any form a caller may pass --
+    "en", "eng", "English".
+    """
     if not want:
         return True
-    w = want.lower().strip()
-    for lang in langs or []:
-        lang_norm = (lang or "").lower()
-        # exact, substring, or IRI tail match
-        if lang_norm == w or w in lang_norm or lang_norm.endswith(f"/{w}"):
-            return True
-    return False
+    if isinstance(want, (set, frozenset)):
+        codes = frozenset(want)
+    else:
+        codes = resolve_language(str(want)) or frozenset()
+    if not codes:
+        return False
+    return any(_iri_tail(lang) in codes for lang in (langs or []))
 
 
 def _topic_search(
@@ -331,9 +533,13 @@ def _topic_search(
         "keyword" | "embedding" | "hybrid". May be coerced to "keyword" for the shared build
         when the caller is not Azure + "text-embedding-3-small".
     language : Optional[str]
-        Filter by language code ("en", "de", ...), if present in metadata.
+        Filter by language ("en", "eng", "English"), resolved to the ISO 639-2
+        codes the datastore carries. An unrecognised value raises ValueError
+        rather than filtering nothing.
     country : Optional[str]
-        Filter by spatial/country metadata ("Germany", "France", ...).
+        Filter by country ("DE", "DEU", "Germany"), resolved to the ISO 3166-1
+        alpha-3 tail of the dataset's `spatial` IRI. An unrecognised value
+        raises ValueError.
     term_override : Optional[str]
         Override to the seed terms defined in TOPICS["cancer"]["terms"].
 
@@ -349,20 +555,34 @@ def _topic_search(
     - Themes: case-insensitive `startswith` against stored theme URIs.
     - Method may be auto-forced to "keyword" per the shared-build rule (see module docstring).
     """
-    # Enforce shared-build fallback rule
-    actual_method = _maybe_force_keyword(method)
+    return _topic_search_detail(
+        topic,
+        limit=limit,
+        top_k=top_k,
+        method=method,
+        alpha=alpha,
+        country=country,
+        language=language,
+        term_override=term_override,
+    )["results"]
 
-    method = actual_method
 
+#: Candidate rows pulled per seed term once a country/language filter is on.
+#: The shared euhealth datastore holds 338 datasets, so this covers it whole
+#: and the escalation below stops as soon as the pool stops growing.
+_FILTERED_POOL_CEILING = 1000
+
+
+def _retrieve_shaped(
+    topic: str,
+    terms: List[str],
+    method: str,
+    alpha: float,
+    top_k: int,
+) -> List[Dict[str, Any]]:
+    """One retrieval pass: search each seed term, theme-filter, dedupe, shape."""
     spec = TOPICS[topic]
     se = _se_singleton()
-
-    # Use override if provided, otherwise the topic seeds
-    terms = (
-        [normalize_text(term_override)]
-        if term_override
-        else [normalize_text(t) for t in spec["terms"]]
-    )
 
     results = []
     for t in terms:
@@ -397,22 +617,100 @@ def _topic_search(
             seen.add(uid)
             out.append(r)
 
-    shaped = _shape_from_datastore(out)
+    return _shape_from_datastore(out)
 
-    if country:
-        shaped = [
-            s
-            for s in shaped
-            if _match_country(
-                s.get("spatial", ""), country, s.get("title", ""), s.get("keywords", [])
+
+def _topic_search_detail(
+    topic: str,
+    limit: int = 25,
+    top_k: int = 25,
+    method: str = "hybrid",
+    alpha: float = 0.5,
+    country: str = "",
+    language: str = "",
+    term_override: str = "",
+) -> Dict[str, Any]:
+    """`_topic_search` plus the counts a caller needs to read the page.
+
+    Returns {"results", "matched", "truncated", "country", "language"}.
+    `matched` is how many datasets matched the topic and the filters, which is
+    not the same as how many are returned: `limit` cuts the list, and a bare
+    list gave a caller no way to tell a complete answer from a cut one.
+
+    Raises ValueError when a country/language filter cannot be resolved.
+    """
+    # Enforce shared-build fallback rule
+    method = _maybe_force_keyword(method)
+
+    country_code = None
+    if (country or "").strip():
+        country_code = resolve_country(country)
+        if country_code is None:
+            raise ValueError(
+                f"Unknown country filter {country!r}: {country_filter_help()}."
             )
-        ]
 
-    if language:
-        shaped = [s for s in shaped if _match_language(s.get("language", []), language)]
+    language_codes = None
+    if (language or "").strip():
+        language_codes = resolve_language(language)
+        if language_codes is None:
+            raise ValueError(
+                f"Unknown language filter {language!r}: {language_filter_help()}."
+            )
 
-    result = shaped[:limit]
-    return result
+    spec = TOPICS[topic]
+
+    # Use override if provided, otherwise the topic seeds
+    terms = (
+        [normalize_text(term_override)]
+        if term_override
+        else [normalize_text(t) for t in spec["terms"]]
+    )
+
+    def _apply_filters(shaped: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if country_code:
+            shaped = [
+                s
+                for s in shaped
+                if _match_country(
+                    s.get("spatial", ""),
+                    country_code,
+                    s.get("title", ""),
+                    s.get("keywords", []),
+                )
+            ]
+        if language_codes:
+            shaped = [
+                s for s in shaped if _match_language(s.get("language", []), language_codes)
+            ]
+        return shaped
+
+    pool_k = max(int(top_k or 25), 1)
+    shaped = _retrieve_shaped(topic, terms, method, alpha, pool_k)
+    matched = _apply_filters(shaped)
+
+    # A filter applied to a `top_k`-sized page selects from the page, not from
+    # the collection: cancer + country=DEU found 4 of the German datasets that
+    # happened to rank in the first 25 per seed term. Widen the candidate pool
+    # until it stops growing whenever a filter is on and the page is short.
+    if (country_code or language_codes) and len(matched) < limit:
+        previous = len(shaped)
+        while pool_k < _FILTERED_POOL_CEILING:
+            pool_k = min(pool_k * 4, _FILTERED_POOL_CEILING)
+            shaped = _retrieve_shaped(topic, terms, method, alpha, pool_k)
+            matched = _apply_filters(shaped)
+            if len(shaped) == previous or len(matched) >= limit:
+                break
+            previous = len(shaped)
+
+    return {
+        "results": matched[:limit],
+        "matched": len(matched),
+        "truncated": len(matched) > limit,
+        "pool_top_k": pool_k,
+        "country": country_code,
+        "language": sorted(language_codes) if language_codes else None,
+    }
 
 
 # We consider the "shared/official" euhealth build to be the one embedded with text-embedding-3-small.
@@ -641,9 +939,8 @@ for _fname in TOPICS.keys():
             if actual_method == "missing_db":
                 return _missing_datastore()
 
-            if actual_method != method:
-                # run keyword version
-                results = _topic_search(
+            try:
+                detail = _topic_search_detail(
                     name,
                     limit=limit,
                     method=actual_method,
@@ -653,25 +950,35 @@ for _fname in TOPICS.keys():
                     language=language,
                     term_override=term_override,
                 )
-                return {
-                    "warning": (
-                        f"Requested '{method}' is not available without Azure + text-embedding-3-small. "
-                        f"Falling back to '{actual_method}'."
-                    ),
-                    "results": results,
-                }
+            except ValueError as exc:
+                # An unresolvable country/language is an error, not an empty
+                # result set: "no datasets" and "I could not read your filter"
+                # are different answers.
+                return {"status": "error", "error": str(exc), "results": []}
 
-            # Normal case (no fallback)
-            return _topic_search(
-                name,
-                limit=limit,
-                method=method,
-                alpha=alpha,
-                top_k=top_k,
-                country=country,
-                language=language,
-                term_override=term_override,
-            )
+            warnings = []
+            if actual_method != method:
+                warnings.append(
+                    f"Requested '{method}' is not available without Azure + "
+                    f"text-embedding-3-small. Falling back to '{actual_method}'."
+                )
+            if detail["truncated"]:
+                warnings.append(
+                    f"{detail['matched']} datasets matched among the "
+                    f"{detail['pool_top_k']} candidates retrieved per seed term; "
+                    f"returning the first {limit}. Raise 'limit' for the rest, "
+                    "or 'top_k' to search deeper."
+                )
+
+            if not warnings:
+                return detail["results"]
+            return {
+                "warning": " ".join(warnings),
+                "matched": detail["matched"],
+                "returned": len(detail["results"]),
+                "pool_top_k": detail["pool_top_k"],
+                "results": detail["results"],
+            }
 
         _fn.__name__ = name
         _fn.__doc__ = f"Topic search over EUHealth shared datastore: {name}"
