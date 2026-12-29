@@ -449,6 +449,7 @@ STATIC_LAZY_REGISTRY = {
     "ITISTool": "itis_tool",
     "IUCNTool": "iucn_tool",
     "IUPred3Tool": "iupred3_tool",
+    "IdentifiersOrgResolveTool": "identifiers_org_tool",
     "ImmPortTool": "immport_tool",
     "IntActRESTTool": "intact_tool",
     "IntOGenTool": "intogen_tool",

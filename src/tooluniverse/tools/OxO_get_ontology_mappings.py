@@ -27,7 +27,7 @@ def OxO_get_ontology_mappings(
     distance : int
         Maximum mapping distance. 1=direct mappings only, 2=via one intermediary, 3=v...
     size : int
-        Maximum number of mappings to return (default 20, max 100).
+        Maximum number of mappings to list (default 20, max 100). Applied by ToolUniv...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

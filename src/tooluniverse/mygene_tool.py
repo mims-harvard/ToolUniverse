@@ -180,19 +180,96 @@ class MyGeneTool(BaseTool):
         if not gene_id:
             return {"status": "error", "error": "gene_id parameter is required"}
 
-        params = {"fields": fields}
+        # MyGene serves a retired gene id's replacement record, with no sign in
+        # the answer that the id asked about is not the one answered:
+        # /gene/100507961 returns _id 100506465, LINC01234 -- 14,623 human
+        # records carry a `retired` id (measured 2026-12-29). Asking for the
+        # field is what makes the substitution visible.
+        sent_fields = str(fields)
+        if sent_fields.strip() != "all":
+            asked_for = {part.strip() for part in sent_fields.split(",")}
+            # entrezgene and ensembl.gene as well: without them a record fetched
+            # by an Ensembl id carries none of the ids it is current under, and
+            # a correct answer would be reported as a different record.
+            extra = [
+                field
+                for field in ("retired", "entrezgene", "ensembl.gene")
+                if field not in asked_for and field.split(".")[0] not in asked_for
+            ]
+            if extra:
+                sent_fields = ",".join([sent_fields, *extra])
+        params = {"fields": sent_fields}
 
         try:
             response = requests.get(
                 f"{MYGENE_BASE_URL}/gene/{gene_id}", params=params, timeout=self.timeout
             )
             response.raise_for_status()
-            return {"status": "success", "data": response.json()}
+            data = response.json()
         except requests.RequestException as e:
             return {
                 "status": "error",
                 "error": f"MyGene.info API request failed: {str(e)}",
             }
+
+        return {
+            "status": "success",
+            "data": data,
+            "metadata": self._identity_metadata(gene_id, data),
+        }
+
+    @staticmethod
+    def _record_ids(record: Any, key: str) -> set:
+        """Lower-cased identifiers a MyGene record carries under ``key``."""
+        if not isinstance(record, dict):
+            return set()
+        value = record.get(key)
+        values = value if isinstance(value, list) else [value]
+        return {str(item).lower() for item in values if item not in (None, "")}
+
+    @classmethod
+    def _current_ids(cls, record: Any) -> set:
+        """The identifiers the record is current under."""
+        ids = cls._record_ids(record, "_id") | cls._record_ids(record, "entrezgene")
+        ensembl = record.get("ensembl") if isinstance(record, dict) else None
+        entries = ensembl if isinstance(ensembl, list) else [ensembl]
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("gene"):
+                ids.add(str(entry["gene"]).lower())
+        return ids
+
+    @classmethod
+    def _identity_metadata(cls, requested: str, record: Any) -> Dict[str, Any]:
+        """Whether the record answered is the one the id asked about."""
+        asked = str(requested).lower()
+        current = cls._current_ids(record)
+        retired = cls._record_ids(record, "retired")
+        returned = record.get("_id") if isinstance(record, dict) else None
+        metadata: Dict[str, Any] = {
+            "source": "MyGene.info",
+            "requested_id": requested,
+            "returned_id": returned,
+            "requested_id_is_current": asked in current,
+        }
+        if asked in current:
+            return metadata
+        symbol = record.get("symbol") if isinstance(record, dict) else None
+        named = f"'{symbol}' " if symbol else ""
+        if asked in retired:
+            metadata["resolution_relation"] = "retired"
+            metadata["id_resolution_note"] = (
+                f"'{requested}' is a retired gene id. MyGene answered with the "
+                f"record that replaced it, {named}({returned}); use that id, "
+                f"not the one queried."
+            )
+        else:
+            metadata["resolution_relation"] = "different_record"
+            metadata["id_resolution_note"] = (
+                f"MyGene answered '{requested}' with the record {named}"
+                f"({returned}), which does not carry the queried id as a "
+                f"current identifier. Check that this is the gene you meant."
+            )
+        return metadata
 
     def _query_batch(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """

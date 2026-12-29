@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3098 scientific tools.
+Type-safe Python interface to 3099 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -1710,6 +1710,7 @@ if TYPE_CHECKING:
     from .MODOMICS_list_modifications import MODOMICS_list_modifications
     from .MODOMICS_search_modifications import MODOMICS_search_modifications
     from .MPD_get_phenotype_data import MPD_get_phenotype_data
+    from .MPD_get_strain_info import MPD_get_strain_info
     from .MR_estimate import MR_estimate
     from .MSigDB_check_gene_in_set import MSigDB_check_gene_in_set
     from .MSigDB_get_gene_set_members import MSigDB_get_gene_set_members
@@ -5170,6 +5171,7 @@ __all__ = [
     "MODOMICS_list_modifications",
     "MODOMICS_search_modifications",
     "MPD_get_phenotype_data",
+    "MPD_get_strain_info",
     "MR_estimate",
     "MSigDB_check_gene_in_set",
     "MSigDB_get_gene_set_members",
