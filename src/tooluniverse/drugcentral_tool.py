@@ -101,6 +101,19 @@ def _p_activity_type(act_type: Any) -> "str | None":
 # count and the cut disclosed. The rows are a signal measure, not a causal one.
 SIGNALS_PER_DRUG = 50
 
+# What the rung of DrugCentral_search's query ladder that answered actually
+# means, so a free-text hit is never read as a drug of that name.
+_MATCHED_ON = {
+    "name": "The text is the DrugCentral INN (preferred name) of these drugs.",
+    "synonym": "The text is a synonym -- a brand or trivial name -- of these drugs.",
+    "identifier": "The text is a DrugBank id or CAS registry number of these drugs.",
+    "full_text": (
+        "No DrugCentral drug is named or has the synonym searched for. These "
+        "records merely mention the text somewhere, so they are not drugs of "
+        "that name."
+    ),
+}
+
 
 def _signal_rows(records: Any) -> "tuple[list, int]":
     """FAERS disproportionality rows, strongest signal first.
@@ -249,43 +262,46 @@ class DrugCentralTool(BaseTool):
         size = min(int(arguments.get("size", 10)), 50)
 
         # Search MyChem specifically in drugcentral fields to avoid NDC noise.
-        # Try drugcentral.structures.inn first (exact drug name match), then
-        # fall back to a broader drugcentral-scoped search.
+        # The ladder runs name, then synonym, then identifier, then free text,
+        # and `matched_on` below names the rung that answered: the rungs are not
+        # equivalent and reporting them alike was the defect. DrugCentral files
+        # aspirin under the INN "acetylsalicylic acid", so the INN rung found
+        # nothing and the free-text rung answered with the co-ingredients of
+        # aspirin combination products -- caffeine, paracetamol, chlorphenamine,
+        # phenylephrine, sodium bicarbonate, citric acid, dextromethorphan,
+        # dipyridamole and butalbital were 9 of the 10 drugs returned for
+        # "aspirin" (measured live 2026-12-28), with nothing in the reply
+        # saying they are not drugs of that name. The synonym rung, which
+        # _drug_named already uses for the single-record lookups, answers
+        # "aspirin" with acetylsalicylic acid.
+        phrase = str(query).replace("\\", " ").replace('"', " ").strip()
         dc_fields = (
             "drugcentral.structures.inn,drugcentral.structures.cas_rn,"
             "drugcentral.structures.smiles,drugcentral.structures.inchikey,"
             "drugcentral.approval,drugcentral.xrefs"
         )
-        params = {
-            "q": f"drugcentral.structures.inn:{query}",
-            "fields": dc_fields,
-            "size": size,
-        }
-        response = requests.get(
-            f"{MYCHEM_BASE}/query", params=params, timeout=self.timeout
+        rungs = (
+            ("name", f"drugcentral.structures.inn:{query}"),
+            ("synonym", f'drugcentral.synonyms:"{phrase}"'),
+            (
+                "identifier",
+                f"drugcentral.xrefs.drugbank_id:{query} OR "
+                f"drugcentral.structures.cas_rn:{query}",
+            ),
+            ("full_text", f"{query} AND _exists_:drugcentral"),
         )
-        response.raise_for_status()
-        data = response.json()
-
-        # If no results from INN search, try broader drugcentral scope
-        if not data.get("hits"):
-            params["q"] = (
-                f"drugcentral.xrefs.drugbank_id:{query} OR drugcentral.structures.cas_rn:{query}"
-            )
+        params = {"fields": dc_fields, "size": size}
+        data: Dict[str, Any] = {}
+        matched_on = rungs[-1][0]
+        for matched_on, q in rungs:
+            params["q"] = q
             response = requests.get(
                 f"{MYCHEM_BASE}/query", params=params, timeout=self.timeout
             )
             response.raise_for_status()
             data = response.json()
-
-        # Last resort: general text search filtered to entries with drugcentral data
-        if not data.get("hits"):
-            params["q"] = f"{query} AND _exists_:drugcentral"
-            response = requests.get(
-                f"{MYCHEM_BASE}/query", params=params, timeout=self.timeout
-            )
-            response.raise_for_status()
-            data = response.json()
+            if data.get("hits"):
+                break
 
         hits = data.get("hits", [])
         results = []
@@ -321,16 +337,33 @@ class DrugCentralTool(BaseTool):
                 }
             )
 
-        return {
-            "status": "success",
-            "data": results,
-            "metadata": {
-                "total_hits": data.get("total", 0),
-                "returned": len(results),
-                "query": query,
-                "source": "DrugCentral via MyChem.info",
-            },
+        total_hits = data.get("total", 0)
+        has_more = isinstance(total_hits, int) and len(results) < total_hits
+        metadata = {
+            "total_hits": total_hits,
+            "returned": len(results),
+            "size": size,
+            "has_more": has_more,
+            "result_set_complete": not has_more,
+            "query": query,
+            "matched_on": matched_on,
+            "matched_on_meaning": _MATCHED_ON[matched_on],
+            "source": "DrugCentral via MyChem.info",
         }
+        if matched_on == "full_text" and results:
+            metadata["warning"] = (
+                f"No DrugCentral drug is named or has the synonym '{query}', so "
+                "these are free-text matches: a drug whose record mentions the "
+                "text anywhere, typically a co-ingredient of a combination "
+                "product. They are NOT drugs of that name. "
+                "DrugCentral_get_drug resolves one exact name or identifier."
+            )
+        if has_more:
+            metadata["truncation_note"] = (
+                f"{len(results)} of {total_hits} matches. Raise `size` "
+                f"(maximum 50) to see more."
+            )
+        return {"status": "success", "data": results, "metadata": metadata}
 
     def _drug_named(self, name: str):
         """``(MyChem id, name_match)`` of the drug DrugCentral calls ``name``.
@@ -487,6 +520,10 @@ class DrugCentralTool(BaseTool):
                 "name": structures.get("inn"),
                 "cas_rn": structures.get("cas_rn"),
                 "smiles": structures.get("smiles"),
+                # drugcentral.structures also carries the full InChI beside the
+                # key and the SMILES, and it was the one structure field the
+                # reply left out.
+                "inchi": structures.get("inchi"),
                 "approval": dc.get("approval", []),
                 "indications": [
                     {

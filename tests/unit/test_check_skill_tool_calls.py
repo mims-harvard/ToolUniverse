@@ -265,10 +265,21 @@ def test_an_operation_value_the_tool_refuses_is_reported():
     )
 
 
-def test_operation_is_still_not_an_unknown_argument():
-    """A tool whose config declares no operation takes one all the same: the
-    engine fills it in, so passing it is not an undeclared argument."""
-    assert _check('tu.tools.Foo_search(query="x", operation="search")') == []
+def test_an_operation_the_config_pins_is_an_unknown_argument():
+    """CellMarker_search_by_gene and its siblings pin their operation in
+    ``fields.operation`` and declare no such property. A page that tells a
+    caller to pass one names an argument the tool does not take, so `operation`
+    is checked against the declaration like any other name. Where a config does
+    declare it (PharmacoDB and the rest), passing it stays right."""
+    (problem,) = _check('tu.tools.Foo_search(query="x", operation="search")')
+    assert "unknown=['operation']" in problem
+    declares = {"Foo_search": ({"query", "operation"}, {"query"})}
+    assert (
+        checker.check_markdown(
+            _md('tu.tools.Foo_search(query="x", operation="search")'), declares
+        )
+        == []
+    )
 
 
 def test_a_call_built_from_a_variable_is_skipped_not_a_crash():
@@ -337,6 +348,72 @@ def test_a_column_of_wrong_calls_is_not_reported(tmp_path):
     assert _page(tmp_path, page, SCHEMAS) == []
 
 
+def test_a_bare_call_in_an_untagged_fence_is_checked():
+    """Most fences in the guides carry no language tag and spell the call
+    without the tools. prefix, so their arguments went unread."""
+    page = "Steps:\n\n```\nFoo_search(query='x', size=3)\n```\n"
+    assert checker.check_markdown(page, SCHEMAS) == [
+        "Foo_search: unknown=['size'] missing_required=[]"
+    ]
+
+
+def test_a_bare_name_is_a_call_only_when_it_is_a_tool_of_its_own():
+    """The guards against noise: a name the page defines itself, a method of
+    the library, and a name with a space before the bracket."""
+    defined = "```\ndef Foo_search(**kw):\n    pass\n\n\nFoo_search(size=3)\n```\n"
+    assert checker.check_markdown(defined, SCHEMAS) == []
+    assigned = "```\nFoo_search = helper\nFoo_search(size=3)\n```\n"
+    assert checker.check_markdown(assigned, SCHEMAS) == []
+    library = "```\nFoo_search(size=3)\n```\n"
+    assert checker.check_markdown(library, SCHEMAS, {"Foo_search"}) == []
+    prose = "```\nFoo_search (query, size) returns rows\n```\n"
+    assert checker.check_markdown(prose, SCHEMAS) == []
+    # A bare name with nothing in the brackets points at the tool, so a
+    # required argument is not missing there.
+    assert checker.check_markdown("```\nFoo_get()\n```\n", SCHEMAS) == []
+
+
+def test_the_real_library_names_are_read_from_four_files():
+    """api_names is wider than tooluniverse_methods: a bare list_tools(...) in a
+    page is a call of the server, not of a tool that carries the same name."""
+    names = checker.api_names()
+    assert {"run", "load_tools", "load_mcp_tools"} <= names
+    assert "SMCP" in names
+
+
+def test_a_row_marked_wrong_is_checked_where_it_claims_to_be_right(tmp_path):
+    """The marker suppressed the whole row, so a correctness table whose
+    Correct cell was itself wrong was the one thing the checker could not see."""
+    page = (
+        "| Tool | Wrong | Correct |\n"
+        "|---|---|---|\n"
+        "| `Foo_get` | WRONG: `id` | `foo` |\n"
+    )
+    assert _page(tmp_path, page, SCHEMAS) == [
+        (3, "Foo_get: lists undeclared parameters ['foo']")
+    ]
+
+
+def test_a_correct_column_that_names_a_declared_parameter_passes(tmp_path):
+    page = (
+        "| Tool | WRONG | CORRECT |\n|---|---|---|\n| `Foo_get` | `id` | `foo_id` |\n"
+    )
+    assert _page(tmp_path, page, SCHEMAS) == []
+
+
+def test_a_blanked_fence_keeps_the_offsets_of_the_document():
+    """Positions are taken from the blanked text and read against the original,
+    so the two must agree character for character. Replacing a fence with its
+    newlines alone shortens the document and moves every later position: a hit
+    at line 34 below came out as line 7."""
+    page = "```\n" + "code\n" * 30 + "```\n\nAsk `Foo_search(size=3)`.\n"
+    blank = checker._blank_fences(page)
+    assert len(blank) == len(page)
+    assert blank.index("Ask") == page.index("Ask")
+    assert page.count("\n", 0, blank.index("Ask")) + 1 == 34
+    assert blank.splitlines()[3].strip() == ""
+
+
 def test_a_placeholder_is_no_value():
     assert _typed("tu.tools.Foo_search(query=..., limit=...)") == []
 
@@ -350,3 +427,36 @@ def test_no_example_shows_a_tool_call_the_schemas_reject(capsys):
     """
     status = checker.main([str(Path(checker.ROOT) / "examples")])
     assert status == 0, capsys.readouterr().out
+
+
+def test_the_pull_request_workflow_runs_the_checker():
+    """A checker nothing runs is the same as no checker.
+
+    This script shipped with the skills and no workflow ever invoked it; the
+    only thing aiming it at the repository was the test above, over examples/
+    alone, which left skills/, docs/ and the compose scripts unguarded. Assert
+    the wiring, not just the logic, so the gate cannot go back to being an
+    orphan.
+    """
+    workflow = (Path(checker.ROOT) / ".github/workflows/tests.yml").read_text()
+
+    assert "on:\n  push:" in workflow and "pull_request:" in workflow
+    for script in (
+        "scripts/check_skill_tool_calls.py",
+        "scripts/validate_documentation.py",
+        "scripts/check_open_targets_fields.py",
+    ):
+        assert f"python {script}" in workflow, script
+
+
+def test_the_default_scope_covers_every_place_a_call_ships():
+    """The gate runs the checker with no arguments, so its default scope is the
+    gate's scope: a directory missing here is a directory nothing checks."""
+    assert set(checker.DEFAULT_PATHS) >= {
+        "skills",
+        "examples",
+        "docs",
+        "src/tooluniverse/compose_scripts",
+    }
+    for given in checker.DEFAULT_PATHS:
+        assert (Path(checker.ROOT) / given).exists(), given

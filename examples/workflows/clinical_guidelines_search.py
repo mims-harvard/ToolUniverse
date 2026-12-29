@@ -86,14 +86,15 @@ def is_valid_guideline(guideline: dict) -> bool:
     abstract_raw = str(guideline.get("abstract", ""))
     summary_raw = str(guideline.get("summary", ""))
     description_raw = str(guideline.get("description", ""))
-    content_raw = str(guideline.get("content", ""))
 
     # Guard against search-result placeholders masquerading as guidelines
     if any(phrase in title_lower for phrase in ["guidelines search", "search for"]):
         return False
 
     # Require at least one substantial content field
-    content_fields = [abstract_raw, summary_raw, description_raw, content_raw]
+    # `content` is not read: these searches always answer with it null, and the
+    # row's text is in abstract/summary/description depending on the source.
+    content_fields = [abstract_raw, summary_raw, description_raw]
     has_substantive_content = any(
         isinstance(field, str) and len(field.strip()) >= 40 for field in content_fields
     )
@@ -103,7 +104,6 @@ def is_valid_guideline(guideline: dict) -> bool:
     abstract = abstract_raw.lower()
     summary = summary_raw.lower()
     description = description_raw.lower()
-    content = content_raw.lower()
     
     # Positive indicators
     guideline_keywords = [
@@ -119,7 +119,7 @@ def is_valid_guideline(guideline: dict) -> bool:
     ]
     
     # Check for positive indicators (must appear in meaningful content)
-    text_sections = [title_lower, abstract, summary, description, content]
+    text_sections = [title_lower, abstract, summary, description]
     keyword_hits = sum(
         1 for section in text_sections if any(keyword in section for keyword in guideline_keywords)
     )
@@ -131,7 +131,6 @@ def is_valid_guideline(guideline: dict) -> bool:
         or keyword in abstract
         or keyword in summary
         or keyword in description
-        or keyword in content
         for keyword in exclude_keywords
     )
     
@@ -346,7 +345,6 @@ def clinical_guidelines_search_workflow(query: str, max_results_per_source: int 
                 "abstract": guideline.get("abstract", ""),
                 "summary": guideline.get("summary", ""),
                 "description": guideline.get("description", ""),
-                "content": guideline.get("content", ""),
                 "cited_by_count": guideline.get("cited_by_count", 0),
                 "publication_type": guideline.get("publication_type", ""),
                 "is_guideline": guideline.get("is_guideline", False),

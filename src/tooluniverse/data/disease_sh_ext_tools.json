@@ -1,7 +1,7 @@
 [
   {
     "name": "DiseaseSH_get_covid_historical",
-    "description": "Get historical COVID-19 timeline data (cases, deaths, recoveries) for a country or globally using the Disease.sh API. Returns day-by-day counts for the specified time period. No authentication required. Useful for pandemic trend analysis and epidemiological research.",
+    "description": "Get historical COVID-19 timeline data (cases, deaths, recoveries) for a country or globally using the Disease.sh API. Returns day-by-day counts for the specified time period. No authentication required. IMPORTANT currency limit: the same upstream JHU CSSE series as DiseaseSh_get_historical, which ENDS 2023-03-09 (1,143 days from 1/22/20, measured 2026-12-28); lastdays counts back from that last day, not from today. Useful for retrospective pandemic trend analysis and epidemiological research, not current surveillance.",
     "parameter": {
       "type": "object",
       "properties": {

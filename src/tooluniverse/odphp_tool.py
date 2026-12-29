@@ -3,6 +3,7 @@ import re
 import requests
 from urllib.parse import urlparse
 from typing import Dict, Any, Optional, List
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -382,7 +383,7 @@ class ODPHPOutlinkFetch(BaseTool):
         out: List[Dict[str, Any]] = []
         for u in urls:
             try:
-                resp = requests.get(u, timeout=self.timeout, allow_redirects=True)
+                resp = public_url.get(u, timeout=self.timeout, allow_redirects=True)
                 ct = resp.headers.get("Content-Type", "")
                 item: Dict[str, Any] = {
                     "url": u,

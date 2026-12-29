@@ -1,5 +1,5 @@
 """Regression guard for Fix-R25: PubMed_search_articles returned
-doi=None/doi_url=None for essentially every article published before ~2008.
+doi=None for essentially every article published before ~2008.
 
 The DOI was parsed *only* out of the esummary ``elocationid`` display string,
 which NCBI leaves empty for older records -- even though the very same
@@ -8,6 +8,10 @@ response carries the DOI in the structured ``articleids`` list, two keys away
 ``articleids`` is now the primary source, with the ``elocationid`` parse kept
 as a fallback. The same defect existed on the efetch XML path, where older
 records carry no <ELocationID> but do list the DOI in <ArticleIdList>.
+
+The search rows later stopped sending `doi_url`, which was an f-string over the
+`doi` in the same row; the efetch path, which returns one record rather than a
+list, still sends it, so its assertions here are unchanged.
 
 All assertions below run against synthetic payloads -- no network.
 """
@@ -90,7 +94,6 @@ def test_old_record_doi_comes_from_articleids():
     )
 
     assert article["doi"] == "10.1111/j.1365-2885.2004.00625.x"
-    assert article["doi_url"] == "https://doi.org/10.1111/j.1365-2885.2004.00625.x"
 
 
 def test_articleids_doi_is_not_double_prefixed():
@@ -101,7 +104,8 @@ def test_articleids_doi_is_not_double_prefixed():
 
     assert article["doi"] == "10.2460/javma.2003.223.1453"
     assert not article["doi"].lower().startswith("doi:")
-    assert article["doi_url"].count("https://doi.org/") == 1
+    # The row carries the bare DOI, never a resolver URL built from it.
+    assert "doi.org" not in article["doi"]
 
 
 def test_modern_record_with_populated_elocationid_is_unchanged():
@@ -118,7 +122,6 @@ def test_modern_record_with_populated_elocationid_is_unchanged():
     )
 
     assert article["doi"] == "10.1002/jat.70166"
-    assert article["doi_url"] == "https://doi.org/10.1002/jat.70166"
 
 
 def test_elocationid_still_used_when_articleids_lacks_doi():
@@ -132,7 +135,6 @@ def test_elocationid_still_used_when_articleids_lacks_doi():
 
     assert article["doi"] == "10.64898/2026.02.14.705936"
     assert "pii" not in article["doi"]
-    assert article["doi_url"] == "https://doi.org/10.64898/2026.02.14.705936"
 
 
 def test_record_with_no_doi_anywhere_returns_none():
@@ -142,7 +144,6 @@ def test_record_with_no_doi_anywhere_returns_none():
     )
 
     assert article["doi"] is None
-    assert article["doi_url"] is None
 
 
 def test_malformed_articleids_do_not_crash():
@@ -159,7 +160,6 @@ def test_malformed_articleids_do_not_crash():
     )
 
     assert article["doi"] is None
-    assert article["doi_url"] is None
 
 
 def test_efetch_xml_doi_falls_back_to_articleidlist():
@@ -227,7 +227,7 @@ def test_efetch_xml_elocationid_still_wins_and_no_doi_stays_none():
 
 
 def test_search_tool_config_still_declares_doi_fields():
-    """The tool contract advertising doi/doi_url is resolved via the package
+    """The tool contract advertising the DOI is resolved via the package
     directory, not a cwd-relative path."""
     config_path = DATA_DIR / "pubmed_tools.json"
     assert config_path.is_file(), f"missing {config_path}"

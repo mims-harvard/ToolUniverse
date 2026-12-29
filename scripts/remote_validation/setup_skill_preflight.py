@@ -129,6 +129,13 @@ DEPLOYMENTS = (
         path_env=("BORZOI_CALICO_WEIGHTS",),
     ),
     Deployment(
+        "rxn-sandbox",
+        8065,
+        ("run_rxn_forward_prediction", "run_rxn_retrosynthesis"),
+        ("RXN_SANDBOX_DIR",),
+        path_env=("RXN_SANDBOX_DIR",),
+    ),
+    Deployment(
         "cell2location",
         8019,
         ("run_cell2location_deconvolution",),

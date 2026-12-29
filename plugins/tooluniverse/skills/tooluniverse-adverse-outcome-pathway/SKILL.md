@@ -56,9 +56,9 @@ Note: CTD tools accept the chemical name directly (`input_terms` param) — no C
 Find relevant AOPs by searching organ targets and mechanism keywords.
 
 ```
-AOPWiki_list_aops(keyword="lung")          # organ-level
-AOPWiki_list_aops(keyword="DNA damage")    # mechanism-level
-AOPWiki_list_aops(keyword="AhR")           # receptor-level
+AOPWiki_list_aops(search="lung")          # organ-level
+AOPWiki_list_aops(search="DNA damage")    # mechanism-level
+AOPWiki_list_aops(search="AhR")           # receptor-level
 ```
 
 Select 2-4 candidate AOPs from results, then retrieve full details:

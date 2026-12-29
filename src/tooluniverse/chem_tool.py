@@ -18,7 +18,7 @@ from .exact_match import NotOneRecord, the_one_named
 from .generic_drug_name import _is_same_drug, retry_with_generic_name
 from .extras import install_hint
 from .tool_registry import register_tool
-from .http_utils import request_with_retry
+from .http_utils import quote_value, request_with_retry
 
 try:
     from indigo import Indigo
@@ -114,7 +114,7 @@ class ChEMBLRESTTool(BaseTool):
                 args = dict(args, chembl_id=args["molecule_chembl_id"])
             # Replace placeholders in URL
             for k, v in args.items():
-                url = url.replace(f"{{{k}}}", str(v))
+                url = url.replace(f"{{{k}}}", quote_value(v))
             # Fix-R40A-1: ChEMBL_search_similarity's endpoint template
             # (/similarity/{smiles}/{threshold}.json) has a path placeholder
             # that this loop never fills unless the caller explicitly
@@ -385,6 +385,11 @@ class ChEMBLRESTTool(BaseTool):
         # ignores them -- harmlessly, since the path already applied them.
         endpoint = self.tool_config.get("fields", {}).get("endpoint", "")
         path_keys = set(re.findall(r"\{(\w+)\}", endpoint))
+        # _build_params sends these two as molecule_chembl_id__exact as well. In
+        # a get-by-ID call the path has already used them, and looking up the
+        # filter list only for that cost ChEMBL_get_molecule 11 to 16 s.
+        if path_keys & {"chembl_id", "drug_chembl_id"}:
+            path_keys.add("molecule_chembl_id")
         candidates = [
             key
             for key in params

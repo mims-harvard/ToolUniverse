@@ -1,7 +1,7 @@
 """
 OpenFDA_search_device_enforcement
 
-Search FDA medical-device recalls via openFDA. Record mode exposes exact totals and skip paginati...
+Search FDA medical-device enforcement reports via openFDA. This is where a recall's classificatio...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def OpenFDA_search_device_enforcement(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search FDA medical-device recalls via openFDA. Record mode exposes exact totals and skip paginati...
+    Search FDA medical-device enforcement reports via openFDA. This is where a recall's classificatio...
 
     Parameters
     ----------

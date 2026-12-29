@@ -180,8 +180,10 @@ class TestPaperSearchTools(unittest.TestCase):
             self.assertIn("authors", paper)
             self.assertIn("journal", paper)
             self.assertIn("url", paper)
-            self.assertIn("doi_url", paper)
-            self.assertIn("pmc_url", paper)
+            # doi_url/pmc_url were dropped: each was a template over an id in
+            # the same row, and both ids are still here.
+            self.assertIn("doi", paper)
+            self.assertIn("pmcid", paper)
             self.assertIn("abstract", paper)
 
     def test_biorxiv_tool(self):

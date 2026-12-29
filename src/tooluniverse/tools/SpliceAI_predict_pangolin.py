@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def SpliceAI_predict_pangolin(
     variant: str,
     genome: Optional[str] = "38",
-    distance: Optional[int] = 1000,
+    distance: Optional[int] = 500,
     mask: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -28,7 +28,7 @@ def SpliceAI_predict_pangolin(
     genome : str
         Genome build: 37 or 38 (default: 38)
     distance : int
-        Distance parameter for model (default: 1000)
+        Scanning distance in bases either side of the variant (default: 500, which is...
     mask : bool
         Use masked scores
     stream_callback : Callable, optional

@@ -2,7 +2,7 @@
   {
     "name": "NIHReporter_search_projects",
     "type": "NIHReporterTool",
-    "description": "Full-text search NIH RePORTER, NIH's public database of ~3 million funded research projects since 1985, across project title, terms, and abstract. Optionally filter by fiscal year and organization. Example: query='CRISPR gene editing', fiscal_year=2024. Returns each project's project_num and appl_id for use with NIHReporter_get_project.",
+    "description": "Full-text search NIH RePORTER, NIH's public database of ~3 million funded research projects since 1985, across project title, terms, and abstract. Optionally filter by fiscal year and organization. Example: query='CRISPR gene editing', fiscal_year=2024. Returns each project's project_num and appl_id for use with NIHReporter_get_project. The two long free-text blocks, abstract and public_health_relevance (the Project Narrative), are omitted from search rows unless include_abstract=true: they were 70% of the answer and pushed most matching projects out of it. NIHReporter_get_project always returns both for one project.",
     "fields": {
       "operation": "search_projects"
     },
@@ -36,6 +36,14 @@
             "null"
           ],
           "description": "Max projects to return, 1-100. Default 25."
+        },
+        "include_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false,
+          "description": "If true, each row also carries the project's scientific abstract and its public_health_relevance (Project Narrative). Both are long free text and together were 70% of a measured 25-project answer, so they are left out by default; NIHReporter_get_project returns them for one project."
         }
       }
     },
@@ -167,7 +175,8 @@
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "description": "The project's scientific abstract. Returned only when include_abstract=true; omitted from search rows otherwise, because it was 57% of a measured 25-project answer. NIHReporter_get_project always returns it."
               },
               "organization_city": {
                 "type": [
@@ -312,7 +321,7 @@
                   "string",
                   "null"
                 ],
-                "description": "The Project Narrative / public-health relevance statement, a distinct text field from the scientific abstract."
+                "description": "The Project Narrative / public-health relevance statement, a distinct text field from the scientific abstract. Returned only when include_abstract=true, the same switch that carries the abstract; omitted otherwise, because it was a further 13% of a measured 25-project answer. NIHReporter_get_project always returns it."
               },
               "project_detail_url": {
                 "type": [

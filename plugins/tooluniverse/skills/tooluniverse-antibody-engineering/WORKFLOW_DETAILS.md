@@ -2,6 +2,15 @@
 
 Detailed code examples and implementation guidance for each workflow phase. See `SKILL.md` for the high-level workflow overview.
 
+> **The Python blocks below are pseudocode, not runnable steps.** Only the
+> `tu.tools.*` calls in them are real ToolUniverse tools. Every other function
+> name -- `extract_framework`, `calculate_framework_score`, `graft_cdrs`,
+> `assess_aggregation` and the rest -- stands for work you have to do yourself
+> with a sequence/structure library or an external predictor. None of them
+> ships with ToolUniverse, and none of them can be called. Where a value is not
+> computable from sequence at all, the block says so and names the tool you
+> would have to run; do not report such a value unless you actually ran it.
+
 ---
 
 ## Phase 1: Input Analysis & Characterization
@@ -260,10 +269,12 @@ def map_epitope(tu, target_protein, antibody_structure):
         query=target_info['protein_name']
     )
 
+    # There is no tool that predicts the paratope from the antibody alone.
+    # To get an interface, model the Fv:antigen complex (NvidiaNIM/AlphaFold
+    # multimer) and read the contacting residues off that structure.
     return {
         'epitope_candidates': epitopes,
         'structural_precedents': sabdab_results,
-        'predicted_interface': predict_binding_interface(antibody_structure)
     }
 ```
 
@@ -274,8 +285,13 @@ def map_epitope(tu, target_protein, antibody_structure):
 ### 4.1 In Silico Mutation Screening
 
 ```python
-def design_affinity_variants(antibody_structure, target_structure):
-    """Design affinity maturation variants using computational screening."""
+def design_affinity_variants(antibody_structure, target_structure, ddg_by_mutation):
+    """Rank affinity maturation variants.
+
+    Binding ddG is NOT computable here: run FoldX or Rosetta Flex ddG on the
+    modelled Fv:antigen complex and pass the results in as `ddg_by_mutation`,
+    a {mutation string: kcal/mol} mapping. Nothing below invents a number.
+    """
 
     interface_residues = identify_interface_residues(
         antibody_structure,
@@ -289,10 +305,10 @@ def design_affinity_variants(antibody_structure, target_structure):
     for position in cdr_interface:
         for aa in 'ACDEFGHIKLMNPQRSTVWY':
             if aa != antibody_structure.sequence[position]:
-                predicted_ddg = predict_binding_energy_change(
-                    structure=antibody_structure,
-                    mutation=f"{antibody_structure.sequence[position]}{position}{aa}"
-                )
+                mutation = f"{antibody_structure.sequence[position]}{position}{aa}"
+                predicted_ddg = ddg_by_mutation.get(mutation)
+                if predicted_ddg is None:
+                    continue  # not measured: leave it out rather than guess
 
                 if predicted_ddg < -0.5:
                     variants.append({
@@ -368,7 +384,7 @@ def assess_aggregation(sequence):
 > **Honesty note**: earlier drafts called `predict_tango_score()` /
 > `predict_aggrescan()` / `predict_binding_energy_change()` /
 > `predict_thermal_stability()` / `predict_expression()` — these were never
-> defined. Aggregation, pI, and hydrophobic patches are now real via
+> defined, and the blocks above no longer call them. Aggregation, pI, and hydrophobic patches are now real via
 > `scripts/developability.py` (AGGRESCAN). The rest are NOT computable from
 > sequence and must use external tools, do not fabricate them:
 > - **Affinity-maturation binding ΔΔG** → model the Fv:antigen complex
@@ -426,16 +442,25 @@ def identify_ptm_sites(sequence):
 ### 5.3 Developability Scoring
 
 ```python
-def calculate_developability_score(sequence, structure):
-    """Calculate comprehensive developability score (0-100)."""
+def calculate_developability_score(sequence, measured=None):
+    """Combine developability components into one score (0-100).
 
+    Only aggregation and PTM liability come from the sequence. Tm, expression
+    titre and solubility are NOT computable from sequence: run an external
+    predictor (NetSolP for solubility, a sequence-to-Tm model for stability)
+    and pass its scores in `measured`. A component with no measurement is left
+    out of the weighted mean instead of being filled in with a made-up value,
+    and the report says which ones were left out.
+    """
+
+    measured = measured or {}
     scores = {
         'aggregation': score_aggregation(assess_aggregation(sequence)),
         'ptm_liability': score_ptm_risk(identify_ptm_sites(sequence)),
-        'stability': score_stability(predict_thermal_stability(structure)),
-        'expression': score_expression(predict_expression_level(sequence)),
-        'solubility': score_solubility(predict_solubility(sequence))
     }
+    for component in ('stability', 'expression', 'solubility'):
+        if component in measured:
+            scores[component] = measured[component]
 
     weights = {
         'aggregation': 0.30,
@@ -445,10 +470,12 @@ def calculate_developability_score(sequence, structure):
         'solubility': 0.10
     }
 
-    overall = sum(scores[k] * weights[k] for k in scores.keys())
+    total_weight = sum(weights[k] for k in scores)
+    overall = sum(scores[k] * weights[k] for k in scores) / total_weight
 
     return {
         'component_scores': scores,
+        'not_measured': [k for k in weights if k not in scores],
         'overall_score': overall,
         'tier': categorize_developability(overall)
     }
@@ -535,11 +562,12 @@ def assess_manufacturing_feasibility(sequence):
         'hydrophobic': suggest_hic_conditions(sequence)
     }
 
+    # Maximum formulable concentration and shelf life cannot be predicted from
+    # sequence. They are measured: viscosity/opalescence at concentration, and
+    # an accelerated stability study. Report them only from such data.
     formulation = {
-        'target_concentration': predict_max_concentration(sequence),
         'buffer': suggest_buffer_conditions(sequence),
         'stabilizers': suggest_stabilizers(sequence),
-        'shelf_life': predict_shelf_life(sequence)
     }
 
     return {

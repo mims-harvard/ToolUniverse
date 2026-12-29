@@ -13,6 +13,8 @@ No authentication required. Free public access.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .expression_atlas_tool import SERVER_ERROR, ATTEMPTS
+from .http_utils import get_through_server_errors
 from .species_forms import SCIENTIFIC, species_params
 
 
@@ -91,6 +93,16 @@ class GxATool(BaseTool):
                     "status": "error",
                     "error": f"Experiment not found: {arguments.get('experiment_accession', '')}",
                 }
+            if isinstance(code, int) and code >= 500:
+                return {
+                    "status": "error",
+                    "error": SERVER_ERROR.format(code=code, tries=ATTEMPTS),
+                    "error_details": {
+                        "type": "UpstreamServerError",
+                        "http_status": code,
+                        "retriable": True,
+                    },
+                }
             return {
                 "status": "error",
                 "error": f"Expression Atlas API HTTP error: {code}",
@@ -135,7 +147,8 @@ class GxATool(BaseTool):
         if species:
             params["species"] = species
 
-        response = requests.get(
+        response = get_through_server_errors(
+            requests.get,
             url, params=params, timeout=self.timeout, headers=_HEADERS
         )
         response.raise_for_status()
@@ -222,7 +235,9 @@ class GxATool(BaseTool):
         url = f"{GXA_BASE_URL}/experiments/{accession}"
         # Feature-69A-003: the GxA /experiments/{accession} endpoint does NOT support
         # geneId filtering — the parameter is silently ignored. Apply client-side filter.
-        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
+        response = get_through_server_errors(
+            requests.get, url, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         data = response.json()
 
@@ -359,7 +374,9 @@ class GxATool(BaseTool):
             }
 
         url = f"{GXA_BASE_URL}/experiments/{accession}"
-        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
+        response = get_through_server_errors(
+            requests.get, url, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         data = response.json()
 

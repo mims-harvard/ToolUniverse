@@ -14,7 +14,8 @@ def BRENDA_get_enzyme_kinetics(
     enzyme_name: Optional[str] = None,
     organism: Optional[str | int] = None,
     enzyme_id: Optional[str] = None,
-    limit: Optional[int] = None,
+    limit: Optional[int] = 20,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -36,7 +37,9 @@ def BRENDA_get_enzyme_kinetics(
     enzyme_id : str
         Alias for ec_number. Enzyme identifier in EC notation.
     limit : int
-        Maximum number of SABIO-RK kinetic law entries to retrieve (default 20)
+        How many SABIO-RK kinetic-law entries to retrieve in this call (default 20). ...
+    offset : int
+        How many SABIO-RK entries to skip. Continue with data.sabiork_next_offset whi...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +63,7 @@ def BRENDA_get_enzyme_kinetics(
             "organism": organism,
             "enzyme_id": enzyme_id,
             "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

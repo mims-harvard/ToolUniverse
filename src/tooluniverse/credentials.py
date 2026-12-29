@@ -73,6 +73,22 @@ def credential_context(credentials: CredentialMapping) -> Iterator[CredentialMap
         _request_credentials.reset(token)
 
 
+@contextmanager
+def process_credentials() -> Iterator[None]:
+    """Leave any request scope for work that belongs to the process, not to one caller.
+
+    Loading a connected server's tool list is such work: it can start inside the first request
+    that needs it, but what it registers is shared by every later caller, so it must not be made
+    with the key of the caller who happened to come first. Never call a tool inside this.
+    """
+
+    token = _request_credentials.set(None)
+    try:
+        yield
+    finally:
+        _request_credentials.reset(token)
+
+
 def current_credentials() -> Optional[CredentialMapping]:
     """Return the immutable active mapping, or ``None`` outside a request scope."""
 

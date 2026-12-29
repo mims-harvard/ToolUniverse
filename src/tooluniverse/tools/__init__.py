@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3100 scientific tools.
+Type-safe Python interface to 3098 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -2672,8 +2672,6 @@ if TYPE_CHECKING:
     from .ROR_get_organization import ROR_get_organization
     from .ROR_match_affiliation import ROR_match_affiliation
     from .ROR_search_organizations import ROR_search_organizations
-    from .RXNChemistry_predict_reaction import RXNChemistry_predict_reaction
-    from .RXNChemistry_predict_retrosynthesis import RXNChemistry_predict_retrosynthesis
     from .RatGTEx_get_expression_summary import RatGTEx_get_expression_summary
     from .RatGTEx_get_gene import RatGTEx_get_gene
     from .RatGTEx_get_gene_expression import RatGTEx_get_gene_expression
@@ -5920,8 +5918,6 @@ __all__ = [
     "ROR_get_organization",
     "ROR_match_affiliation",
     "ROR_search_organizations",
-    "RXNChemistry_predict_reaction",
-    "RXNChemistry_predict_retrosynthesis",
     "RatGTEx_get_expression_summary",
     "RatGTEx_get_gene",
     "RatGTEx_get_gene_expression",

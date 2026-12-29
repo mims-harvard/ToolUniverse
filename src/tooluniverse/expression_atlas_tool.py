@@ -25,11 +25,40 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import get_through_server_errors
 from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # Base URLs
 GXA_BASE = "https://www.ebi.ac.uk/gxa"
+
+# What a 5xx from this service is, and is not.
+#
+# Measured on 2026-12-28, 45 attempts 15 s apart over 15.5 minutes from one
+# machine: /gxa/json/experiments answered 200 nine times, /gxa/json/
+# baseline_experiments and /gxa/json/search/differential_results seven times
+# each, and /gxa/json/experiments/E-MTAB-2836 four times -- every other attempt
+# was HTTP 500 with EBI's own "There was a technical error" page. The successes
+# arrived in the same six windows for all four paths, so it is one backend
+# cycling rather than four. Over the same 45 attempts the Single Cell Expression
+# Atlas at /gxa/sc/json/experiments answered 200 every time, and the human pages
+# at /gxa/home and /gxa/experiments answered 200 throughout.
+#
+# Nothing has moved: /gxa/api/, /gxa/v1/, /gxa/v2/, /gxa/json/v1/ and
+# /gxa/json/v2/ are all 404, and the paths this tool uses are the ones that
+# answer when the backend is up. It is an upstream outage that comes and goes,
+# so the request is retried a few times and then reported for what it is.
+SERVER_ERROR = (
+    "Expression Atlas answered HTTP {code} after {tries} attempts. This is a "
+    "fault in EBI's Expression Atlas service, not in the request: while it "
+    "lasts every path under https://www.ebi.ac.uk/gxa/json/ answers the same "
+    "way, the Expression Atlas web pages keep working, and the Single Cell "
+    "Expression Atlas (the SCXA_* tools) is served separately and is "
+    "unaffected. It has been coming and going in windows of a minute or two, "
+    "so the same call often works a few minutes later. Nothing about the gene, "
+    "the experiment or the condition is known from this answer."
+)
+ATTEMPTS = 4
 
 # A gene search that is not cached at EBI takes 15 to 50 s.
 GENE_SEARCH_TIMEOUT = 90
@@ -44,6 +73,27 @@ _DIFFERENTIAL_CUTOFF = (
     "Expression Atlas lists a contrast only when the gene passes its cutoff "
     "(adjusted p < 0.05 and at least a 2-fold change), so an absent experiment "
     "does not show that the gene was unchanged or not measured there."
+)
+
+# The design of an experiment -- how many assays it ran, on which platform,
+# across which variables -- is served only by the experiment catalogue
+# (/gxa/json/experiments), not by the per-gene searches. These are the five
+# catalogue fields the rows carry.
+_DESIGN_FIELDS = (
+    "num_assays",
+    "last_update",
+    "experimental_factors",
+    "technology_type",
+    "kingdom",
+)
+
+_DESIGN_UNAVAILABLE = (
+    "Expression Atlas's experiment catalogue did not arrive in time for this "
+    "call, so "
+    + ", ".join(_DESIGN_FIELDS)
+    + " are null on every experiment here rather than measured: null means "
+    "'not read', not 'none'. The download continues in the background, so the "
+    "same call a minute later usually carries them."
 )
 
 # EBI's edge returns HTTP 403 to the default python-requests User-Agent.
@@ -111,10 +161,24 @@ class _Catalogue:
             raise self._error
         return self._experiments
 
+    def prefetch(self) -> None:
+        """Start the download and do not wait for it.
+
+        The gene searches take 15 to 50 s and then want the catalogue for three
+        lines of experiment design. Asked for only after the search returns, it
+        got the 3 s of grace left over and almost never made it -- the first
+        call of a process reported a null design every time. Started here, it
+        downloads while the search runs and is ready when the rows are.
+        """
+        self.get(wait=0)
+
     def _download(self, done: threading.Event) -> None:
         try:
-            response = requests.get(
-                f"{GXA_BASE}/json/experiments", timeout=60, headers=_HEADERS
+            response = get_through_server_errors(
+                requests.get,
+                f"{GXA_BASE}/json/experiments",
+                timeout=60,
+                headers=_HEADERS,
             )
             response.raise_for_status()
             self._experiments = response.json().get("experiments") or []
@@ -221,7 +285,8 @@ class ExpressionAtlasTool(BaseTool):
             params["conditionQuery"] = json.dumps([{"value": args["condition"]}])
         if args.get("species"):
             params["species"] = args["species"].lower()
-        return requests.get(
+        return get_through_server_errors(
+            requests.get,
             f"{GXA_BASE}/json/{path}",
             params=params,
             timeout=max(self.timeout, GENE_SEARCH_TIMEOUT),
@@ -329,6 +394,54 @@ class ExpressionAtlasTool(BaseTool):
             "result_set_complete": offset == 0 and not has_more,
         }
 
+    @staticmethod
+    def _catalogue_index(wait: float) -> Tuple[Dict[str, Dict[str, Any]], bool]:
+        """The catalogue keyed by accession, and whether it was there at all.
+
+        The boolean is what tells an empty design apart from an unread one: a
+        missing catalogue and an experiment with no recorded factors both left
+        ``experimental_factors: []`` behind, and the two mean opposite things.
+        """
+        catalogue = _CATALOGUE.get(wait=wait)
+        if not catalogue:
+            return {}, False
+        return {e.get("experimentAccession"): e for e in catalogue}, True
+
+    @staticmethod
+    def _design(exp: Optional[Dict[str, Any]], have_catalogue: bool) -> Dict[str, Any]:
+        """The five catalogue fields of one experiment, or nulls that say so."""
+        if not have_catalogue:
+            return dict.fromkeys(_DESIGN_FIELDS)
+        exp = exp or {}
+        return {
+            "num_assays": exp.get("numberOfAssays"),
+            "last_update": exp.get("lastUpdate"),
+            "experimental_factors": exp.get("experimentalFactors") or [],
+            "technology_type": exp.get("technologyType") or [],
+            "kingdom": exp.get("kingdom"),
+        }
+
+    def _add_design(
+        self, experiments: List[Dict[str, Any]], wait: float
+    ) -> Optional[str]:
+        """Fill each row's design from the catalogue, in place.
+
+        The per-gene searches answer with the accession and the measurement and
+        nothing about the experiment that produced it. The catalogue holds the
+        rest for every accession they return -- measured: 50 of 50 experiments
+        from a TP53 search, and 12 of 12 from a differential search, were in it
+        -- so the rows were reporting ``num_assays: null`` and omitting the
+        three fields the schema declares while the answer was one lookup away.
+
+        Returns:
+            Optional[str]: a note to put on the answer when the catalogue was
+            not there, so a null design is not read as an empty one.
+        """
+        known, have = self._catalogue_index(wait)
+        for row in experiments:
+            row.update(self._design(known.get(row.get("experiment_accession")), have))
+        return None if have or not experiments else _DESIGN_UNAVAILABLE
+
     def _get_baseline_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Baseline expression of a gene per tissue, in every experiment that has it."""
         gene = str(arguments.get("gene") or "").strip()
@@ -336,6 +449,9 @@ class ExpressionAtlasTool(BaseTool):
         if not gene:
             return {"status": "error", "error": "gene parameter is required"}
 
+        # The design of each experiment is wanted once the rows are in; start
+        # its download now so it arrives alongside them.
+        _CATALOGUE.prefetch()
         try:
             rows = self._remembered(
                 self._baseline_rows, {"gene": gene, "species": species}
@@ -352,8 +468,7 @@ class ExpressionAtlasTool(BaseTool):
 
         # The gene search leaves out the design of the experiments. Add it when
         # the catalogue is at hand; the expression values do not wait for it.
-        catalogue = _CATALOGUE.get(wait=CATALOGUE_EXTRA_WAIT) or []
-        known = {e.get("experimentAccession"): e for e in catalogue}
+        known, have_catalogue = self._catalogue_index(CATALOGUE_EXTRA_WAIT)
         results = []
         for row in rows:
             # A series is listed as "E-MTAB-4840 - Carnegie Stage 13".
@@ -369,11 +484,7 @@ class ExpressionAtlasTool(BaseTool):
                     "species": exp.get("species") or species,
                     "expression_unit": row.get("expressionUnit"),
                     "expression": row["values"],
-                    "num_assays": exp.get("numberOfAssays"),
-                    "last_update": exp.get("lastUpdate"),
-                    "experimental_factors": exp.get("experimentalFactors") or [],
-                    "technology_type": exp.get("technologyType") or [],
-                    "kingdom": exp.get("kingdom"),
+                    **self._design(exp, have_catalogue),
                 }
             )
         results.sort(key=lambda x: -len(x["expression"]))
@@ -389,6 +500,7 @@ class ExpressionAtlasTool(BaseTool):
                 "offset": offset,
                 **self._page_fields(results, page, offset, arguments),
                 **({"page_note": note} if note else {}),
+                **({} if have_catalogue else {"design_note": _DESIGN_UNAVAILABLE}),
             },
             "note": (
                 f"'expression' holds the measured level of {gene} per tissue or cell "
@@ -412,6 +524,8 @@ class ExpressionAtlasTool(BaseTool):
                 "error": "Either gene or condition parameter is required",
             }
 
+        if gene:
+            _CATALOGUE.prefetch()
         try:
             if gene:
                 rows = self._remembered(
@@ -437,6 +551,7 @@ class ExpressionAtlasTool(BaseTool):
             return self._failure(e)
 
         page, offset, note = self._page(experiments, arguments)
+        design_note = self._add_design(page, CATALOGUE_EXTRA_WAIT)
         data = {
             "gene": gene,
             "condition": condition,
@@ -447,6 +562,7 @@ class ExpressionAtlasTool(BaseTool):
             "offset": offset,
             **self._page_fields(experiments, page, offset, arguments),
             **({"page_note": note} if note else {}),
+            **({"design_note": design_note} if design_note else {}),
         }
         if gene:
             data["contrast_count"] = len(rows)
@@ -475,6 +591,8 @@ class ExpressionAtlasTool(BaseTool):
             }
 
         warning = None
+        if gene:
+            _CATALOGUE.prefetch()
         try:
             if gene:
                 # The gene searches answer for one species at a time.
@@ -498,6 +616,7 @@ class ExpressionAtlasTool(BaseTool):
             return self._failure(e)
 
         page, offset, note = self._page(experiments, arguments)
+        design_note = self._add_design(page, CATALOGUE_EXTRA_WAIT)
         return {
             "status": "success",
             "data": {
@@ -511,6 +630,7 @@ class ExpressionAtlasTool(BaseTool):
                 **self._page_fields(experiments, page, offset, arguments),
                 "gene_specific_count": len(experiments) if gene else 0,
                 **({"page_note": note} if note else {}),
+                **({"design_note": design_note} if design_note else {}),
                 **({"warning": warning} if warning else {}),
             },
             "source": "EBI Expression Atlas",
@@ -601,7 +721,10 @@ class ExpressionAtlasTool(BaseTool):
             )
         elif isinstance(e, requests.exceptions.HTTPError):
             code = e.response.status_code if e.response is not None else "unknown"
-            text = f"Expression Atlas API HTTP error: {code}"
+            if isinstance(code, int) and code >= 500:
+                text = SERVER_ERROR.format(code=code, tries=ATTEMPTS)
+            else:
+                text = f"Expression Atlas API HTTP error: {code}"
         elif isinstance(e, requests.exceptions.RequestException):
             text = f"Expression Atlas API request failed: {e}"
         else:
@@ -622,7 +745,9 @@ class ExpressionAtlasTool(BaseTool):
         try:
             url = f"{GXA_BASE}/json/experiments/{accession}"
 
-            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
+            response = get_through_server_errors(
+                requests.get, url, timeout=self.timeout, headers=_HEADERS
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -732,6 +857,17 @@ class ExpressionAtlasTool(BaseTool):
                         "accession": accession,
                         "http_status": 404,
                         "retriable": False,
+                    },
+                }
+            if isinstance(status_code, int) and status_code >= 500:
+                return {
+                    "status": "error",
+                    "error": SERVER_ERROR.format(code=status_code, tries=ATTEMPTS),
+                    "error_details": {
+                        "type": "UpstreamServerError",
+                        "accession": accession,
+                        "http_status": status_code,
+                        "retriable": True,
                     },
                 }
             return {

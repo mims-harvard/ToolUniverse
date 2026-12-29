@@ -25,7 +25,7 @@ def PeptideAtlas_get_observed_peptides(
     biosequence_name : str
         Protein/gene constraint: a UniProt accession or PeptideAtlas biosequence name...
     atlas_build_id : int | str
-        PeptideAtlas build to query. Default 572 (Human 2024-01).
+        PeptideAtlas build to query. Default 607 (Human 2026-01).
     row_limit : int | str
         Maximum number of peptide rows to return (default 500). Use a small value (e....
     stream_callback : Callable, optional

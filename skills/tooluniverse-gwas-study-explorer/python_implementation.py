@@ -20,6 +20,26 @@ from collections import Counter, defaultdict
 _NUMBER = r"-?[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?"
 _RANGE_RE = re.compile(rf"({_NUMBER})\s*[-,\u2013]\s*({_NUMBER})")
 
+# A beta as the Catalog prints it: magnitude, unit, direction. The unit is the
+# literal word "unit" when the paper named none -- "0.28 unit decrease".
+_BETA_RE = re.compile(
+    rf"^\s*({_NUMBER})\s*(.*?)\s*(increase|decrease)\s*$", re.IGNORECASE
+)
+
+# What _effect_size calls an odds-ratio effect. Any other scale is the unit of a
+# continuous trait, as the Catalog spells it.
+ODDS_RATIO = "odds ratio"
+
+# Units that name no scale. The Catalog writes "unit" itself when the paper gave
+# none, so two studies both saying "unit" are not thereby on one scale.
+_UNNAMED_UNITS = {"", "unit", "units", "nr", "n/a", "-"}
+
+_COMPLEMENT = {"A": "T", "T": "A", "C": "G", "G": "C"}
+
+# "C/T (forward) G/A (reverse)", "C/G/T (forward)" -- the alleles of the variant
+# itself, as gwas_get_snp_by_id gives them.
+_ALLELES_RE = re.compile(r"([ACGT](?:/[ACGT])*)\s*\((forward|reverse)\)", re.IGNORECASE)
+
 
 def _p_text(p: float) -> str:
     """The Catalog has p-values below 1e-308, which a float turns into 0."""
@@ -33,10 +53,29 @@ def _number(value) -> Optional[float]:
         return None
 
 
-def _effect_allele(assoc: Dict) -> Optional[str]:
-    """The allele the effect is given for; None when the study did not say."""
+def _one_variant(assoc: Dict) -> bool:
+    """False for a haplotype or an interaction.
+
+    The Catalog marks these; the effect then belongs to several variants
+    together, so it is not an effect of the variant being looked up and cannot
+    be pooled with one.
+    """
+    return not assoc.get("multi_snp_haplotype") and not assoc.get("snp_interaction")
+
+
+def _effect_allele(assoc: Dict, rs_id: Optional[str] = None) -> Optional[str]:
+    """The allele the effect is given for; None when the study did not say.
+
+    ``snp_effect_allele`` names one allele per variant of the association, as
+    "rs401681-C", and an interaction row names two. Without ``rs_id`` the first
+    readable allele is taken, whichever variant it belongs to; pass ``rs_id`` to
+    take only the allele of that variant.
+    """
     for text in assoc.get("snp_effect_allele") or []:
-        allele = str(text).rpartition("-")[2].strip().upper()
+        variant, _, allele = str(text).rpartition("-")
+        if rs_id and variant.strip().lower() != rs_id.strip().lower():
+            continue
+        allele = allele.strip().upper()
         if re.fullmatch(r"[ACGT]+", allele):
             return allele
     return None
@@ -47,35 +86,132 @@ def _odds_ratio(assoc: Dict) -> Optional[float]:
     return value if value and value > 0 else None
 
 
+def _beta(assoc: Dict):
+    """The Catalog's beta, split into magnitude, unit and direction."""
+    return _BETA_RE.match(str(assoc.get("beta") or ""))
+
+
+def _unit(text: str) -> Optional[str]:
+    """The unit a beta is given in, or None when the Catalog named none.
+
+    Spelling is folded to lower case so that one study's "umol/L" and another's
+    "umol/l" are read as the one scale they are.
+    """
+    unit = " ".join(str(text).split()).lower()
+    return None if unit in _UNNAMED_UNITS else unit
+
+
 def _direction(assoc: Dict) -> Optional[int]:
     """+1 if the effect allele raises the trait or risk, -1 if it lowers it."""
     odds_ratio = _odds_ratio(assoc)
     if odds_ratio is not None and odds_ratio != 1:
         return 1 if odds_ratio > 1 else -1
-    match = re.search(r"\b(increase|decrease)\b", str(assoc.get("beta")))
-    return {"increase": 1, "decrease": -1}[match.group(1)] if match else None
+    match = _beta(assoc)
+    return {"increase": 1, "decrease": -1}[match.group(3).lower()] if match else None
 
 
-def _effect_size(assoc: Dict) -> Tuple[Optional[float], Optional[float], str]:
-    """(log odds ratio, SE, "") of an association, or (None, None, why not).
+def _effect_size(
+    assoc: Dict,
+) -> Tuple[Optional[float], Optional[float], Optional[str], str]:
+    """(effect, SE, scale, "") of an association, or (None, None, None, why not).
 
-    Only odds ratios share a scale across studies. The Catalog writes a beta as
-    "0.28 unit decrease" and does not say what the unit is: log odds, a standard
-    deviation or mg/dl. Such effects are not put on one scale by guessing.
+    Two scales are read, and the caller never mixes them:
+
+    * ``ODDS_RATIO``, where the effect is a log odds ratio.
+    * the unit of a continuous trait, where the effect is the change in that
+      unit per copy of the effect allele.
+
+    The Catalog writes a beta as magnitude, unit and direction -- "0.28 mmol/L
+    decrease" -- so two studies that name the same unit are on one scale and
+    their effects can be pooled on it. Where the paper named no unit the Catalog
+    writes the word "unit" itself, which says nothing: log odds, a standard
+    deviation and mg/dl all come back as "0.28 unit decrease". Those stay out of
+    every pool; their own numbers are still reported per study.
+
+    The direction word carries the sign. The CI is printed either as the
+    magnitude ("0.28 unit decrease", "[0.27-0.29]") or signed ("1.34 unit
+    decrease", "[-1.3--1.38]"), so the sign is taken from the word and the width
+    from the two bounds.
     """
     odds_ratio = _odds_ratio(assoc)
-    if odds_ratio is None:
-        if _number(str(assoc.get("beta")).split(" ")[0]) is not None:
-            return None, None, "effect given as a change in units, not an odds ratio"
-        return None, None, "no effect size"
+    beta = _beta(assoc)
+    if odds_ratio is None and beta is None:
+        return None, None, None, "no effect size"
     match = _RANGE_RE.search(str(assoc.get("range") or ""))
     if not match:
-        return None, None, "no confidence interval"
+        return None, None, None, "no confidence interval"
     low, high = sorted((float(match.group(1)), float(match.group(2))))
-    if not 0 < low < high or not low <= odds_ratio <= high:
-        return None, None, "confidence interval does not fit the odds ratio"
-    se = (math.log(high) - math.log(low)) / (2 * 1.96)
-    return math.log(odds_ratio), se, ""
+    if odds_ratio is not None:
+        if not 0 < low < high or not low <= odds_ratio <= high:
+            return None, None, None, "confidence interval does not fit the odds ratio"
+        se = (math.log(high) - math.log(low)) / (2 * 1.96)
+        return math.log(odds_ratio), se, ODDS_RATIO, ""
+    unit = _unit(beta.group(2))
+    if unit is None:
+        return (
+            None,
+            None,
+            None,
+            "effect given as a change in units the Catalog does not name",
+        )
+    size = float(beta.group(1))
+    sign = -1 if beta.group(3).lower() == "decrease" else 1
+    if low < 0 < high:
+        fits = low <= sign * size <= high  # a CI across zero carries its own sign
+    else:
+        low, high = sorted((abs(low), abs(high)))
+        fits = low <= abs(size) <= high
+    if not fits:
+        return None, None, None, "confidence interval does not fit the effect size"
+    se = (high - low) / (2 * 1.96)
+    if se <= 0:
+        return None, None, None, "confidence interval has no width"
+    return sign * abs(size), se, unit, ""
+
+
+def _forward_alleles(tu, rs_id: str) -> Optional[set]:
+    """The variant's own alleles on the forward strand, or None if not known.
+
+    The Catalog gives them as "C/T (forward) G/A (reverse)"; the reverse group is
+    the same two alleles named from the other strand, so only the forward names
+    are kept.
+    """
+    answer = tu.run({"name": "gwas_get_snp_by_id", "arguments": {"rs_id": rs_id}})
+    if not isinstance(answer, dict):
+        return None
+    record = answer.get("data") if isinstance(answer.get("data"), dict) else answer
+    alleles = set()
+    for group, strand in _ALLELES_RE.findall(str(record.get("alleles") or "")):
+        letters = {letter.upper() for letter in group.split("/")}
+        alleles |= (
+            letters
+            if strand.lower() == "forward"
+            else {_COMPLEMENT[letter] for letter in letters}
+        )
+    return alleles or None
+
+
+def _strand_ambiguous(alleles: set) -> bool:
+    """True when both strands name the same alleles.
+
+    A C/G or an A/T variant reads the same from either strand, so a study that
+    reported the other strand's allele cannot be told apart from one that
+    reported the other allele. Nothing in the record resolves it.
+    """
+    return alleles == {_COMPLEMENT[letter] for letter in alleles}
+
+
+def _on_forward(allele: str, alleles: Optional[set]) -> Tuple[Optional[str], str]:
+    """(the allele named on the forward strand, a note), or (None, why not)."""
+    if alleles is None or allele in alleles:
+        return allele, ""
+    flipped = "".join(_COMPLEMENT[letter] for letter in reversed(allele))
+    if flipped in alleles:
+        return flipped, f"reported as {allele} on the reverse strand"
+    return None, (
+        f"effect given for {allele}, which is not an allele of this variant "
+        f"({'/'.join(sorted(alleles))}) on either strand"
+    )
 
 
 @dataclass
@@ -168,11 +304,15 @@ class MetaAnalysisResult:
     heterogeneity_p: Optional[float]
     studies: List[str]
     forest_plot_data: List[Dict]
-    # combined_beta is a log odds ratio per copy of effect_allele, from
-    # pooled_studies. skipped says of every other study why it was left out.
+    # combined_beta is an effect per copy of effect_allele on `scale`: a log odds
+    # ratio when scale is ODDS_RATIO, otherwise a change in that unit of the
+    # trait. skipped says of every other study why it was left out.
     effect_allele: Optional[str] = None
+    scale: Optional[str] = None
     pooled_studies: List[str] = field(default_factory=list)
     skipped: Dict[str, str] = field(default_factory=dict)
+    # What could not be checked, in words, e.g. a strand-ambiguous variant.
+    caveats: List[str] = field(default_factory=list)
     # How combined_* were derived. "descriptive" = no formal effect-size pooling
     # was possible (fewer than two studies could be pooled), so combined_p is just the
     # smallest reported p (NOT a meta-analytic p) and I² is None.
@@ -205,12 +345,17 @@ class MetaAnalysisResult:
             if self.is_significant:
                 parts.append(f"Smallest reported {_p_text(self.combined_p_value)}")
             parts.append(
-                "I² not computed: fewer than two studies give an odds ratio with a "
-                "CI for the same allele, so nothing was pooled (descriptive summary only)"
+                "I² not computed: fewer than two studies give an effect with a CI "
+                "for the same allele on one scale, so nothing was pooled "
+                "(descriptive summary only)"
             )
         else:
+            if self.scale == ODDS_RATIO:
+                effect = f"odds ratio {math.exp(self.combined_beta):.2f}"
+            else:
+                effect = f"change of {self.combined_beta:+.4g} {self.scale}"
             parts.append(
-                f"Pooled odds ratio {math.exp(self.combined_beta):.2f} per copy of "
+                f"Pooled {effect} per copy of "
                 f"{self.effect_allele}, {_p_text(self.combined_p_value)}, "
                 f"from {len(self.pooled_studies)} of {self.n_studies} studies"
             )
@@ -223,6 +368,7 @@ class MetaAnalysisResult:
                 "Not pooled: "
                 + ", ".join(f"{n} ({why})" for why, n in reasons.most_common())
             )
+        parts.extend(self.caveats)
         return ". ".join(parts)
 
 
@@ -232,13 +378,21 @@ class ReplicationResult:
     locus: str
     discovery_p: float
     replication_p: float
+    # Each beta is on its own study's scale, named by the scale beside it: a log
+    # odds ratio, or a change in a unit of the trait. Two betas are comparable
+    # only when the two scales are the same string.
     discovery_beta: Optional[float]
     replication_beta: Optional[float]
     replicated: bool
     # None when either study does not give a direction and an effect allele, or
-    # when they give it for different alleles.
+    # when they give it for different alleles. A study that reported the
+    # reverse-strand name of the same allele counts as a different allele here:
+    # the variant's own alleles are not looked up per locus, so the answer is
+    # None rather than a claim that could be the wrong way round.
     consistent_direction: Optional[bool]
     notes: str = ""
+    discovery_scale: Optional[str] = None
+    replication_scale: Optional[str] = None
 
     @property
     def replication_strength(self) -> str:
@@ -413,11 +567,24 @@ def meta_analyze_locus(
     """
     Perform meta-analysis for a specific locus across studies.
 
-    Pools log odds ratios (random effects) of the studies that name the same
-    effect allele. Left out, each with its reason in `skipped`: effects given
-    as a change in units, no confidence interval, an unnamed effect allele, and
-    another allele than most studies give. An odds ratio for another allele is
-    not turned round: the Catalog mixes strands and some SNPs have three alleles.
+    Pools (random effects) the studies that give an effect for the same allele
+    on the same scale. Two scales are recognised, and never mixed: log odds
+    ratios, and the change in a named unit of a continuous trait. The larger
+    group is pooled and `scale` says which it was.
+
+    Alleles are read on the forward strand, using the variant's own alleles from
+    gwas_get_snp_by_id: a study that reported the reverse-strand name of one of
+    them is pooled with the studies that named it forward, and a study whose
+    allele is not the variant's on either strand is left out. A C/G or an A/T
+    variant reads the same from both strands, so a study that used the other
+    strand cannot be recognised at all; `caveats` says so when that is the case.
+
+    Left out, each with its reason in `skipped`: effects given in units the
+    Catalog does not name, no confidence interval, an unnamed effect allele,
+    another allele than most studies give, another scale than the pooled one,
+    and associations the Catalog marks as a haplotype or an interaction. An
+    effect for another allele is not turned round: some SNPs have three alleles,
+    so the other allele is not the complement of this one.
 
     Args:
         tu: ToolUniverse instance
@@ -502,35 +669,76 @@ def meta_analyze_locus(
     for a in relevant_assocs:
         study = a.get('accession_id', 'Unknown')
         if study not in by_study or (
-            _effect_size(by_study[study])[2] and not _effect_size(a)[2]
+            _effect_size(by_study[study])[3] and not _effect_size(a)[3]
         ):
             by_study[study] = a
 
+    # The variant's own alleles, so that a reported one can be put on the
+    # forward strand and one that is not this variant's can be recognised.
+    forward = _forward_alleles(tu, rs_id)
+    caveats = []
+    if forward is None:
+        caveats.append(
+            "The variant's own alleles could not be read from the Catalog, so a "
+            "reported effect allele was taken as given: a study that used the "
+            "reverse strand was counted as a different allele"
+        )
+    elif _strand_ambiguous(forward):
+        caveats.append(
+            f"{rs_id} reads the same from both strands ({'/'.join(sorted(forward))}), "
+            "so a study that reported the other strand's allele cannot be told "
+            "from one that reported the other allele; such a study would be "
+            "pooled as though it agreed"
+        )
+
     usable, skipped, forest_data = {}, {}, []
     for study, a in by_study.items():
-        beta, se, why_not = _effect_size(a)
-        allele = _effect_allele(a)
-        if why_not:
+        effect, se, scale, why_not = _effect_size(a)
+        reported = _effect_allele(a, rs_id)
+        note = ""
+        if not _one_variant(a):
+            skipped[study] = (
+                "the Catalog marks this a haplotype or an interaction, so the "
+                f"effect is not {rs_id}'s alone"
+            )
+        elif why_not:
             skipped[study] = why_not
-        elif allele is None:
+        elif reported is None:
             skipped[study] = "effect allele not given"
         else:
-            usable[study] = (allele, beta, se)
+            allele, note = _on_forward(reported, forward)
+            if allele is None:
+                skipped[study] = note
+            else:
+                usable[study] = (allele, effect, se, scale)
         forest_data.append({
             "study": study,
             "p_value": a.get('p_value', 1.0),
-            "effect_allele": allele,
-            "beta": beta,
+            "effect_allele": reported,
+            "beta": effect,
             "se": se,
+            "scale": scale,
+            "note": note,
             "mapped_genes": a.get('mapped_genes', []),
         })
 
-    alleles = Counter(allele for allele, _, _ in usable.values())
-    effect_allele = alleles.most_common(1)[0][0] if alleles else None
-    for study, (allele, _, _) in usable.items():
+    # One pool per (allele, scale): an odds ratio and a change in mmol/L are not
+    # the same quantity, and neither are effects for different alleles. The
+    # largest pool is the one reported.
+    pools = defaultdict(dict)
+    for study, (allele, effect, se, scale) in usable.items():
+        pools[(allele, scale)][study] = (effect, se)
+    effect_allele = scale = None
+    to_pool: Dict[str, Tuple[float, float]] = {}
+    if pools:
+        (effect_allele, scale), to_pool = max(
+            pools.items(), key=lambda item: (len(item[1]), item[0][1] == ODDS_RATIO)
+        )
+    for study, (allele, _, _, study_scale) in usable.items():
         if allele != effect_allele:
             skipped[study] = f"effect given for {allele}, not {effect_allele}"
-    to_pool = {s: v for s, v in usable.items() if s not in skipped}
+        elif study_scale != scale:
+            skipped[study] = f"effect given in {study_scale}, not {scale}"
 
     pooled = None
     if len(to_pool) >= 2:
@@ -539,8 +747,8 @@ def meta_analyze_locus(
             "arguments": {
                 "method": "random",
                 "studies": [
-                    {"name": study, "effect_size": beta, "se": se}
-                    for study, (_, beta, se) in to_pool.items()
+                    {"name": study, "effect_size": effect, "se": se}
+                    for study, (effect, se) in to_pool.items()
                 ],
             }
         })
@@ -560,7 +768,9 @@ def meta_analyze_locus(
         studies=list(by_study),
         forest_plot_data=forest_data,
         effect_allele=effect_allele,
+        scale=scale,
         skipped=skipped,
+        caveats=caveats,
     )
     if pooled:
         result.combined_beta = pooled["pooled_effect"]
@@ -569,7 +779,10 @@ def meta_analyze_locus(
         result.heterogeneity_i2 = pooled["heterogeneity"]["I_squared"]
         result.heterogeneity_p = pooled["heterogeneity"].get("Q_p_value")
         result.pooled_studies = list(to_pool)
-        result.method = "random effects (DerSimonian-Laird), log odds ratios"
+        result.method = (
+            "random effects (DerSimonian-Laird), "
+            + ("log odds ratios" if scale == ODDS_RATIO else scale)
+        )
     return result
 
 
@@ -645,20 +858,32 @@ def assess_replication(
 
             replicated = repl_p < p_threshold
             directions = _direction(disc_assoc), _direction(repl_assoc)
-            alleles = _effect_allele(disc_assoc), _effect_allele(repl_assoc)
+            alleles = (
+                _effect_allele(disc_assoc, rs_id),
+                _effect_allele(repl_assoc, rs_id),
+            )
             consistent_direction = None
-            if None not in directions + alleles and alleles[0] == alleles[1]:
+            if (
+                _one_variant(disc_assoc)
+                and _one_variant(repl_assoc)
+                and None not in directions + alleles
+                and alleles[0] == alleles[1]
+            ):
                 consistent_direction = directions[0] == directions[1]
 
+            disc_effect, _, disc_scale, _ = _effect_size(disc_assoc)
+            repl_effect, _, repl_scale, _ = _effect_size(repl_assoc)
             result = ReplicationResult(
                 locus=rs_id,
                 discovery_p=disc_p,
                 replication_p=repl_p,
-                discovery_beta=_effect_size(disc_assoc)[0],
-                replication_beta=_effect_size(repl_assoc)[0],
+                discovery_beta=disc_effect,
+                replication_beta=repl_effect,
                 replicated=replicated,
                 consistent_direction=consistent_direction,
-                notes="Replicated" if replicated else "Not replicated"
+                notes="Replicated" if replicated else "Not replicated",
+                discovery_scale=disc_scale,
+                replication_scale=repl_scale,
             )
         else:
             result = ReplicationResult(

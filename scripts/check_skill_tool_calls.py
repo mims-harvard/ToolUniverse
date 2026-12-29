@@ -3,7 +3,8 @@
 
 For every call written as ``tools.NAME(kw=...)``, ``tu run NAME '{json}'``,
 ``call("NAME", {...})`` or ``{"name": "NAME", "arguments": {...}}``, in markdown,
-reStructuredText and Python files, and for ```NAME(kw=...)``` in running text
+reStructuredText and Python files, for a bare ``NAME(kw=...)`` inside a code
+fence of any language (or none), and for ```NAME(kw=...)``` in running text
 (where only undeclared arguments and refused values count), it reports:
 
 * an argument the tool does not declare (ToolUniverse rejects these, or silently
@@ -26,9 +27,17 @@ tools -- some tool classes load multi-GB datasets when constructed.
 
 A call is skipped when its own line or one of the four lines above it contains
 ``WRONG``, ``❌`` or ``noqa: skill-call`` (deliberate "wrong usage" examples).
+In a table that sets wrong usage beside right usage, the marker suppresses the
+Wrong *cell* only: the Correct cell is a claim and is checked, because a
+correctness table whose Correct column is itself wrong is the worst page of all.
+
+A bare ``NAME(...)`` counts as a call only when ``NAME`` is one of the loaded
+tools and the document does not define it itself (a ``def``, a ``class``, an
+assignment or an import) and it is not a method of ``ToolUniverse`` or of the
+MCP server. ``NAME (...)`` with a space before the bracket is running text.
 
 Usage:
-    python scripts/check_skill_tool_calls.py            # skills, examples and docs
+    python scripts/check_skill_tool_calls.py            # everything shipped
     python scripts/check_skill_tool_calls.py skills/tooluniverse-toxicology
 Exit status is 1 when any problem is found.
 """
@@ -45,7 +54,28 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "src" / "tooluniverse" / "data"
 CLASS_FILE = ROOT / "src" / "tooluniverse" / "execute_function.py"
 MCP_FILE = ROOT / "src" / "tooluniverse" / "mcp_integration.py"
-DEFAULT_PATHS = ("skills", "examples", "docs")
+# Every name the Python and MCP surface defines: a bare call of one of these is
+# a call of the library, even where a tool happens to carry the same name.
+API_FILES = (
+    CLASS_FILE,
+    MCP_FILE,
+    ROOT / "src" / "tooluniverse" / "smcp.py",
+    ROOT / "src" / "tooluniverse" / "__init__.py",
+)
+# Everywhere a shipped tool call can be written. compose_scripts is executable
+# code, not prose: a wrong argument there is rejected at run time rather than
+# merely read, and check_open_targets_fields.py already scans it for the same
+# class of defect. plugin/ and plugins/ carry the synced copies of skills/ that
+# the marketplace serves, so a sync that drops behind ships the stale call.
+DEFAULT_PATHS = (
+    "skills",
+    "examples",
+    "docs",
+    "src/tooluniverse/compose_scripts",
+    "plugin",
+    "plugins",
+    "README.md",
+)
 # Generated from the tool configs.
 SKIP_DIRS = {"_build", "node_modules"}
 
@@ -58,8 +88,20 @@ SKIP_DIR_PARTS = ("devtu-", "custom-tool", "create-tooluniverse-skill")
 RUNTIME_PREFIXES = ("mcp_",)
 SUPPRESS = re.compile(r"WRONG|❌|noqa: skill-call")
 
-_FENCE = re.compile(r"^```[A-Za-z0-9_+-]*[ \t]*\n(.*?)^```", re.S | re.M)
+_FENCE = re.compile(r"^[ \t]*```[A-Za-z0-9_+-]*[ \t]*\n(.*?)^[ \t]*```", re.S | re.M)
 _PY_CALL = re.compile(r"tools\.([A-Za-z0-9_]+)\(")
+# A call written without the tools. prefix. No space before the bracket: "NAME ("
+# in running text is prose. A leading "." or word character means an attribute or
+# a longer identifier, which the tools. form above already covers.
+_BARE_CALL = re.compile(r"(?<![\w.])([A-Za-z][A-Za-z0-9_]*)\(")
+# Names the page defines itself, which are therefore not calls of a tool.
+_LOCAL_NAME = (
+    re.compile(r"^[ \t]*(?:async +)?def +([A-Za-z_]\w*)", re.M),
+    re.compile(r"^[ \t]*class +([A-Za-z_]\w*)", re.M),
+    re.compile(r"^[ \t]*([A-Za-z_]\w*)[ \t]*=[ \t]*(?!=)", re.M),
+    re.compile(r"\b(?:from|import) +([\w.]+)"),
+    re.compile(r"\bimport +\w+ +as +([A-Za-z_]\w*)"),
+)
 _CLI = re.compile(r"tu run\s+([A-Za-z0-9_]+)\s+'(\{.*?\})'", re.S)
 _PY_FENCE = re.compile(
     r"^[ \t]*```(?:python|py)[ \t]*\n(.*?)^[ \t]*```"
@@ -121,11 +163,28 @@ def _suppressed(text, pos):
 
 
 def _balanced(text, start):
-    depth, i = 1, start
+    """The arguments of a call, from just after its "(". Brackets in a string
+    literal do not count, so ``f(x="a)b")`` yields the whole argument."""
+    depth, i, quote = 1, start, ""
     while i < len(text) and depth:
-        depth += (text[i] == "(") - (text[i] == ")")
+        character = text[i]
+        if quote:
+            if character == "\\":
+                i += 2
+                continue
+            if character == quote:
+                quote = ""
+        elif character in "\"'":
+            quote = character
+        else:
+            depth += (character == "(") - (character == ")")
         i += 1
     return text[start : i - 1]
+
+
+def locally_defined(text):
+    """Names the document defines itself: a def, a class, an assignment, an import."""
+    return {name for pattern in _LOCAL_NAME for name in pattern.findall(text)}
 
 
 def _literal_keys(source):
@@ -139,22 +198,36 @@ def _literal_keys(source):
     return set(value) if isinstance(value, dict) else None
 
 
-def iter_calls(markdown):
-    """Yield (tool name, set of argument names or None, has_splat, position)."""
+def iter_calls(markdown, schemas=(), ignore=()):
+    """Yield (tool name, set of argument names or None, has_splat, position).
+
+    ``schemas`` and ``ignore`` are only used for the bare ``NAME(...)`` form,
+    which is a call of a tool only when the tool exists and the page does not
+    define that name itself.
+    """
     for block in _FENCE.finditer(markdown):
         text, base = block.group(1), block.start(1)
-        for m in _PY_CALL.finditer(text):
-            try:
-                call = ast.parse(
-                    "f(" + _balanced(text, m.end()) + ")", mode="eval"
-                ).body
-            except SyntaxError:
-                continue
-            if call.args:
-                continue
-            names = {k.arg for k in call.keywords if k.arg} - WRAPPER_KWARGS
-            splat = any(k.arg is None for k in call.keywords)
-            yield m.group(1), names, splat, base + m.start(), text, m.start(), True
+        for pattern in (_PY_CALL, _BARE_CALL):
+            for m in pattern.finditer(text):
+                if pattern is _BARE_CALL and (
+                    m.group(1) not in schemas or m.group(1) in ignore
+                ):
+                    continue
+                try:
+                    call = ast.parse(
+                        "f(" + _balanced(text, m.end()).strip().rstrip(",") + ")",
+                        mode="eval",
+                    ).body
+                except SyntaxError:
+                    continue
+                if call.args:
+                    continue
+                names = {k.arg for k in call.keywords if k.arg} - WRAPPER_KWARGS
+                splat = any(k.arg is None for k in call.keywords)
+                # A bare NAME() with nothing in it names the tool rather than
+                # calling it, so a required argument is not missing there.
+                splat = splat or (pattern is _BARE_CALL and not call.keywords)
+                yield m.group(1), names, splat, base + m.start(), text, m.start(), True
         for rx in (_CLI, _DICT):
             for m in rx.finditer(text):
                 keys = _literal_keys(m.group(2))
@@ -233,7 +306,7 @@ def _problem(name, args, splat, schemas, families):
         known = "_" in name and families.get(name.split("_")[0], 0) >= 2
         return f"{name}: no such tool" if known else None
     props, required = schemas[name]
-    unknown = sorted(a for a in args if props and a not in props and a != "operation")
+    unknown = sorted(a for a in args if props and a not in props)
     missing = [] if splat else sorted(r for r in required if r not in args)
     if unknown or missing:
         return f"{name}: unknown={unknown} missing_required={missing}"
@@ -245,16 +318,22 @@ def _problem(name, args, splat, schemas, families):
     return None
 
 
-def check_markdown(markdown, schemas):
-    """Return a list of human-readable problems for one markdown document."""
+def check_markdown_lines(markdown, schemas, methods=()):
+    """[(line, problem)] for the calls inside the code fences of one document."""
     families = _families(schemas)
+    ignore = locally_defined(markdown) | set(methods or ())
     problems = []
-    for name, args, splat, _, text, pos, _ in iter_calls(markdown):
+    for name, args, splat, at, text, pos, _ in iter_calls(markdown, schemas, ignore):
         if not _suppressed(text, pos):
             problem = _problem(name, args, splat, schemas, families)
             if problem:
-                problems.append(problem)
+                problems.append((markdown.count("\n", 0, at) + 1, problem))
     return problems
+
+
+def check_markdown(markdown, schemas, methods=()):
+    """Return a list of human-readable problems for one markdown document."""
+    return [problem for _, problem in check_markdown_lines(markdown, schemas, methods)]
 
 
 def tooluniverse_methods(path=CLASS_FILE, attached=MCP_FILE):
@@ -275,6 +354,27 @@ def tooluniverse_methods(path=CLASS_FILE, attached=MCP_FILE):
                     inner.ctx, ast.Store
                 ):
                     names.add(inner.attr)
+    return names
+
+
+def api_names(files=API_FILES):
+    """Every name the Python and MCP surface defines, read without importing it.
+
+    Wider than :func:`tooluniverse_methods`, which answers only "does the
+    ToolUniverse class have this method". A bare ``list_tools(...)`` in a page
+    is a call of the library, not of a tool of the same name.
+    """
+    names = set()
+    for path in files:
+        try:
+            tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                names.add(node.name)
+            elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
+                names.add(node.attr)
     return names
 
 
@@ -388,6 +488,15 @@ _PARAMETER_HEADER = re.compile(
     re.I,
 )
 _TOOL_HEADER = re.compile(r"^(?:[\w/-]+ )*tools?(?: names?)?(?: \(.*\))?$", re.I)
+# A cell under one of these shows what not to write; one under a "correct" title
+# states what to write instead, and is read as a claim about the tool.
+_WRONG_HEADER = re.compile(r"wrong|incorrect|mistake|instead of|avoid|don'?t", re.I)
+# Plain "Use" is left out on purpose: it titles a column of what a tool is for.
+_CORRECT_HEADER = re.compile(
+    r"^(?:correct|right|fix(?:ed)?|use (?:this|instead)|should be)"
+    r"(?: (?:param(?:eter)?s?|name|value|call|usage|form))?$",
+    re.I,
+)
 _PARAMETER_LINE = re.compile(
     r"^\s*(?:[-*] )?\*{0,2}(?:Input|Param(?:eter)?s?|Required)\*{0,2}:\*{0,2}(.*)", re.I
 )
@@ -425,20 +534,34 @@ def iter_tables(markdown):
                 yield number, header, previous
 
 
+def _blank_fences(markdown):
+    """Every code fence replaced by spaces, in place.
+
+    Character for character: a substitution that shortens the text drifts every
+    line number taken from it, which misreported a hit at line 368 as line 43.
+    """
+    return _FENCE.sub(lambda block: re.sub(r"[^\n]", " ", block.group()), markdown)
+
+
+def _right_cells(titles, cells):
+    """The cells of a row that are not under a "Wrong" title."""
+    return [
+        cell
+        for title, cell in zip(titles, cells)
+        if not _WRONG_HEADER.search(title.strip("* "))
+    ]
+
+
 def check_inline_calls(markdown, schemas):
     """[(line, problem)] for calls such as `TOOL(query="x")` outside code blocks.
 
     They are sketches, so a missing argument is no problem. A cell under a
     title such as "Wrong" shows what not to write.
     """
-    text = _FENCE.sub(lambda block: "\n" * block.group().count("\n"), markdown)
+    text = _blank_fences(markdown)
     lines = dict(enumerate(text.splitlines(), 1))
     for number, titles, cells in iter_tables(markdown):
-        lines[number] = " ".join(
-            cell
-            for title, cell in zip(titles, cells)
-            if not re.search(r"wrong|incorrect|instead of", title, re.I)
-        )
+        lines[number] = " ".join(_right_cells(titles, cells))
     found = []
     for number, line in lines.items():
         for match in re.finditer(r"`(?:tu\.)?(?:tools\.)?(\w+)\(([^`]*)\)`", line):
@@ -459,7 +582,7 @@ def check_inline_calls(markdown, schemas):
 def documented_tools_that_do_not_exist(markdown, schemas):
     """[(line, problem)] for "Tool" columns and headings such as "### TOOL_NAME"."""
     families = _families(schemas)
-    text = _FENCE.sub(lambda block: "\n" * block.group().count("\n"), markdown)
+    text = _blank_fences(markdown)
     named = [
         (number, match.group(1))
         for number, line in enumerate(text.splitlines(), 1)
@@ -481,17 +604,27 @@ def documented_tools_that_do_not_exist(markdown, schemas):
 
 
 def iter_documented_parameters(markdown, schemas):
-    """Yield (line, tool name, parameter names) from tables and "Parameters:" lines."""
+    """Yield (line, tool name, parameter names, the row is column-aware).
+
+    From tables and from "Parameters:" lines. In a table the "Correct" column is
+    read as well as the "Parameters" one, and the "Wrong" column is left out, so
+    a row that carries a WRONG marker is still checked where it makes a claim.
+    """
     for number, header, cells in iter_tables(markdown):
-        named = {w for c in cells for w in re.findall(r"\w+", c) if w in schemas}
+        right = _right_cells(header, cells)
+        named = {w for c in right for w in re.findall(r"\w+", c) if w in schemas}
         if len(named) == 1:
             listed = [
                 name
                 for title, cell in zip(header, cells)
-                if _PARAMETER_HEADER.match(title.strip("* "))
+                if not _WRONG_HEADER.search(title.strip("* "))
+                and (
+                    _PARAMETER_HEADER.match(title.strip("* "))
+                    or _CORRECT_HEADER.match(title.strip("* "))
+                )
                 for name in _listed_parameters(cell)
             ]
-            yield number, named.pop(), listed
+            yield number, named.pop(), listed, True
     tool = None
     fenced = False
     for number, line in enumerate(markdown.splitlines(), 1):
@@ -501,7 +634,7 @@ def iter_documented_parameters(markdown, schemas):
         stated = _PARAMETER_LINE.match(line)
         if stated:
             if tool:
-                yield number, tool, _listed_parameters(stated.group(1))
+                yield number, tool, _listed_parameters(stated.group(1)), False
             continue
         heading = _HEADING.match(line)
         if heading or line.startswith("#"):
@@ -509,7 +642,7 @@ def iter_documented_parameters(markdown, schemas):
             tool = named.pop() if heading and len(named) == 1 else None
 
 
-def check_file(path, schemas, methods=()):
+def check_file(path, schemas, methods=(), api=()):
     """[(line, problem)] for a Python, markdown or reStructuredText file."""
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.suffix == ".py":
@@ -528,7 +661,11 @@ def check_file(path, schemas, methods=()):
             for n, problem in check_python(source, schemas, methods)
         ]
     seen = {problem for _, problem in problems}
-    problems += [(0, p) for p in check_markdown(text, schemas) if p not in seen]
+    problems += [
+        (number, problem)
+        for number, problem in check_markdown_lines(text, schemas, api)
+        if problem not in seen
+    ]
     lines = text.splitlines()
     problems += [
         (number, problem)
@@ -536,9 +673,10 @@ def check_file(path, schemas, methods=()):
         + check_inline_calls(text, schemas)
         if problem not in seen and not SUPPRESS.search(lines[number - 1])
     ]
-    for number, tool, names in iter_documented_parameters(text, schemas):
-        unknown = sorted(set(names) - set(schemas[tool][0]) - {"operation"})
-        if unknown and schemas[tool][0] and not SUPPRESS.search(lines[number - 1]):
+    for number, tool, names, column_aware in iter_documented_parameters(text, schemas):
+        unknown = sorted(set(names) - set(schemas[tool][0]))
+        quiet = not column_aware and SUPPRESS.search(lines[number - 1])
+        if unknown and schemas[tool][0] and not quiet:
             problems.append((number, f"{tool}: lists undeclared parameters {unknown}"))
     return sorted(problems)
 
@@ -547,7 +685,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("paths", nargs="*", default=DEFAULT_PATHS)
     args = parser.parse_args(argv)
-    schemas, methods = load_schemas(), tooluniverse_methods()
+    schemas, methods, api = load_schemas(), tooluniverse_methods(), api_names()
     total = 0
     for given in args.paths:
         base = ROOT / given
@@ -559,7 +697,7 @@ def main(argv=None):
                 continue
             if any(part in str(shown) for part in SKIP_DIR_PARTS):
                 continue
-            for line, problem in check_file(path, schemas, methods):
+            for line, problem in check_file(path, schemas, methods, api):
                 total += 1
                 print(f"{shown}:{line or '?'}: {problem}")
     print(f"{total} problem(s)")

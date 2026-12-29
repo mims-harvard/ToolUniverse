@@ -2,7 +2,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_search_articles",
-    "description": "Search PubMed (MEDLINE), the main index of published biomedical and clinical literature, using NCBI E-utilities (esearch + esummary). Use it for published evidence on a disease, injury or procedure: clinical trials, systematic reviews, case reports and case series on diagnosis, medical or surgical treatment, operative technique, outcomes and complications, including rare conditions that guidelines do not cover; and to find articles by topic, author or journal. PubMed syntax works, e.g. 'retrocaval ureter[ti] AND laparoscopic' or 'Meckel diverticulum AND Case Reports[pt]'. Returns articles with PMID, title, authors, journal, publication year, DOI, article type, and PubMed URL (include_abstract adds abstracts). Automatically fetches rich metadata for each article. Rate limiting is automatically handled (3 req/sec without API key, 10 req/sec with key set via NCBI_API_KEY environment variable).",
+    "description": "Search PubMed (MEDLINE), the main index of published biomedical and clinical literature, using NCBI E-utilities (esearch + esummary). Use it for published evidence on a disease, injury or procedure: clinical trials, systematic reviews, case reports and case series on diagnosis, medical or surgical treatment, operative technique, outcomes and complications, including rare conditions that guidelines do not cover; and to find articles by topic, author or journal. PubMed syntax works, e.g. 'retrocaval ureter[ti] AND laparoscopic' or 'Meckel diverticulum AND Case Reports[pt]'. Returns articles with PMID, title, authors, journal, publication year, DOI, PMCID, article type, and PubMed URL (include_abstract adds abstracts). Only the PubMed URL is sent: build the others from the ids in the same row - https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/. Automatically fetches rich metadata for each article. Rate limiting is automatically handled (3 req/sec without API key, 10 req/sec with key set via NCBI_API_KEY environment variable).",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -109,14 +109,14 @@
                   "string",
                   "null"
                 ],
-                "description": "Digital Object Identifier (DOI)"
+                "description": "Digital Object Identifier (DOI), bare. The resolver link is https://doi.org/{doi}."
               },
               "pmcid": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "PubMed Central ID (if available)"
+                "description": "PubMed Central ID where the article is in PMC, e.g. 'PMC11119143'; null otherwise. Its presence is what says the full text can be read without a subscription. The PMC page is https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/."
               },
               "article_type": {
                 "type": [
@@ -142,20 +142,6 @@
                   "null"
                 ],
                 "description": "Source for abstract text (e.g., 'PubMed')"
-              },
-              "doi_url": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "DOI resolver URL"
-              },
-              "pmc_url": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "PMC full text URL when PMCID is available"
               }
             }
           }
@@ -215,7 +201,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_article",
-    "description": "Get complete metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns comprehensive article information including title, full abstract, complete author list with affiliations, journal details (name, volume, issue, pages), publication dates, DOI, MeSH terms, article type, grant information, and references. Essential for accessing full abstracts, detailed metadata, and citation information. Find PMIDs using PubMed_search_articles (format: integer like 12345678).",
+    "description": "Get full metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns the title, the full abstract, every author the record lists (consortium names included), the journal name, publication date, DOI, MeSH terms and publication types. Affiliations are not repeated on each author: they are listed once each in `affiliations`, and each author's `affiliation_numbers` say which are theirs -- join the two to read who is where. It does not return journal volume, issue or pages, grant information or the reference list. Essential for accessing full abstracts and the complete author list. Find PMIDs using PubMed_search_articles (format: integer like 12345678).",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -305,20 +291,31 @@
                 ],
                 "description": "The author's name as PubMed records it."
               },
-              "affiliation": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Their first affiliation."
-              },
-              "affiliations": {
+              "affiliation_numbers": {
                 "type": "array",
-                "description": "All affiliations listed for them.",
+                "description": "Which entries of the article's `affiliations` are this author's. Absent when the record gives this author no affiliation, which is usual for consortium entries and for older records that affiliate only the first author -- an absent key means unknown, never the affiliation of the author before them.",
                 "items": {
-                  "type": "string",
-                  "description": "One affiliation line."
+                  "type": "integer",
+                  "description": "The `number` of one affiliation."
                 }
+              }
+            }
+          }
+        },
+        "affiliations": {
+          "type": "array",
+          "description": "Every affiliation of the article's authors, once each. Some journals record one block naming every institution on each of their authors; listed once here, that block is a single entry every author points at, not evidence that they share one address.",
+          "items": {
+            "type": "object",
+            "description": "One affiliation.",
+            "properties": {
+              "number": {
+                "type": "integer",
+                "description": "The number authors refer to in `affiliation_numbers`."
+              },
+              "name": {
+                "type": "string",
+                "description": "The affiliation as PubMed records it."
               }
             }
           }
@@ -329,7 +326,11 @@
             "string",
             "null"
           ],
-          "description": "How many authors the article has. Compare with the length of `authors` -- the list can be capped while the count is not."
+          "description": "How many authors `authors` holds. This tool returns every author the PubMed record lists, so it is the article's own author count unless `authors_truncated` is true."
+        },
+        "authors_truncated": {
+          "type": "boolean",
+          "description": "True when the PubMed record itself stops short of the article's full author list (MEDLINE did this for older records), so `author_count` is a floor rather than the article's author count. False means the record is complete."
         },
         "doi": {
           "type": [
@@ -385,7 +386,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_related",
-    "description": "Get related PubMed articles for a specific PMID using elink. Returns a list of computationally similar articles based on title, abstract, and MeSH terms. Use this to discover additional relevant literature, find similar studies, or explore a research topic more comprehensively. The algorithm identifies articles with similar content, methodology, or subject matter. Find PMIDs using PubMed_search_articles.",
+    "description": "Get related PubMed articles for a specific PMID using elink. Returns a list of computationally similar articles based on title, abstract, and MeSH terms. Use this to discover additional relevant literature, find similar studies, or explore a research topic more comprehensively. The algorithm identifies articles with similar content, methodology, or subject matter. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/.",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -491,14 +492,7 @@
             "string",
             "null"
           ],
-          "description": "The article's DOI."
-        },
-        "doi_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "That DOI as a resolvable URL."
+          "description": "Digital Object Identifier (DOI), bare. The resolver link is https://doi.org/{doi}."
         },
         "url": {
           "type": [
@@ -512,14 +506,7 @@
             "string",
             "null"
           ],
-          "description": "PubMed Central id, where the full text is open."
-        },
-        "pmc_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The PMC page. Its presence is what says the full text can be read without a subscription."
+          "description": "PubMed Central ID where the article is in PMC, e.g. 'PMC11119143'; null otherwise. Its presence is what says the full text can be read without a subscription. The PMC page is https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/."
         },
         "article_type": {
           "type": [
@@ -608,14 +595,7 @@
               "string",
               "null"
             ],
-            "description": "The article's DOI."
-          },
-          "doi_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "That DOI as a resolvable URL."
+            "description": "Digital Object Identifier (DOI), bare. The resolver link is https://doi.org/{doi}."
           },
           "url": {
             "type": [
@@ -629,14 +609,7 @@
               "string",
               "null"
             ],
-            "description": "PubMed Central id, where the full text is open."
-          },
-          "pmc_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The PMC page. Its presence is what says the full text can be read without a subscription."
+            "description": "PubMed Central ID where the article is in PMC, e.g. 'PMC11119143'; null otherwise. Its presence is what says the full text can be read without a subscription. The PMC page is https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/."
           },
           "article_type": {
             "type": [
@@ -668,7 +641,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_cited_by",
-    "description": "Get a list of PubMed articles that cite a specific PMID using elink. Returns PMIDs of articles that have cited the input article in their reference list. Use this to track citation impact, find more recent work building on a paper, or explore how research has been applied. Essential for literature reviews, impact analysis, and staying current with research developments. Find PMIDs using PubMed_search_articles.",
+    "description": "Get a list of PubMed articles that cite a specific PMID using elink. Returns PMIDs of articles that have cited the input article in their reference list. Use this to track citation impact, find more recent work building on a paper, or explore how research has been applied. Essential for literature reviews, impact analysis, and staying current with research developments. Find PMIDs using PubMed_search_articles. Each row carries the ids rather than every link built from them: the PubMed page is in `url`, and the DOI and PMC links are https://doi.org/{doi} and https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/.",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -774,14 +747,7 @@
             "string",
             "null"
           ],
-          "description": "The article's DOI."
-        },
-        "doi_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "That DOI as a resolvable URL."
+          "description": "Digital Object Identifier (DOI), bare. The resolver link is https://doi.org/{doi}."
         },
         "url": {
           "type": [
@@ -795,14 +761,7 @@
             "string",
             "null"
           ],
-          "description": "PubMed Central id, where the full text is open."
-        },
-        "pmc_url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The PMC page. Its presence is what says the full text can be read without a subscription."
+          "description": "PubMed Central ID where the article is in PMC, e.g. 'PMC11119143'; null otherwise. Its presence is what says the full text can be read without a subscription. The PMC page is https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/."
         },
         "article_type": {
           "type": [
@@ -884,14 +843,7 @@
               "string",
               "null"
             ],
-            "description": "The article's DOI."
-          },
-          "doi_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "That DOI as a resolvable URL."
+            "description": "Digital Object Identifier (DOI), bare. The resolver link is https://doi.org/{doi}."
           },
           "url": {
             "type": [
@@ -905,14 +857,7 @@
               "string",
               "null"
             ],
-            "description": "PubMed Central id, where the full text is open."
-          },
-          "pmc_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The PMC page. Its presence is what says the full text can be read without a subscription."
+            "description": "PubMed Central ID where the article is in PMC, e.g. 'PMC11119143'; null otherwise. Its presence is what says the full text can be read without a subscription. The PMC page is https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/."
           },
           "article_type": {
             "type": [

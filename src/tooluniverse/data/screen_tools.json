@@ -2,7 +2,7 @@
   {
     "type": "SCREENRESTTool",
     "name": "SCREEN_get_regulatory_elements",
-    "description": "Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return genuine ENCODE SCREEN cCREs overlapping the gene interval plus a configurable flank (default 10 kb). Filters real cCRE classes: enhancer=pELS/dELS, promoter=PLS, insulator=CTCF-only. Results use exact client-side offset pagination. This reports genomic-window overlap only and explicitly does not claim the cCRE functionally regulates the gene.",
+    "description": "Resolve an official human gene symbol to its GRCh38 coordinates with Ensembl, then return ENCODE Registry of cCREs V4 (2024) elements overlapping the gene interval plus a configurable flank (default 10 kb). Filters real cCRE classes: enhancer=pELS/dELS (Proximal/Distal enhancer), promoter=PLS (Promoter), insulator=CTCF-only (V4's CA-CTCF). Results use exact client-side offset pagination. This reports genomic-window overlap only and explicitly does not claim the cCRE functionally regulates the gene.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -61,7 +61,7 @@
     },
     "fields": {
       "gene_lookup_endpoint": "https://rest.ensembl.org/lookup/symbol/homo_sapiens/{gene_name}",
-      "screen_endpoint": "https://ga.staging.wenglab.org/graphql",
+      "screen_endpoint": "https://api.genome.ucsc.edu/getData/track?track=cCREregistry",
       "return_format": "JSON"
     },
     "return_schema": {

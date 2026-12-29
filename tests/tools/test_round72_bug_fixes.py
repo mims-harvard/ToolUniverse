@@ -173,11 +173,11 @@ class TestMobiDBBaseURL(unittest.TestCase):
                          "mobidb_tool.py must not reference dead URL mobidb.bio.unipd.it")
 
     def test_mobidb_constant_value(self):
-        """MOBIDB_BASE_URL constant must be set to https://mobidb.org/api/download."""
+        """MOBIDB_BASE_URL constant must be set to https://mobidb.org/api/v1."""
         import importlib
         import tooluniverse.mobidb_tool as m
         importlib.reload(m)
-        self.assertEqual(m.MOBIDB_BASE_URL, "https://mobidb.org/api/download")
+        self.assertEqual(m.MOBIDB_BASE_URL, "https://mobidb.org/api/v1")
 
     def test_mobidb_error_message_updated(self):
         """Connection error message must reference mobidb.org, not the old dead domain."""

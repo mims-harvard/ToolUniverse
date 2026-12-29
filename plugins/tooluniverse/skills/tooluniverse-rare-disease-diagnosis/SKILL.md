@@ -46,8 +46,8 @@ Apply these strategies to form a 3-5 candidate differential, then use tools to c
 | Tool | WRONG | CORRECT |
 |------|-------|---------|
 | `OpenTargets_get_associated_drugs_by_target_ensemblID` | `ensemblID` | `ensemblId` |
-| `ClinVar_get_variant_details` | `variant_id` | `id` |
-| `MyGene_query_genes` | `gene` | `q` |
+| `ClinVar_get_variant_details` | `id` | `variant_id` |
+| `MyGene_query_genes` | `gene`, `q` | `query` |
 | `gnomad_get_variant` | `variant` | `variant_id` |
 
 ---

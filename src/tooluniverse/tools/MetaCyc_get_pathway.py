@@ -1,7 +1,7 @@
 """
 MetaCyc_get_pathway
 
-Get metabolic pathway details from MetaCyc by pathway ID. Returns pathway information, URL to pat...
+Get metabolic pathway details from MetaCyc by pathway ID. Returns the pathway's own common name, ...
 """
 
 from typing import Any, Optional, Callable
@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def MetaCyc_get_pathway(
     pathway_id: str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_pathway",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get metabolic pathway details from MetaCyc by pathway ID. Returns pathway information, URL to pat...
+    Get metabolic pathway details from MetaCyc by pathway ID. Returns the pathway's own common name, ...
 
     Parameters
     ----------

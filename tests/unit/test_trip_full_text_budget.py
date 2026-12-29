@@ -49,7 +49,9 @@ def test_a_failed_fetch_keeps_the_row_and_says_why():
         result = tool.run({"query": "burn"})
     first, second = result["data"]
     assert first["description"] == "" and "403" in first["content_unavailable"]
-    assert "Error" not in first["content"]
+    # The failed extraction is never published as the row's text; `content` is
+    # null for every row of a search, which reads no guideline text.
+    assert "Error" not in first["description"] and first["content"] is None
     assert second["description"] == "TRIP summary of burn injury."
 
 

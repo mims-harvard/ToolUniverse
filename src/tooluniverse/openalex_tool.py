@@ -2,7 +2,12 @@ import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
-from .http_utils import redact_url_secrets, request_with_retry
+from .http_utils import (
+    attempts_note,
+    quote_value,
+    redact_url_secrets,
+    request_with_retry,
+)
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
@@ -72,6 +77,13 @@ def _upstream_error(resp, final_url):
         # The one thing the upstream cannot tell a caller: where this project
         # reads the key from. Its own message already explains the budget.
         message = f"{message} Here the key is read from OPENALEX_API_KEY."
+    # Say how long this refusal already took. request_with_retry stamps the
+    # count and the seconds on the response, and this error read neither, so a
+    # caller told to "retry in 38s" could not tell that the wrapper had already
+    # spent a minute retrying on their behalf.
+    waited = attempts_note(resp)
+    if waited:
+        message = f"{message} Refused {waited}."
     return {
         "status": "error",
         "error": redact_url_secrets(message),
@@ -504,7 +516,7 @@ class OpenAlexRESTTool(BaseTool):
                 "work_id",
             }:
                 v = self._normalize_openalex_id(v)
-            path = path.replace(f"{{{k}}}", str(v))
+            path = path.replace(f"{{{k}}}", quote_value(v))
 
         url = f"{self.base_url}{path}"
 

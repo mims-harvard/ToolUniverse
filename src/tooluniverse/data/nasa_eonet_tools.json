@@ -12,7 +12,8 @@
             "closed",
             "all"
           ],
-          "description": "Event status: 'open' (ongoing events) or 'closed' (past events). Default: both"
+          "description": "Event status: 'open' (ongoing events) or 'closed' (past events) or 'all' (both, the default)",
+          "default": "all"
         },
         "category": {
           "type": "string",

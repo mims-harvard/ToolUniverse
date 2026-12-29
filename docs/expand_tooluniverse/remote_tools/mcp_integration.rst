@@ -102,6 +102,14 @@ Load tools from multiple MCP servers:
        }
    ]
 
+
+Built-in Opt-in MCP Loaders
+---------------------------
+
+ToolUniverse ships with preconfigured opt-in MCP auto-loaders for hosted services:
+
+- **TinyFish Web Search & Fetch** (:doc:`../../tools/tinyfish_mcp_loader_tools`): Connects to ``https://agent.tinyfish.ai/mcp`` via ``mcp_auto_loader_tinyfish`` to expose ``tinyfish_search`` and ``tinyfish_fetch_content`` when ``TINYFISH_API_KEY`` and ``TINYFISH_MCP_URL`` are configured.
+
 Troubleshooting
 ---------------
 

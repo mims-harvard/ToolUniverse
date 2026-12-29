@@ -193,7 +193,7 @@ For inborn errors of metabolism (IEM), link metabolite accumulation to disease u
 
 ## Phase 7: Clinical Trials
 
-**search_clinical_trials**: `query_term` (string REQUIRED), `condition` (string, optional), `intervention` (string, optional), `pageSize` (int, optional, default 10).
+**search_clinical_trials**: `query_term` (string, optional), `condition` (string, optional), `intervention` (string, optional), `pageSize` (int, optional, default 10). Nothing is required; `condition` alone works.
 
 For rare diseases, even observational natural history studies are valuable — they characterize disease progression and identify biomarkers. Prioritize recruiting trials, then active-not-recruiting, then recently completed. Phase 2-3 trials are most clinically relevant. Check `len(studies) > 0` rather than `total_count` — the latter can be None even when studies exist.
 
@@ -239,7 +239,7 @@ When a primary tool fails or returns no results:
 ### Full Rare Disease Investigation (disease name input)
 
 ```
-1. Orphanet_search_diseases(name="Marfan syndrome") -> ORPHAcode 558
+1. Orphanet_search_diseases(query="Marfan syndrome") -> ORPHAcode 558
 2. Orphanet_get_disease(orpha_code="558") -> definition, synonyms
 3. Orphanet_get_phenotypes(orpha_code="558") -> HPO phenotypes with frequencies
 4. Orphanet_get_genes(orpha_code="558") -> FBN1 (disease-causing), TGFBR1, TGFBR2

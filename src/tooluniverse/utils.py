@@ -3,9 +3,15 @@ import json
 import re
 import hashlib
 import os
+import stat
 import time
 import sys
-from typing import Dict, Any, Union, List
+from typing import Dict, Any, Union, List, Optional
+
+from .logging_config import get_logger
+
+logger = get_logger(__name__)
+
 # Heavy optional dependencies — imported lazily inside the functions that need
 # them so that `import tooluniverse` does not pay their cost at startup.
 
@@ -66,6 +72,78 @@ def download_from_hf(tool_config):
 def get_md5(input_str):
     """Return the hexadecimal MD5 digest of the given string."""
     return hashlib.md5(input_str.encode("utf-8")).hexdigest()
+
+
+def owned_by_another_user(path: str) -> bool:
+    """Whether ``path``, or what it links to, is neither this user's nor root's.
+
+    For root in a container, files of a user without an account there do not count
+    as another user's: they come from a folder that was mounted into the container.
+    Always False on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return False
+    owners = {look(path).st_uid for look in (os.lstat, os.stat)}
+    others = owners - {os.geteuid(), 0}
+    return bool(others) and not (
+        os.geteuid() == 0
+        and any(map(os.path.exists, _CONTAINER_SIGNS))
+        and not any(map(_has_account, others))
+    )
+
+
+# Only root can make these, so another user cannot pretend that this is a container
+_CONTAINER_SIGNS = (
+    "/.dockerenv",
+    "/run/.containerenv",  # Podman
+    "/var/run/secrets/kubernetes.io",
+)
+
+
+def _has_account(uid: int) -> bool:
+    import pwd
+
+    try:
+        pwd.getpwuid(uid)
+    except KeyError:
+        return False
+    return True
+
+
+def open_to_everybody(folder: str) -> Optional[str]:
+    """``folder``, or one above it, in which everybody can replace files; else None.
+
+    Whoever can do that can put another file in place while a checked one is opened,
+    so looking at the owner of the file is not enough there. The sticky bit, as on
+    /tmp, prevents it. Always None on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return None
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        while True:
+            mode = os.stat(start).st_mode
+            if mode & stat.S_IWOTH and not mode & stat.S_ISVTX:
+                return start
+            above = os.path.dirname(start)
+            if above == start:
+                break
+            start = above
+    return None
+
+
+def taken_by_another_user(folder: str) -> Optional[str]:
+    """``folder``, or one above it, of another user in a folder like /tmp; else None.
+
+    There anybody can take a name before its user does. A folder of somebody else in
+    another place, such as a group's project folder, is no accident.
+    """
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        above = os.path.dirname(start)
+        while above != start:
+            if os.stat(above).st_mode & stat.S_IWOTH and owned_by_another_user(start):
+                return start
+            start, above = above, os.path.dirname(above)
+    return None
 
 
 def get_user_cache_dir() -> str:
@@ -573,6 +651,77 @@ def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
         "data": data,
         **top,
     }
+
+
+def lift_query_fixed_fields(
+    rows: List[Dict[str, Any]],
+    fields: Any,
+) -> tuple:
+    """Lift fields the caller's own query fixed out of the rows.
+
+    A long answer that repeats the caller's own query -- the study accession on
+    every one of its associations, the gene symbol on every tissue, the disease
+    on every experiment -- spends its room restating what the caller already
+    knows. On the hosted service one answer is capped at 50,000 characters, so
+    the repetition is what pushes real records out of the answer.
+
+    ``fields`` names fields the CALLER has established are constant *by
+    construction* for this request: ``gwas_get_associations_for_study`` was
+    given the study accession, so every association it returns carries that
+    accession, on every answer to that shape of call, for ever. The rows are
+    never inspected to decide.
+
+    That distinction is the whole point. An earlier version of this helper
+    lifted a field whenever every row of the answer at hand happened to agree,
+    which made the row shape depend on the data: a caller reading
+    ``row["host_type"]`` worked while they queried broadly and raised
+    ``KeyError`` the first time they asked something narrow enough for the
+    rows to agree -- the common case, and the one nothing marked. Deciding from
+    the query instead gives a shape that is knowable before the request, the
+    same on every answer to that call, and statable in the return schema, so a
+    program can be written against it.
+
+    Where a field is constant only by accident, leave it on the rows. The
+    characters that costs are the price of a shape a caller can rely on.
+
+    Args:
+        rows: The answer's rows. Returned unchanged if empty, or if any entry
+            is not a dict.
+        fields: Field names the request fixed. A field no row carries is
+            skipped.
+
+    Returns:
+        tuple: ``(rows, lifted)`` -- the rows without the lifted fields, and a
+        dict of the lifted ``field: value`` pairs. ``lifted`` is empty when
+        none of the fields was present, and then ``rows`` is the list that was
+        passed in.
+    """
+    if not rows or not all(isinstance(row, dict) for row in rows):
+        return rows, {}
+
+    lifted: Dict[str, Any] = {}
+    for field in fields:
+        present = [row[field] for row in rows if field in row]
+        if not present:
+            continue
+        value = present[0]
+        if any(other != value for other in present[1:]):
+            # The caller said the request fixed this field and the service
+            # disagreed. Lifting one of the values would report the wrong one,
+            # so the rows keep it and the caller's claim is what needs fixing.
+            logger.warning(
+                "%s was lifted as query-fixed but holds more than one value in "
+                "this answer; leaving it on the rows",
+                field,
+            )
+            continue
+        lifted[field] = value
+    if not lifted:
+        return rows, {}
+    return (
+        [{k: v for k, v in row.items() if k not in lifted} for row in rows],
+        lifted,
+    )
 
 
 def get_parameter_schema(tool_config: Dict[str, Any]) -> Dict[str, Any]:

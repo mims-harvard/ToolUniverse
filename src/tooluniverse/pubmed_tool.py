@@ -253,13 +253,11 @@ class PubMedRESTTool(BaseRESTTool):
                 "doi": doi,
                 "pmcid": pmcid,
                 "article_type": ", ".join(article_data.get("pubtype", [])),
+                # `url` is the one link here. The DOI and PMC links used to be
+                # sent as well, each an f-string over an id in this same row
+                # (`doi`, `pmcid`); together they were 17.0% of a 200-row
+                # answer. Their templates are in the tool descriptions.
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                "doi_url": f"https://doi.org/{doi}" if doi else None,
-                "pmc_url": (
-                    f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/"
-                    if pmcid
-                    else None
-                ),
             }
 
         try:
@@ -418,7 +416,20 @@ class PubMedRESTTool(BaseRESTTool):
             abstract = " ".join(abstract_parts)
 
             # Complete author list, including consortium/collective authors.
+            # Each affiliation is given once: some journals repeat a block that
+            # names every author's institution for each of its authors.
             authors = []
+            affiliations = []
+            # MEDLINE truncated long author lists for older records and marks
+            # those with AuthorList CompleteYN="N". Disclose it the same way the
+            # esummary path discloses its own cut (`authors_truncated`), so a
+            # caller can tell "the paper has this many authors" apart from "the
+            # record stops here" -- verified live for PMID 9566217, whose 25
+            # listed names are not all of them.
+            author_list_el = art.find("AuthorList")
+            authors_truncated = (
+                author_list_el is not None and author_list_el.get("CompleteYN") == "N"
+            )
             for au in art.findall("AuthorList/Author") or []:
                 last, fore = au.findtext("LastName", ""), au.findtext("ForeName", "")
                 collective = au.findtext("CollectiveName", "")
@@ -426,14 +437,16 @@ class PubMedRESTTool(BaseRESTTool):
                 if not name:
                     continue
                 entry = {"name": name}
-                affiliations = [
-                    "".join(aff.itertext()).strip()
-                    for aff in au.findall("AffiliationInfo/Affiliation")
-                    if "".join(aff.itertext()).strip()
-                ]
-                if affiliations:
-                    entry["affiliation"] = affiliations[0]
-                    entry["affiliations"] = affiliations
+                numbers = []
+                for aff in au.findall("AffiliationInfo/Affiliation"):
+                    text = "".join(aff.itertext()).strip()
+                    if not text:
+                        continue
+                    if text not in affiliations:
+                        affiliations.append(text)
+                    numbers.append(affiliations.index(text) + 1)
+                if numbers:
+                    entry["affiliation_numbers"] = numbers
                 authors.append(entry)
 
             journal_el = art.find("Journal")
@@ -484,6 +497,11 @@ class PubMedRESTTool(BaseRESTTool):
                 "abstract": abstract or None,
                 "authors": authors,
                 "author_count": len(authors),
+                "authors_truncated": authors_truncated,
+                "affiliations": [
+                    {"number": number, "name": name}
+                    for number, name in enumerate(affiliations, 1)
+                ],
                 "journal": journal or None,
                 "pub_date": pub_date,
                 "pub_year": pub_year,

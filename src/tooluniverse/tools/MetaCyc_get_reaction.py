@@ -1,7 +1,7 @@
 """
 MetaCyc_get_reaction
 
-Get reaction details from MetaCyc by reaction ID. Returns reaction information including substrat...
+Get reaction details from MetaCyc by reaction ID. Returns the reaction's substrates and products ...
 """
 
 from typing import Any, Optional, Callable
@@ -10,14 +10,14 @@ from ._shared_client import get_shared_client
 
 def MetaCyc_get_reaction(
     reaction_id: str,
-    operation: Optional[str] = None,
+    operation: Optional[str] = "get_reaction",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get reaction details from MetaCyc by reaction ID. Returns reaction information including substrat...
+    Get reaction details from MetaCyc by reaction ID. Returns the reaction's substrates and products ...
 
     Parameters
     ----------

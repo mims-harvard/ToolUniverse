@@ -61,6 +61,21 @@ _LIGAND_TYPES = {
 }
 _APPROVED_TAG = "gtopdb_approved"
 
+# Ligand fields GtoPdb fills on its own site and PubChem's copy does not carry.
+# Reported as null with nothing beside them, they read as facts about the
+# ligand: `chemblId: null` for aspirin says GtoPdb has no ChEMBL id for it,
+# when GtoPdb's own record is CHEMBL25. Measured 2026-12-28: null in 25 of 25
+# ligands returned for aspirin, morphine, insulin, dopamine and imatinib.
+_LIGAND_NULL_NOTE = (
+    "labelled, species, chemblId, uniprotId and inn are not in this copy and "
+    "are null for every ligand -- null here is not 'none': use UniChem or "
+    "ChEMBL_search_molecules for the ChEMBL id. withdrawn is true only where "
+    "PubChem carries GtoPdb's withdrawn tag, so null means 'not tagged', not "
+    "'not withdrawn'. smiles, inchi, inchiKey and iupacName come from PubChem "
+    "and are null for a ligand with no PubChem compound record, which is most "
+    "peptides and antibodies."
+)
+
 
 class _Unanswered(RuntimeError):
     """A question that could not be answered, with the reason for the caller."""
@@ -383,7 +398,12 @@ class GtoPdbRESTTool(BaseTool):
             "compound properties",
             data={"cid": ",".join(cids)},
         )
-        rows = (payload.get("PropertyTable") or {}).get("Properties") or []
+        if not isinstance(payload.get("PropertyTable"), dict):
+            raise _Unanswered(
+                "PubChem's compound properties gave no usable answer. This does not "
+                "mean that the ligand has no structure; try again later."
+            )
+        rows = payload["PropertyTable"].get("Properties") or []
         found = {str(row.get("CID")): row for row in rows}
         for ligand in ligands:
             row = found.get(ligand["pubchemCid"] or "", {})
@@ -580,8 +600,8 @@ class GtoPdbRESTTool(BaseTool):
                 "About a quarter of the ligands carry no type in this copy, so a "
                 "type filter misses them."
             )
-        if notes:
-            data["note"] = " ".join(notes)
+        notes.append(_LIGAND_NULL_NOTE)
+        data["note"] = " ".join(notes)
         return data
 
     # Interactions ------------------------------------------------------- #
@@ -682,7 +702,8 @@ class GtoPdbRESTTool(BaseTool):
         if not row:
             data["note"] = (
                 "PubChem has no compound structure for this ligand, so there are no "
-                "properties. Peptides and antibodies mostly have none."
+                "properties. Peptides and antibodies mostly have none. "
+                + _LIGAND_NULL_NOTE
             )
             return data
         weight, logp = _as_number(row.get("MolecularWeight")), row.get("XLogP")
@@ -702,6 +723,7 @@ class GtoPdbRESTTool(BaseTool):
         data["note"] = (
             "Computed by PubChem, whose methods differ from GtoPdb's: aspirin has 4 "
             "hydrogen bond acceptors here and 3 in GtoPdb. molecularWeight is the "
-            "average weight; lipinskisRuleOfFive counts violations."
+            "average weight; lipinskisRuleOfFive counts violations. "
+            + _LIGAND_NULL_NOTE
         )
         return data

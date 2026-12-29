@@ -126,12 +126,16 @@ class PDBTMTool(BaseTool):
         response = requests.get(
             f"{PDBTM_BASE_URL}/entry/{pdb_id}.json", timeout=self.timeout
         )
-        if response.status_code != 200:
+        # PDBTM answers 500 for a structure that it does not hold.
+        if response.status_code in (404, 500):
             return {
                 "status": "error",
                 "error": f"No PDBTM entry for '{pdb_id}'. PDBTM only covers "
-                "PDB structures it has classified as membrane proteins.",
+                "PDB structures it has classified as membrane proteins. (It answers "
+                f"HTTP {response.status_code} for those it does not hold, so a fault of "
+                "the service would look the same: try '1pcr' to tell them apart.)",
             }
+        response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict) or not payload.get("pdb_id"):
             return {

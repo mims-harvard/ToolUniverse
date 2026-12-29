@@ -21,6 +21,11 @@ from mcp.client.session import ClientSession
 from mcp.client import streamable_http as _streamable_http
 from mcp.types import PaginatedRequestParams
 from .base_tool import BaseTool
+from .credentials import (
+    get_credential,
+    has_credential_context,
+    is_credential_name,
+)
 from .tool_registry import register_tool
 from .logging_config import get_logger
 from .remote_connections import global_env_file
@@ -222,6 +227,24 @@ def _unwrap_mcp_tool_result(result: Any) -> Any:
         return text
 
 
+_VARIABLE = re.compile(r"\$(?:\{([^}]+)\}|([A-Za-z0-9_]+))")
+
+
+def _variable_names(template: str) -> List[str]:
+    """The ``$NAME`` / ``${NAME}`` variables of a template, as os.path.expandvars reads them."""
+    return [braced or bare for braced, bare in _VARIABLE.findall(template)]
+
+
+def _expand_with(template: str, resolve) -> str:
+    """os.path.expandvars, with ``resolve`` as the source; an unknown name stays as written."""
+
+    def value(match):
+        found = resolve(match.group(1) or match.group(2))
+        return match.group(0) if found is None else found
+
+    return _VARIABLE.sub(value, template)
+
+
 class BaseMCPClient:
     """
     Base MCP client with common functionality shared between MCPClientTool and MCPAutoLoaderTool.
@@ -237,7 +260,14 @@ class BaseMCPClient:
         auth_env: str = "",
         http_headers_from_env: Optional[Dict[str, Any]] = None,
     ):
+        self.server_url_template = server_url
         self.server_url = os.path.expandvars(server_url)
+        if self._url_credentials():
+            # Shown in configs and logs, so a key written into the address stays a name.
+            self.server_url = _expand_with(
+                server_url,
+                lambda name: None if is_credential_name(name) else os.environ.get(name),
+            )
         # Normalize transport for backward compatibility: treat 'stdio' as HTTP
         normalized_transport = (
             transport.lower() if isinstance(transport, str) else "http"
@@ -253,19 +283,15 @@ class BaseMCPClient:
         self._last_http_error = None
         self.header_templates = dict(headers or {})
         self.auth_env = auth_env
-        self.headers = {}
-        for name, value in self.header_templates.items():
-            expanded_name = str(name).strip()
-            expanded_value = os.path.expandvars(str(value)).strip()
-            if not expanded_name or "\r" in expanded_name or "\n" in expanded_name:
-                raise ValueError("Invalid MCP header name")
-            if "\r" in expanded_value or "\n" in expanded_value:
-                raise ValueError("Invalid MCP header value")
-            self.headers[expanded_name] = expanded_value
+        self.headers = self._expand_header_templates()
         if auth_env:
-            token = os.getenv(auth_env, "").strip()
+            token = (get_credential(auth_env) or "").strip()
             if token:
                 self.headers["Authorization"] = f"Bearer {token}"
+        # What __init__ put there; a request resolves these again for its own caller.
+        self._configured_headers = {
+            str(name).strip() for name in self.header_templates
+        } | ({"Authorization"} if auth_env else set())
 
         # Validate transport (accept 'stdio' via normalization above)
         supported_transports = ["http", "websocket"]
@@ -276,6 +302,70 @@ class BaseMCPClient:
         if not isinstance(self.http_headers_from_env, dict):
             raise ValueError("http_headers_from_env must be an object")
 
+    def _url_credentials(self) -> List[str]:
+        """Names of the keys that are written into the server address itself."""
+        return [
+            name
+            for name in _variable_names(self.server_url_template)
+            if is_credential_name(name)
+        ]
+
+    def _expand_header_templates(self) -> Dict[str, str]:
+        """Headers from the config, with ``${NAME}`` filled in for the current caller.
+
+        Inside a request scope a header whose variable the caller did not bring is left out.
+        It is not filled from the process environment, whose key belongs to someone else.
+        """
+        headers = {}
+        for name, value in self.header_templates.items():
+            header_name = str(name).strip()
+            template = str(value)
+            if not has_credential_context():
+                expanded = os.path.expandvars(template).strip()
+            elif any(
+                not get_credential(variable)
+                for variable in _variable_names(template)
+                if variable in os.environ or is_credential_name(variable)
+            ):
+                continue
+            else:
+                expanded = _expand_with(template, get_credential).strip()
+            if not header_name or "\r" in header_name or "\n" in header_name:
+                raise ValueError("Invalid MCP header name")
+            if "\r" in expanded or "\n" in expanded:
+                raise ValueError("Invalid MCP header value")
+            headers[header_name] = expanded
+        return headers
+
+    def _request_headers(self) -> Dict[str, str]:
+        """All headers of one request, resolved for the caller it is made for.
+
+        An instance can be built by one caller (or at startup, with the process's own keys)
+        and used by another, so nothing resolved in ``__init__`` is reused here.
+        """
+        headers = {
+            name: value
+            for name, value in self.headers.items()
+            if name not in self._configured_headers
+        }
+        headers.update(self._expand_header_templates())
+        headers.update(self._resolve_http_headers())
+        return headers
+
+    def _request_url(self) -> str:
+        """The server address of one request; differs only when it contains a key."""
+        names = self._url_credentials()
+        if not names:
+            return self.server_url
+        if has_credential_context():
+            missing = sorted({name for name in names if not get_credential(name)})
+            if missing:
+                raise ValueError(
+                    f"This remote server needs {', '.join(missing)}, which was not "
+                    "supplied with the request."
+                )
+        return _expand_with(self.server_url, get_credential)
+
     def _resolve_http_headers(self) -> Dict[str, str]:
         """Resolve configured HTTP headers without storing secrets in tool configs.
 
@@ -285,6 +375,10 @@ class BaseMCPClient:
         `__init__`, so a rotated token is picked up without restarting the tool.
         An explicit `Authorization` entry in `http_headers_from_env` wins if both
         are set.
+
+        Values come from the request's own credentials when a request scope is active, and
+        from the environment otherwise. A caller who brought no key gets no header, never
+        the key of whoever runs the process.
         """
         mappings = dict(self.http_headers_from_env)
         if self.auth_env:
@@ -321,7 +415,7 @@ class BaseMCPClient:
             if not isinstance(prefix, str) or any(char in prefix for char in "\r\n"):
                 raise ValueError(f"Invalid prefix for HTTP header {header_name}")
 
-            value = (os.environ.get(env_name) or "").strip()
+            value = (get_credential(env_name) or "").strip()
             if value:
                 # httpx/h11 echo an illegal header value, secret included, in errors.
                 if any(not " " <= char <= "~" for char in value):
@@ -341,7 +435,7 @@ class BaseMCPClient:
     def _get_mcp_endpoint(self, path: str) -> str:
         """Get the full MCP endpoint URL"""
         if self.transport == "http":
-            base_url = self.server_url
+            base_url = self._request_url()
             if not base_url.rstrip("/").endswith("/mcp"):
                 # Preserve the legacy generated endpoint for bare server URLs,
                 # but keep an explicitly configured /mcp slash shape exact.
@@ -349,7 +443,7 @@ class BaseMCPClient:
             if not path:
                 return base_url
             return urljoin(base_url.rstrip("/") + "/", path)
-        return self.server_url
+        return self._request_url()
 
     def _recording_client_factory(self):
         """An HTTP client factory that remembers the last error response.
@@ -398,8 +492,7 @@ class BaseMCPClient:
         self._last_http_error = None
         if self.transport == "http":
             endpoint = self._get_mcp_endpoint("")
-            headers = dict(self.headers)
-            headers.update(self._resolve_http_headers())
+            headers = self._request_headers()
             # A tool call is often real work on someone else's machine. The library's default
             # stops reading after 5 minutes: measured, a borrowed model that took 330 seconds
             # failed at 300 with "Cancelled via cancel scope ...; reason: deadline exceeded"
@@ -486,7 +579,7 @@ class BaseMCPClient:
                     return result
 
         elif self.transport == "websocket":
-            async with websockets.connect(self.server_url) as websocket:
+            async with websockets.connect(self._request_url()) as websocket:
                 request_id = "1"
                 payload = {"jsonrpc": "2.0", "id": request_id, "method": method}
                 if params:
@@ -742,6 +835,13 @@ def describe_remote_call_failure(
     elif recorded:
         # The status was lost on the way here; see BaseMCPClient._recording_client_factory.
         status, body = recorded
+    if status == 401 and auth_env and has_credential_context():
+        if not get_credential(auth_env):
+            return (
+                f"'{tool_name}' was refused (HTTP {status}): it needs {auth_env}, which was "
+                f"not supplied with this request. Pass it as a request credential; the key "
+                f"of the server that runs ToolUniverse is not used for other people's calls."
+            )
     if "/relay/" not in (server_url or "") or not isinstance(status, int):
         return detail
 
@@ -1251,10 +1351,37 @@ class MCPAutoLoaderTool(BaseTool, BaseMCPClient):
                 ) from None
             raise Exception(f"Failed to discover tools: {str(e)}") from e
 
+    def _allowed_tool_names(self) -> Optional[List[str]]:
+        """The tools this loader was reviewed to expose, or None for all of them.
+
+        The same expression the contract check uses, so one list decides both
+        what the loader offers and what it will call.
+        """
+        if self.selected_tools:
+            return list(self.selected_tools)
+        if self.tool_contracts:
+            return list(self.tool_contracts)
+        return None
+
     async def call_tool(
         self, tool_name: str, arguments: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Directly call an MCP tool by name"""
+        """Directly call an MCP tool by name, within the reviewed list.
+
+        selected_tools used to filter generate_proxy_tool_configs() alone, so it
+        decided which tools an agent could SEE and not which it could reach: a
+        call_tool operation naming a tool left off the list was forwarded to the
+        server unchanged. A server's write operations are kept off these lists on
+        purpose, so the name is checked here, where every route to the wire
+        passes.
+        """
+        allowed = self._allowed_tool_names()
+        if allowed is not None and tool_name not in allowed:
+            raise ValueError(
+                f"'{tool_name}' is not one of the tools reviewed for "
+                f"{self.loader_name or 'this loader'}. It offers: "
+                f"{', '.join(sorted(allowed))}."
+            )
         try:
             params = {"name": tool_name, "arguments": arguments}
 
@@ -1419,14 +1546,28 @@ class MCPAutoLoaderTool(BaseTool, BaseMCPClient):
                     return {"configs": configs, "count": len(configs)}
 
                 elif operation == "call_tool":
-                    # Directly call an MCP tool
+                    # Directly call an MCP tool. Both refusals are returned the
+                    # way MCPClientTool returns them, because a caller reads a
+                    # tool's answer and does not catch its exceptions.
                     tool_name = arguments.get("tool_name")
                     tool_arguments = arguments.get("tool_arguments", {})
 
                     if not tool_name:
-                        raise ValueError(
-                            "tool_name is required for call_tool operation"
-                        )
+                        return {
+                            "status": "error",
+                            "error": "tool_name is required for call_tool operation",
+                        }
+
+                    allowed = self._allowed_tool_names()
+                    if allowed is not None and tool_name not in allowed:
+                        return {
+                            "status": "error",
+                            "error": (
+                                f"'{tool_name}' is not one of the tools reviewed "
+                                f"for {self.loader_name or 'this loader'}. It "
+                                f"offers: {', '.join(sorted(allowed))}."
+                            ),
+                        }
 
                     result = await self.call_tool(tool_name, tool_arguments)
                     return result

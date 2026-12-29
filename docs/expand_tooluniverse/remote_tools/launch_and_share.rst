@@ -21,11 +21,17 @@ Create ``my_model.py``:
 
 ``@remote_tool`` derives the MCP input schema from type hints and defaults. It
 returns the original function unchanged, so ordinary unit tests can call
-``predict(...)`` directly.
+``predict(...)`` directly. The whole docstring becomes the tool's description: state
+each input's meaning, unit and limits there.
 
 To let callers disable a threshold, declare ``threshold: float | None = 0.5``.
 Omitting ``threshold`` in an MCP call uses ``0.5``. Setting ``threshold`` to JSON
 ``null`` passes ``None`` to the function.
+
+A returned matplotlib figure, Pillow image or image file (as bytes) reaches the caller
+as a picture, alone or inside a dict or list. The pictures of one answer are made
+smaller where needed to stay under 500 kB together; more than 20 are left out. The text
+of the answer says so.
 
 Run Locally or on a LAN
 -----------------------

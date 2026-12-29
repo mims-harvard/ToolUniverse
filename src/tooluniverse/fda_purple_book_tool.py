@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import fda_abuse_detection
 from .tool_registry import register_tool
 
 DOWNLOADS_PAGE_URL = "https://purplebooksearch.fda.gov/downloads"
@@ -111,6 +112,9 @@ def _find_latest_csv_url(timeout: int):
     except requests.exceptions.Timeout:
         return None, f"Purple Book downloads page timed out after {timeout}s"
     except requests.exceptions.RequestException as e:
+        refused = fda_abuse_detection(e)
+        if refused:
+            return None, f"{refused}."
         return None, f"Failed to reach the Purple Book downloads page: {e}"
 
     by_year: Dict[str, List[str]] = {}

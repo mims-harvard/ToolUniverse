@@ -7,6 +7,13 @@ molecular formula, molecular weight, and more.
 
 API: https://cactus.nci.nih.gov/chemical/structure/
 No authentication required. Free public access.
+
+An identifier the resolver does not recognize is answered with HTTP 500 and an
+HTML "Page not found (404)" body, not with 404, so the body has to be read to
+tell an unknown identifier from a server that is down. resolve_all makes one
+such request per representation, so it reads the same body per request: a null
+field is "the resolver has no value" only when the resolver answered, and
+metadata.incomplete / metadata.failed_representations say when it did not.
 """
 
 import requests
@@ -15,6 +22,12 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 CACTUS_BASE_URL = "https://cactus.nci.nih.gov/chemical/structure"
+
+#: CACTUS never answers 404 for an identifier it cannot resolve. It answers
+#: HTTP 500 and puts Django's own 404 page in the body:
+#: ``<h1>Page not found (404)</h1>``. The status alone cannot tell that apart
+#: from a real outage, so the body is what decides.
+NOT_FOUND_PAGE = "page not found (404)"
 
 VALID_REPRESENTATIONS = (
     "smiles",
@@ -69,11 +82,29 @@ class NCICACTUSTool(BaseTool):
 
         return self._resolve_single(identifier, representation)
 
+    @staticmethod
+    def _identifier_not_recognized(resp: requests.Response) -> bool:
+        """Whether a failed answer is the resolver's own "not found" page.
+
+        An identifier CACTUS does not recognize comes back as HTTP 500 carrying
+        ``<h1>Page not found (404)</h1>``, so reading the status alone reported
+        "NCI CACTUS HTTP 500" for a name that simply does not exist. A 5xx
+        without that page is a real outage and stays an error, which is why the
+        body, not the status, is what this reads.
+        """
+        if resp.status_code == 404:
+            return True
+        try:
+            body = resp.text or ""
+        except Exception:
+            return False
+        return NOT_FOUND_PAGE in body[:500].lower()
+
     def _resolve_single(self, identifier: str, representation: str) -> Dict[str, Any]:
         url = f"{CACTUS_BASE_URL}/{requests.utils.quote(identifier)}/{representation}"
         try:
             resp = requests.get(url, timeout=self.timeout)
-            if resp.status_code == 404:
+            if resp.status_code != 200 and self._identifier_not_recognized(resp):
                 return {
                     "status": "error",
                     "error": f"Could not resolve '{identifier}' — identifier not recognized",
@@ -109,7 +140,10 @@ class NCICACTUSTool(BaseTool):
             return {
                 "status": "error",
                 "error": f"NCI CACTUS HTTP {code}",
-                "retryable": code in (429, 502, 503),
+                # A 500 that reaches here is not an unknown identifier -- that
+                # case is answered above from the body -- so it is the service
+                # itself failing, and worth trying again.
+                "retryable": code in (429, 500, 502, 503, 504),
             }
         except Exception as e:
             return {
@@ -128,6 +162,11 @@ class NCICACTUSTool(BaseTool):
             "cas",
         ]
         results: Dict[str, Any] = {}
+        # resolve_all makes six requests, and a field that came back empty
+        # because one of them failed is not the same as one the resolver has no
+        # value for. Reading only "is it None" made every outage look like an
+        # unrecognized identifier, and a part-failed answer look complete.
+        service_errors: List[str] = []
         for rep in targets:
             url = f"{CACTUS_BASE_URL}/{requests.utils.quote(identifier)}/{rep}"
             try:
@@ -143,21 +182,38 @@ class NCICACTUSTool(BaseTool):
                     )
                 else:
                     results[rep] = None
-            except Exception:
+                    if not self._identifier_not_recognized(resp):
+                        service_errors.append(f"{rep}: HTTP {resp.status_code}")
+            except Exception as e:
                 results[rep] = None
+                service_errors.append(f"{rep}: {e}")
 
         if all(v is None for v in results.values()):
+            if service_errors:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"NCI CACTUS did not answer for '{identifier}', so whether "
+                        "it is recognized is unknown: " + "; ".join(service_errors)
+                    ),
+                    "retryable": True,
+                }
             return {
                 "status": "error",
                 "error": f"Could not resolve '{identifier}' — identifier not recognized",
                 "retryable": False,
             }
 
+        metadata = {
+            "source": "NCI CACTUS Chemical Identifier Resolver",
+            "resolve_all": True,
+            "representations_requested": list(targets),
+        }
+        if service_errors:
+            metadata["incomplete"] = True
+            metadata["failed_representations"] = service_errors
         return {
             "status": "success",
             "data": {"identifier": identifier, **results},
-            "metadata": {
-                "source": "NCI CACTUS Chemical Identifier Resolver",
-                "resolve_all": True,
-            },
+            "metadata": metadata,
         }

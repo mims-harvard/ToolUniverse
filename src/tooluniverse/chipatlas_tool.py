@@ -8,12 +8,31 @@ epigenomic landscapes with 433,000+ ChIP-seq, ATAC-seq, and Bisulfite-seq experi
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .response_cache import cached_text
 from .tool_registry import register_tool
 from .utils import error_payload
 
 
 CHIPATLAS_BASE_URL = "https://chip-atlas.org"
 CHIPATLAS_DATA_URL = "https://chip-atlas.dbcls.jp/data"
+
+
+def _table(url: str) -> str:
+    """A ChIP-Atlas table; the large ones are kept for the next page."""
+
+    def fetch() -> str:
+        response = requests.get(url, timeout=30)
+        if response.status_code == 404:
+            raise requests.exceptions.HTTPError("HTTP 404", response=response)
+        response.raise_for_status()
+        if response.text.lstrip()[:1] == "<":
+            raise ValueError(
+                f"ChIP-Atlas sent a web page instead of the table {url}, so this "
+                "says nothing about the query. Try again later."
+            )
+        return response.text
+
+    return cached_text(url, None, fetch)
 
 
 def _parse_read_info(read_info_raw: str) -> Dict[str, Any]:
@@ -293,11 +312,8 @@ class ChIPAtlasTool(BaseTool):
                 search_value = cell_type
 
             # Download file (10MB, should complete in seconds)
-            response = requests.get(url, timeout=30)
-            response.raise_for_status()
-
             # Parse TSV
-            lines = response.text.strip().split("\n")
+            lines = _table(url).strip().split("\n")
             matches = []
 
             for line in lines:
@@ -413,17 +429,19 @@ class ChIPAtlasTool(BaseTool):
             # Tissue class uses spaces in the index but underscores in the path.
             tissue_path = str(cell_type_class).replace(" ", "_")
             url = f"{CHIPATLAS_DATA_URL}/{genome}/colo/{antigen}.{tissue_path}.tsv"
-            response = requests.get(url, timeout=30)
-            if response.status_code == 404:
+            try:
+                table = _table(url)
+            except requests.exceptions.HTTPError as e:
+                if e.response is None or e.response.status_code != 404:
+                    raise
                 return error_payload(
                     f"No colocalization data for antigen='{antigen}', "
                     f"cell_type_class='{cell_type_class}', genome='{genome}'. "
                     "Check available tissue classes via colo_analysis.json.",
                     url=url,
                 )
-            response.raise_for_status()
 
-            lines = response.text.split("\n")
+            lines = table.split("\n")
             if not lines or not lines[0].strip():
                 return {
                     "status": "success",
@@ -509,17 +527,19 @@ class ChIPAtlasTool(BaseTool):
                 )
 
             url = f"{CHIPATLAS_DATA_URL}/{genome}/target/{antigen}.{distance}.tsv"
-            response = requests.get(url, timeout=30)
-            if response.status_code == 404:
+            try:
+                table = _table(url)
+            except requests.exceptions.HTTPError as e:
+                if e.response is None or e.response.status_code != 404:
+                    raise
                 return error_payload(
                     f"No target-gene data for antigen='{antigen}', "
                     f"distance='{distance}', genome='{genome}'. "
                     "Check availability via target_genes_analysis.json.",
                     url=url,
                 )
-            response.raise_for_status()
 
-            lines = response.text.split("\n")
+            lines = table.split("\n")
             if not lines or not lines[0].strip():
                 return error_payload("Empty target-gene file.", url=url)
 

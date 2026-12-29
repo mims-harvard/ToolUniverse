@@ -12,7 +12,7 @@ This is a condensed example. Actual reports are much more detailed.
 # Disease Research Report: Alzheimer's Disease
 
 **Report Generated**: 2026-02-04 14:30
-**Disease Identifiers**: EFO_0000249 | ICD-10: G30 | UMLS: C0002395
+**Disease Identifiers**: MONDO_0004975 | ICD-10: G30 | UMLS: C0002395
 
 ---
 
@@ -32,7 +32,7 @@ with research activity increasing 20% annually.
 ### Ontology Identifiers
 | System | ID | Name | Source |
 |--------|-----|------|--------|
-| EFO | EFO_0000249 | Alzheimer's disease | OSL_get_efo_id_by_disease_name |
+| MONDO (Open Targets disease ID) | MONDO_0004975 | Alzheimer's disease | OSL_get_efo_id_by_disease_name |
 | ICD-10 | G30 | Alzheimer's disease | icd_search_codes |
 | ICD-10 | G30.0 | Early onset | icd_search_codes |
 | ICD-10 | G30.1 | Late onset | icd_search_codes |
@@ -117,7 +117,7 @@ get_HPO_ID_by_phenotype, PubMed_search_articles
 ## 3. Genetic & Molecular Basis
 
 ### Top Associated Genes
-[Source: OpenTargets_get_associated_targets_by_disease_efoId, efoId="EFO_0000249"]
+[Source: OpenTargets_get_associated_targets_by_disease_efoId, efoId="MONDO_0004975"]
 
 | Rank | Gene | Ensembl ID | Score | Evidence Types | Source |
 |------|------|------------|-------|----------------|--------|
@@ -173,7 +173,7 @@ ClinVar_get_variant_details, ClinVar_get_clinical_significance
 ## 4. Treatment Landscape
 
 ### Approved Drugs
-[Source: OpenTargets_get_associated_drugs_by_disease_efoId, efoId="EFO_0000249"]
+[Source: OpenTargets_get_associated_drugs_by_disease_efoId, efoId="MONDO_0004975"]
 
 | Drug | ChEMBL ID | Mechanism | Phase | Target | Source |
 |------|-----------|-----------|-------|--------|--------|
@@ -308,7 +308,7 @@ openalex_search_works, europe_pmc_search_abstracts, semantic_scholar_search_pape
 ## 7. Similar Diseases & Comorbidities
 
 ### Similar Diseases
-[Source: OpenTargets_get_similar_entities_by_disease_efoId, efoId="EFO_0000249"]
+[Source: OpenTargets_get_similar_entities_by_disease_efoId, efoId="MONDO_0004975"]
 
 | Disease | EFO ID | Similarity Score | Shared Genes | Source |
 |---------|--------|-----------------|--------------|--------|
@@ -388,20 +388,20 @@ FAERS_count_reactions_by_drug_event
 | 5 | umls_get_concept_details | cui="C0002395" | 1 | 1 |
 | 6 | icd_search_codes | query="Alzheimer", version="ICD10CM" | 1 | 4 |
 | 7 | snomed_search_concepts | query="Alzheimer disease" | 1 | 1 |
-| 8 | OpenTargets_get_associated_phenotypes_by_disease_efoId | efoId="EFO_0000249" | 2 | 15 |
+| 8 | OpenTargets_get_associated_phenotypes_by_disease_efoId | efoId="MONDO_0004975" | 2 | 15 |
 | 9 | MedlinePlus_get_genetics_condition_by_name | condition="alzheimer-disease" | 2 | 1 |
-| 10 | OpenTargets_get_associated_targets_by_disease_efoId | efoId="EFO_0000249" | 3 | 245 |
+| 10 | OpenTargets_get_associated_targets_by_disease_efoId | efoId="MONDO_0004975" | 3 | 245 |
 | 11 | gwas_get_associations_for_trait | disease_trait="Alzheimer disease", size=50 | 3 | 50 |
 | 12 | gwas_get_studies_for_trait | disease_trait="Alzheimer disease", size=30 | 3 | 28 |
 | 13 | ClinVar_search_variants | condition="Alzheimer", max_results=50 | 3 | 50 |
-| 14 | OpenTargets_get_associated_drugs_by_disease_efoId | efoId="EFO_0000249", size=100 | 4 | 45 |
+| 14 | OpenTargets_get_associated_drugs_by_disease_efoId | efoId="MONDO_0004975", size=100 | 4 | 45 |
 | 15 | search_clinical_trials | condition="Alzheimer disease", pageSize=50 | 4 | 50 |
 | 16 | Reactome_map_uniprot_to_pathways | id="P05067" (APP) | 5 | 12 |
 | 17 | humanbase_ppi_analysis | gene_list=["APP","PSEN1","APOE","TREM2"], tissue="brain" | 5 | 45 |
 | 18 | GTEx_get_expression_summary | gene_symbol="APP" | 5 | 54 |
 | 19 | PubMed_search_articles | query="Alzheimer disease", limit=100 | 6 | 100 |
 | 20 | openalex_search_works | query="Alzheimer disease", limit=50 | 6 | 50 |
-| 21 | OpenTargets_get_similar_entities_by_disease_efoId | efoId="EFO_0000249", size=20 | 7 | 15 |
+| 21 | OpenTargets_get_similar_entities_by_disease_efoId | efoId="MONDO_0004975", size=20 | 7 | 15 |
 | 22 | GtoPdb_search_diseases | name="Alzheimer" | 9 | 1 |
 | 23 | OpenTargets_get_drug_warnings_by_chemblId | chemblId="CHEMBL4650319" | 10 | 2 |
 | 24 | extract_clinical_trial_adverse_events | nct_ids=["NCT03887455"] | 10 | 8 |
@@ -474,7 +474,7 @@ When comparing diseases, maintain citations for each:
 
 | Aspect | Alzheimer's | Parkinson's | ALS | Source |
 |--------|-------------|-------------|-----|--------|
-| EFO ID | EFO_0000249 | EFO_0002508 | EFO_0000253 | OSL_get_efo_id_by_disease_name |
+| Open Targets disease ID | MONDO_0004975 | MONDO_0005180 | MONDO_0004976 | OSL_get_efo_id_by_disease_name |
 | Associated genes | 245 | 180 | 95 | OpenTargets_get_associated_targets_by_disease_efoId |
 | Approved drugs | 6 | 12 | 4 | OpenTargets_get_associated_drugs_by_disease_efoId |
 | Active trials | 342 | 267 | 89 | search_clinical_trials |

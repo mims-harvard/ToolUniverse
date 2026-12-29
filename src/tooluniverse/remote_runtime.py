@@ -177,6 +177,19 @@ REMOTE_DEPLOYMENTS = (
         gpu_policy="required",
     ),
     RemoteDeployment(
+        "rxn-sandbox",
+        "tooluniverse.remote.rxn_sandbox.rxn_sandbox_tool",
+        8065,
+        ("run_rxn_forward_prediction", "run_rxn_retrosynthesis"),
+        ("RXN_SANDBOX_DIR",),
+        ("RXN_SANDBOX_DIR",),
+        # `policy = "none"`: the two checkpoints are 155 MB each and answer in
+        # about a second on a CPU core, so this reserves no VRAM and is admitted
+        # while the card is full. It uses a GPU when one is free -- upstream's
+        # loader defaults to cuda when torch sees it -- and needs none.
+        gpu_policy="none",
+    ),
+    RemoteDeployment(
         "cell2location",
         "tooluniverse.remote.cell2location.cell2location_tool",
         8019,

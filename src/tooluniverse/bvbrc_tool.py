@@ -17,6 +17,7 @@ import requests
 from typing import Dict, Any, Optional, List
 from urllib.parse import quote
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .tool_registry import register_tool
 
 BVBRC_BASE_URL = "https://www.bv-brc.org/api"
@@ -46,6 +47,11 @@ def _eq(field: str, value: Any) -> str:
         # RQL reads as written is sent as written.
         return f"eq({field},{text})"
     return f"eq({field},%22{quote(text, safe='')}%22)"
+
+
+def _keyword(text: Any) -> str:
+    """keyword() on free text, in which "&" would close the whole condition."""
+    return f"keyword({quote_value(text)})"
 
 
 def _superclass_condition(superclass: Any) -> str:
@@ -362,7 +368,7 @@ class BVBRCTool(BaseTool):
         limit = min(arguments.get("limit") or 10, 100)
         offset = max(arguments.get("offset") or 0, 0)
 
-        conditions = [f"keyword({keyword})"]
+        conditions = [_keyword(keyword)]
         for argument, field in (
             ("genome_status", "genome_status"),
             ("genome_quality", "genome_quality"),
@@ -508,7 +514,7 @@ class BVBRCTool(BaseTool):
         if gene:
             conditions.append(_eq("gene", gene))
         if product:
-            conditions.append(f"keyword({product})")
+            conditions.append(_keyword(product))
         if genome_id:
             conditions.append(_eq("genome_id", genome_id))
 
@@ -570,7 +576,7 @@ class BVBRCTool(BaseTool):
         if epitope_type:
             conditions.append(_eq("epitope_type", epitope_type))
         if organism:
-            conditions.append(f"keyword({organism})")
+            conditions.append(_keyword(organism))
 
         if not conditions:
             return {
@@ -906,7 +912,7 @@ class BVBRCTool(BaseTool):
         ]
 
         query = self._build_query_string(
-            [f"keyword({keyword})"],
+            [_keyword(keyword)],
             limit=limit,
             offset=offset,
             select_fields=select_fields,
@@ -938,7 +944,7 @@ class BVBRCTool(BaseTool):
         if taxon_id:
             conditions.append(_eq("taxon_id", taxon_id))
         if pathway_name:
-            conditions.append(f"keyword({pathway_name})")
+            conditions.append(_keyword(pathway_name))
         if ec_number:
             conditions.append(_eq("ec_number", ec_number))
         if genome_id:
@@ -1010,9 +1016,9 @@ class BVBRCTool(BaseTool):
         if superclass:
             conditions.append(_superclass_condition(superclass))
         if subsystem_name:
-            conditions.append(f"keyword({subsystem_name})")
+            conditions.append(_keyword(subsystem_name))
         if role_name:
-            conditions.append(f"keyword({role_name})")
+            conditions.append(_keyword(role_name))
         if genome_id:
             conditions.append(_eq("genome_id", genome_id))
 

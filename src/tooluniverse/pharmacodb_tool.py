@@ -12,6 +12,7 @@ Authentication: None required (free public API).
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .http_utils import maintenance_page
 from .tool_registry import register_tool
 
 PHARMACODB_GRAPHQL_URL = "https://pharmacodb.ca/graphql"
@@ -31,6 +32,28 @@ def _execute_graphql(
             headers={"Content-Type": "application/json"},
             timeout=timeout,
         )
+        notice = maintenance_page(response)
+        if notice:
+            return {"ok": False, "error": "PharmacoDB: %s." % notice, "retriable": True}
+        if response.status_code == 404:
+            # PharmacoDB has one API endpoint, and every query goes to it. A
+            # 404 there is the endpoint not being served, never a missing
+            # record -- an unknown compound answers 200 with an empty list.
+            # Measured 2026-12-28: pharmacodb.ca/graphql answers 404 while
+            # pharmacodb.ca itself serves an "Under Maintenance" notice, so
+            # the service is mid-migration and all eight tools return this.
+            return {
+                "ok": False,
+                "error": (
+                    "PharmacoDB is not serving its API: %s answered HTTP 404. "
+                    "That is the endpoint itself, not this query -- a compound "
+                    "or cell line PharmacoDB does not hold answers with an "
+                    "empty list. pharmacodb.ca has been showing a maintenance "
+                    "notice, so try again later."
+                )
+                % PHARMACODB_GRAPHQL_URL,
+                "retriable": True,
+            }
         if response.status_code != 200:
             return {
                 "ok": False,

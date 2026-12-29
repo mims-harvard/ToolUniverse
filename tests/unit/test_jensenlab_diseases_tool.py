@@ -69,7 +69,8 @@ def test_get_disease_genes_parses_textmining_payload():
     assert result["data"][0]["name"] == "APP"
     assert result["metadata"]["channel"] == "textmining"
     assert result["metadata"]["count"] == 1
-    assert result["metadata"]["complete"] is True
+    # The API's second value is true when MORE associations exist.
+    assert result["metadata"]["complete"] is False
 
 
 def test_get_gene_diseases_uses_knowledge_endpoint_and_swaps_types():
@@ -141,7 +142,7 @@ def test_unknown_channel_returns_error():
 
 
 def test_empty_payload_is_success_with_empty_data():
-    """An empty [{}, False] payload is a success with empty data and complete=False."""
+    """An empty [{}, False] payload is a success with empty data: nothing more exists."""
     tool = _make_tool("get_disease_genes")
     with patch(
         "tooluniverse.jensenlab_diseases_tool.requests.get",
@@ -150,7 +151,7 @@ def test_empty_payload_is_success_with_empty_data():
         result = tool.run({"disease_id": "DOID:NOPE"})
     assert result["status"] == "success"
     assert result["data"] == []
-    assert result["metadata"]["complete"] is False
+    assert result["metadata"]["complete"] is True
 
 
 def test_http_error_returns_error_envelope():
@@ -165,15 +166,32 @@ def test_http_error_returns_error_envelope():
     assert "500" in result["error"]
 
 
-def test_none_payload_parses_to_empty_success():
-    """A None JSON body parses gracefully to an empty success."""
+@pytest.mark.parametrize("payload", [None, {}, [], [{}], {"error": "maintenance"}])
+def test_an_answer_of_another_shape_is_an_error_not_nothing_found(payload):
     tool = _make_tool("get_gene_diseases")
     with patch(
         "tooluniverse.jensenlab_diseases_tool.requests.get",
-        return_value=_FakeResponse(None, is_json=True),
+        return_value=_FakeResponse(payload),
     ):
-        # json() returns None payload -> parsed, but None is handled as empty
         result = tool.run({"protein_id": "ENSP00000269305"})
-    # None payload parses to empty success (list check fails gracefully).
-    assert result["status"] == "success"
-    assert result["data"] == []
+    assert result["status"] == "error"
+    assert "data" not in result
+
+
+@pytest.mark.parametrize(
+    "operation,arguments",
+    [
+        ("get_disease_genes", {"disease_id": "DOID:10652"}),
+        ("get_gene_diseases", {"protein_id": "ENSP00000269305"}),
+        ("search_textmining_genes", {"query": "jetlag[tiab]"}),
+    ],
+)
+@pytest.mark.parametrize("more", [True, False])
+def test_complete_is_the_opposite_of_the_apis_more_flag(operation, arguments, more):
+    """DOID:10652: true with 3 of its genes, false with all 46 of experiments."""
+    with patch(
+        "tooluniverse.jensenlab_diseases_tool.requests.get",
+        return_value=_FakeResponse([{"ENSP00000284981": {"name": "APP"}}, more]),
+    ):
+        result = _make_tool(operation).run(arguments)
+    assert result["metadata"]["complete"] is (not more)

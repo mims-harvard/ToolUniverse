@@ -59,7 +59,7 @@ Quick Start
                }
            },
            "hook_config": {
-               "temp_dir": "/tmp/my_outputs",
+               "temp_dir": "~/.cache/tooluniverse/outputs",
                "file_prefix": "my_tool_output",
                "include_metadata": True,
                "auto_cleanup": True,
@@ -77,6 +77,8 @@ Configuration Options
 - Directory where files are saved
 - Default: System temporary directory
 - Use absolute paths for custom locations
+- A new folder is made for you alone; each output gets a file of its own. If it cannot be made, the hook does not start; below ``~`` it is replaced as follows
+- A folder that another user made in a place like ``/tmp``, in which everybody can replace files, or that cannot be written to, is not used: a new private folder in the system temporary directory takes its place, and a warning names both
 
 **File Prefix**
 - Prefix for generated filenames
@@ -163,7 +165,7 @@ Examples
            "type": "FileSaveHook",
            "enabled": True,
            "hook_config": {
-               "temp_dir": "/tmp/research_outputs",
+               "temp_dir": "~/.cache/tooluniverse/research_outputs",
                "file_prefix": "research_data",
                "auto_cleanup": True,
                "cleanup_age_hours": 6
@@ -173,7 +175,7 @@ Examples
 
    tu = ToolUniverse(hooks_enabled=True, hook_config=hook_config)
 
-   # Files will be saved to /tmp/research_outputs/
+   # Files will be saved to ~/.cache/tooluniverse/research_outputs/
    # and automatically cleaned up after 6 hours
 
 **External Tool Integration**

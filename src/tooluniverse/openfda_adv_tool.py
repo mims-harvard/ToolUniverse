@@ -3,9 +3,10 @@ import copy
 import time
 import requests
 import urllib.parse
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
-from .http_utils import request_with_retry
+from .http_utils import redact_url_secrets, request_with_retry
 from .medical_spelling import british_spelling
 from .openfda_paging import (
     MAX_SKIP,
@@ -682,7 +683,7 @@ class FDADrugAdverseEventTool(BaseTool):
         note = _reaction_spelling_note(arguments, self.search_fields)
         if note:
             envelope["reaction_spelling_note"] = note
-        return envelope
+        return with_success_status(envelope)
 
     # ---- count paging / truncation disclosure ----
 
@@ -1308,7 +1309,7 @@ class FDADrugAdverseEventTool(BaseTool):
                 response = response["results"]
             return response
         except requests.exceptions.RequestException as e:
-            return [{"error": f"API request failed: {str(e)}"}]
+            return [{"error": f"API request failed: {redact_url_secrets(str(e))}"}]
 
     def _map_value(self, param_name, value):
         # Special handling for seriousness fields: if value is "No", skip this field
@@ -1593,7 +1594,10 @@ class FDADrugAdverseEventDetailTool(BaseTool):
 
             return faers_detail_envelope(results, total, limit, skip)
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"API request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"API request failed: {redact_url_secrets(str(e))}",
+            }
 
     def _extract_essential_fields(self, report):
         """

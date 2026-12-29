@@ -70,6 +70,16 @@ This allows comparison to population distribution and percentile calculation.
 - **Binary traits** (e.g., disease): Odds ratio converted to log-odds (beta = ln(OR))
 - Missing effect sizes or non-significant SNPs are excluded
 
+> **One score is in one unit.** A PRS is a sum, so every weight in it has to be the same quantity. `build_polygenic_risk_score` puts `scale` in the result's metadata — `"log odds ratio"` or the unit of a continuous trait as the Catalog spells it — and every `SNPWeight.scale` is that one string. `calculate_personal_prs` refuses weights that are on more than one scale rather than adding them. Quote the score with its scale; a sum of log odds ratios and mmol/L means nothing.
+>
+> `metadata["left_out"]` says of every association that did not enter the score why, and the count of SNPs is the count that did. Associations are left out when:
+> - the Catalog gives the effect per **"unit"** — the word it writes when the paper named none, so the scale is not known and the weight cannot be added to another's. For many quantitative traits this is most associations, and the score may then be empty;
+> - the effect is on another scale than the score's;
+> - the study named no effect allele ("rs123-?"): a score counts copies of an allele, so without one there is nothing to count;
+> - the Catalog marks the association a haplotype or an interaction, where the effect is not one variant's.
+>
+> The Catalog writes a beta as magnitude, unit and direction — "0.28 mmol/L decrease" — and the **direction word is where the sign is**. A decrease is a negative weight.
+
 ## Data Sources
 
 This skill uses ToolUniverse GWAS tools to query:

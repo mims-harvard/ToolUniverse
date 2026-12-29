@@ -78,7 +78,9 @@ def test_rows_keep_the_whole_abstract_as_text_and_are_never_dropped():
     assert first["abstract"] == (
         "Objective To provide evidence-based guidance. Recommendations Offer hormonal therapy."
     )
-    assert first["content"] == first["abstract"]
+    # `content` no longer repeats the abstract byte for byte; it is null,
+    # because this search reads no guideline text.
+    assert first["content"] is None
     assert first["publication_type"] == "Practice Guideline, Journal Article"
     assert first["journal"] == "J Obstet Gynaecol Can"
     assert first["is_guideline"] is True

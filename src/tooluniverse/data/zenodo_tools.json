@@ -12,10 +12,10 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum number of results to return. Must be between 1 and 200.",
+          "description": "Maximum number of results to return on one page. Must be between 1 and 25: Zenodo refuses a larger page to an anonymous request (HTTP 400, \"Page size cannot be greater than 25\"), and this tool sends no credentials. Use page to read further; metadata.next_page and metadata.has_more say whether more remain.",
           "default": 10,
           "minimum": 1,
-          "maximum": 200
+          "maximum": 25
         },
         "page": {
           "type": "integer",
