@@ -54,7 +54,11 @@
       "headers": {
         "User-Agent": "ToolUniverse/1.0 (scientific research; https://github.com/tooluniverse/ToolUniverse)"
       },
-      "pagination": "wikidata_continue"
+      "pagination": "wikidata_continue",
+      "declared_failure_path": [
+        "error",
+        "info"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -195,7 +199,7 @@
   },
   {
     "name": "Wikidata_get_entity",
-    "description": "Get detailed structured data for one or more specific Wikidata entities by their Q-numbers. Returns labels, descriptions, aliases, sitelinks, and claims (statements). Use Wikidata_search_entities first to find entity IDs. Essential for extracting structured facts from the Wikidata knowledge graph without writing SPARQL queries.",
+    "description": "Get detailed structured data for one or more specific Wikidata entities by their Q-numbers. Returns labels, descriptions, aliases and sitelinks by default; claims (statements) are returned when props includes 'claims'. Use Wikidata_search_entities first to find entity IDs. Essential for extracting structured facts from the Wikidata knowledge graph without writing SPARQL queries.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -227,11 +231,15 @@
       "params": {
         "action": "wbgetentities",
         "format": "json",
-        "props": "labels|descriptions|sitelinks"
+        "props": "labels|descriptions|aliases|sitelinks"
       },
       "headers": {
         "User-Agent": "ToolUniverse/1.0 (scientific research; https://github.com/tooluniverse/ToolUniverse)"
-      }
+      },
+      "declared_failure_path": [
+        "error",
+        "info"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [
