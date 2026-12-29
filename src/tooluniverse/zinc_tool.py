@@ -58,6 +58,16 @@ SMALLWORLD_VIEW_COLUMNS = ("alignment", "dist", "ecfp4", "daylight")
 # END: the search ran to its end. MISS: nothing of this shape is in the map.
 SMALLWORLD_FINAL_STATUSES = ("END", "MISS")
 
+# CartBlanche's /substance/{id}.json is usually under a second but goes quiet
+# for stretches: measured 2026-12-28 on ZINC000000000053, twelve requests one
+# minute apart, ten took 0.67-0.77 s and the eleventh took 29.4 s for the same
+# 93,404-byte answer, followed by 15.4 s. A 30 s budget drops that answer on
+# the floor and calls it a timeout. The budget for a substance lookup is
+# therefore its own, and longer; SmallWorld's structure search keeps the 30 s
+# one, because SmallWorld ends a long search itself after a few seconds and a
+# longer wait there buys nothing.
+SUBSTANCE_TIMEOUT = 120
+
 
 def _number(value: Any) -> Optional[float]:
     """A float, or None when the field is absent or not a number."""
@@ -93,6 +103,7 @@ class ZincTool(BaseTool):
             {"User-Agent": "Mozilla/5.0 (compatible; ToolUniverse/1.0)"}
         )
         self.timeout = 30
+        self.substance_timeout = SUBSTANCE_TIMEOUT
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the ZINC22/CartBlanche tool with given arguments."""
@@ -119,12 +130,21 @@ class ZincTool(BaseTool):
                 "available_operations": list(operation_handlers.keys()),
             }
 
+        waited = (
+            self.substance_timeout
+            if operation in ("get_compound", "get_purchasable")
+            else self.timeout
+        )
         try:
             return handler(arguments)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
-                "error": "ZINC22 (CartBlanche) request timed out",
+                "error": (
+                    "ZINC22 (CartBlanche) did not answer within {}s. This is an "
+                    "outage or a slow spell at the service, not an answer about "
+                    "the compound: try again.".format(waited)
+                ),
             }
         except requests.exceptions.ConnectionError:
             return {
@@ -140,9 +160,16 @@ class ZincTool(BaseTool):
     # ------------------------------------------------------------------ #
     # HTTP helpers
     # ------------------------------------------------------------------ #
-    def _get_json(self, url: str, params: Optional[Dict] = None) -> Dict[str, Any]:
+    def _get_json(
+        self,
+        url: str,
+        params: Optional[Dict] = None,
+        timeout: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """GET a URL and return parsed JSON wrapped in an {ok, ...} envelope."""
-        response = self.session.get(url, params=params or {}, timeout=self.timeout)
+        response = self.session.get(
+            url, params=params or {}, timeout=timeout or self.timeout
+        )
         if response.status_code == 404:
             return {"ok": False, "status_code": 404, "error": "Resource not found"}
         if response.status_code != 200:
@@ -173,9 +200,13 @@ class ZincTool(BaseTool):
         return "ZINC" + zinc_id[4:]
 
     def _fetch_substance(self, zinc_id: str) -> Dict[str, Any]:
-        """Fetch the raw /substance/{id}.json record."""
+        """Fetch the raw /substance/{id}.json record.
+
+        This is the one call that needs more than the 30 s the rest of this
+        tool uses: see SUBSTANCE_TIMEOUT.
+        """
         url = "{}/substance/{}.json".format(ZINC_BASE_URL, zinc_id)
-        return self._get_json(url)
+        return self._get_json(url, timeout=self.substance_timeout)
 
     def _resolve_substance(self, raw_id: Any) -> Dict[str, Any]:
         """Validate a ZINC ID, fetch its substance record, and normalize errors.
