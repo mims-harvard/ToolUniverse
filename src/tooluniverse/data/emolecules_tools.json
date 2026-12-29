@@ -1,7 +1,7 @@
 [
   {
     "name": "eMolecules_search",
-    "description": "Generate an eMolecules search URL for a compound name or keyword. eMolecules aggregates 200+ suppliers. Returns a search_url to browse results \u2014 no API access to vendor data.",
+    "description": "Generate an eMolecules search URL for a compound name or keyword. eMolecules aggregates 200+ suppliers. Returns a search_url to browse results — no API access to vendor data.",
     "type": "EMoleculesTool",
     "parameter": {
       "type": "object",
@@ -14,11 +14,6 @@
         "query": {
           "type": "string",
           "description": "Search query - compound name or keyword"
-        },
-        "max_results": {
-          "type": "integer",
-          "description": "Maximum results (default: 20)",
-          "default": 20
         }
       },
       "required": [
@@ -47,7 +42,7 @@
   },
   {
     "name": "eMolecules_search_smiles",
-    "description": "Generate an eMolecules structure search URL for a SMILES string. Supports exact, substructure, and similarity search types. Returns a search_url to browse matching compounds \u2014 no API access to vendor data.",
+    "description": "Generate an eMolecules structure search URL for a SMILES string. Supports exact, substructure, and similarity search types. Returns a search_url to browse matching compounds — no API access to vendor data.",
     "type": "EMoleculesTool",
     "parameter": {
       "type": "object",
@@ -65,11 +60,6 @@
           "type": "string",
           "description": "Search type: exact, substructure, similarity (default: similarity)",
           "default": "similarity"
-        },
-        "max_results": {
-          "type": "integer",
-          "description": "Maximum results (default: 20)",
-          "default": 20
         }
       },
       "required": [
@@ -99,7 +89,7 @@
   },
   {
     "name": "eMolecules_get_vendors",
-    "description": "Generate an eMolecules vendor search URL for a compound by SMILES. Returns a search_url to browse 200+ supplier listings \u2014 no API access to vendor pricing data.",
+    "description": "Generate an eMolecules vendor search URL for a compound by SMILES. Returns a search_url to browse 200+ supplier listings — no API access to vendor pricing data.",
     "type": "EMoleculesTool",
     "parameter": {
       "type": "object",

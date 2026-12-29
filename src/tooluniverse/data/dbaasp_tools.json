@@ -531,7 +531,7 @@
   {
     "name": "DBAASP_search_peptides",
     "type": "DBAASPSearchPeptidesTool",
-    "description": "Search/filter DBAASP antimicrobial peptides by sequence (exact/substring), peptide name, target organism/species, target group, sequence length, synthesis type, source kingdom, UniProt xref, or DBAASP ID. Returns a paginated list of matching AMPs with a total count. Enables sequence->AMP lookup, 'what peptides are active against organism X', and target-organism activity surveys. Keyless DBAASP v3/v4 API (dbaasp.org); pagination is limit/offset.",
+    "description": "Search/filter DBAASP antimicrobial peptides by sequence (exact/substring), peptide name, target organism/species, target group, sequence length (exact or min-max range), synthesis type, source kingdom ('Animalia', 'Plantae', 'Bacteria', ...), or DBAASP ID. Returns a paginated list of matching AMPs with a total count. Enables sequence->AMP lookup, 'what peptides are active against organism X', and target-organism activity surveys. Keyless DBAASP v3/v4 API (dbaasp.org); pagination is limit/offset.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -560,7 +560,7 @@
             "integer",
             "string"
           ],
-          "description": "Exact peptide length filter. Maps to sequenceLength.value."
+          "description": "Peptide length filter. A bare number is an EXACT length (13 -> only 13-mers); a 'min-max' string is an inclusive range ('10-20'). DBAASP's own sequenceLength.value is a lower bound, so the exact form is sent as '13-13'."
         },
         "synthesis_type": {
           "type": "string",
@@ -568,11 +568,7 @@
         },
         "kingdom": {
           "type": "string",
-          "description": "Source kingdom/taxonomy filter. Maps to kingdom.value."
-        },
-        "uniprot": {
-          "type": "string",
-          "description": "UniProt accession cross-reference. Maps to uniprot.value."
+          "description": "Source kingdom filter, as DBAASP spells it: 'Animalia', 'Plantae', 'Bacteria', 'Fungi'. Maps to kingdom.value."
         },
         "dbaasp_id": {
           "type": [

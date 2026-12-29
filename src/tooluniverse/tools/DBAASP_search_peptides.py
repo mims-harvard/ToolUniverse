@@ -17,7 +17,6 @@ def DBAASP_search_peptides(
     sequence_length: Optional[int | str] = None,
     synthesis_type: Optional[str] = None,
     kingdom: Optional[str] = None,
-    uniprot: Optional[str] = None,
     dbaasp_id: Optional[int | str] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
@@ -42,13 +41,11 @@ def DBAASP_search_peptides(
     target_group : str
         Target group (e.g. 'Gram+', 'Gram-'). Maps to targetGroup.value.
     sequence_length : int | str
-        Exact peptide length filter. Maps to sequenceLength.value.
+        Peptide length filter. A bare number is an EXACT length (13 -> only 13-mers);...
     synthesis_type : str
         Synthesis type, e.g. 'Ribosomal', 'Synthetic'. Maps to synthesisType.value.
     kingdom : str
-        Source kingdom/taxonomy filter. Maps to kingdom.value.
-    uniprot : str
-        UniProt accession cross-reference. Maps to uniprot.value.
+        Source kingdom filter, as DBAASP spells it: 'Animalia', 'Plantae', 'Bacteria'...
     dbaasp_id : int | str
         DBAASP numeric ID filter. Maps to id.value.
     limit : int
@@ -80,7 +77,6 @@ def DBAASP_search_peptides(
             "sequence_length": sequence_length,
             "synthesis_type": synthesis_type,
             "kingdom": kingdom,
-            "uniprot": uniprot,
             "dbaasp_id": dbaasp_id,
             "limit": limit,
             "offset": offset,

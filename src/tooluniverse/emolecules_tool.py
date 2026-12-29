@@ -68,7 +68,9 @@ class EMoleculesTool(BaseTool):
         Args:
             arguments: Dict containing:
                 - query: Search query
-                - max_results: Maximum results (default 20)
+
+        There is no result limit to honour: eMolecules has no public search
+        API, so the answer is the browse URL and never a list of compounds.
         """
         query = arguments.get("query", "")
         if not query:

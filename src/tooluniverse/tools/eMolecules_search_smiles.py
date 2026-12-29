@@ -12,7 +12,6 @@ def eMolecules_search_smiles(
     smiles: str,
     operation: Optional[str] = "search_smiles",
     search_type: Optional[str] = "similarity",
-    max_results: Optional[int] = 20,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -29,8 +28,6 @@ def eMolecules_search_smiles(
         SMILES string for the query compound
     search_type : str
         Search type: exact, substructure, similarity (default: similarity)
-    max_results : int
-        Maximum results (default: 20)
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -51,7 +48,6 @@ def eMolecules_search_smiles(
             "operation": operation,
             "smiles": smiles,
             "search_type": search_type,
-            "max_results": max_results,
         }.items()
         if v is not None
     }
