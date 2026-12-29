@@ -1,7 +1,7 @@
 """
 biostudies_get_study_files
 
-Get list of files associated with a BioStudies study. Returns file metadata including paths, size...
+List the files of a BioStudies study from the archive's own file manifest (/files/{accession}), w...
 """
 
 from typing import Any, Optional, Callable
@@ -10,18 +10,24 @@ from ._shared_client import get_shared_client
 
 def biostudies_get_study_files(
     accession: str,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get list of files associated with a BioStudies study. Returns file metadata including paths, size...
+    List the files of a BioStudies study from the archive's own file manifest (/files/{accession}), w...
 
     Parameters
     ----------
     accession : str
-        BioStudies accession number
+        BioStudies accession number, e.g. 'S-BIAD144', 'S-BSST429', 'E-GEOD-26319'.
+    limit : int
+        Files per page (default 100, max 500).
+    offset : int
+        Zero-based file offset. Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +42,11 @@ def biostudies_get_study_files(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"accession": accession}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"accession": accession, "limit": limit, "offset": offset}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "biostudies_get_study_files",
