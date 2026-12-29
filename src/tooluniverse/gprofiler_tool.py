@@ -90,13 +90,50 @@ class GProfilerTool(BaseTool):
         sources_str = arguments.get("sources", "GO:BP,GO:MF,GO:CC,KEGG,REAC,WP,HP")
         sources = [s.strip() for s in sources_str.split(",") if s.strip()]
 
+        # The significance threshold, the multiple-testing method and whether
+        # electronically inferred GO annotations count were all hardcoded here
+        # and named nowhere in the answer, so every caller got one statistical
+        # test and could not tell which. Measured on TP53/BRCA1/EGFR/KRAS/PTEN,
+        # the choice decides the answer: g:SCS at 0.05 returns 229 terms, 'fdr'
+        # at the same 0.05 returns 1746, 0.000001 returns 7, and excluding
+        # IEA-only evidence returns 199. They are parameters now, and the ones
+        # in force are reported back.
+        threshold = arguments.get("user_threshold")
+        if threshold is None:
+            threshold = 0.05
+        if not isinstance(threshold, (int, float)) or isinstance(threshold, bool):
+            return {
+                "status": "error",
+                "error": "user_threshold must be a number between 0 and 1.",
+            }
+        if not 0 < threshold <= 1:
+            return {
+                "status": "error",
+                "error": (
+                    f"user_threshold={threshold} is outside (0, 1]; it is a corrected "
+                    "p-value cut-off, not a count."
+                ),
+            }
+        method = arguments.get("significance_threshold_method") or "g_SCS"
+        if method not in ("g_SCS", "bonferroni", "fdr"):
+            return {
+                "status": "error",
+                "error": (
+                    f"significance_threshold_method={method!r} is not one g:Profiler "
+                    "offers; use 'g_SCS' (its own correction, the default), "
+                    "'bonferroni' or 'fdr'."
+                ),
+            }
+        no_iea = bool(arguments.get("no_iea"))
+
         url = f"{GPROFILER_BASE_URL}/gost/profile/"
         payload = {
             "organism": organism,
             "query": genes,
             "sources": sources,
-            "user_threshold": 0.05,
-            "significance_threshold_method": "g_SCS",
+            "user_threshold": threshold,
+            "significance_threshold_method": method,
+            "no_iea": no_iea,
             "all_results": False,
             "ordered": False,
             "no_evidences": False,
@@ -145,6 +182,23 @@ class GProfilerTool(BaseTool):
                 "organism": organism,
                 "total_results": len(enriched_terms),
                 "query_genes": genes,
+                "sources_queried": sources,
+                "user_threshold": threshold,
+                "significance_threshold_method": method,
+                "no_iea": no_iea,
+                "significance_note": (
+                    f"Only terms significant at a {method}-corrected p-value of "
+                    f"{threshold} are returned; terms tested and not significant are "
+                    "not in `data`, so total_results is not the number of terms "
+                    "tested. "
+                    + (
+                        "GO annotations whose only evidence is electronic (IEA) were "
+                        "excluded."
+                        if no_iea
+                        else "GO annotations inferred electronically (IEA) are "
+                        "included; set no_iea to exclude them."
+                    )
+                ),
                 **self._gene_resolution(data, genes),
             },
         }

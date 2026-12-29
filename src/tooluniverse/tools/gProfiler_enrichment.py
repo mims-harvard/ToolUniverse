@@ -12,6 +12,9 @@ def gProfiler_enrichment(
     gene_list: str,
     organism: Optional[str | int] = None,
     sources: Optional[str] = None,
+    user_threshold: Optional[float] = 0.05,
+    significance_threshold_method: Optional[str] = "g_SCS",
+    no_iea: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +31,12 @@ def gProfiler_enrichment(
         Organism identifier. Default: 'hsapiens'. Examples: 'hsapiens' (human), 'mmus...
     sources : str
         Comma-separated data sources to query. Default: 'GO:BP,GO:MF,GO:CC,KEGG,REAC,...
+    user_threshold : float
+        Corrected p-value cut-off; only terms at or below it are returned (default 0....
+    significance_threshold_method : str
+        Multiple-testing correction: 'g_SCS' (g:Profiler's own, the default and the m...
+    no_iea : bool
+        Exclude GO annotations whose only evidence code is IEA (inferred from electro...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +57,9 @@ def gProfiler_enrichment(
             "gene_list": gene_list,
             "organism": organism,
             "sources": sources,
+            "user_threshold": user_threshold,
+            "significance_threshold_method": significance_threshold_method,
+            "no_iea": no_iea,
         }.items()
         if v is not None
     }
