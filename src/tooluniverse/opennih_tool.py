@@ -184,6 +184,61 @@ class OpenNIHTool(BaseTool):
                 del row["official_url"]
         return normalized
 
+    # The citation search answers `results` and nothing that sizes the match.
+    # Measured 2026-12-29: `search` for 'cancer immunotherapy' returns exactly
+    # 20 rows, and neither `metadata` nor `provenance` carries a total, a page
+    # size or a next offset. With `limit` and `offset` absent from the config as
+    # well, a caller got the server's first 20 citations with nothing marking
+    # them as a page -- the row axis, undisclosed, on the one tool of the family
+    # whose siblings all report `meta.total`.
+    _SEARCH_MAX_OFFSET = 10000
+
+    def _annotate_search_paging(
+        self, normalized: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """State that a citation page is a page, since the endpoint will not."""
+        if self.operation != "search" or normalized.get("status") != "success":
+            return normalized
+        data = normalized.get("data")
+        if not isinstance(data, dict):
+            return normalized
+        rows = data.get("results")
+        if not isinstance(rows, list):
+            return normalized
+
+        limit = arguments.get("limit")
+        if not isinstance(limit, int):
+            limit = 20
+        offset = arguments.get("offset")
+        if not isinstance(offset, int):
+            offset = 0
+        # A full page is the only signal this endpoint gives. A match whose size
+        # is an exact multiple of the page size therefore reports has_more on
+        # its last page, which is why total_results stays null rather than being
+        # computed from the page.
+        has_more = len(rows) >= limit and offset + len(rows) < self._SEARCH_MAX_OFFSET
+        metadata = data.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+            data["metadata"] = metadata
+        metadata.update(
+            {
+                "returned": len(rows),
+                "limit": limit,
+                "offset": offset,
+                "total_results": None,
+                "has_more": has_more,
+                "next_offset": offset + len(rows) if has_more else None,
+                "paging_note": (
+                    "This endpoint reports no total, so total_results is null and "
+                    "has_more only says the page came back full. A page is not "
+                    "evidence of how many grants match; OpenNIH_search_grants "
+                    "reports an exact meta.total."
+                ),
+            }
+        )
+        return normalized
+
     def _annotate_contract_warnings(self, normalized: Dict[str, Any]) -> Dict[str, Any]:
         """Add stable interpretation warnings without changing server values."""
         if normalized.get("status") != "success":
@@ -362,7 +417,10 @@ class OpenNIHTool(BaseTool):
                 {"name": self.operation, "arguments": arguments or {}},
             )
             return self._annotate_contract_warnings(
-                self._drop_derived_official_url(self._normalize_result(result))
+                self._annotate_search_paging(
+                    self._drop_derived_official_url(self._normalize_result(result)),
+                    arguments,
+                )
             )
         except requests.exceptions.Timeout:
             return {

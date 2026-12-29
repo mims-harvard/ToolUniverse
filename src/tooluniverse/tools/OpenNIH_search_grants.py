@@ -20,6 +20,7 @@ def OpenNIH_search_grants(
     pi_name: Optional[str] = None,
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
+    new_grants_only: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -52,6 +53,8 @@ def OpenNIH_search_grants(
         Maximum number of rows to return (1-50, default 20).
     offset : int
         Zero-based row offset, capped at 100000. With limit=50 the largest fully retr...
+    new_grants_only : bool
+        Restrict results to NIH type 1 applications (new awards), excluding renewals,...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -80,6 +83,7 @@ def OpenNIH_search_grants(
             "pi_name": pi_name,
             "limit": limit,
             "offset": offset,
+            "new_grants_only": new_grants_only,
         }.items()
         if v is not None
     }

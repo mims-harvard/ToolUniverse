@@ -756,6 +756,11 @@
           "maximum": 100000,
           "default": 0,
           "description": "Zero-based row offset, capped at 100000. With limit=50 the largest fully retrievable matching slice is 100050 rows."
+        },
+        "new_grants_only": {
+          "type": "boolean",
+          "default": false,
+          "description": "Restrict results to NIH type 1 applications (new awards), excluding renewals, continuations and revisions. False returns every application year, so a count over the default is not a count of new grants."
         }
       },
       "required": [],
@@ -1633,7 +1638,7 @@
   },
   {
     "name": "OpenNIH_rank_institutions",
-    "description": "Rank institutions within competitive Research Project Grant (RPG) research and return entity IDs for drill-down. RPG totals are not comparable to all-mechanism funding-trend totals. Verified deployment caveat: FY1985-1998 funding rankings can contain positive dollars even when search_grants, funding_trend, institution profiles, growth, and concentration report no recorded dollars; do not publish those historical funding rankings without cross-endpoint reconciliation.",
+    "description": "Rank institutions within competitive Research Project Grant (RPG) research and return entity IDs for drill-down, optionally filtered to one institution or to a set of entity IDs to compare -- a filter keeps each institution's full ranking position, so this is how to find where a named institution ranks without paging the whole list. RPG totals are not comparable to all-mechanism funding-trend totals. Verified deployment caveat: FY1985-1998 funding rankings can contain positive dollars even when search_grants, funding_trend, institution profiles, growth, and concentration report no recorded dollars; do not publish those historical funding rankings without cross-endpoint reconciliation.",
     "type": "OpenNIHTool",
     "operation": "rank_institutions",
     "server_url": "https://mcp.opennih.org/mcp",
@@ -1694,6 +1699,31 @@
           "maximum": 100000,
           "default": 0,
           "description": "Zero-based row offset for paging, capped at 100000."
+        },
+        "institution": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Case-insensitive substring over organization names. Filters the rows while keeping each institution's position in the full ranking, so a loose match (for example 'Harvard') returns every matching campus with its true rank."
+        },
+        "institution_ids": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          },
+          "description": "Up to four entity IDs taken from ranked rows, to compare those institutions directly while keeping their full ranking positions."
+        },
+        "combine_families": {
+          "type": "boolean",
+          "default": false,
+          "description": "Group institutions with similar names in the same state into one family and report their member_ids. False ranks a university and its affiliated hospitals separately."
         }
       },
       "required": [],
@@ -4538,7 +4568,7 @@
   },
   {
     "name": "OpenNIH_topic_trend",
-    "description": "Trace annual NIH project-row counts and recorded award totals for a research topic using title-keyword matching. Multiword queries require all words; use grant search for the underlying projects and avoid treating this as semantic classification. Years with no matches are omitted rather than returned as zero-filled rows, and a completely unmatched window returns data=[].",
+    "description": "Trace annual NIH project-row counts and recorded award totals for a research topic, over one of two different matching surfaces. mode='terms' (the server's default, and what this tool sent before `mode` was exposed) matches the words as a phrase in the NIH TERM list, which can name a topic the grant title never uses -- and can also lack a term in early years, so a 0 is not evidence that nothing was funded. mode='title' matches the grant TITLE: every word required, in any order, with double quotes grouping a phrase. The two answer different questions and can disagree completely: measured 2026-12-29, 'base editing' FY2016-2019 gives 0,0,0,0 grants on terms and 4,5,7,13 on title, while 'organ-on-a-chip' FY2018-2021 gives 42,59,77,84 on terms and 1,0,0,1 on title. Read meta.mode and meta.mode_label to see which surface answered. Use OpenNIH_search_grants for the underlying projects and avoid treating either mode as semantic classification.",
     "type": "OpenNIHTool",
     "operation": "topic_trend",
     "server_url": "https://mcp.opennih.org/mcp",
@@ -4551,7 +4581,7 @@
           "type": "string",
           "minLength": 2,
           "maxLength": 64,
-          "description": "Topic words to match in grant titles."
+          "description": "Topic words, 2-64 characters. Matched against the NIH term list or the grant title depending on `mode`."
         },
         "fiscal_year_start": {
           "type": [
@@ -4570,6 +4600,15 @@
           "minimum": 1985,
           "maximum": 2100,
           "description": "Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below fiscal_year_start."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "terms",
+            "title"
+          ],
+          "default": "terms",
+          "description": "Which surface to match the query against. 'terms': the NIH term list, as a phrase, in the order given (the server default). 'title': the grant title, every word required in any order. A topic absent from NIH's term vocabulary returns zeros on 'terms' while 'title' finds it, and a broad RCDC-style term returns thousands on 'terms' and almost nothing on 'title'."
         }
       },
       "required": [
@@ -4891,6 +4930,27 @@
                     "null"
                   ],
                   "description": "True when this person appears only as a non-contact PI, so their grants are counted under someone else's name elsewhere."
+                },
+                "mode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Which matching surface answered: 'terms' or 'title'. Echoed by the server, so it states the surface even when `mode` was left at its default."
+                },
+                "mode_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The same in words, e.g. 'NIH terms' or 'Title words'."
+                },
+                "terms_share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "On the terms surface, the fraction of that year's rows that carry any NIH terms at all. Below 1 the year's count missed the untagged rows by construction."
                 }
               }
             },
@@ -5447,7 +5507,7 @@
   },
   {
     "name": "OpenNIH_institution_concentration",
-    "description": "Measure concentration of competitive Research Project Grant (RPG) funding across institutions using Gini, HHI, top-five share, and top-five institutions. Null award amounts are excluded; when no institution has recorded dollars, all metrics and total_funding are null and total_institutions is 0, not evidence of zero concentration.",
+    "description": "Measure concentration of competitive Research Project Grant (RPG) funding across institutions using Gini, HHI, top-five share, and top-five institutions, for all of NIH or for one Institute/Center. Null award amounts are excluded; when no institution has recorded dollars, all metrics and total_funding are null and total_institutions is 0, not evidence of zero concentration. combine_families decides whether a university and its affiliated hospitals count as one body, which moves every one of these metrics.",
     "type": "OpenNIHTool",
     "operation": "institution_concentration",
     "server_url": "https://mcp.opennih.org/mcp",
@@ -5473,6 +5533,20 @@
           "minimum": 1985,
           "maximum": 2100,
           "description": "Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below fiscal_year_start."
+        },
+        "ic": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Narrow the scope to one NIH Institute/Center. An abbreviation such as NCI or NIGMS matches exactly; any other string is matched as a NAME FRAGMENT and can span several institutes, which meta.ic_scope.kind reports as 'fragment'. Omit for all of NIH."
+        },
+        "combine_families": {
+          "type": "boolean",
+          "default": false,
+          "description": "Group institutions with similar names in the same state into one family before measuring concentration, reporting their member_ids. False leaves a university and its affiliated hospitals as separate institutions, which lowers every concentration metric."
         }
       },
       "required": [],
@@ -8153,7 +8227,7 @@
   },
   {
     "name": "OpenNIH_search",
-    "description": "Return citation-shaped canonical project-level NIH grant hits for OpenAI Deep Research compatibility. In multi-component awards, the returned parent/canonical title can omit the terms that matched a component title; validate topical evidence with OpenNIH_search_grants. Prefer OpenNIH_search_grants for filters, matching project-year rows, funding totals, pagination, and detailed provenance.",
+    "description": "Return citation-shaped canonical project-level NIH grant hits for OpenAI Deep Research compatibility. Paged: at most 50 rows per call (default 20) with offset up to 10000, and the endpoint reports NO total, so metadata.has_more is inferred from a full page and metadata.total_results is null -- a page is never evidence of how many grants match. In multi-component awards, the returned parent/canonical title can omit the terms that matched a component title; validate topical evidence with OpenNIH_search_grants. Prefer OpenNIH_search_grants for filters, matching project-year rows, funding totals, exact totals, and detailed provenance.",
     "type": "OpenNIHTool",
     "operation": "search",
     "server_url": "https://mcp.opennih.org/mcp",
@@ -8167,6 +8241,20 @@
           "minLength": 2,
           "maxLength": 64,
           "description": "Natural-language grant-title query."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20,
+          "description": "Rows in this page (1-50, default 20)."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0,
+          "description": "Zero-based row offset for paging, capped at 10000. Continue with metadata.next_offset while metadata.has_more is true."
         }
       },
       "required": [
@@ -8226,6 +8314,57 @@
                     ],
                     "description": "OpenNIH page for the project."
                   }
+                }
+              }
+            },
+            "metadata": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Server metadata, plus the row-axis disclosure this wrapper adds because the endpoint reports no total.",
+              "properties": {
+                "returned": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many rows this page carries."
+                },
+                "limit": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The page size applied."
+                },
+                "offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The offset this page started at."
+                },
+                "total_results": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Always null: this endpoint reports no total. Use OpenNIH_search_grants, whose meta.total is exact, to size a result set."
+                },
+                "has_more": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when the page came back full, which is the only signal available here. A full last page reports true and the next call returns nothing."
+                },
+                "next_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Offset to pass for the next page, or null at the end or at the 10000-row cap."
                 }
               }
             }

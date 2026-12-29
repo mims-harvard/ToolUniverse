@@ -15,6 +15,9 @@ def OpenNIH_rank_institutions(
     sort_by: Optional[str] = "composite",
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
+    institution: Optional[str] = None,
+    institution_ids: Optional[list[str]] = None,
+    combine_families: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -37,6 +40,12 @@ def OpenNIH_rank_institutions(
         Maximum number of rows to return (1-50, default 20).
     offset : int
         Zero-based row offset for paging, capped at 100000.
+    institution : str
+        Case-insensitive substring over organization names. Filters the rows while ke...
+    institution_ids : list[str]
+        Up to four entity IDs taken from ranked rows, to compare those institutions d...
+    combine_families : bool
+        Group institutions with similar names in the same state into one family and r...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -60,6 +69,9 @@ def OpenNIH_rank_institutions(
             "sort_by": sort_by,
             "limit": limit,
             "offset": offset,
+            "institution": institution,
+            "institution_ids": institution_ids,
+            "combine_families": combine_families,
         }.items()
         if v is not None
     }
