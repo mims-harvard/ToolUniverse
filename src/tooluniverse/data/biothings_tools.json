@@ -147,7 +147,7 @@
   },
   {
     "name": "MyGene_get_gene_annotation",
-    "description": "Get detailed annotation for a specific gene by its ID (Entrez or Ensembl). Returns comprehensive information including gene ontology, pathways, protein domains, and literature references.",
+    "description": "Get detailed annotation for a specific gene by its ID (Entrez or Ensembl). Returns comprehensive information including gene ontology, pathways, protein domains, and literature references. MyGene answers a retired Entrez gene id with the record that replaced it -- /gene/100507961 returns 100506465, LINC01234 -- so metadata reports requested_id, returned_id and requested_id_is_current, and names the retirement when the id queried is not one the record is current under.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -157,7 +157,7 @@
         },
         "fields": {
           "type": "string",
-          "description": "Comma-separated list of fields to return. Available fields include: symbol, name, summary, go (gene ontology), pathway (KEGG/Reactome), interpro (protein domains), generif (gene references), pdb, uniprot.",
+          "description": "Comma-separated list of fields to return. Available fields include: symbol, name, summary, go (gene ontology), pathway (KEGG/Reactome), interpro (protein domains), generif (gene references), pdb, uniprot, retired. 'all' returns every field. `retired`, `entrezgene` and `ensembl.gene` are always requested as well, so the answer can say whether the id queried is the record's current one.",
           "default": "symbol,name,entrezgene,ensembl,summary,go,pathway,interpro"
         }
       },
@@ -279,6 +279,21 @@
             "type": "object"
           },
           "description": "GeneRIF statements, each a pubmed id and a one-line finding. 370 on TP53 - the curated sentence-level literature on what the gene does."
+        },
+        "retired": {
+          "type": [
+            "integer",
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "description": "Gene id(s) that were retired into this record. Present when the record replaced an earlier id; the id queried may be one of these rather than the record's current id."
         }
       }
     }
