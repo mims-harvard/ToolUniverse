@@ -12,6 +12,7 @@ from .tool_registry import register_tool
 from .logging_config import get_logger
 from .llm_clients import (
     AzureOpenAIClient,
+    BedrockClient,
     GeminiClient,
     OpenAICompatibleClient,
     OpenRouterClient,
@@ -35,6 +36,13 @@ API_KEY_ENV_VARS = {
     "OPENROUTER": ["OPENROUTER_API_KEY"],
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
+    # Bedrock has no key of its own: boto3 resolves the credentials. BEDROCK_REGION
+    # is the only variable that says the caller means to use Bedrock, so it is what
+    # ungates the agentic tools. AWS_REGION is set on practically every AWS host and
+    # on any machine that talks to S3, and gating on it would offer tools to people
+    # who have no Bedrock access at all. Once ``api_type`` is BEDROCK, BedrockClient
+    # still takes its region from AWS_REGION, AWS_DEFAULT_REGION or the profile.
+    "BEDROCK": ["BEDROCK_REGION"],
 }
 
 
@@ -373,6 +381,8 @@ class AgenticTool(BaseTool):
                 if not server_url:
                     raise ValueError("VLLM_SERVER_URL environment variable not set")
                 self._llm_client = VLLMClient(model_id, server_url, self.logger)
+            elif api_type == "BEDROCK":
+                self._llm_client = BedrockClient(model_id, self.logger)
             else:
                 raise ValueError(f"Unsupported API type: {api_type}")
 
@@ -406,7 +416,14 @@ class AgenticTool(BaseTool):
 
     # ------------------------------------------------------------------ LLM utilities -----------
     def _validate_model_config(self):
-        supported_api_types = ["CHATGPT", "OPENAI", "OPENROUTER", "GEMINI", "VLLM"]
+        supported_api_types = [
+            "CHATGPT",
+            "OPENAI",
+            "OPENROUTER",
+            "GEMINI",
+            "VLLM",
+            "BEDROCK",
+        ]
         if self._api_type not in supported_api_types:
             raise ValueError(
                 f"Unsupported API type: {self._api_type}. Supported types: {supported_api_types}"
@@ -715,6 +732,8 @@ class AgenticTool(BaseTool):
                 if not server_url:
                     raise ValueError("VLLM_SERVER_URL environment variable not set")
                 self._llm_client = VLLMClient(self._model_id, server_url, self.logger)
+            elif self._api_type == "BEDROCK":
+                self._llm_client = BedrockClient(self._model_id, self.logger)
             else:
                 raise ValueError(f"Unsupported API type: {self._api_type}")
 

@@ -31,7 +31,8 @@ def compose(arguments, tooluniverse, call_tool):
             "error": (
                 f"Summarization step unavailable: '{reviewer}' is not loaded. It is an "
                 "AgenticTool and requires an LLM API key (AZURE_OPENAI_API_KEY, "
-                "OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL). "
+                "OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, VLLM_SERVER_URL, "
+                "or BEDROCK_REGION). "
                 "The raw literature retrieved from EuropePMC, OpenAlex and PubTator is "
                 "returned under 'literature' so the search results are not lost."
             ),

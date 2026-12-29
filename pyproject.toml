@@ -146,6 +146,9 @@ client = [
     "requests>=2.32.0",
     "pydantic>=2.12.0",
 ]
+bedrock = [
+    "boto3>=1.34.122",
+]
 smolagents = [
     "smolagents>=1.22.0",
     "gradio>=4.0.0",  # Required for GradioUI web interface
@@ -322,7 +325,7 @@ stats = [
 ]
 
 all = [
-    "tooluniverse[dev,docs,graph,visualization,space,embedding,ml,bioinformatics,openai,gemini,browser,documents,chem,websearch,stats,protein-pka]",
+    "tooluniverse[dev,docs,graph,visualization,space,embedding,ml,bioinformatics,openai,gemini,bedrock,browser,documents,chem,websearch,stats,protein-pka]",
 ]
 build = [
     "pyinstaller>=6.0.0",

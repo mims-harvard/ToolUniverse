@@ -219,6 +219,15 @@ ToolUniverse omits them automatically for these models and moving
 :Cost: Self-hosted (free, but requires GPU infrastructure)
 :Tool Categories: ``agents`` (when configured)
 
+**AWS Bedrock**
+
+:Region: ``BEDROCK_REGION``; a client may also take it from ``AWS_REGION``, ``AWS_DEFAULT_REGION`` or the AWS profile
+:Credentials: Any boto3-supported AWS credentials, profile, or IAM role. Bedrock has no key of its own
+:Required For: Agentic tools using Bedrock-hosted models and inference profiles
+:How to Setup: Set ``BEDROCK_REGION``, enable model access in Amazon Bedrock, and grant the runtime identity Bedrock invoke permissions
+:Cost: Based on Amazon Bedrock model pricing
+:Tool Categories: ``agents`` (when configured)
+
 MCP Server Configurations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -469,7 +478,7 @@ Environment Variables
 
 .. code-block:: bash
 
-   # Default LLM provider (CHATGPT, OPENAI, OPENROUTER, GEMINI, VLLM)
+   # Default LLM provider (CHATGPT, OPENAI, OPENROUTER, GEMINI, VLLM, BEDROCK)
    TOOLUNIVERSE_LLM_DEFAULT_PROVIDER=OPENAI
 
    # Model configuration per task

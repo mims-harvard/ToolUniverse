@@ -32,6 +32,10 @@ class TestAgenticToolEnvironmentVariables:
             "GEMINI_MODEL_ID",
             "AGENTIC_TOOL_FALLBACK_CHAIN",
             "VLLM_SERVER_URL",
+            "BEDROCK_REGION",
+            "AWS_REGION",
+            "AWS_DEFAULT_REGION",
+            "AWS_PROFILE",
             "OPENAI_API_KEY",
             "OPENAI_BASE_URL",
         ]
@@ -375,6 +379,51 @@ class TestAgenticToolEnvironmentVariables:
             # Verify the VLLM server URL was correctly read
             # This is tested indirectly through the VLLM client initialization
             assert os.getenv("VLLM_SERVER_URL") == "http://localhost:8000"
+
+    def test_bedrock_provider_is_supported(self):
+        """Test that Bedrock provider config is accepted."""
+        os.environ["BEDROCK_REGION"] = "us-east-1"
+
+        tool_config = {
+            "name": "test_tool",
+            "prompt": "Test prompt: {input}",
+            "input_arguments": ["input"],
+            "parameter": {
+                "type": "object",
+                "properties": {"input": {"type": "string"}},
+                "required": ["input"],
+            },
+            "api_type": "BEDROCK",
+            "model_id": "anthropic.claude-3-5-sonnet-20240620-v1:0",
+        }
+
+        with patch.object(AgenticTool, "_try_initialize_api"):
+            tool = AgenticTool(tool_config)
+
+            assert tool._api_type == "BEDROCK"
+            assert AgenticTool.has_any_api_keys() is True
+
+    def test_aws_region_alone_does_not_ungate_the_agentic_tools(self, monkeypatch):
+        """AWS_REGION says nothing about Bedrock.
+
+        It is set on every AWS host and by anyone whose code talks to S3, so
+        reading it as a Bedrock route would offer the agentic tools to people
+        with no Bedrock access. BEDROCK_REGION is the deliberate opt-in.
+        """
+        from tooluniverse.agentic_tool import API_KEY_ENV_VARS
+
+        for variables in API_KEY_ENV_VARS.values():
+            for variable in variables:
+                monkeypatch.delenv(variable, raising=False)
+
+        monkeypatch.setenv("AWS_REGION", "us-east-1")
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+        monkeypatch.setenv("AWS_PROFILE", "research")
+
+        assert AgenticTool.has_any_api_keys() is False
+
+        monkeypatch.setenv("BEDROCK_REGION", "us-east-1")
+        assert AgenticTool.has_any_api_keys() is True
 
     def test_openai_provider_is_supported(self):
         """Test that OpenAI-compatible provider config is accepted."""
