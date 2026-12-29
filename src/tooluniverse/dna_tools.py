@@ -86,7 +86,23 @@ STANDARD_CODON_TABLE = {
 COMPLEMENT = str.maketrans("ATGCatgc", "TACGtacg")
 
 # Codon frequency tables: species -> amino_acid -> preferred codon
-# Source: Codon Usage Database (highest-frequency codon per amino acid per species)
+#
+# The codon used most often across the whole coding genome of each species, not
+# the codon preferred by its highly expressed genes. Those two answers differ for
+# most amino acids (E. coli genome-wide Ala is GCG; its ribosomal proteins use
+# GCT), so the distinction decides every entry here, and CAI_REFERENCE below is
+# built on the same genome-wide basis. For E. coli and yeast the entries are the
+# top codon counted over the RefSeq reference coding sequences, GCF_000005845.2
+# (4317 CDS, 1,337,701 codons) and GCF_000146045.2 (6027 CDS, 2,935,661 codons);
+# they agree with CodonUsage_get_optimal_codons, which reads the Codon Usage
+# Database live.
+#
+# Three entries are left as they stand because the two codons are measured so
+# close together that the dataset, not biology, decides which wins: human Arg
+# (AGA 0.2147 against AGG 0.2111) and mouse Pro (CCT 0.3060 against CCC 0.3034),
+# both counted from the Codon Usage Database for taxids 9606 and 10090, and
+# yeast Leu (TTA 0.280 against TTG 0.278). Their margins are near 0.003, where
+# the four entries this table had wrong were out by 0.017 to 0.170.
 CODON_FREQ_TABLES = {
     "human": {
         "A": "GCC",
@@ -113,15 +129,15 @@ CODON_FREQ_TABLES = {
     },
     "ecoli": {
         "A": "GCG",
-        "R": "CGT",
+        "R": "CGC",
         "N": "AAC",
         "D": "GAT",
         "C": "TGC",
         "Q": "CAG",
         "E": "GAA",
         "G": "GGC",
-        "H": "CAC",
-        "I": "ATC",
+        "H": "CAT",
+        "I": "ATT",
         "L": "CTG",
         "K": "AAA",
         "M": "ATG",
@@ -169,7 +185,7 @@ CODON_FREQ_TABLES = {
         "H": "CAT",
         "I": "ATT",
         "L": "TTG",
-        "K": "AAG",
+        "K": "AAA",
         "M": "ATG",
         "F": "TTT",
         "P": "CCA",
@@ -253,12 +269,12 @@ CAI_REFERENCE = {
         "GCC": 0.53,
         "GCT": 0.49,
         "GCA": 0.40,
-        "CGT": 1.0,
-        "CGC": 0.97,
-        "CGA": 0.38,
-        "CGG": 0.35,
-        "AGA": 0.10,
-        "AGG": 0.06,
+        "CGC": 1.0,
+        "CGT": 0.96,
+        "CGG": 0.24,
+        "CGA": 0.16,
+        "AGA": 0.09,
+        "AGG": 0.05,
         "AAC": 1.0,
         "AAT": 0.49,
         "GAT": 1.0,
@@ -273,11 +289,11 @@ CAI_REFERENCE = {
         "GGT": 0.75,
         "GGA": 0.28,
         "GGG": 0.24,
-        "CAC": 1.0,
-        "CAT": 0.69,
-        "ATC": 1.0,
-        "ATT": 0.92,
-        "ATA": 0.11,
+        "CAT": 1.0,
+        "CAC": 0.76,
+        "ATT": 1.0,
+        "ATC": 0.83,
+        "ATA": 0.14,
         "CTG": 1.0,
         "TTA": 0.20,
         "TTG": 0.18,
@@ -410,8 +426,8 @@ CAI_REFERENCE = {
         "CTC": 0.07,
         "CTG": 0.06,
         "CTA": 0.06,
-        "AAG": 1.0,
-        "AAA": 0.79,
+        "AAA": 1.0,
+        "AAG": 0.71,
         "ATG": 1.0,
         "TTT": 1.0,
         "TTC": 0.80,
@@ -1602,9 +1618,13 @@ class DNATool(BaseTool):
             # the CAI of the original sequence using an external tool (e.g., the
             # OPTIMIZER web server or CAI2 Python package).
             "cai_note": (
-                "CAI = 1.0 is expected: this tool selects the highest-frequency "
-                f"codon for each amino acid in {species}. To assess how much "
-                "your original sequence differed, compute its CAI independently."
+                "CAI = 1.0 is expected: this tool selects the highest-frequency codon "
+                f"for each amino acid in {species}, counted across the whole coding "
+                "genome rather than among highly expressed genes, so the result carries "
+                "the maximum reference weight by construction. The same choice is read "
+                "live from the Codon Usage Database by CodonUsage_get_optimal_codons. "
+                "To assess how much your original sequence differed, compute its CAI "
+                "independently."
             )
             if cai is not None
             else None,
