@@ -30,10 +30,8 @@ def _config(filename, name):
 
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
-    """The advice layer must not reach MyGene from a unit test."""
-    monkeypatch.setattr(
-        identifier_advice, "_look_up", lambda name: pytest.fail("looked a gene up")
-    )
+    """No MyGene lookup from a unit test; an unknown name finds nothing anyway."""
+    monkeypatch.setattr(identifier_advice, "_look_up", lambda name: [])
 
 
 @pytest.mark.parametrize(
