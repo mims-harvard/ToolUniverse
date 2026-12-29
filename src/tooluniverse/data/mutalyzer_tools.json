@@ -145,7 +145,7 @@
   },
   {
     "name": "Mutalyzer_back_translate",
-    "description": "Convert a protein-level HGVS variant to possible DNA-level variant descriptions using Mutalyzer. Given a protein change like NP_002993.1:p.Asp92Tyr, returns the corresponding coding DNA change(s) like NM_003002.4:c.(274G>T). Useful for finding the DNA-level representation of a known amino acid change, accounting for codon degeneracy.",
+    "description": "Convert a protein-level HGVS variant to possible DNA-level variant descriptions using Mutalyzer. Given a protein change like NP_002993.1:p.Asp92Tyr, returns the corresponding coding DNA change(s) like NM_003002.4:c.(274G>T). Useful for finding the DNA-level representation of a known amino acid change, accounting for codon degeneracy. Requires a protein-level description ('<accession>:p.<change>'); anything else is refused at the input rather than answered with an empty list. When the list comes back empty the accession is resolved and `empty_result_reason`/`reference` say why, so an empty answer is never read as 'this change cannot occur'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -195,13 +195,62 @@
             "type": "string",
             "description": "One possible DNA description."
           }
+        },
+        "error_details": {
+          "type": "array",
+          "description": "Present only when the description is rejected (status error). Mutalyzer answers an invalid or non-retrievable description with HTTP 422 and the specific diagnostics that validation exists to report, instead of an opaque HTTP failure.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The diagnostic code, e.g. 'ESYNTAXUEOF' (syntax) or 'ERETR' (reference could not be retrieved)."
+              },
+              "details": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the diagnostic means, in words."
+              }
+            }
+          }
+        },
+        "empty_result_reason": {
+          "type": "string",
+          "description": "Present only when `count` is 0. Mutalyzer answers a description it cannot use with HTTP 200 and an empty list, so 'this change has no DNA description', 'that accession is not the one you meant' and 'that is not HGVS at all' were one answer. The first is now distinguished from the second by resolving the accession, and the third is refused at the input."
+        },
+        "reference": {
+          "type": "object",
+          "description": "Present only when `count` is 0 and Mutalyzer resolves the accession: what it maps to, so a non-human or unmappable reference is visible rather than reading as 'this change cannot occur'.",
+          "properties": {
+            "accession": {
+              "type": "string"
+            },
+            "assemblies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Assemblies the accession belongs to, e.g. ['GRCh38.p14','GRCh37.p13'] for a human reference or ['GRCr8','SHRSP_T2T'] for a rat one."
+            },
+            "genes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }
   },
   {
     "name": "Mutalyzer_parse_hgvs",
-    "description": "Parse an HGVS variant description into a structured model using Mutalyzer. Returns the reference sequence ID, coordinate system (c./g./p./r.), variant type (substitution, deletion, insertion, etc.), and exact positions. Useful for programmatically extracting components of HGVS notation without regex parsing.",
+    "description": "Parse an HGVS variant description into a structured model using Mutalyzer. Returns the reference sequence ID, coordinate system (c./g./p./r.), variant type (substitution, deletion, insertion, etc.), and exact positions. Useful for programmatically extracting components of HGVS notation without regex parsing. A description Mutalyzer cannot parse is refused with its own diagnostic codes in `error_details` (e.g. ESYNTAXUEOF 'Unexpected end of input'), not as an opaque 422.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -364,6 +413,29 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        },
+        "error_details": {
+          "type": "array",
+          "description": "Present only when the description is rejected (status error). Mutalyzer answers an invalid or non-retrievable description with HTTP 422 and the specific diagnostics that validation exists to report, instead of an opaque HTTP failure.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The diagnostic code, e.g. 'ESYNTAXUEOF' (syntax) or 'ERETR' (reference could not be retrieved)."
+              },
+              "details": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the diagnostic means, in words."
               }
             }
           }

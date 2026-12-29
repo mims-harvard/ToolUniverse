@@ -5,13 +5,102 @@ This tool provides access to the dbSNP (Single Nucleotide Polymorphism) database
 for variant information, allele frequencies, and genomic coordinates.
 """
 
-from typing import Dict, Any
+from typing import Dict, Any, Optional
+from .exact_match import NotOneRecord, the_one_named
 from .ncbi_eutils_tool import NCBIEUtilsTool
 from .tool_registry import register_tool
 
 
+def _merge_disclosure(queried: str, variant_data: Dict[str, Any]) -> Dict[str, Any]:
+    """State that a queried rsID has been MERGED into another refSNP.
+
+    dbSNP retires an rsID by merging it into the refSNP it duplicates, and
+    esummary answers the retired id with the surviving record: confirmed live
+    that uid 1982073 comes back with ``snp_id`` 1800470 and ``merged_sort``
+    '1', while uid 429358 comes back with ``snp_id`` 429358 and
+    ``merged_sort`` '0'. The wrapper built ``refsnp_id`` from the INPUT rather
+    than from the record, so rs1982073 (TGFB1 L10P) was answered with
+    ``refsnp_id`` "rs1982073" sitting beside ``snp_id`` 1800470 -- two identity
+    fields disagreeing, with nothing saying why, and the retired id presented
+    as the record's own. The variant is the right one, so this is an
+    undisclosed rename rather than a wrong record; it still has to be said,
+    because the caller is otherwise left quoting an obsolete identifier.
+    """
+    own = variant_data.get("snp_id")
+    merged = str(variant_data.get("merged_sort") or "").strip() not in ("", "0")
+    current = f"rs{own}" if own not in (None, "") else None
+    if not merged and (current is None or current == queried):
+        return {"refsnp_id": current or queried, "merged": False}
+    return {
+        # The record's OWN id, which is what the caller should go on quoting.
+        "refsnp_id": current or queried,
+        "queried_rsid": queried,
+        "merged": True,
+        "merged_into": current,
+        "merge_note": (
+            f"{queried} is a retired dbSNP identifier that has been merged into "
+            f"{current}, and this answer is {current}'s record. The two name the "
+            f"same variant; cite {current}."
+        ),
+    }
+
+
 class dbSNPRESTTool(NCBIEUtilsTool):
     """Base class for dbSNP REST API tools with rate limiting."""
+
+    def _current_gene_symbol(self, gene: str) -> Optional[str]:
+        """``gene``'s current official symbol per NCBI's own gene database.
+
+        dbSNP's ``[gene]`` index carries only the current HGNC symbol, so a
+        retired one matches nothing -- confirmed live that "MLL[gene]" returns
+        count 0 while "KMT2A[gene]" returns 39,863. NCBI's gene database does
+        track the retired spelling as an alias (MLL -> gene id 4297, official
+        symbol KMT2A, otheraliases "... HRX, HTRX, HTRX1, MLL, MLL1 ..."), so
+        the rename is resolvable rather than guessable. Mirrors
+        ``ClinVarSearchVariants._resolve_deprecated_gene_symbol``.
+
+        Best-effort: None on any failure or when no human gene carries the
+        symbol. Raises ``NotOneRecord`` when it is an alias of several genes.
+        """
+        try:
+            found = self._make_request(
+                "/esearch.fcgi",
+                {
+                    "db": "gene",
+                    "term": f"{gene}[sym] AND human[orgn]",
+                    "retmode": "json",
+                },
+            )
+            if found.get("status") != "success":
+                return None
+            ids = found.get("data", {}).get("esearchresult", {}).get("idlist", [])
+            if not ids:
+                return None
+            summary = self._make_request(
+                "/esummary.fcgi",
+                {"db": "gene", "id": ",".join(ids), "retmode": "json"},
+            )
+            if summary.get("status") != "success":
+                return None
+            records = summary.get("data", {}).get("result", {})
+            genes = [records[i] for i in ids if records.get(i, {}).get("name")]
+        except Exception:
+            return None
+        if len(genes) < 2:
+            return genes[0]["name"] if genes else None
+        record, _ = the_one_named(
+            gene,
+            genes,
+            (
+                lambda g: [g["name"]],
+                lambda g: str(g.get("otheraliases") or "").split(", "),
+            ),
+            id_of=lambda g: g["name"],
+            describe=lambda g: f"{g['name']} ({g.get('description')})",
+            what="human genes",
+            pass_instead="Pass the current symbol of the one you mean.",
+        )
+        return record["name"]
 
 
 @register_tool("dbSNPGetVariantByRsID")
@@ -54,8 +143,14 @@ class dbSNPGetVariantByRsID(dbSNPRESTTool):
                 # membership check is needed.
                 if isinstance(variant_data, dict) and "error" not in variant_data:
                     # Extract key information
+                    merge = _merge_disclosure(f"rs{rsid}", variant_data)
                     parsed_data = {
-                        "refsnp_id": f"rs{rsid}",
+                        # Built from the RECORD, not from the input: see
+                        # _merge_disclosure. A retired rsID is answered with
+                        # the refSNP it was merged into, and saying so is the
+                        # difference between citing a live identifier and an
+                        # obsolete one.
+                        **merge,
                         "snp_id": variant_data.get("snp_id"),
                         "chromosome": variant_data.get("chr"),
                         # esummary's `chrpos` is the coordinate on dbSNP's
@@ -92,7 +187,7 @@ class dbSNPGetVariantByRsID(dbSNPRESTTool):
                     }
 
                     result["data"] = parsed_data
-                    result["rsid"] = f"rs{rsid}"
+                    result["rsid"] = parsed_data["refsnp_id"]
                 else:
                     result["status"] = "error"
                     result["error"] = f"Variant rs{rsid} not found in dbSNP"
@@ -146,6 +241,43 @@ class dbSNPSearchByGene(dbSNPRESTTool):
 
         result = self._make_request(self.endpoint, params)
 
+        # Fix: a symbol dbSNP's [gene] index does not carry matched nothing and
+        # came back as a plain `success` with total_count 0 -- confirmed live
+        # that "MLL" (the retired symbol for KMT2A) and the invented
+        # "ZZZFAKEGENE" BOTH returned 0, while "KMT2A" returns 39,863. "This
+        # gene has no dbSNP variants" (never true of a real gene), "that symbol
+        # is retired" and "that symbol does not exist" were one answer. NCBI
+        # itself distinguishes the first from the other two -- the reply carries
+        # errorlist {'phrasesnotfound': ['MLL[gene]']} and warninglist
+        # outputmessages ['No items found.'] -- and its gene database resolves
+        # the retired spelling (MLL -> gene id 4297, official symbol KMT2A), so
+        # the rename is recovered rather than guessed. Mirrors the ClinVar
+        # search's own deprecated-symbol handling (#1242).
+        substituted_gene = None
+        unindexed = False
+        if result.get("status") == "success":
+            esearch = (result.get("data") or {}).get("esearchresult") or {}
+            phrases = (esearch.get("errorlist") or {}).get("phrasesnotfound") or []
+            unindexed = bool(phrases) or int(esearch.get("count", 0) or 0) == 0
+            if unindexed:
+                try:
+                    resolved = self._current_gene_symbol(gene_symbol)
+                except NotOneRecord as error:
+                    return {"status": "error", "error": str(error)}
+                if resolved and resolved.upper() != gene_symbol.upper():
+                    retry = self._make_request(
+                        self.endpoint, dict(params, term=f"{resolved}[gene]")
+                    )
+                    retry_count = int(
+                        ((retry.get("data") or {}).get("esearchresult") or {}).get(
+                            "count", 0
+                        )
+                        or 0
+                    )
+                    if retry.get("status") == "success" and retry_count > 0:
+                        result = retry
+                        substituted_gene = resolved
+
         # Parse and extract useful data from NCBI response
         if result.get("status") == "success":
             data = result.get("data", {})
@@ -177,6 +309,31 @@ class dbSNPSearchByGene(dbSNPRESTTool):
                     ),
                     "truncated": offset + len(variants) < count,
                 }
+
+                if substituted_gene is not None:
+                    # The rows below belong to the current symbol, not to the
+                    # one the caller typed, so say so beside them rather than
+                    # letting them pass as the requested symbol's variants.
+                    parsed_data["resolved_gene_symbol"] = substituted_gene
+                    parsed_data["gene_symbol_note"] = (
+                        f"'{gene_symbol}' is not in dbSNP's current [gene] index; "
+                        f"NCBI's gene database resolves it as a previous symbol for "
+                        f"'{substituted_gene}', and the variants below are "
+                        f"'{substituted_gene}'s."
+                    )
+                elif count == 0:
+                    # Nothing matched and nothing resolved it, so name which of
+                    # the two remaining cases this is instead of leaving a bare 0.
+                    parsed_data["zero_result_hint"] = (
+                        f"dbSNP's [gene] index does not carry '{gene_symbol}' and "
+                        "NCBI's gene database has no human gene under that symbol "
+                        "either, so this empty result is attributable to the symbol "
+                        "rather than to an absence of variants: a real gene always "
+                        "has dbSNP records. Verify the symbol (e.g. with "
+                        "HGNC_search_genes or NCBIGene_search) -- a protein name "
+                        "('dystrophin' for DMD) or a non-human symbol matches "
+                        "nothing here."
+                    )
 
                 result["data"] = parsed_data
                 result["gene_symbol"] = gene_symbol
@@ -264,9 +421,7 @@ class dbSNPGetFrequencies(dbSNPRESTTool):
                                     }
                                 )
                             except (ValueError, IndexError):
-                                unparsed.append(
-                                    {"study": study, "raw": freq_str}
-                                )
+                                unparsed.append({"study": study, "raw": freq_str})
                         else:
                             # A freq string without both "=" and "/" fell
                             # through the `if` with no else, so the study
@@ -280,6 +435,13 @@ class dbSNPGetFrequencies(dbSNPRESTTool):
                             unparsed.append({"study": study, "raw": freq_str})
 
                     parsed_data = {
+                        # The merge disclosure travels with the frequencies
+                        # too: this path reported only the rsID the caller
+                        # typed and no snp_id at all, so a retired identifier
+                        # was completely invisible here -- rs1982073 returned
+                        # 18 frequency rows under its own obsolete name.
+                        **_merge_disclosure(f"rs{rsid}", variant_data),
+                        "snp_id": variant_data.get("snp_id"),
                         "frequencies": frequencies,
                         "total_studies": len(frequencies),
                         "studies_reported": len(global_mafs),
@@ -289,7 +451,7 @@ class dbSNPGetFrequencies(dbSNPRESTTool):
                     }
 
                     result["data"] = parsed_data
-                    result["rsid"] = f"rs{rsid}"
+                    result["rsid"] = parsed_data["refsnp_id"]
                 else:
                     result["status"] = "error"
                     result["error"] = f"Variant rs{rsid} not found in dbSNP"

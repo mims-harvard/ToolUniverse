@@ -1,7 +1,7 @@
 [
   {
     "name": "VariantValidator_validate_variant",
-    "description": "Validate and convert genetic variant descriptions using VariantValidator. Takes HGVS-formatted variant notation and returns validated variant descriptions with genomic context, transcript context, protein consequence, and cross-references. Validates variant nomenclature against current RefSeq sequences and LOVD syntax checker. Supports substitutions, deletions, insertions, duplications, inversions. Reference assemblies: GRCh37 (hg19) or GRCh38 (hg38).",
+    "description": "Validate and convert genetic variant descriptions using VariantValidator. Takes HGVS-formatted variant notation and returns validated variant descriptions with genomic context, transcript context, protein consequence, and cross-references. Validates variant nomenclature against current RefSeq sequences and LOVD syntax checker. Supports substitutions, deletions, insertions, duplications, inversions. Reference assemblies: GRCh37 (hg19) or GRCh38 (hg38). IMPORTANT: a `status: success` envelope means the service ANSWERED, not that the variant validated. VariantValidator reports a failed validation inside the payload: read `flag` and, when it is not 'gene_variant', the `validation_warning_<n>.validation_warnings` list beside it. Confirmed live that NM_999999.9:c.1A>T comes back as a success with flag 'warning' and the warnings 'The transcript NM_999999.9 is not in our database' and 'LovdSyntaxcheckInvalid: ... is not syntactically correct'. Branching on the envelope's status alone presents an unvalidated variant as validated.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -51,7 +51,7 @@
                 "string",
                 "null"
               ],
-              "description": "Validation status: 'gene_variant', 'warning', 'error'"
+              "description": "The service's own verdict on the request: 'gene_variant' when it validated, and a '*warning*' value when it did NOT. This, not the envelope's status, is what says whether the answer is usable."
             },
             "metadata": {
               "type": [
@@ -196,7 +196,7 @@
   },
   {
     "name": "VariantValidator_gene2transcripts",
-    "description": "Get all transcripts for a gene using VariantValidator. Returns MANE Select and MANE Plus Clinical transcript annotations, Ensembl and RefSeq transcript identifiers, genomic coordinates, and cross-references. Useful for identifying the correct transcript for variant annotation. Supports filter for MANE transcripts only or all transcripts.",
+    "description": "Get the transcripts of a gene from VariantValidator, with MANE Select and MANE Plus Clinical annotations, RefSeq and Ensembl accessions and cross-references. Useful for identifying the correct transcript before annotating a variant. The selection has TWO independent axes and each has its own parameter: `transcript_set` says WHICH transcripts (the MANE/Select limiter) and `reference_source` says WHOSE accessions (RefSeq, Ensembl or both). Passing 'refseq' or 'ensembl' as `transcript_set` is refused, naming `reference_source`, because the service silently answers an unrecognised limiter with an empty transcript list.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -214,13 +214,33 @@
         },
         "transcript_set": {
           "type": "string",
-          "description": "Transcript filter: 'mane' for MANE Select/Plus Clinical only, 'refseq' for RefSeq transcripts, 'ensembl' for Ensembl, 'all' for everything",
-          "default": "mane"
+          "enum": [
+            "mane",
+            "mane_select",
+            "select",
+            "all"
+          ],
+          "default": "mane",
+          "description": "WHICH transcripts of the gene to return -- the MANE/Select limiter, not the reference source. 'mane' or 'mane_select' = MANE Select plus MANE Plus Clinical only (TP53: 2 transcripts), 'select' = the Select-flagged set (TP53: 5), 'all' = every transcript (TP53: 53). To choose RefSeq or Ensembl accessions use `reference_source`, which is a separate axis: these two were one parameter until it was found that 'refseq' and 'ensembl' landed in this slot, which the service does not recognise, and returned an empty transcript list as a success."
         },
         "genome_build": {
           "type": "string",
-          "description": "Reference genome assembly: 'GRCh37' or 'GRCh38' (default: GRCh38)",
-          "default": "GRCh38"
+          "enum": [
+            "GRCh37",
+            "GRCh38"
+          ],
+          "default": "GRCh38",
+          "description": "Reference genome assembly the transcript-to-genome mapping is given in."
+        },
+        "reference_source": {
+          "type": "string",
+          "enum": [
+            "refseq",
+            "ensembl",
+            "all"
+          ],
+          "default": "all",
+          "description": "WHOSE transcript accessions to return: 'refseq' for NM_/NR_ only (TP53 transcript_set=all: 26), 'ensembl' for ENST_ only (27), 'all' for both (53). Combines with `transcript_set`, so transcript_set='mane' with reference_source='refseq' is the single MANE Select RefSeq transcript."
         }
       },
       "required": [
@@ -228,7 +248,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://rest.variantvalidator.org/VariantValidator/tools/gene2transcripts_v2/{gene_symbol}/{transcript_set}/all/{genome_build}",
+      "endpoint": "https://rest.variantvalidator.org/VariantValidator/tools/gene2transcripts_v2/{gene_symbol}/{transcript_set}/{reference_source}/{genome_build}",
       "path_aliases": {
         "gene": "gene_symbol",
         "gene_name": "gene_symbol"
@@ -428,7 +448,7 @@
   },
   {
     "name": "VariantValidator_format_genomic_to_transcripts",
-    "description": "Project a genomic variant onto EVERY overlapping RefSeq transcript in one call using the VariantValidator VariantFormatter endpoint. Given a genomic-level variant (g.HGVS like 'NC_000017.11:g.50198002C>A' or a pseudo-VCF string like '17-50198002-C-A') on GRCh37 or GRCh38, returns the per-transcript coding (c.) HGVS, predicted protein (p.) consequence in three- and single-letter codes, gene info (HGNC id + symbol), the pseudo-VCF representation, and MANE Select / RefSeq Select flags for each transcript. Use this when you need all transcript projections for a genomic variant; the standard VariantValidator_validate_variant endpoint no longer accepts select_transcripts='all' for genomic input (it returns HTTP 404 directing callers to VariantFormatter), so this is the only way to reach this capability in ToolUniverse. Public API, no key required.",
+    "description": "Project a genomic variant onto EVERY overlapping RefSeq transcript in one call using the VariantValidator VariantFormatter endpoint. Given a genomic-level variant (g.HGVS like 'NC_000017.11:g.50198002C>A' or a pseudo-VCF string like '17-50198002-C-A') on GRCh37 or GRCh38, returns the per-transcript coding (c.) HGVS, predicted protein (p.) consequence in three- and single-letter codes, gene info (HGNC id + symbol), the pseudo-VCF representation, and MANE Select / RefSeq Select flags for each transcript. Use this when you need all transcript projections for a genomic variant; the standard VariantValidator_validate_variant endpoint no longer accepts select_transcripts='all' for genomic input (it returns HTTP 404 directing callers to VariantFormatter), so this is the only way to reach this capability in ToolUniverse. Public API, no key required. IMPORTANT: a `status: success` envelope means the service ANSWERED, not that the variant mapped. A build mismatch comes back as a success with `g_hgvs` null and the reason in `genomic_variant_error` -- confirmed live that genome_build 'GRCh37' with '17-50198002-C-A' returns flag 'genomic_variant_warning' and 'NC_000017.10:g.50198002C>A: Variant reference (C) does not agree with reference sequence (G)', while the same tuple on GRCh38 resolves cleanly to NC_000017.11:g.50198002C>A / NM_000088.4:c.589G>T (COL1A1 p.(Gly197Cys)). Check `flag` and `genomic_variant_error` before using the result.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -512,6 +532,13 @@
                 }
               },
               "description": "Versions of everything the mapping depended on. A transcript mapping is only reproducible against the same HGVS library, transcript database and sequence store, so these are what make a result citable"
+            },
+            "flag": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The service's own verdict on the request: 'gene_variant' when it validated, and a '*warning*' value when it did NOT. This, not the envelope's status, is what says whether the answer is usable."
             }
           },
           "additionalProperties": {
