@@ -182,7 +182,7 @@ dev = [
     # exercises the tools they back: test_coexpression_module_tool and
     # test_humanbase_* (networkx), test_dms_pipeline_e2e_kras (scipy). Named
     # directly rather than pulling `tooluniverse[visualization]`, which would
-    # drag rdkit, matplotlib and plotly into every CI run.
+    # drag plotly, kaleido and py3Dmol into every CI run as well.
     "scipy>=1.7.0",
     "networkx>=3.4.0",
     # Same again, for the bundled skills' own scripts: the statistical-modeling
@@ -193,6 +193,14 @@ dev = [
     # scikit-learn 1.10.0).
     "statsmodels>=0.14",
     "scikit-learn>=1.3",
+    # Named here for the same reason, and only this one of the visualization
+    # extra's packages: tests/unit/test_molecule_2d_drawing_options_reach_the_
+    # drawer.py checks that visualize_molecule_2d's drawing options reach the
+    # RDKit drawer by comparing the rendered bytes, which cannot be done with a
+    # mock. Without rdkit it importorskips and CI reports green without ever
+    # drawing a molecule. Wheels for aarch64 and x86 (measured: rdkit 2026.09.3
+    # on aarch64).
+    "rdkit>=2023.9.1",
     # Named here for the same reason, not through `tooluniverse[visualization]`:
     # tests/unit/test_result_pictures.py checks what a caller gets back when a
     # shared function returns a figure, and three of its tests draw a real one.
