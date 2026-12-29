@@ -217,15 +217,24 @@ class PDBeSIFTSTool(BaseTool):
             for m in mapping_page:
                 chain_mappings.append(
                     {
+                        # Which chain, in BOTH of the PDB's two namings. SIFTS
+                        # gives the author chain (`chain_id`), the label chain
+                        # (`struct_asym_id`) and the entity, and the wrapper
+                        # kept only the first. They differ: 1TUP's author
+                        # chains A/B/C are label asym C/D/E, so a caller who
+                        # took "A" to a label-keyed endpoint -- most of the
+                        # PDBe graph API, and RCSB's polymer entity instances
+                        # -- read another chain or none. The same tool's SCOP
+                        # method already reports all three.
                         "chain_id": m.get("chain_id"),
+                        "struct_asym_id": m.get("struct_asym_id"),
+                        "entity_id": m.get("entity_id"),
                         "pdb_start": m.get("start", {}).get("residue_number"),
                         "pdb_end": m.get("end", {}).get("residue_number"),
                         "pdb_start_author": m.get("start", {}).get(
                             "author_residue_number"
                         ),
-                        "pdb_end_author": m.get("end", {}).get(
-                            "author_residue_number"
-                        ),
+                        "pdb_end_author": m.get("end", {}).get("author_residue_number"),
                         "uniprot_start": m.get("unp_start"),
                         "uniprot_end": m.get("unp_end"),
                         # How much of the chain this segment covers and the

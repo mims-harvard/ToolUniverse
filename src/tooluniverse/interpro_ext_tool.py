@@ -13,6 +13,7 @@ import requests
 from typing import Dict, Any, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import upstream_error
 
 
 INTERPRO_API_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
@@ -106,7 +107,7 @@ class InterProExtTool(BaseTool):
                     "status": "error",
                     "error": f"Domain not found in InterPro: {arguments.get('domain_id', '')}",
                 }
-            return {"status": "error", "error": f"InterPro API HTTP error: {code}"}
+            return upstream_error(code)
         except Exception as e:
             return {
                 "status": "error",

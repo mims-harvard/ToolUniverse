@@ -19,6 +19,8 @@ so a single 404 on a well-formed accession is a reason to retry, not a
 conclusion about the accession.
 """
 
+from typing import Any, Dict
+
 _LOAD_NOTE = (
     "The InterPro API also answers 404 when it is shedding load, so this is "
     "not proof that the entry does not exist -- the same request often "
@@ -45,3 +47,39 @@ def not_found_message(url: str, asked_for: str = "", service: str = "InterPro") 
         f"{service} answered HTTP 404{subject}. Check the accession and, for a "
         f"member database, the database slug. {_LOAD_NOTE}"
     )
+
+
+# The statuses the API answers with when it is not serving requests rather than
+# when the request is wrong. 408 and 503 are named in this module's docstring
+# and both were measured live on 2026-12-29: InterPro_get_structures_for_domain
+# (PF00870) and Pfam_get_family_proteomes (PF00001) each answered 408 after ~30s
+# and both succeeded minutes later. 429 is rate limiting and 5xx is the server.
+_TRANSIENT_STATUSES = frozenset({408, 425, 429})
+
+
+def is_transient_status(code: Any) -> bool:
+    """True when *code* says the API did not serve the request, not that it was wrong."""
+    try:
+        status = int(code)
+    except (TypeError, ValueError):
+        return False
+    return status in _TRANSIENT_STATUSES or status >= 500
+
+
+def upstream_error(code: Any, service: str = "InterPro") -> Dict[str, Any]:
+    """The error payload for a non-404 HTTP status from the InterPro API.
+
+    Only one of the six families reading this API marked an outage retriable,
+    and its test was ``code >= 500`` -- which misses the 408 the API actually
+    answers under load. Without the marker an outage is indistinguishable from
+    a request the service rejected, so a caller retries neither or both.
+    """
+    transient = is_transient_status(code)
+    message = f"{service} API HTTP error: {code}"
+    if transient:
+        message += (
+            " -- the service did not serve the request (load shedding, rate"
+            " limiting or an outage), which says nothing about what was asked"
+            " for. The same request often succeeds a minute later."
+        )
+    return {"status": "error", "error": message, "retriable": transient}

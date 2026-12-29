@@ -3,7 +3,7 @@ from typing import Any, Dict
 from urllib.parse import parse_qs, quote, urlparse
 from .base_tool import BaseTool
 from .http_utils import quote_value
-from .interpro_api import not_found_message
+from .interpro_api import is_transient_status, not_found_message
 from .tool_registry import register_tool
 
 
@@ -136,7 +136,7 @@ class InterProRESTTool(BaseTool):
             return {
                 "status": "error",
                 "error": f"InterPro API error: {str(e)}",
-                "retriable": code is not None and code >= 500,
+                "retriable": is_transient_status(code),
                 "url": url,
             }
         except Exception as e:

@@ -33,7 +33,7 @@ def alphafold_get_prediction(
     accession : str
         Alias for qualifier. UniProt accession (e.g., 'P04637') -- the same parameter...
     sequence_checksum : str
-        Optional CRC64 checksum of the UniProt sequence.
+        Optional CRC64 checksum of the UniProt sequence. AlphaFold ignores this param...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

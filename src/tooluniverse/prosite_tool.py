@@ -26,7 +26,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
-from .interpro_api import not_found_message
+from .interpro_api import is_transient_status, not_found_message
 from .tool_registry import register_tool
 
 
@@ -103,7 +103,12 @@ class PROSITETool(BaseTool):
                     ),
                     "retriable": True,
                 }
-            return {"status": "error", "error": f"PROSITE API error: {str(e)}"}
+            code = response.status_code if response is not None else None
+            return {
+                "status": "error",
+                "error": f"PROSITE API error: {str(e)}",
+                "retriable": is_transient_status(code),
+            }
         except Exception as e:
             return {"status": "error", "error": f"PROSITE API error: {str(e)}"}
 

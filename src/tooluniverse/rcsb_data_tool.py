@@ -136,7 +136,14 @@ class RCSBDataTool(BaseTool):
                 "deposited_modeled_polymer_monomer_count": entry_info.get(
                     "deposited_modeled_polymer_monomer_count"
                 ),
-                "molecular_weight": entry_info.get("molecular_weight"),
+                # RCSB documents rcsb_entry_info.molecular_weight as "the
+                # molecular mass (KDa) of polymer and non-polymer entities";
+                # 4HHB answers 64.74, i.e. 64.74 kDa. Under the bare name
+                # `molecular_weight` that reads as 64.74 Da -- a factor of a
+                # thousand out, and inconsistent with this same wrapper's
+                # chemical-component weights, which are in daltons. Name the
+                # unit, as RCSBGraphQL_get_structure_summary already does.
+                "molecular_weight_kda": entry_info.get("molecular_weight"),
                 "assembly_count": entry_info.get("assembly_count"),
                 "space_group": symmetry.get("space_group_name_H_M"),
                 "unit_cell": {
@@ -302,7 +309,20 @@ class RCSBDataTool(BaseTool):
                 "entity_id": data.get("rcsb_id"),
                 "name": entity_nonpoly.get("name"),
                 "comp_id": entity_nonpoly.get("comp_id"),
-                "formula_weight": nonpoly_info.get("formula_weight"),
+                # RCSB documents rcsb_nonpolymer_entity.formula_weight as
+                # "Formula mass (KDa) of the entity": heme comes back as
+                # 0.616, not the 616.49 daltons every other ligand source
+                # (including this wrapper's own chem-comp tools) reports.
+                # Name the unit and also give daltons, so a ligand weight can
+                # be compared with one from anywhere else. RCSB rounds the kDa
+                # figure to three decimals, so the dalton value is good to
+                # about 1 Da (616.0 against the component's own 616.49).
+                "formula_weight_kda": nonpoly_info.get("formula_weight"),
+                "formula_weight_da": (
+                    round(nonpoly_info["formula_weight"] * 1000, 3)
+                    if isinstance(nonpoly_info.get("formula_weight"), (int, float))
+                    else None
+                ),
                 # How many copies of this ligand/cofactor/ion are bound in the
                 # structure (4 heme groups in 4HHB, one per globin chain) --
                 # part of "what ligands are bound" and previously dropped.

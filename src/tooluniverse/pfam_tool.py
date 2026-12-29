@@ -19,7 +19,7 @@ import requests
 from typing import Dict, Any, Optional
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
-from .interpro_api import not_found_message
+from .interpro_api import not_found_message, upstream_error
 from .species_forms import TAXID, species_params
 
 
@@ -98,7 +98,7 @@ class PfamTool(BaseTool):
                 }
             # NB: 204 never reaches here -- raise_for_status() only raises for
             # 4xx/5xx. It is handled as an empty result set by _json_or_none().
-            return {"status": "error", "error": f"InterPro/Pfam API HTTP error: {code}"}
+            return upstream_error(code, "Pfam/InterPro")
         except Exception as e:
             return {
                 "status": "error",

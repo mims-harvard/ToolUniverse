@@ -289,6 +289,54 @@ class UniProtRESTTool(BaseTool):
             },
         }
 
+    @staticmethod
+    def _accession_identity(
+        requested: str, data: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        """Disclosure when UniProt answered about a different accession.
+
+        ``rest.uniprot.org/uniprotkb/<id>.json`` answers HTTP 303 for a
+        secondary accession or an entry name and redirects to whichever entry
+        now holds it; ``requests`` follows that redirect, so the caller is
+        handed another record with nothing saying so. Confirmed live: asking
+        ``UniProt_get_sequence_by_accession`` for Q15086 -- an accession
+        merged into P04637 -- returns p53's 393-residue sequence, and asking
+        for the entry name P53_HUMAN returns the same. The DELETED case is
+        already reported (it is served as an ``Inactive`` entry, with no
+        redirect); only the MERGED and entry-name cases were silent.
+
+        An isoform suffix is NOT a mismatch: ``P04637-2`` is served as its own
+        entry whose ``primaryAccession`` is ``P04637-2``.
+
+        Returns None when the answer is about the record that was asked for.
+        """
+        requested = str(requested or "").strip()
+        served = str(data.get("primaryAccession") or "").strip()
+        if not requested or not served or requested.upper() == served.upper():
+            return None
+
+        entry_name = str(data.get("uniProtkbId") or "").strip()
+        secondary = {
+            str(a).upper() for a in (data.get("secondaryAccessions") or []) if a
+        }
+        if requested.upper() == entry_name.upper():
+            reason = f"{requested} is the UniProtKB entry NAME of accession {served}"
+        elif requested.upper() in secondary:
+            reason = (
+                f"{requested} is a secondary accession that UniProt merged into "
+                f"{served}"
+            )
+        else:
+            reason = f"UniProt resolved {requested} to {served}"
+        return {
+            "requested_accession": requested,
+            "resolved_accession": served,
+            "accession_note": (
+                f"{reason}. This answer is about {served}, not about a separate "
+                f"{requested} record."
+            ),
+        }
+
     def _get_entry_publications(
         self, accession: str, arguments: Dict[str, Any]
     ) -> tuple[list, Dict[str, Any]]:
@@ -1238,6 +1286,10 @@ class UniProtRESTTool(BaseTool):
                 "retryable": True,
             }
 
+        # Whose record did UniProt actually answer about? See
+        # _accession_identity: None unless it is not the one asked for.
+        identity = self._accession_identity(arguments.get("accession", ""), data)
+
         # If extract_path is configured, extract the corresponding subset.
         # Inactive/deleted entries (confirmed live for Q9ZZZ9: entryType
         # "Inactive") carry none of the normal fields a JSONPath extractor
@@ -1273,6 +1325,11 @@ class UniProtRESTTool(BaseTool):
                 }
             elif isinstance(result, dict) and "error" in result:
                 return result
+
+            # A remapped accession is wrapped so the answer can say whose
+            # record it is; the ordinary case keeps the bare extracted value.
+            if identity:
+                return {"status": "success", "data": result, **identity}
 
             # from_upstream: this is the entry's own content, selected by
             # JSONPath; every failure above returns status itself.
@@ -1312,13 +1369,15 @@ class UniProtRESTTool(BaseTool):
             if publications is not None:
                 result["data"]["additional_publications"] = publications
             result["metadata"].update(publication_metadata)
+            if identity:
+                result["metadata"].update(identity)
             return result
 
-        if publications is not None or publication_metadata:
+        if publications is not None or publication_metadata or identity:
             data = dict(data)
             if publications is not None:
                 data["additionalPublications"] = publications
-            data["_tooluniverseMetadata"] = publication_metadata
+            data["_tooluniverseMetadata"] = {**publication_metadata, **(identity or {})}
         # from_upstream: the UniProtKB entry as the service sent it.
         return with_success_status(data, from_upstream=True)
 
