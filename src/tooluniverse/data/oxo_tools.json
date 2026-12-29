@@ -1,235 +1,257 @@
 [
-    {
-        "name": "OxO_get_ontology_mappings",
-        "description": "Get cross-reference mappings between ontology terms using the EBI Ontology Xref Service (OxO). Maps identifiers across biomedical ontologies including Disease Ontology (DOID), HPO, MeSH, SNOMED-CT, UMLS, OMIM, ICD-10, NCIt, and more. Supports configurable mapping distance (1=direct, 2=via intermediary, 3=two hops). Example: HP:0001250 (seizures) maps to 9 terms across MeSH (D012640, D004827), SNOMED-CT (128613002, 91175000), and UMLS (C0014544). Useful for translating between terminologies in clinical and biomedical data integration.",
-        "parameter": {
-            "type": "object",
-            "properties": {
-                "term_id": {
-                    "type": "string",
-                    "description": "Ontology term identifier to map. Format: PREFIX:ID. Examples: 'HP:0001250' (seizures), 'DOID:9352' (type 2 diabetes), 'GO:0006915' (apoptosis), 'CHEBI:15365' (aspirin), 'OMIM:114480' (breast cancer)."
-                },
-                "distance": {
-                    "type": "integer",
-                    "description": "Maximum mapping distance. 1=direct mappings only, 2=via one intermediary, 3=via two intermediaries. Higher distance finds more mappings but may be less precise. Default: 1.",
-                    "default": 1
-                },
-                "size": {
-                    "type": "integer",
-                    "description": "Maximum number of mappings to return (default 20, max 100).",
-                    "default": 20
-                }
-            },
-            "required": [
-                "term_id"
-            ]
+  {
+    "name": "OxO_get_ontology_mappings",
+    "description": "Get cross-reference mappings between ontology terms using the EBI Ontology Xref Service (OxO). Maps identifiers across biomedical ontologies including Disease Ontology (DOID), HPO, MeSH, SNOMED CT (OxO prefix 'SCTID'), UMLS, OMIM, ICD-10, NCIt, MONDO and more. Mapping distance is configurable (1=direct, 2=via one intermediary, 3=via two). Distance matters: HP:0001250 (seizure) has 2 direct mappings (MESH:D012640, MESH:D004827) and 40 at distance 3, across DOID, GARD, ICD11, MEDGEN, MESH, MONDO, MP, NBO, NCIT, SCTID, SYMP and UMLS -- measured 2026-12-29. `total_mappings` is the number OxO holds, `returned` the number listed. Useful for translating between terminologies in clinical and biomedical data integration.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "term_id": {
+          "type": "string",
+          "description": "Ontology term identifier to map. Format: PREFIX:ID. Examples: 'HP:0001250' (seizures), 'DOID:9352' (type 2 diabetes), 'GO:0006915' (apoptosis), 'CHEBI:15365' (aspirin), 'OMIM:114480' (breast cancer)."
         },
-        "fields": {
-            "endpoint": "get_mappings"
+        "distance": {
+          "type": "integer",
+          "description": "Maximum mapping distance. 1=direct mappings only, 2=via one intermediary, 3=via two intermediaries. Higher distance finds more mappings but may be less precise. Default: 1.",
+          "default": 1
         },
-        "type": "OxOTool",
-        "test_examples": [
-            {
-                "term_id": "HP:0001250",
-                "distance": 1
-            },
-            {
-                "term_id": "DOID:9352",
-                "distance": 2,
-                "size": 10
-            }
-        ],
-        "return_schema": {
-            "oneOf": [
-                {
-                    "type": "object",
-                    "properties": {
-                        "query_id": {
-                            "type": "string",
-                            "description": "The ontology term that was queried"
-                        },
-                        "query_label": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "description": "Human-readable label for the queried term"
-                        },
-                        "total_mappings": {
-                            "type": "integer",
-                            "description": "Total number of cross-reference mappings found"
-                        },
-                        "mappings": {
-                            "type": "array",
-                            "description": "List of mapped terms with target database prefix, CURIE identifier, label, mapping distance, and the source ontology prefixes the mapping was derived from",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "curie": {
-                                        "type": "string"
-                                    },
-                                    "label": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "prefix": {
-                                        "type": "string"
-                                    },
-                                    "distance": {
-                                        "type": "integer"
-                                    },
-                                    "source_prefixes": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "string"
-                                        },
-                                        "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
-                    "required": [
-                        "query_id",
-                        "total_mappings",
-                        "mappings"
-                    ]
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "error": {
-                            "type": "string"
-                        }
-                    },
-                    "required": [
-                        "error"
-                    ]
-                }
-            ]
+        "size": {
+          "type": "integer",
+          "description": "Maximum number of mappings to list (default 20, max 100). Applied by ToolUniverse to the mapping list: OxO's own `size` parameter pages the search-result set (one entry per queried id), not the mappings inside it, so it cannot cap them. `total_mappings` always reports how many OxO holds and metadata.truncated says whether the list was cut.",
+          "default": 20
         }
+      },
+      "required": [
+        "term_id"
+      ]
     },
-    {
-        "name": "OxO_search_ontology_mappings",
-        "description": "Search for cross-reference mappings for multiple ontology terms at once using the EBI OxO service. Supports batch queries to map multiple terms across biomedical ontologies. Can filter by target ontology prefix (e.g., only return MeSH mappings). Example: mapping HP:0001250 and HP:0001263 simultaneously returns MeSH, SNOMED-CT, and UMLS equivalents for both seizure-related phenotypes.",
-        "parameter": {
-            "type": "object",
-            "properties": {
-                "term_ids": {
-                    "type": "string",
-                    "description": "Comma-separated list of ontology term IDs to map. Examples: 'HP:0001250,HP:0001263' (seizures and delayed motor development), 'DOID:9352,DOID:162' (T2DM and cancer)."
-                },
-                "distance": {
-                    "type": "integer",
-                    "description": "Maximum mapping distance (1-3). Default: 1.",
-                    "default": 1
-                },
-                "target_prefix": {
-                    "type": "string",
-                    "description": "Filter mappings to a specific ontology prefix. Examples: 'MeSH' (Medical Subject Headings), 'SNOMEDCT' (clinical terms), 'UMLS' (unified medical language), 'ICD10' (diagnostic codes), 'OMIM' (genetic disorders)."
+    "fields": {
+      "endpoint": "get_mappings"
+    },
+    "type": "OxOTool",
+    "test_examples": [
+      {
+        "term_id": "HP:0001250",
+        "distance": 1
+      },
+      {
+        "term_id": "HP:0001250",
+        "distance": 3,
+        "size": 10
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "query_id": {
+              "type": "string",
+              "description": "The ontology term that was queried"
+            },
+            "query_label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Human-readable label for the queried term"
+            },
+            "total_mappings": {
+              "type": "integer",
+              "description": "Number of cross-reference mappings OxO holds for the term at this distance, before `size` caps the list below"
+            },
+            "mappings": {
+              "type": "array",
+              "description": "List of mapped terms with target database prefix, CURIE identifier, label, mapping distance, and the source ontology prefixes the mapping was derived from",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "curie": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "distance": {
+                    "type": "integer"
+                  },
+                  "source_prefixes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
+                  }
                 }
+              }
             },
-            "required": [
-                "term_ids"
-            ]
-        },
-        "fields": {
-            "endpoint": "search_mappings"
-        },
-        "type": "OxOTool",
-        "test_examples": [
-            {
-                "term_ids": "HP:0001250,HP:0001263",
-                "distance": 1
-            },
-            {
-                "term_ids": "DOID:9352",
-                "target_prefix": "MeSH"
+            "returned": {
+              "type": "integer",
+              "description": "Number of mappings listed in `mappings` (<= size)"
             }
-        ],
-        "return_schema": {
-            "oneOf": [
-                {
-                    "type": "object",
-                    "properties": {
-                        "queries": {
-                            "type": "integer",
-                            "description": "Number of terms queried"
-                        },
-                        "results": {
-                            "type": "array",
-                            "description": "Mapping results for each queried term",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "query_id": {
-                                        "type": "string"
-                                    },
-                                    "query_label": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "description": "Human-readable label for the queried term"
-                                    },
-                                    "mappings_count": {
-                                        "type": "integer"
-                                    },
-                                    "mappings": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "curie": {
-                                                    "type": "string"
-                                                },
-                                                "label": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "prefix": {
-                                                    "type": "string"
-                                                },
-                                                "distance": {
-                                                    "type": "integer"
-                                                },
-                                                "source_prefixes": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "string"
-                                                    },
-                                                    "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
-                    "required": [
-                        "queries",
-                        "results"
-                    ]
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "error": {
-                            "type": "string"
-                        }
-                    },
-                    "required": [
-                        "error"
-                    ]
-                }
-            ]
+          },
+          "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+          "required": [
+            "query_id",
+            "total_mappings",
+            "returned",
+            "mappings"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
+      ]
     }
+  },
+  {
+    "name": "OxO_search_ontology_mappings",
+    "description": "Search for cross-reference mappings for multiple ontology terms at once using the EBI OxO service. Supports batch queries to map multiple terms across biomedical ontologies. `target_prefix` filters to one target vocabulary; well-known spellings are normalised to OxO's own prefix (SNOMEDCT/SNOMED-CT -> SCTID), and when a filter matches nothing each result still reports total_mappings_before_filter and the available_target_prefixes OxO does hold, so an empty list is never mistaken for a term with no mappings. Example: mapping HP:0001250 and HP:0001263 at distance 2 returns MeSH, SNOMED CT and UMLS equivalents for both seizure-related phenotypes.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "term_ids": {
+          "type": "string",
+          "description": "Comma-separated list of ontology term IDs to map. Examples: 'HP:0001250,HP:0001263' (seizures and delayed motor development), 'DOID:9352,DOID:162' (T2DM and cancer)."
+        },
+        "distance": {
+          "type": "integer",
+          "description": "Maximum mapping distance (1-3). Default: 1.",
+          "default": 1
+        },
+        "target_prefix": {
+          "type": "string",
+          "description": "Filter mappings to one target vocabulary, matched against OxO's own prefixes case-, hyphen- and underscore-insensitively. Examples: 'MeSH', 'UMLS', 'ICD10' (also matches ICD10CM and ICD10WHO), 'OMIM', 'NCIT', 'MONDO', 'SCTID' for SNOMED CT ('SNOMEDCT' and 'SNOMED-CT' are accepted and resolved to it). Leave unset to return every mapping."
+        }
+      },
+      "required": [
+        "term_ids"
+      ]
+    },
+    "fields": {
+      "endpoint": "search_mappings"
+    },
+    "type": "OxOTool",
+    "test_examples": [
+      {
+        "term_ids": "HP:0001250,HP:0001263",
+        "distance": 1
+      },
+      {
+        "term_ids": "DOID:9352",
+        "distance": 3,
+        "target_prefix": "SNOMEDCT"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "queries": {
+              "type": "integer",
+              "description": "Number of terms queried"
+            },
+            "results": {
+              "type": "array",
+              "description": "Mapping results for each queried term",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "query_id": {
+                    "type": "string"
+                  },
+                  "query_label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Human-readable label for the queried term"
+                  },
+                  "mappings_count": {
+                    "type": "integer",
+                    "description": "Number of mappings listed for this term after the target_prefix filter"
+                  },
+                  "mappings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "curie": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "prefix": {
+                          "type": "string"
+                        },
+                        "distance": {
+                          "type": "integer"
+                        },
+                        "source_prefixes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Ontology prefixes the mapping was derived from (OxO sourcePrefixes)"
+                        }
+                      }
+                    }
+                  },
+                  "total_mappings_before_filter": {
+                    "type": "integer",
+                    "description": "Number of mappings OxO holds for this term before target_prefix was applied. Present only when target_prefix was given."
+                  },
+                  "available_target_prefixes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "OxO's own target prefixes among this term's mappings. Present only when target_prefix was given, so a caller whose filter matched nothing can see which prefixes would have."
+                  },
+                  "filter_note": {
+                    "type": "string",
+                    "description": "Present when the term has mappings but none under target_prefix: says so and names the prefixes OxO does hold."
+                  }
+                }
+              }
+            }
+          },
+          "description": "The mappings themselves. This is what the tool puts in `data`; the surrounding {status, data, metadata} envelope is not described here, as everywhere else in this repository. These keys are always present -- measured on DOID:9352 and HP:0001250, 2026-12-28 -- and declaring them is what keeps an error envelope from matching this branch as well as the error one.",
+          "required": [
+            "queries",
+            "results"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  }
 ]

@@ -17,6 +17,30 @@ from .base_tool import BaseTool
 
 OXO_BASE_URL = "https://www.ebi.ac.uk/spot/oxo/api"
 
+# OxO's ``size`` query parameter pages the *search results* -- one per queried
+# id -- and not the mappings inside each result. Confirmed live on 2026-12-29:
+# /search?ids=DOID:9352&distance=3&size=1 answers page {size:1, totalElements:1}
+# and still carries all 13 mappings, and HP:0001250 at distance 3 returns 40
+# mappings for every size between 1 and 100. A caller's "maximum number of
+# mappings" therefore has to be applied here, over the list OxO sends.
+_MAX_MAPPINGS = 100
+
+# OxO names SNOMED CT ``SCTID`` -- HP:0001250 maps to SCTID:91175000 -- so a
+# caller filtering on "SNOMEDCT", the name this tool's own parameter
+# documentation offers as an example, matched nothing at all. The key is the
+# normalized spelling (see _normalize_prefix); the value is OxO's own prefix.
+_TARGET_PREFIX_ALIASES = {
+    "snomed": "sctid",
+    "snomedct": "sctid",
+    "snomedctus": "sctid",
+    "sct": "sctid",
+}
+
+
+def _normalize_prefix(value: str) -> str:
+    """Case, hyphens, underscores and spaces removed, for prefix comparison."""
+    return str(value).strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+
 
 class OxOTool(BaseTool):
     """
@@ -71,13 +95,15 @@ class OxOTool(BaseTool):
             }
 
         distance = min(arguments.get("distance", 1), 3)
-        size = min(arguments.get("size", 20), 100)
+        size = max(1, min(int(arguments.get("size", 20) or 20), _MAX_MAPPINGS))
 
         url = f"{OXO_BASE_URL}/search"
         params = {
             "ids": term_id,
             "distance": distance,
-            "size": size,
+            # One queried id means one search result; ask for a page big enough
+            # to hold it. `size` is NOT the mapping cap -- see _MAX_MAPPINGS.
+            "size": 1,
         }
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
@@ -99,22 +125,32 @@ class OxOTool(BaseTool):
                     "source": "EBI OxO (Ontology Xref Service)",
                     "term_id": term_id,
                     "distance": distance,
+                    "size": size,
+                    "returned": 0,
+                    "truncated": False,
                 },
             }
 
         result = search_results[0]
         mapping_list = result.get("mappingResponseList", [])
 
-        mappings = []
-        for m in mapping_list:
-            mappings.append(
-                {
-                    "curie": m.get("curie", ""),
-                    "label": m.get("label"),
-                    "prefix": m.get("targetPrefix", ""),
-                    "distance": m.get("distance", 1),
-                    "source_prefixes": m.get("sourcePrefixes", []),
-                }
+        mappings = [self._mapping_row(m) for m in mapping_list]
+        total = len(mappings)
+        returned = mappings[:size]
+
+        metadata = {
+            "source": "EBI OxO (Ontology Xref Service)",
+            "term_id": term_id,
+            "distance": distance,
+            "size": size,
+            "returned": len(returned),
+            "truncated": total > size,
+        }
+        if total > size:
+            metadata["truncation_note"] = (
+                f"OxO returned {total} mappings for {term_id} at distance "
+                f"{distance}; only the first {size} are listed. Raise `size` "
+                f"(maximum {_MAX_MAPPINGS}) to see the rest."
             )
 
         return {
@@ -125,14 +161,25 @@ class OxOTool(BaseTool):
                 # top level of the search result; querySource is only the prefix
                 # string (e.g. "HP"), so reading a label from it is always null.
                 "query_label": result.get("label"),
-                "total_mappings": len(mappings),
-                "mappings": mappings,
+                # The number OxO holds, not the number listed below: `size` caps
+                # the list, and a count read off the capped list would report a
+                # 40-mapping term as having 20.
+                "total_mappings": total,
+                "returned": len(returned),
+                "mappings": returned,
             },
-            "metadata": {
-                "source": "EBI OxO (Ontology Xref Service)",
-                "term_id": term_id,
-                "distance": distance,
-            },
+            "metadata": metadata,
+        }
+
+    @staticmethod
+    def _mapping_row(m: Dict[str, Any]) -> Dict[str, Any]:
+        """One OxO mappingResponseList entry, in this tool's shape."""
+        return {
+            "curie": m.get("curie", ""),
+            "label": m.get("label"),
+            "prefix": m.get("targetPrefix", ""),
+            "distance": m.get("distance", 1),
+            "source_prefixes": m.get("sourcePrefixes", []),
         }
 
     def _search_mappings(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -147,6 +194,8 @@ class OxOTool(BaseTool):
         term_ids = [t.strip() for t in term_ids_str.split(",") if t.strip()]
         distance = min(arguments.get("distance", 1), 3)
         target_prefix = arguments.get("target_prefix")
+        wanted = _normalize_prefix(target_prefix) if target_prefix else ""
+        resolved_prefix = _TARGET_PREFIX_ALIASES.get(wanted, wanted)
 
         all_results = []
         for term_id in term_ids:
@@ -154,7 +203,9 @@ class OxOTool(BaseTool):
             params = {
                 "ids": term_id,
                 "distance": distance,
-                "size": 50,
+                # One id per request: `size` pages the result set, not the
+                # mappings inside it (see _MAX_MAPPINGS).
+                "size": 1,
             }
             response = requests.get(url, params=params, timeout=self.timeout)
             response.raise_for_status()
@@ -163,48 +214,68 @@ class OxOTool(BaseTool):
             embedded = data.get("_embedded", {})
             search_results = embedded.get("searchResults", [])
 
-            mappings = []
-            if search_results:
-                mapping_list = search_results[0].get("mappingResponseList", [])
-                for m in mapping_list:
-                    # Apply target prefix filter if specified
-                    if target_prefix:
-                        if (
-                            target_prefix.lower()
-                            not in m.get("targetPrefix", "").lower()
-                        ):
-                            continue
-                    mappings.append(
-                        {
-                            "curie": m.get("curie", ""),
-                            "label": m.get("label"),
-                            "prefix": m.get("targetPrefix", ""),
-                            "distance": m.get("distance", 1),
-                            "source_prefixes": m.get("sourcePrefixes", []),
-                        }
-                    )
-
-            all_results.append(
+            mapping_list = (
+                search_results[0].get("mappingResponseList", [])
+                if search_results
+                else []
+            )
+            available = sorted(
                 {
-                    "query_id": term_id,
-                    "query_label": search_results[0].get("label")
-                    if search_results
-                    else None,
-                    "mappings_count": len(mappings),
-                    "mappings": mappings,
+                    m.get("targetPrefix", "")
+                    for m in mapping_list
+                    if m.get("targetPrefix")
                 }
             )
+            mappings = [
+                self._mapping_row(m)
+                for m in mapping_list
+                if not resolved_prefix
+                or resolved_prefix in _normalize_prefix(m.get("targetPrefix", ""))
+            ]
 
+            row = {
+                "query_id": term_id,
+                "query_label": search_results[0].get("label")
+                if search_results
+                else None,
+                "mappings_count": len(mappings),
+                "mappings": mappings,
+            }
+            if resolved_prefix:
+                # A filter that matched nothing is not the same answer as a term
+                # with no mappings, and the difference decides whether the caller
+                # retries with another prefix. OxO's own prefixes are the only
+                # ones that can match, so list them.
+                row["total_mappings_before_filter"] = len(mapping_list)
+                row["available_target_prefixes"] = available
+                if mapping_list and not mappings:
+                    row["filter_note"] = (
+                        f"OxO holds {len(mapping_list)} mappings for {term_id}, "
+                        f"none of them under target_prefix "
+                        f"'{target_prefix}'. OxO's own prefixes for this term "
+                        f"are: {', '.join(available) or 'none'}."
+                    )
+            all_results.append(row)
+
+        metadata = {
+            "source": "EBI OxO (Ontology Xref Service)",
+            "term_ids": term_ids,
+            "distance": distance,
+            "target_prefix": target_prefix,
+        }
+        if target_prefix and resolved_prefix != wanted:
+            # SNOMEDCT is the name this tool documents; SCTID is the prefix OxO
+            # answers with. Say which one was actually matched.
+            metadata["target_prefix_resolved_to"] = _TARGET_PREFIX_ALIASES[wanted]
+            metadata["target_prefix_note"] = (
+                f"'{target_prefix}' was matched against OxO's prefix "
+                f"'{_TARGET_PREFIX_ALIASES[wanted].upper()}'."
+            )
         return {
             "status": "success",
             "data": {
                 "queries": len(term_ids),
                 "results": all_results,
             },
-            "metadata": {
-                "source": "EBI OxO (Ontology Xref Service)",
-                "term_ids": term_ids,
-                "distance": distance,
-                "target_prefix": target_prefix,
-            },
+            "metadata": metadata,
         }

@@ -46,6 +46,21 @@ _HUMAN = re.compile(
 )
 _ALSO_TAKES_NAMES = re.compile(r"symbol|gene name", re.IGNORECASE)
 
+# A parameter that chooses the namespace the identifier belongs to. When a tool
+# has one, no identifier parameter of that tool is of a fixed kind: the kind is
+# whatever the caller selected. Bioregistry_resolve_reference, BridgeDb_xrefs
+# and resolve_identifier_for_gene_or_protein each document their `identifier`
+# with one example per namespace ("'P04637' for UniProt, '17234' for ChEBI,
+# '0006915' for GO"), and the first of those examples used to decide the kind:
+# a ChEBI lookup that found nothing was answered "'notanid' is not a UniProt
+# accession, which identifier needs", and a lookup the caller had explicitly
+# scoped to namespace='uniprot' was told its id is not an Ensembl gene ID.
+_NAMESPACE_PARAMETER = re.compile(
+    r"^(prefix|namespace|source|source_database|target_source|database|db"
+    r"|datasource|data_source|registry|system|system_code)$",
+    re.IGNORECASE,
+)
+
 # A failure that says nothing about the name: no key, a limit, a service down.
 _UNRELATED_FAILURE = re.compile(
     r"api[ _-]?key|token|credential|unauthori[sz]ed|forbidden|\b(401|403|429|50[234])\b"
@@ -99,6 +114,8 @@ def _holds_something(value: Any) -> bool:
 def _name_given_for_id(tool_config: Dict[str, Any], arguments: Dict[str, Any]):
     """``(parameter, name, kind)`` of the first id parameter holding a name."""
     properties = (tool_config.get("parameter") or {}).get("properties") or {}
+    if any(_NAMESPACE_PARAMETER.match(name) for name in properties):
+        return None
     for parameter, value in arguments.items():
         if not (isinstance(value, str) and _GENE_NAME.fullmatch(value.strip())):
             continue

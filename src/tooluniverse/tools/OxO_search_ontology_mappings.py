@@ -27,7 +27,7 @@ def OxO_search_ontology_mappings(
     distance : int
         Maximum mapping distance (1-3). Default: 1.
     target_prefix : str
-        Filter mappings to a specific ontology prefix. Examples: 'MeSH' (Medical Subj...
+        Filter mappings to one target vocabulary, matched against OxO's own prefixes ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

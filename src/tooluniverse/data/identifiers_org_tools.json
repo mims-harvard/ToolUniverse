@@ -1,8 +1,8 @@
 [
   {
     "name": "IdentifiersOrg_resolve",
-    "type": "BaseRESTTool",
-    "description": "Resolve a biological identifier to its resource URLs using Identifiers.org. Given a namespace (e.g., 'uniprot') and local ID (e.g., 'P04637'), returns all resolved URLs across different providers (NCBI, EBI, UniProt, etc.). Identifiers.org is an ELIXIR service that provides persistent identifiers for life science data. Supports 800+ namespaces including uniprot, pdb, ensembl, go, reactome, kegg, ncbigene, taxonomy, and many more. Use this to find where a biological entity can be accessed across databases.",
+    "type": "IdentifiersOrgResolveTool",
+    "description": "Resolve a biological identifier to its resource URLs using Identifiers.org. Given a namespace (e.g. 'uniprot', 'chebi', 'go') and a local identifier, returns every registered provider that resolves it, with provider codes, institutions and the resolved URL. Namespaces whose identifiers embed the prefix (chebi, go, doid, mgi, cl, so, ...) accept either 'CHEBI:15377' or '15377'. Use IdentifiersOrg_search_namespaces to find a prefix.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -12,7 +12,7 @@
         },
         "local_id": {
           "type": "string",
-          "description": "The local identifier within the namespace. Examples: 'P04637' (for uniprot), '4HHB' (for pdb), '7157' (for ncbigene), '0006915' (for go), '9606' (for taxonomy), 'R-HSA-73857' (for reactome), 'ENSG00000141510' (for ensembl)."
+          "description": "The local identifier within the namespace. Examples: 'P04637' (uniprot), '4HHB' (pdb), '7157' (ncbigene), '9606' (taxonomy), 'R-HSA-73857' (reactome), 'ENSG00000141510' (ensembl). For the 46 namespaces whose Identifiers.org pattern embeds the prefix the local identifier carries it too -- 'CHEBI:15377' (chebi), 'GO:0006915' (go), 'DOID:9351' (doid), 'MGI:2442292' (mgi). A bare number is accepted for those as well and is re-resolved with the prefix prepended, reported in local_id_note."
         }
       },
       "required": [
@@ -21,8 +21,11 @@
       ]
     },
     "fields": {
-      "endpoint": "https://resolver.api.identifiers.org/{namespace}:{local_id}",
-      "return_format": "JSON"
+      "endpoint": "https://resolver.api.identifiers.org/{namespace}/{local_id}",
+      "return_format": "JSON",
+      "path_param_safe": {
+        "local_id": ":"
+      }
     },
     "return_schema": {
       "oneOf": [
@@ -249,6 +252,14 @@
       {
         "namespace": "pdb",
         "local_id": "4HHB"
+      },
+      {
+        "namespace": "chebi",
+        "local_id": "CHEBI:15377"
+      },
+      {
+        "namespace": "go",
+        "local_id": "0006915"
       }
     ]
   },

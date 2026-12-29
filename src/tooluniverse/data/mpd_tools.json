@@ -788,5 +788,189 @@
         "limit": 5
       }
     ]
+  },
+  {
+    "name": "MPD_get_strain_info",
+    "description": "Resolve a mouse strain by JAX stock number or by strain nomenclature in the Mouse Phenome Database (MPD), which carries The Jackson Laboratory's own strain catalogue. Give exactly one of `stocknum` ('000664', or '664' -- MPD zero-pads it) or `name` ('C57BL/6J', 'DBA/2J', 'BALB/cJ'); supplying both is refused, because MPD answers the name and ignores the stock number, which would return a different strain than the number names. Returns the strain's full nomenclature, its JAX stock number, whether live mice are available from JAX, its MGI accession, the vendor and MPD strain-type codes, and how many MPD phenotype and SNP projects hold data on it. `name` is an exact match on MPD's nomenclature, not a search: 'DBA' and 'B6.Cg-Lepob/J' are both answered 'No strain found with this name'. Use this to turn a stock number in a methods section into nomenclature and an MGI id, or to check a strain is still orderable.",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Exact MPD/JAX strain nomenclature, e.g. 'C57BL/6J', 'DBA/2J', 'BALB/cJ', 'A/J', 'NOD/ShiLtJ'. Case- and punctuation-exact; MPD answers anything else with 'No strain found with this name'."
+        },
+        "stocknum": {
+          "type": "string",
+          "description": "JAX stock number, with or without leading zeros: '000664' and '664' both resolve to C57BL/6J. Digits only -- no 'JAX:' prefix."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "name"
+          ]
+        },
+        {
+          "required": [
+            "stocknum"
+          ]
+        }
+      ]
+    },
+    "fields": {
+      "endpoint": "https://phenome.jax.org/api/straininfo",
+      "return_format": "JSON"
+    },
+    "type": "BaseRESTTool",
+    "test_examples": [
+      {
+        "name": "DBA/2J"
+      },
+      {
+        "stocknum": "000664"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "jaxinfo": {
+              "type": "array",
+              "description": "The Jackson Laboratory catalogue view of the strain: one entry per matching stock. Empty when JAX does not list it, which can happen for a strain MPD holds phenotype data on.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "avl_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether live mice can be ordered from JAX, e.g. 'Readily Available'"
+                  },
+                  "nomenclature": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The strain's official nomenclature at JAX"
+                  },
+                  "stocknum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "JAX stock number, zero-padded to six digits"
+                  }
+                }
+              }
+            },
+            "mpdinfo": {
+              "type": "array",
+              "description": "MPD's own record for the strain: one entry per matching strain. Empty when MPD itself holds no strain record.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "aname": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MPD's abbreviated strain name"
+                  },
+                  "id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "MPD's own numeric strain id"
+                  },
+                  "jaxavl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Availability of live mice from JAX, as MPD records it (e.g. 'Readily Available', 'Cryopreserved')"
+                  },
+                  "longname": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Full strain nomenclature"
+                  },
+                  "mginum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MGI accession for the strain, e.g. 'MGI:3028467'. Pass this to the MGI and Alliance tools."
+                  },
+                  "nproj": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of MPD phenotype projects holding data on this strain"
+                  },
+                  "nsnpproj": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Number of MPD SNP/genotype projects holding data on this strain"
+                  },
+                  "panelsym": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Symbol of the strain panel this strain belongs to (e.g. a recombinant inbred panel), null when it belongs to none"
+                  },
+                  "stocknum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "JAX stock number, zero-padded to six digits, e.g. '000664'"
+                  },
+                  "straintype": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MPD's own strain-type code, passed through unchanged (e.g. 'IN' for inbred)"
+                  },
+                  "vendor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "MPD's vendor code for the supplier ('J' is The Jackson Laboratory)"
+                  }
+                }
+              }
+            }
+          },
+          "description": "What MPD returns for a resolved strain. This is what the tool puts in `data`; the surrounding {status, data, url} envelope is not described here, as everywhere else in this repository. Both keys are present on every success -- measured on name='DBA/2J', name='BALB/cJ' and stocknum='000664', 2026-12-29.",
+          "required": [
+            "jaxinfo",
+            "mpdinfo"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "Why nothing was returned: MPD answers an unknown strain name or stock number with HTTP 404 and 'No strain found with this name'."
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
   }
 ]

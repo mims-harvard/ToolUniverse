@@ -64,14 +64,41 @@ class BioregistryTool(BaseTool):
                 "status": "error",
                 "error": "Both 'prefix' and 'identifier' are required (e.g., prefix='uniprot', identifier='P04637')",
             }
+        # ChEBI, GO, DOID and the other "banana" prefixes write the prefix into
+        # the identifier itself, so the standard CURIE is 'CHEBI:15377'. Passed
+        # through whole it becomes chebi:CHEBI:15377, which Bioregistry refuses
+        # ("invalid prefix: chebi:CHEBI") even though chebi:15377 resolves.
+        if isinstance(identifier, str) and identifier.lower().startswith(
+            f"{str(prefix).lower()}:"
+        ):
+            remainder = identifier[len(str(prefix)) + 1 :].strip()
+            if remainder:
+                identifier = remainder
         try:
             url = f"{BIOREGISTRY_API_URL}/reference/{prefix}:{quote_value(identifier)}"
             resp = requests.get(url, timeout=self.timeout)
             if resp.status_code != 200:
-                return {
-                    "status": "error",
-                    "error": f"HTTP {resp.status_code}: Could not resolve {prefix}:{identifier}",
-                }
+                # Bioregistry says exactly why it refused, and the two reasons
+                # are different repairs: "invalid prefix: chebi:CHEBI" means the
+                # identifier was passed with its prefix already attached, while
+                # "invalid identifier: chebi:notanid for pattern ^\d+$" means
+                # the identifier belongs to another namespace. Dropping the
+                # reason left the caller a bare HTTP code to guess from.
+                detail = ""
+                try:
+                    body = resp.json()
+                    if isinstance(body, dict):
+                        detail = str(body.get("detail") or "")
+                except ValueError:
+                    detail = ""
+                error = (
+                    f"HTTP {resp.status_code}: Could not resolve {prefix}:{identifier}"
+                )
+                result = {"status": "error", "error": error}
+                if detail:
+                    result["error"] = f"{error} -- Bioregistry: {detail}"
+                    result["detail"] = detail
+                return result
             data = resp.json()
             providers = data.get("providers", {})
             return {
