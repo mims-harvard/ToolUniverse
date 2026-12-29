@@ -881,4 +881,4 @@ Need help with MCP Tasks or async operations?
 
 ---
 
-**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients. 
+**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients.
