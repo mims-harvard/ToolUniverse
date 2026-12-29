@@ -123,17 +123,37 @@ def test_uncorroborated_near_match_is_marked_unverified():
     assert "unidentified" in notes
 
 
-def test_chembl_identifier_input_skips_the_name_only_sources():
+def test_chembl_identifier_input_skips_the_ranked_name_search():
+    """A ChEMBL id needs no name search -- but it does get the other sources.
+
+    It used to skip PubChem and RxNorm as well, on the untrue ground that "no
+    name was available"; ChEMBL's own record carries one. See
+    test_drug_profile_same_molecule_under_either_identifier.py.
+    """
     tool = _tool()
     skipped = []
-    resolved = tool._resolve(
-        lambda *a, **k: (_ for _ in ()).throw(AssertionError("no lookup for an id")),
-        lambda s, r: skipped.append(s),
-        "chembl25",
-    )
+    responses = {
+        "ChEMBL_get_molecule": {
+            "status": "success",
+            "data": {"molecule_chembl_id": "CHEMBL25", "pref_name": "ASPIRIN"},
+        },
+        "PubChem_get_CID_by_compound_name": {
+            "status": "success",
+            "data": {"IdentifierList": {"CID": [2244]}},
+        },
+        "RxNorm_find_rxcui": {"status": "success", "data": {"primary_rxcui": "1191"}},
+    }
+    asked = []
+
+    def call(_source, name, _args, **_kw):
+        asked.append(name)
+        return responses[name]
+
+    resolved = tool._resolve(call, lambda s, r: skipped.append(s), "chembl25")
     assert resolved["chembl_id"] == "CHEMBL25"
     assert resolved["name_match"] == "identifier"
-    assert sorted(skipped) == ["pubchem", "rxnorm"]
+    assert "OpenTargets_get_drug_chembId_by_generic_name" not in asked
+    assert skipped == []
 
 
 def test_structure_cross_check_catches_two_different_molecules():

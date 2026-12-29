@@ -166,6 +166,10 @@ class CompoundDrugProfileTool(BaseTool):
             return r
 
         resolved = self._resolve(call, note, drug)
+        # _resolve reads the ChEMBL record when it is handed a ChEMBL id, to get
+        # the molecule's name for the PubChem and RxNorm lookups. Carry it
+        # forward rather than asking ChEMBL for the same record twice.
+        prefetched_chembl = resolved.pop("_chembl", None)
         if not resolved["chembl_id"] and not resolved["pubchem_cid"]:
             return {
                 "status": "error",
@@ -193,7 +197,7 @@ class CompoundDrugProfileTool(BaseTool):
         with ThreadPoolExecutor(max_workers=4) as pool:
             chembl_job = (
                 pool.submit(self._chembl_record, call, chembl_id)
-                if chembl_id and wants_chembl
+                if chembl_id and wants_chembl and prefetched_chembl is None
                 else None
             )
             pubchem_job = (
@@ -211,7 +215,10 @@ class CompoundDrugProfileTool(BaseTool):
                 if "indications" in sections
                 else None
             )
-            chembl = chembl_job.result() if chembl_job else {}
+            if chembl_job:
+                chembl = chembl_job.result()
+            else:
+                chembl = prefetched_chembl if prefetched_chembl is not None else {}
             safety_job = (
                 pool.submit(self._safety, call, note, chembl, chembl_id)
                 if "safety" in sections
@@ -265,6 +272,67 @@ class CompoundDrugProfileTool(BaseTool):
         if CHEMBL_ID.match(drug):
             out["chembl_id"] = drug.upper()
             out["name_match"] = "identifier"
+            # The same molecule under its ChEMBL id used to come back a
+            # different answer than under its name: aspirin gathered ChEMBL,
+            # OpenTargets, PubChem and RxNorm and reported CID 2244, while
+            # CHEMBL25 gathered ChEMBL alone and reported pubchem_cid null,
+            # over the skip reason "a ChEMBL id was supplied, so no name was
+            # available to look up a PubChem CID". A name was available: it is
+            # in the ChEMBL record this profile reads anyway, and ChEMBL calls
+            # CHEMBL25 "ASPIRIN". Read the record first and use that name, so
+            # both spellings of one molecule answer alike.
+            out["_chembl"] = self._chembl_record(call, out["chembl_id"])
+            named = (out["_chembl"] or {}).get("pref_name")
+            out["resolved_name"] = named
+            if named:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    by_cid = pool.submit(
+                        call,
+                        "pubchem",
+                        "PubChem_get_CID_by_compound_name",
+                        {"name": named},
+                        absence=(
+                            "PubChem holds no compound under ChEMBL's name for "
+                            f"this molecule ({named}), which is the normal "
+                            "answer for an antibody or other biologic"
+                        ),
+                    )
+                    by_rxcui = pool.submit(
+                        call,
+                        "rxnorm",
+                        "RxNorm_find_rxcui",
+                        {"drug_name": named},
+                        absence=(
+                            "RxNorm holds no clinical drug under ChEMBL's name "
+                            f"for this molecule ({named})"
+                        ),
+                    )
+                cid, rx = by_cid.result(), by_rxcui.result()
+                cids = (
+                    ((cid or {}).get("data", {}) or {}).get("IdentifierList", {}) or {}
+                ).get("CID", [])
+                if cids:
+                    out["pubchem_cid"] = cids[0]
+                rxd = (rx or {}).get("data") or {}
+                if rxd.get("primary_rxcui"):
+                    out["rxcui"] = str(rxd["primary_rxcui"])
+                elif rxd.get("rxcuis"):
+                    note(
+                        "rxnorm",
+                        "RxNorm has several concepts for ChEMBL's name for this "
+                        f"molecule: {', '.join(map(str, rxd['rxcuis']))}",
+                    )
+            else:
+                for source, what in (
+                    ("pubchem", "a PubChem CID"),
+                    ("rxnorm", "an RxCUI"),
+                ):
+                    note(
+                        source,
+                        f"ChEMBL holds no preferred name for {out['chembl_id']}, "
+                        f"so there was no name to look up {what} with; pass a "
+                        "drug name to include this source",
+                    )
         else:
             # Three services that do not depend on each other: asked together.
             with ThreadPoolExecutor(max_workers=3) as pool:
@@ -332,17 +400,6 @@ class CompoundDrugProfileTool(BaseTool):
                     f"{', '.join(map(str, rxd['rxcuis']))}",
                 )
 
-        if CHEMBL_ID.match(drug):
-            note(
-                "pubchem",
-                "a ChEMBL id was supplied, so no name was available to look up a "
-                "PubChem CID; pass the drug name to include PubChem",
-            )
-            note(
-                "rxnorm",
-                "a ChEMBL id was supplied, so no name was available to look up an "
-                "RxCUI; pass the drug name to include RxNorm",
-            )
         return out
 
     # ------------------------------------------------------------------ record

@@ -2,7 +2,7 @@
   {
     "name": "SMILES_verify",
     "type": "SMILESVerifyTool",
-    "description": "Parse a SMILES string without RDKit and compute molecular properties: molecular weight, molecular formula, heavy atom count, total atom count, valence electron count, formal charge, ring count, and degrees of unsaturation. Optionally verify computed values against expected constraints (MW, heavy atoms, valence electrons, formula). Supports organic subset atoms (C, N, O, S, P, F, Cl, Br, I), bracket atoms with charges and explicit H, aromatic notation (lowercase), and ring closures. Useful for SMILES validation, property verification, and lightweight cheminformatics without RDKit.",
+    "description": "Parse a SMILES string without RDKit and compute molecular properties: molecular weight, molecular formula, heavy atom count, total atom count, valence electron count, formal charge, ring count, and degrees of unsaturation. Optionally verify computed values against expected constraints (MW, heavy atoms, valence electrons, formula). Reads the organic subset (B, C, N, O, S, P, F, Cl, Br, I) bare and any element in brackets, with charges, explicit H, aromatic notation (lowercase) and ring closures. Molecular weight uses standard atomic weights for the whole periodic table; valence_electrons is defined for the organic subset only and comes back null, with valence_electrons_note saying which element it could not count, for anything else. Useful for SMILES validation, property verification, and lightweight cheminformatics without RDKit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -57,7 +57,11 @@
                   "type": "integer"
                 },
                 "valence_electrons": {
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Total valence electrons, or null when the molecule holds an element this tool does not count them for; valence_electrons_note then names it."
                 },
                 "formal_charge": {
                   "type": "integer"
@@ -87,6 +91,10 @@
                     "null"
                   ],
                   "description": "All atoms including hydrogens, e.g. 12. The heavy-atom count alone understates the molecule."
+                },
+                "valence_electrons_note": {
+                  "type": "string",
+                  "description": "Present only when valence_electrons is null: which element the count is not defined for."
                 }
               }
             }

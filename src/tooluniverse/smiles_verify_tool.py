@@ -11,24 +11,24 @@ No external dependencies. Pure Python with stdlib re only.
 import re
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .formula_parser import ATOMIC_WEIGHTS
 from .tool_registry import register_tool
 
 
-ATOMIC_WEIGHTS = {
-    "H": 1.008,
-    "C": 12.011,
-    "N": 14.007,
-    "O": 15.999,
-    "S": 32.06,
-    "P": 30.974,
-    "F": 18.998,
-    "Cl": 35.45,
-    "Br": 79.904,
-    "I": 126.904,
-}
+# Standard atomic weights come from the shared formula parser, which already
+# holds the whole periodic table for exactly this reason: before this module
+# used it, ATOMIC_WEIGHTS held ten elements and ATOMIC_WEIGHTS.get(sym, 0.0)
+# weighed every other one as nothing, so the tool reported, as a success,
+# 30.07 g/mol for C[Se]C (109.03), 35.45 for [Na+].[Cl-] (58.44), 60.14 for
+# tetramethylsilane (88.22), 111.12 for phenylboronic acid (121.93) and 0.0
+# for [Fe]. One table, one place.
 
 VALENCE_ELECTRONS = {
     "H": 1,
+    # B and b are part of the organic subset _read_organic accepts, so leaving
+    # boron out counted it as zero valence electrons and gave it no standard
+    # valence (hence no implicit hydrogen on borane).
+    "B": 3,
     "C": 4,
     "N": 5,
     "O": 6,
@@ -41,6 +41,7 @@ VALENCE_ELECTRONS = {
 }
 
 STANDARD_VALENCES = {
+    "B": [3],
     "C": [4],
     "N": [3, 5],
     "O": [2],
@@ -280,11 +281,23 @@ def _compute_implicit_h(atoms: list, bonds: list) -> None:
             atom["hcount"] = 0
             continue
 
+        valences = STANDARD_VALENCES[sym]
         bo = bond_order_sum[idx]
-        if atom["aromatic"]:
+        if atom["aromatic"] and bo < min(valences):
+            # An aromatic ring bond written without a symbol is parsed with
+            # order 1, so an aromatic atom is one bond order short of the
+            # delocalised double bond it carries -- hence the +1. It carries
+            # one only when its written bonds leave room for it: thiophene's
+            # sulfur and a trisubstituted aromatic nitrogen contribute a lone
+            # pair to the ring instead, and adding a phantom bond order there
+            # pushed them onto their next standard valence and invented a
+            # hydrogen. Measured before this guard: thiophene c1ccsc1 came
+            # back C4H5S (84.14 g/mol reported as 85.144), thiazole c1cscn1
+            # C3H4NS, benzothiophene c1ccc2sccc2c1 C8H7S, and caffeine
+            # Cn1c(=O)c2c(ncn2C)n(C)c1=O C8H13N4O2 at 197.218 g/mol instead of
+            # C8H10N4O2 at 194.19.
             bo += 1
 
-        valences = STANDARD_VALENCES[sym]
         chosen = None
         for v in sorted(valences):
             if v >= bo:
@@ -306,6 +319,7 @@ def _compute_properties(parsed: Dict) -> Dict:
         heavy_counts[sym] = heavy_counts.get(sym, 0) + 1
         h_count += atom.get("hcount", 0)
 
+    unweighed = sorted(sym for sym in heavy_counts if sym not in ATOMIC_WEIGHTS)
     mw = sum(
         ATOMIC_WEIGHTS.get(sym, 0.0) * count for sym, count in heavy_counts.items()
     )
@@ -314,13 +328,17 @@ def _compute_properties(parsed: Dict) -> Dict:
     heavy_atom_count = sum(heavy_counts.values())
     total_atoms = heavy_atom_count + h_count
 
-    ve = sum(
-        VALENCE_ELECTRONS.get(sym, 0) * count for sym, count in heavy_counts.items()
-    )
-    ve += VALENCE_ELECTRONS["H"] * h_count
-
+    # VALENCE_ELECTRONS covers the organic subset only. Counting an element
+    # outside it as zero reported, for example, 14 valence electrons for
+    # C[Se]C. Where the count is not defined, say so instead of guessing it.
+    undefined_ve = sorted(sym for sym in heavy_counts if sym not in VALENCE_ELECTRONS)
     formal_charge = sum(atom["charge"] for atom in atoms)
-    ve -= formal_charge
+    if undefined_ve:
+        ve = None
+    else:
+        ve = sum(VALENCE_ELECTRONS[sym] * count for sym, count in heavy_counts.items())
+        ve += VALENCE_ELECTRONS["H"] * h_count
+        ve -= formal_charge
 
     formula = dict(heavy_counts)
     if h_count > 0:
@@ -347,6 +365,8 @@ def _compute_properties(parsed: Dict) -> Dict:
         "h_count": h_count,
         "ring_count": ring_count,
         "degrees_of_unsaturation": dou,
+        "elements_without_a_known_weight": unweighed,
+        "elements_without_a_valence_electron_count": undefined_ve,
     }
 
 
@@ -395,6 +415,32 @@ class SMILESVerifyTool(BaseTool):
             "ring_count": props["ring_count"],
             "degrees_of_unsaturation": props["degrees_of_unsaturation"],
         }
+
+        unweighed = props["elements_without_a_known_weight"]
+        if unweighed:
+            # The weight would be short by whatever these atoms weigh, and a
+            # number that is simply wrong is worse than none.
+            return {
+                "status": "error",
+                "error": (
+                    "No standard atomic weight for: "
+                    f"{', '.join(unweighed)}. The molecular weight would be "
+                    "short by the mass of those atoms, so it is not reported. "
+                    f"The formula parsed as {formula_str}."
+                ),
+                "data": {
+                    "smiles": smiles,
+                    "molecular_formula": formula_str,
+                    "elements_without_a_known_weight": unweighed,
+                },
+            }
+        undefined_ve = props["elements_without_a_valence_electron_count"]
+        if undefined_ve:
+            data["valence_electrons_note"] = (
+                "valence_electrons is null: this tool defines a valence-electron "
+                f"count for the organic subset only, not for {', '.join(undefined_ve)}. "
+                "Every other value above is unaffected."
+            )
 
         # Check constraints if provided
         checks = []
