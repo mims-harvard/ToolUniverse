@@ -1,7 +1,7 @@
 """
 arrayexpress_get_experiment_samples
 
-Get sample information for an ArrayExpress experiment. Returns sample metadata including sample n...
+Get sample information for an ArrayExpress experiment, as BioStudies holds it: GROUPED, not one r...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def arrayexpress_get_experiment_samples(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get sample information for an ArrayExpress experiment. Returns sample metadata including sample n...
+    Get sample information for an ArrayExpress experiment, as BioStudies holds it: GROUPED, not one r...
 
     Parameters
     ----------

@@ -17,6 +17,13 @@ from .tool_registry import register_tool
 # Base of the NCBI GEO FTP-over-HTTPS supplementary file tree.
 GEO_FTP_BASE = "https://ftp.ncbi.nlm.nih.gov/geo"
 
+# One row of an NCBI FTP-over-HTTPS directory listing: the link, then the
+# plain text that follows it ("2020-05-06 21:44  1.8M") before the next tag.
+_LISTING_ENTRY = re.compile(r'<a href="([^"]+)"[^>]*>[^<]*</a>([^<\n]*)')
+_LISTING_TAIL = re.compile(
+    r"^\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s+([\d.]+[KMGTP]?|-)\s*$"
+)
+
 # GEO numbers its records by type: GSE1000 is 200001000, GPL570 is 100000570.
 _ACCESSION = re.compile(r"(GDS|GPL|GSE|GSM)(\d+)", re.IGNORECASE)
 _UID_OFFSET = {"gds": 0, "gpl": 100_000_000, "gse": 200_000_000, "gsm": 300_000_000}
@@ -247,9 +254,14 @@ class GEORESTTool(NCBIEUtilsTool):
     def _list_supplementary_files(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List downloadable supplementary/raw files for a GEO Series/Sample.
 
-        Series (GSE*) expose a structured filelist.txt TSV (Archive/File, Name,
-        Time, Size, Type). Samples (GSM*) have no filelist.txt, so the suppl/
-        directory HTML listing is parsed instead.
+        Most Series (GSE*) expose a structured filelist.txt TSV (Archive/File,
+        Name, Time, Size, Type), but a third of them do not (measured over 15
+        Series on 2026-12-29: GSE68086, GSE75748, GSE103322, GSE121212 and
+        GSE131907 answer HTTP 404 for filelist.txt while their suppl/ directory
+        lists 1 to 6 downloadable files). Those answered "No supplementary
+        filelist found ... (HTTP 404)" as an error, so files that exist were
+        reported as absent. The suppl/ directory listing -- the route Samples
+        (GSM*, which never have a filelist.txt) already used -- is read instead.
         """
         try:
             accession = str(arguments.get("accession", "")).strip().upper()
@@ -273,7 +285,25 @@ class GEORESTTool(NCBIEUtilsTool):
             base = f"{GEO_FTP_BASE}/{subdir}/{bucket}/{accession}/suppl"
 
             if kind == "series":
-                return self._parse_filelist(accession, base)
+                listed = self._parse_filelist(accession, base)
+                if listed is not None:
+                    return listed
+                fallback = self._parse_suppl_dir(accession, base)
+                if fallback.get("status") == "success":
+                    fallback["data"]["note"] = (
+                        f"{accession} has no suppl/filelist.txt, so these files "
+                        "were read from the suppl/ directory listing. That "
+                        "listing has no Archive/File column and reports each "
+                        "size rounded to the two figures it displays (e.g. "
+                        "'1.8M'), not an exact byte count."
+                    )
+                elif fallback.get("status") == "error":
+                    fallback["error"] = (
+                        f"No supplementary files found for {accession}: neither "
+                        f"{base}/filelist.txt nor the {base}/ directory listing "
+                        "is served (HTTP 404)."
+                    )
+                return fallback
             return self._parse_suppl_dir(accession, base)
 
         except requests.exceptions.Timeout:
@@ -292,16 +322,16 @@ class GEORESTTool(NCBIEUtilsTool):
                 "error": f"Failed to list supplementary files: {str(e)}",
             }
 
-    def _parse_filelist(self, accession: str, base: str) -> Dict[str, Any]:
-        """Parse a Series filelist.txt TSV into structured file records."""
+    def _parse_filelist(self, accession: str, base: str):
+        """Parse a Series filelist.txt TSV into structured file records.
+
+        Returns None when the Series has no filelist.txt, so the caller can
+        read the suppl/ directory listing instead.
+        """
         url = f"{base}/filelist.txt"
         resp = requests.get(url, timeout=self.timeout)
         if resp.status_code == 404:
-            return {
-                "status": "error",
-                "error": f"No supplementary filelist found for {accession} (HTTP 404)",
-                "url": url,
-            }
+            return None
         resp.raise_for_status()
 
         files = []
@@ -357,7 +387,7 @@ class GEORESTTool(NCBIEUtilsTool):
 
         files = []
         seen = set()
-        for href in re.findall(r'href="([^"]+)"', resp.text):
+        for href, tail in _LISTING_ENTRY.findall(resp.text):
             # Skip parent links, absolute paths, and external policy links.
             if href.startswith("/") or href.startswith("http") or href.startswith("?"):
                 continue
@@ -366,13 +396,20 @@ class GEORESTTool(NCBIEUtilsTool):
             if href in seen:
                 continue
             seen.add(href)
-            files.append(
-                {
-                    "kind": "File",
-                    "name": href,
-                    "download_url": f"{base}/{href}",
-                }
-            )
+            record = {
+                "kind": "File",
+                "name": href,
+                "download_url": f"{base}/{href}",
+            }
+            # The listing prints each file's date and size next to its link
+            # ("2020-05-06 21:44  1.8M"); both were dropped, leaving the caller
+            # with a bare file name although the directory states the size.
+            matched = _LISTING_TAIL.match(tail)
+            if matched:
+                record["modified"] = matched.group(1)
+                if matched.group(2) != "-":
+                    record["size"] = matched.group(2)
+            files.append(record)
 
         return {
             "status": "success",

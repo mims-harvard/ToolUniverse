@@ -230,7 +230,7 @@
   {
     "type": "ArrayExpressRESTTool",
     "name": "arrayexpress_get_experiment_samples",
-    "description": "Get sample information for an ArrayExpress experiment. Returns sample metadata including sample names, characteristics (e.g., organism part, developmental stage), experimental factors, and technical details from the original ArrayExpress MAGE-TAB annotations.",
+    "description": "Get sample information for an ArrayExpress experiment, as BioStudies holds it: GROUPED, not one row per sample. 'data' is one row per distinct combination of source characteristics (organism part, age, disease state ...), 'experimental_factor_groups' one row per distinct combination of the experimental factors, and each row's 'No. of Samples' says how many samples it covers; 'declared_sample_count' is the experiment's own total, so 4 rows can describe 1344 samples. Each row lists the samples it stands for in 'Sample Identifiers' (ENA sample accessions or raw data file names) when the experiment records them. Some experiments publish no grouped rows at all: then 'data' is empty, 'study_characteristics' carries the study-level values, and 'note' names the experiment's SDRF file, which is the only per-sample table and is listed by arrayexpress_get_experiment_files. 'note' is always present and says which of the two cases this answer is.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -250,11 +250,21 @@
     },
     "return_schema": {
       "type": "array",
-      "description": "List of samples with their attributes",
+      "description": "One row per distinct combination of source characteristics, NOT one row per sample. Empty for an experiment that publishes no grouped rows; the answer's 'note' and 'study_characteristics' cover that case, and 'experimental_factor_groups' carries the same shape for the experimental factors.",
       "items": {
         "type": "object",
-        "description": "Sample with key-value pairs of attributes",
+        "description": "A group of samples as key-value pairs of attributes",
         "properties": {
+          "Sample Identifiers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The samples this row stands for, as ENA sample accessions (ERS...) or raw data file names. Absent when the experiment records none; it is the only place BioStudies names them."
+          },
           "No": {
             "type": [
               "integer",
@@ -290,6 +300,9 @@
     "test_examples": [
       {
         "experiment_id": "E-GEOD-33447"
+      },
+      {
+        "experiment_id": "E-GEOD-50874"
       }
     ]
   }
