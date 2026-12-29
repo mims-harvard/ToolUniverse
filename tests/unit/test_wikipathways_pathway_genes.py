@@ -34,8 +34,7 @@ def _bindings(rows):
     return {
         "results": {
             "bindings": [
-                {"gene": {"value": g}, "gene_label": {"value": lbl}}
-                for g, lbl in rows
+                {"gene": {"value": g}, "gene_label": {"value": lbl}} for g, lbl in rows
             ]
         }
     }
@@ -55,12 +54,13 @@ def _run(arguments, rows=_ROWS):
     captured = {}
 
     def fake_sparql(query, timeout=30):
+        if query.lstrip().startswith("PREFIX dc:") and "ASK" in query:
+            # The existence probe the tool runs when no gene product matched.
+            return {"head": {"link": []}, "boolean": True}
         captured["query"] = query
         return _bindings(rows)
 
-    with patch(
-        "tooluniverse.wikipathways_ext_tool._sparql", side_effect=fake_sparql
-    ):
+    with patch("tooluniverse.wikipathways_ext_tool._sparql", side_effect=fake_sparql):
         result = _make().run(arguments)
     return result, captured.get("query", "")
 

@@ -393,6 +393,27 @@ class KEGGExtTool(BaseTool):
         pathway_ids = _parse_tsv_column(response.text, column=1)
 
         if not pathway_ids:
+            # /link/pathway answers HTTP 200 with an empty body both for a gene
+            # KEGG files in no pathway (hsa:79712) and for a gene it does not
+            # hold at all (hsa:99999999, or the human Entrez id under another
+            # organism's code: mmu:7157). Both read as "this gene is in 0 KEGG
+            # pathways", which for the second is an answer about a gene that
+            # does not exist. KEGG's own entry endpoint tells them apart; one
+            # extra request, and only when there are no links.
+            entry = requests.get(f"{KEGG_BASE_URL}/get/{gene_id}", timeout=self.timeout)
+            if entry.status_code in (400, 404):
+                org_prefix, _, id_part = gene_id.partition(":")
+                return {
+                    "status": "error",
+                    "error": (
+                        f"KEGG has no gene {gene_id}, so it has no pathways rather "
+                        f"than none recorded. Check that '{id_part}' is the gene ID "
+                        f"organism '{org_prefix}' uses -- KEGG gene IDs are "
+                        "organism-specific, so a human Entrez ID does not name the "
+                        "same gene under 'mmu' or 'rno'. Pass gene_symbol with "
+                        "organism to look the ID up by symbol."
+                    ),
+                }
             return {
                 "status": "success",
                 "data": {
@@ -400,7 +421,14 @@ class KEGGExtTool(BaseTool):
                     "pathway_count": 0,
                     "pathways": [],
                 },
-                "metadata": {"source": "KEGG REST API", "gene_id": gene_id},
+                "metadata": {
+                    "source": "KEGG REST API",
+                    "gene_id": gene_id,
+                    "note": (
+                        f"KEGG holds an entry for {gene_id} but files it in no "
+                        "pathway. This is a real empty result, not an unknown gene."
+                    ),
+                },
             }
 
         # Batch-fetch pathway names for this organism

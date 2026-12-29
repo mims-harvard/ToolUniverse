@@ -528,6 +528,15 @@ class SIGNORTool(BaseTool):
             "score",
         ]
         rows = _parse_tsv(resp.text, path_cols, has_header=True)
+        if not rows:
+            # getPathwayData.php answers an id it does not know with its header
+            # row and nothing else -- 308 bytes, HTTP 200 -- so the emptiness
+            # test above (which looks for an empty body) never fired and a
+            # misspelled or invented pathway id was reported as a curated
+            # pathway holding no relations. Ask SIGNOR's own pathway list which
+            # of the two it is; one extra request, and only when the answer is
+            # empty.
+            return self._empty_pathway_answer(pathway_id)
         page, pagination = _paginate(rows, params, 100)
         interactions = [_format_interaction(row) for row in page]
         return {
@@ -536,6 +545,56 @@ class SIGNORTool(BaseTool):
             "metadata": {
                 "pathway_id": pathway_id,
                 **pagination,
+            },
+        }
+
+    def _empty_pathway_answer(self, pathway_id: str) -> Dict[str, Any]:
+        """Tell an unknown pathway id apart from one SIGNOR curates no relations for."""
+        listing = self._list_pathways({})
+        if listing.get("status") != "success":
+            return {
+                "status": "error",
+                "error": (
+                    f"SIGNOR returned no relations for pathway '{pathway_id}', and its "
+                    "pathway list could not be read to confirm whether that id exists: "
+                    f"{listing.get('error')}"
+                ),
+            }
+        known = {str(p.get("pathway_id", "")) for p in listing.get("data", [])}
+        if str(pathway_id) not in known:
+            matches = [
+                p
+                for p in known
+                if str(pathway_id).strip().lower() in p.lower()
+                or p.lower() in str(pathway_id).strip().lower()
+            ]
+            hint = (
+                f" Closest ids SIGNOR lists: {', '.join(sorted(matches)[:5])}."
+                if matches
+                else ""
+            )
+            return {
+                "status": "error",
+                "error": (
+                    f"SIGNOR has no pathway '{pathway_id}'. Its pathway list holds "
+                    f"{len(known)} ids; get them with SIGNOR_list_pathways.{hint}"
+                ),
+            }
+        return {
+            "status": "success",
+            "data": [],
+            "metadata": {
+                "pathway_id": pathway_id,
+                "total_interactions": 0,
+                "returned": 0,
+                "offset": 0,
+                "has_more": False,
+                "next_offset": None,
+                "note": (
+                    f"'{pathway_id}' is a pathway SIGNOR lists, but SIGNOR curates no "
+                    "causal relations for it. This is an empty pathway, not an "
+                    "unknown id."
+                ),
             },
         }
 

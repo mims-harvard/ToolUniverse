@@ -4,6 +4,7 @@ import requests
 from typing import Any, Dict, List, Union
 from .base_tool import BaseTool
 from .http_utils import redact_url_secrets
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 BIOGRID_BASE_URL = "https://webservice.thebiogrid.org"
@@ -35,11 +36,8 @@ class BioGRIDRESTTool(BaseTool):
         """Build URL for BioGRID API request."""
         return BIOGRID_BASE_URL + self.endpoint_template
 
-    _ORGANISM_MAP = {
-        "homo sapiens": 9606,
-        "mus musculus": 10090,
-        "saccharomyces cerevisiae": 559292,
-    }
+    # BioGRID files these species under a strain's taxon id, not the species'.
+    _BIOGRID_TAXID = TAXID(yeast="559292")
 
     # Maps argument keys to their BioGRID API parameter names (pipe-delimited).
     _LIST_PARAM_MAP = {
@@ -76,12 +74,26 @@ class BioGRIDRESTTool(BaseTool):
             if arg_key in arguments and arguments[arg_key]:
                 params[api_key_name] = _join_pipe_delimited(arguments[arg_key])
 
-        if "organism" in arguments:
-            organism = arguments["organism"]
-            params["taxId"] = self._ORGANISM_MAP.get(organism.lower(), organism)
+        organism = arguments.get("organism")
+        if organism is not None and str(organism).strip():
+            # @species_params has already rewritten a name ('human',
+            # 'Drosophila melanogaster') as the taxon id BioGRID wants.
+            params["taxId"] = organism
         else:
-            # Feature-120B-002: default to human (9606) to avoid returning multi-species results
-            params["taxId"] = 9606
+            # Only the tools whose own schema declares an organism default get
+            # one. BioGRID_search_by_pubmed's schema says "Leave empty for all
+            # organisms" and declares no default, yet every call without an
+            # organism was pinned to taxId=9606, so a publication reporting a
+            # yeast, fly or worm screen came back as a paper with no
+            # interactions in it.
+            default = (
+                self.tool_config.get("parameter", {})
+                .get("properties", {})
+                .get("organism", {})
+                .get("default")
+            )
+            if default is not None:
+                params["taxId"] = default
 
         # Note: BioGRID API does not support filtering by "physical"/"genetic" via evidenceList.
         # The interaction_type parameter is informational only; filtering must be done client-side
@@ -141,6 +153,7 @@ class BioGRIDRESTTool(BaseTool):
                 "error": f"Unexpected error: {redact_url_secrets(str(e))}",
             }
 
+    @species_params(organism=_BIOGRID_TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the tool with given arguments."""
         # Normalize singular aliases to expected list parameters

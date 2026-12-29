@@ -274,6 +274,39 @@ class IntActRESTTool(BaseTool):
 
         return params
 
+    @staticmethod
+    def _reject_unsupported_depth(arguments: Dict[str, Any]):
+        """Refuse a multi-hop request this tool cannot answer.
+
+        ``depth`` was declared (1-3, "2 for 2-hop network") and schema-validated
+        but never read: every value built the same EBI Search request and
+        returned the same one-hop edge list, so depth=2 and depth=3 were
+        answered with the direct interactions of the queried protein and
+        reported as a success. The records come from EBI Search's
+        intact-interactions domain, which indexes one interaction per document
+        and has no graph traversal, so there is nothing to forward the value to.
+        Say so instead of silently answering a different question.
+        """
+        depth = arguments.get("depth")
+        if depth is None or depth == 1:
+            return None
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
+            return {
+                "status": "error",
+                "error": "depth must be a positive integer; only depth=1 is supported.",
+            }
+        return {
+            "status": "error",
+            "error": (
+                f"intact_get_interaction_network cannot return a {depth}-hop network: "
+                "it reads EBI Search's intact-interactions index, which holds one "
+                "interaction per record and offers no graph traversal, so only "
+                "depth=1 (the direct interactions of the queried interactor) can be "
+                "answered. Call it with depth=1 and then query each partner "
+                "accession in turn to expand the network one hop at a time."
+            ),
+        }
+
     @species_params(taxid=TAXID_OR_NAME, species=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the IntAct API call"""
@@ -293,6 +326,11 @@ class IntActRESTTool(BaseTool):
                     break
 
         tool_name = self.tool_config.get("name", "")
+
+        if tool_name == "intact_get_interaction_network":
+            refusal = self._reject_unsupported_depth(arguments)
+            if refusal:
+                return refusal
 
         # Use Complex Web Service for complex queries
         if tool_name == "intact_get_interactions_by_complex":
@@ -674,6 +712,12 @@ class IntActRESTTool(BaseTool):
                 }
 
             note = "Data retrieved via EBI Search API (intact-interactions domain). Use interaction_ids to get details with intact_get_interaction_details or intact_get_interaction_network."
+            if tool_name == "intact_get_interaction_network":
+                note += (
+                    " These are the direct (one-hop) interactions of the queried "
+                    "interactor only; build a wider network by querying each partner "
+                    "in turn."
+                )
             if tool_name == "intact_get_interactions_by_organism":
                 note = "Interactions retrieved via EBI Search API (intact-interactions domain) filtered by organism taxonomy ID. Use interaction_ids to get detailed interaction information."
 

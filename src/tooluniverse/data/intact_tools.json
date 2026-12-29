@@ -577,7 +577,7 @@
   {
     "type": "IntActRESTTool",
     "name": "intact_get_interaction_network",
-    "description": "Get interaction network centered on a specific interactor. Uses EBI Search API (IntAct domain) for reliable access. Accepts IntAct identifiers (e.g., 'EBI-1004115'), UniProt IDs (e.g., 'P04637'), or gene names (e.g., 'BRCA1'). Returns interactions with interaction IDs in the 'interaction_ids' field. These IDs can be used with intact_get_interaction_details for detailed information.",
+    "description": "Get interaction network centered on a specific interactor. Uses EBI Search API (IntAct domain) for reliable access. Accepts IntAct identifiers (e.g., 'EBI-1004115'), UniProt IDs (e.g., 'P04637'), or gene names (e.g., 'BRCA1'). Returns interactions with interaction IDs in the 'interaction_ids' field. These IDs can be used with intact_get_interaction_details for detailed information. Returns the direct (one-hop) interactions of the queried interactor only.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -603,10 +603,10 @@
         },
         "depth": {
           "type": "integer",
-          "description": "Network depth: 1 for direct interactions only, 2 for 2-hop network, etc. (default: 1)",
+          "description": "Network depth. Only depth=1 is supported: the index behind this tool holds one interaction per record and cannot traverse a graph, so a larger value is refused rather than answered with the one-hop list. Expand further by querying each partner accession in turn.",
           "default": 1,
           "minimum": 1,
-          "maximum": 3
+          "maximum": 1
         },
         "limit": {
           "type": "integer",
