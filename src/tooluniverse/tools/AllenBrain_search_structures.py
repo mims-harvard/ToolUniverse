@@ -1,7 +1,7 @@
 """
 AllenBrain_search_structures
 
-Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Metadata re...
+Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Allen holds...
 """
 
 from typing import Any, Optional, Callable
@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def AllenBrain_search_structures(
     acronym: Optional[str] = None,
     name: Optional[str] = None,
+    species: Optional[str] = None,
+    graph_id: Optional[int] = None,
     num_rows: Optional[int] = 50,
     start_row: Optional[int] = 0,
     *,
@@ -19,7 +21,7 @@ def AllenBrain_search_structures(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Metadata re...
+    Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Allen holds...
 
     Parameters
     ----------
@@ -27,6 +29,10 @@ def AllenBrain_search_structures(
         Structure acronym, matched exactly: case carries meaning here ('IC' is the in...
     name : str
         Structure name for partial match (alternative to acronym). Example: 'hippocam...
+    species : str
+        Restrict the search to the structure graphs Allen labels with this species: '...
+    graph_id : int
+        Restrict the search to one Allen structure graph: 1 = Mouse Brain Atlas (the ...
     num_rows : int
         Results per page (1-2000).
     start_row : int
@@ -50,6 +56,8 @@ def AllenBrain_search_structures(
         for k, v in {
             "acronym": acronym,
             "name": name,
+            "species": species,
+            "graph_id": graph_id,
             "num_rows": num_rows,
             "start_row": start_row,
         }.items()

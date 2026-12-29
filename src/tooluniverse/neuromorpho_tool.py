@@ -10,6 +10,8 @@ API Documentation: https://neuromorpho.org/apiReference.html
 No authentication required.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -99,6 +101,75 @@ class NeuroMorphoTool(BaseTool):
                 "status": "error",
                 "error": f"Unexpected error querying NeuroMorpho: {str(e)}",
             }
+
+    def _valid_fields(self, kind: str) -> Any:
+        """The field names NeuroMorpho will search, from its own /fields route.
+
+        ``kind`` is 'neuron' or 'literature'; the two use different spellings
+        for the same thing ('brain_region' against 'brainRegion'). Returns None
+        when the list cannot be read, so a rejection is still reported.
+        """
+        cached = getattr(self, "_field_cache", None)
+        if cached is None:
+            cached = self._field_cache = {}
+        if kind not in cached:
+            try:
+                response = requests.get(
+                    f"{NEUROMORPHO_BASE_URL}/{kind}/fields", timeout=self.timeout
+                )
+                response.raise_for_status()
+                body = response.json()
+            except Exception:
+                return None
+            names = None
+            if isinstance(body, dict):
+                for value in body.values():
+                    if isinstance(value, list):
+                        names = [str(item) for item in value]
+                        break
+            cached[kind] = names
+        return cached[kind]
+
+    def _rejected_query(self, data: Any, kind: str, fields: Dict[str, Any]):
+        """An error NeuroMorpho answers with HTTP 200, or None.
+
+        A query naming a field the index does not have comes back as
+        ``{"status": 500, "error": ..., "message": "... undefined field
+        brain_region ..."}`` with HTTP 200 and no ``_embedded`` block, so
+        reading the rows alone reported 'success, 0 results' for a query the
+        service had refused.
+        """
+        if not isinstance(data, dict) or "message" not in data:
+            return None
+        if "_embedded" in data or "fields" in data or "page" in data:
+            return None
+        message = str(data.get("message") or "").strip()
+        detail = message.split(";")[0][:300] or "query refused"
+        # Two shapes carry the same cause: "undefined field X" from a search,
+        # and a Solr stats URL carrying stats.field=X from the /fields route.
+        undefined = re.search(r"undefined field (\S+)", message)
+        if undefined is None:
+            undefined = re.search(r"stats\.field=([^&\s]+)", message)
+        if undefined is not None:
+            detail = f"the index has no field '{undefined.group(1)}'"
+        parameter = None
+        valid = self._valid_fields(kind)
+        if valid is not None:
+            for name, value in fields.items():
+                if value and str(value) not in valid:
+                    parameter = name
+                    break
+        error = f"NeuroMorpho refused the query: {detail}"
+        if valid is not None:
+            error += (
+                f". The searchable {kind} fields are: {', '.join(valid)}."
+                " NeuroMorpho spells neuron and publication fields differently"
+                " (brain_region against brainRegion)."
+            )
+        result = {"status": "error", "error": error}
+        if parameter:
+            result["parameter"] = parameter
+        return result
 
     def _get_neuron_by_id(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get a neuron by its numeric ID or name."""
@@ -232,6 +303,14 @@ class NeuroMorphoTool(BaseTool):
         response.raise_for_status()
         data = response.json()
 
+        refused = self._rejected_query(
+            data,
+            "neuron",
+            {"query_field": query_field, "filter_field": filter_field},
+        )
+        if refused:
+            return refused
+
         neurons = data.get("_embedded", {}).get("neuronResources", [])
         page_info = data.get("page", {})
 
@@ -297,6 +376,10 @@ class NeuroMorphoTool(BaseTool):
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         data = response.json()
+
+        refused = self._rejected_query(data, "literature", {"query_field": query_field})
+        if refused:
+            return refused
 
         articles = data.get("_embedded", {}).get("publicationResources", [])
         page_info = data.get("page", {})
@@ -372,6 +455,10 @@ class NeuroMorphoTool(BaseTool):
         response = requests.get(url, params=params, timeout=self.timeout)
         response.raise_for_status()
         data = response.json()
+
+        refused = self._rejected_query(data, "neuron", {"field_name": field_name})
+        if refused:
+            return refused
 
         fields = data.get("fields", [])
         page_info = data.get("page", {})

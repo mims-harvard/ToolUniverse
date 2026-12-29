@@ -16,6 +16,118 @@ from .tool_registry import register_tool
 
 ALLEN_BRAIN_BASE_URL = "https://api.brain-map.org/api/v2"
 
+# Allen's own StructureGraph table, read live from
+# model::StructureGraph on 2026-12-29. A structure id is only unique inside
+# one graph: 'CA1' alone matches nine structures spread over the adult mouse
+# atlas, two developing-mouse atlases and the human atlas, and the record
+# itself names only the numeric graph_id. The species is the one the graph's
+# own name states; graphs whose name names no species keep None.
+_STRUCTURE_GRAPHS = {
+    1: ("Mouse Brain Atlas", "mouse"),
+    2: ("Mouse Spinal Cord Segments", "mouse"),
+    3: ("Human Brain: ISH Sampling", "human"),
+    4: ("Developing Mouse Brain Atlas (April 2009)", "mouse"),
+    5: ("Mouse Spinal Cord Atlas", "mouse"),
+    8: ("Non-Human Primate Brain Atlas", "non-human primate"),
+    10: ("Human Brain Atlas", "human"),
+    13: ("Developing Mouse Brain Atlas (March 2010)", "mouse"),
+    15: ("Glioblastoma", None),
+    16: ("Developing Human Brain Atlas", "human"),
+    17: ("Developing Mouse 3", "mouse"),
+    112755225: (
+        "Developing Mouse Brain Atlas for manual annotation project (September 2010)",
+        "mouse",
+    ),
+    121136656: ("Developing Human Brain: ISH Sampling", "human"),
+    308884502: ("Mouse: Sampling", "mouse"),
+    552241923: ("Cortical Layers for Mouse Cell Types", "mouse"),
+    573995413: ("Cortical Layers for Human Cell Types", "human"),
+    1023285326: ("Uber-anatomy Ontology", None),
+}
+
+_GRAPH_SPECIES = sorted(
+    {species for _, species in _STRUCTURE_GRAPHS.values() if species}
+)
+
+
+def _graph_note(graph_id):
+    """Name the atlas (and species) a structure id belongs to."""
+    name, species = _STRUCTURE_GRAPHS.get(graph_id, (None, None))
+    return {
+        "graph_id": graph_id,
+        "structure_graph_name": name,
+        "species": species,
+    }
+
+
+def _annotate_structures(records):
+    """Add the atlas/species label to every structure record in place."""
+    for record in records:
+        if isinstance(record, dict):
+            record["structure_graph"] = _graph_note(record.get("graph_id"))
+    return records
+
+
+def _graphs_on_page(records):
+    """The distinct atlases a page of structures came from."""
+    seen = {}
+    for record in records:
+        if isinstance(record, dict):
+            graph_id = record.get("graph_id")
+            seen.setdefault(graph_id, _graph_note(graph_id))
+    return list(seen.values())
+
+
+def _graph_filter(arguments):
+    """Turn graph_id/species into an RMA clause; returns (clause, note, error)."""
+    graph_id = arguments.get("graph_id")
+    species = arguments.get("species")
+    if graph_id is not None:
+        if isinstance(graph_id, bool) or not isinstance(graph_id, int):
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "graph_id must be an integer structure-graph id",
+                    "parameter": "graph_id",
+                },
+            )
+        if species:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": "Give graph_id or species, not both.",
+                    "parameter": "species",
+                },
+            )
+        return f"[graph_id$eq{graph_id}]", {"graph_id": graph_id}, None
+    if species:
+        wanted = str(species).strip().lower()
+        ids = [
+            gid
+            for gid, (_, graph_species) in sorted(_STRUCTURE_GRAPHS.items())
+            if graph_species == wanted
+        ]
+        if not ids:
+            return (
+                None,
+                None,
+                {
+                    "status": "error",
+                    "error": (
+                        f"No Allen structure graph is labelled species '{species}'. "
+                        f"Known species: {', '.join(_GRAPH_SPECIES)}."
+                    ),
+                    "parameter": "species",
+                },
+            )
+        clause = "[graph_id$in" + ",".join(str(gid) for gid in ids) + "]"
+        return clause, {"species": wanted, "graph_ids": ids}, None
+    return "", None, None
+
 
 def _query_failure(result):
     """Turn an RMA ``success: false`` body into an error that says why.
@@ -261,16 +373,22 @@ class AllenBrainTool(BaseTool):
         if bad:
             return bad
 
+        graph_clause, graph_note, graph_error = _graph_filter(arguments)
+        if graph_error:
+            return graph_error
+
         folded = False
         if acronym:
             result, folded = self._acronym_query(
-                "model::Structure,rma::criteria,[acronym${op}'{value}']",
+                "model::Structure,rma::criteria,[acronym${op}'{value}']" + graph_clause,
                 acronym,
                 num_rows,
                 start_row,
             )
         elif name:
-            criteria = f"model::Structure,rma::criteria,[name$il'*{name}*']"
+            criteria = (
+                f"model::Structure,rma::criteria,[name$il'*{name}*']" + graph_clause
+            )
             result = self._make_rma_query(
                 criteria, num_rows=num_rows, start_row=start_row
             )
@@ -281,9 +399,13 @@ class AllenBrainTool(BaseTool):
         if failure:
             return failure
 
-        records = result.get("msg", [])
+        records = _annotate_structures(result.get("msg", []))
         metadata = self._page_metadata(result, len(records), num_rows, start_row)
         metadata.update(_match_note(bool(acronym), folded))
+        # A structure id is only unique inside one graph, and the same acronym
+        # exists in the mouse, developing-mouse and human atlases at once.
+        metadata["graph_filter"] = graph_note
+        metadata["structure_graphs_on_page"] = _graphs_on_page(records)
         return {
             "status": "success",
             "data": records,
@@ -311,11 +433,15 @@ class AllenBrainTool(BaseTool):
             "genes[acronym${op}'{value}'],"
             f"products[id$eq{product_id}]"
         )
+        # `products` is included so the answer names the product it is about.
+        # Product 2 is Allen's *Human* Brain Microarray, and a case-folded
+        # acronym match crosses species silently: gene_acronym='Gad1' with
+        # product_id=2 answers with 153 human GAD1 microarray datasets.
         result = self._make_rma_query(
             template.format(op="eq", value=gene_acronym),
             num_rows=num_rows,
             start_row=start_row,
-            include="genes",
+            include="genes,products",
         )
         folded = False
         if result.get("success") and not result.get("msg") and start_row == 0:
@@ -323,7 +449,7 @@ class AllenBrainTool(BaseTool):
                 template.format(op="il", value=gene_acronym),
                 num_rows=num_rows,
                 start_row=start_row,
-                include="genes",
+                include="genes,products",
             )
             if fallback.get("success") and fallback.get("msg"):
                 result, folded = fallback, True
@@ -334,23 +460,58 @@ class AllenBrainTool(BaseTool):
         all_records = result.get("msg", [])
         # Filter out QC-failed experiments so callers only see usable datasets
         records = [r for r in all_records if not r.get("failed", False)]
+        metadata = {
+            **self._page_metadata(result, len(records), num_rows, start_row),
+            "total_results": None,
+            "total_results_is_exact": False,
+            "total_results_including_failed": result.get(
+                "total_rows", len(all_records)
+            ),
+            "failed_rows_on_page": len(all_records) - len(records),
+            "usable_total_is_unknown": True,
+            "gene_acronym": gene_acronym,
+            "product_id": product_id,
+            **_match_note(True, folded),
+            **self._product_and_species(all_records, gene_acronym),
+        }
         return {
             "status": "success",
             "data": records,
-            "metadata": {
-                **self._page_metadata(result, len(records), num_rows, start_row),
-                "total_results": None,
-                "total_results_is_exact": False,
-                "total_results_including_failed": result.get(
-                    "total_rows", len(all_records)
-                ),
-                "failed_rows_on_page": len(all_records) - len(records),
-                "usable_total_is_unknown": True,
-                "gene_acronym": gene_acronym,
-                "product_id": product_id,
-                **_match_note(True, folded),
-            },
+            "metadata": metadata,
         }
+
+    @staticmethod
+    def _product_and_species(records, requested_acronym):
+        """Name the product and species the returned datasets are about."""
+        products, species, acronyms = [], [], []
+        for record in records:
+            for product in record.get("products") or []:
+                name = product.get("name")
+                if name and name not in products:
+                    products.append(name)
+                organism = product.get("species")
+                if organism and organism not in species:
+                    species.append(organism)
+            for gene in record.get("genes") or []:
+                acronym = gene.get("acronym")
+                if acronym and acronym not in acronyms:
+                    acronyms.append(acronym)
+        note = {
+            "product_names": products or None,
+            "product_species": species or None,
+            "gene_acronyms_matched": acronyms or None,
+        }
+        crossed = [acronym for acronym in acronyms if acronym != str(requested_acronym)]
+        if crossed:
+            note["gene_acronym_differs_from_request"] = (
+                f"Requested '{requested_acronym}', matched "
+                f"{', '.join(repr(a) for a in crossed)}"
+                + (f" in {', '.join(species)} data" if species else "")
+                + ". Allen spells a gene differently per organism, so check "
+                "product_species before reading these as the species you asked "
+                "about."
+            )
+        return note
 
     def _get_structure_unionize(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get quantified per-structure expression values for an ISH dataset.
@@ -412,7 +573,7 @@ class AllenBrainTool(BaseTool):
         if failure:
             return failure
 
-        records = result.get("msg", [])
+        records = _annotate_structures(result.get("msg", []))
         if not records:
             return {
                 "status": "error",
@@ -422,5 +583,10 @@ class AllenBrainTool(BaseTool):
         return {
             "status": "success",
             "data": records[0],
-            "metadata": {"total_results": 1},
+            "metadata": {
+                "total_results": 1,
+                # The same acronym exists in several Allen atlases, so the id
+                # alone does not say which species or atlas it belongs to.
+                "structure_graph": records[0]["structure_graph"],
+            },
         }

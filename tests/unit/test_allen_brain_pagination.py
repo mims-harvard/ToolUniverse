@@ -123,7 +123,8 @@ def test_allen_rejects_invalid_start_row_before_network(monkeypatch, value):
     "filename,expected_defaults",
     [
         ("AllenBrain_search_genes.py", [None, None, 50, 0]),
-        ("AllenBrain_search_structures.py", [None, None, 50, 0]),
+        # acronym, name, species, graph_id, num_rows, start_row
+        ("AllenBrain_search_structures.py", [None, None, None, None, 50, 0]),
         ("AllenBrain_get_expression_datasets.py", [1, 50, 0]),
         ("AllenBrain_get_structure_expression_values.py", [True, 50, 0]),
     ],

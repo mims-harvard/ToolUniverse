@@ -68,7 +68,7 @@ def OpenNeuro_advanced_search(
     subjectCountRange : list[Any]
         Subject-count range as [min, max]
     first : int
-        Number of matching datasets to return (default 10, max 25)
+        Number of matching datasets to return (default 10, max 100).
     after : str
         Opaque continuation cursor from metadata.next_cursor.
     publicOnly : bool

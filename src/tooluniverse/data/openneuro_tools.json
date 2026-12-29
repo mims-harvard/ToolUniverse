@@ -1,7 +1,7 @@
 [
   {
     "name": "OpenNeuro_list_datasets",
-    "description": "List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts 1000+ BIDS-formatted brain imaging datasets (fMRI, MRI, EEG, MEG, PET). Returns dataset metadata including modalities, subject counts, file counts, download statistics. Supports cursor-based pagination. Use after parameter for next page.",
+    "description": "List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts ~2,000 BIDS-formatted brain imaging datasets (fMRI, MRI, EEG, MEG, PET). Returns dataset metadata including modalities, subject counts, file counts and download statistics, and metadata reports the exact archive-wide total, has_more and next_cursor, so a 10-row first page is not mistaken for the whole archive. Continue with metadata.next_cursor as after.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -10,7 +10,10 @@
             "integer",
             "null"
           ],
-          "description": "Number of datasets to return (default 10, max 25)"
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Number of datasets to return per page (default 10). OpenNeuro serves at most 100 rows per page and silently returns 100 for anything larger, so this is capped at 100; continue with metadata.next_cursor."
         },
         "after": {
           "type": [
@@ -21,7 +24,7 @@
         }
       }
     },
-    "query_schema": "query ListDatasets($first: Int, $after: String) {\n  datasets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        created\n        name\n        public\n        publishDate\n        analytics { downloads views }\n        latestSnapshot {\n          id\n          summary { modalities subjects totalFiles size primaryModality }\n          description { Name BIDSVersion License Authors DatasetDOI }\n        }\n      }\n    }\n    pageInfo { hasNextPage endCursor }\n  }\n}",
+    "query_schema": "query ListDatasets($first: Int, $after: String) {\n  datasets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        created\n        name\n        public\n        publishDate\n        analytics { downloads views }\n        latestSnapshot {\n          id\n          summary { modalities subjects totalFiles size primaryModality }\n          description { Name BIDSVersion License Authors DatasetDOI }\n        }\n      }\n    }\n    pageInfo { count hasNextPage endCursor }\n  }\n}",
     "fields": {},
     "type": "OpenNeuroTool",
     "test_examples": [
@@ -413,9 +416,9 @@
             "null"
           ],
           "minimum": 1,
-          "maximum": 25,
+          "maximum": 100,
           "default": 10,
-          "description": "Number of datasets to return (default 10, max 25)"
+          "description": "Number of datasets to return (default 10, max 100: OpenNeuro's dataset connection serves at most 100 rows per page)."
         },
         "after": {
           "type": [
@@ -1035,9 +1038,9 @@
             "null"
           ],
           "minimum": 1,
-          "maximum": 25,
+          "maximum": 100,
           "default": 10,
-          "description": "Number of matching datasets to return (default 10, max 25)"
+          "description": "Number of matching datasets to return (default 10, max 100)."
         },
         "after": {
           "type": [

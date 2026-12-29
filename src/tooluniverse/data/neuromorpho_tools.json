@@ -290,13 +290,13 @@
   },
   {
     "name": "NeuroMorpho_search_neurons",
-    "description": "Search NeuroMorpho neurons by species, brain region, cell type or other attributes. Results use zero-based page pagination; metadata reports has_more and next_page. filter_field and filter_value must be supplied together so filters cannot be silently ignored.",
+    "description": "Search NeuroMorpho neurons by species, brain region, cell type or other attributes. Results use zero-based page pagination; metadata reports has_more and next_page. filter_field and filter_value must be supplied together so filters cannot be silently ignored. A field name the index does not have is refused with the names it does have, instead of being answered with no results.",
     "parameter": {
       "type": "object",
       "properties": {
         "query_field": {
           "type": "string",
-          "description": "Field to search on. Common fields: 'species', 'brain_region', 'cell_type', 'archive', 'stain', 'protocol'. Use NeuroMorpho_get_field_values to see available values.",
+          "description": "Field to search on, spelled as the neuron index spells it: 'species', 'brain_region', 'cell_type', 'archive', 'stain', 'protocol', 'strain', 'gender', 'age_classification'. NeuroMorpho refuses a field it does not have and the error lists every valid one (note that publication records use other spellings, e.g. brainRegion). Use NeuroMorpho_get_field_values to see a field's values.",
           "default": "species"
         },
         "query_value": {
@@ -309,7 +309,7 @@
             "string",
             "null"
           ],
-          "description": "Optional additional filter field. Example: 'cell_type'."
+          "description": "Optional additional filter field, spelled as the neuron index spells it. Example: 'cell_type'. An unknown field is refused with the list of valid fields rather than answered with no neurons."
         },
         "filter_value": {
           "type": [
@@ -779,14 +779,14 @@
   },
   {
     "name": "NeuroMorpho_get_field_values",
-    "description": "Get available values for a NeuroMorpho neuron metadata field with explicit zero-based page pagination. Metadata reports the exact total, has_more and next_page.",
+    "description": "Get available values for a NeuroMorpho neuron metadata field with explicit zero-based page pagination. Metadata reports the exact total, has_more and next_page. A field name the index does not have is refused with the names it does have, instead of being answered with no results.",
     "parameter": {
       "type": "object",
       "properties": {
         "field_name": {
           "type": "string",
           "minLength": 1,
-          "description": "Metadata field name. Common fields: 'species', 'brain_region', 'cell_type', 'archive', 'stain', 'protocol', 'gender', 'age_classification', 'experiment_condition'.",
+          "description": "Metadata field name as the neuron index spells it: 'species', 'brain_region', 'cell_type', 'archive', 'stain', 'protocol', 'gender', 'age_classification', 'experiment_condition'. An unknown field is refused with the list of valid fields; it is not answered with an empty value list.",
           "default": "species"
         },
         "page": {
@@ -843,13 +843,13 @@
   },
   {
     "name": "NeuroMorpho_search_literature",
-    "description": "Search source publications linked to NeuroMorpho reconstructions with explicit zero-based page pagination. Metadata reports the exact total, has_more and next_page; records include DOI, PMID, journal, authors, species, brain region and cell type.",
+    "description": "Search source publications linked to NeuroMorpho reconstructions with explicit zero-based page pagination. Metadata reports the exact total, has_more and next_page; records include DOI, PMID, journal, authors, species, brain region and cell type. A field name the index does not have is refused with the names it does have, instead of being answered with no results.",
     "parameter": {
       "type": "object",
       "properties": {
         "query_field": {
           "type": "string",
-          "description": "Field to search. Neuroscience-specific options: 'brainRegion', 'cellType', 'tracingSystem', 'species'. Also: 'journal', 'doi', 'pmid', 'authors', 'title'. Default: 'brainRegion'.",
+          "description": "Field to search, spelled as the publication index spells it (camel case, unlike the neuron index): 'brainRegion', 'cellType', 'tracingSystem', 'species', 'journal', 'doi', 'pmid', 'authors', 'title'. 'brain_region' is a neuron field and is refused here, with the list of valid publication fields. Default: 'brainRegion'.",
           "default": "brainRegion"
         },
         "query_value": {

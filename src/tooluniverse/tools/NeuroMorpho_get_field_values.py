@@ -23,7 +23,7 @@ def NeuroMorpho_get_field_values(
     Parameters
     ----------
     field_name : str
-        Metadata field name. Common fields: 'species', 'brain_region', 'cell_type', '...
+        Metadata field name as the neuron index spells it: 'species', 'brain_region',...
     page : int
         Page number (0-indexed). Default: 0.
     size : int

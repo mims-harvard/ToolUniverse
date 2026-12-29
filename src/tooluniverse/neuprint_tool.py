@@ -197,6 +197,28 @@ class NeuPrintTool(BaseTool):
         return metadata
 
     @staticmethod
+    def _page(rows: List[Dict[str, Any]], limit: int, requested: Any):
+        """Cut a limit+1 row query back to the page and say what was cut.
+
+        Both query routes ask neuPrint for one row more than the caller's
+        limit: a neuron can have hundreds of partners, and a page of exactly
+        `limit` rows otherwise looks the same whether or not more exist.
+        """
+        has_more = len(rows) > limit
+        note: Dict[str, Any] = {
+            "returned": len(rows[:limit]),
+            "limit": limit,
+            "has_more": has_more,
+            "truncated": has_more,
+            "result_set_complete": not has_more,
+        }
+        if isinstance(requested, int) and not isinstance(requested, bool):
+            if requested > limit:
+                note["limit_requested"] = requested
+                note["limit_capped_at"] = limit
+        return rows[:limit], note
+
+    @staticmethod
     def _limit(arguments: Dict[str, Any], default: int = 50) -> int:
         value = arguments.get("limit")
         if value is None or value == "":
@@ -287,20 +309,23 @@ class NeuPrintTool(BaseTool):
             "MATCH (n:Neuron) WHERE " + where + " RETURN n.bodyId AS bodyId, "
             "n.type AS type, n.instance AS instance, n.status AS status, "
             "n.pre AS pre, n.post AS post ORDER BY n.pre DESC "
-            f"LIMIT {limit}"
+            f"LIMIT {limit + 1}"
         )
         payload = self._custom_cypher(cypher, dataset)
-        rows = self._rows(payload)
+        rows, page = self._page(self._rows(payload), limit, arguments.get("limit"))
+        note = (
+            "pre/post are the neuron's presynaptic/postsynaptic site counts. "
+            "Pass a bodyId to NeuPrint_get_connectivity."
+        )
+        if page["has_more"]:
+            note += (
+                " More neurons match than this page holds; raise limit "
+                "(max 500) or narrow type/name/status."
+            )
         return {
             "status": "success",
             "data": rows,
-            "metadata": self._metadata(
-                dataset=dataset,
-                returned=len(rows),
-                limit=limit,
-                note="pre/post are the neuron's presynaptic/postsynaptic site "
-                "counts. Pass a bodyId to NeuPrint_get_connectivity.",
-            ),
+            "metadata": self._metadata(dataset=dataset, **page, note=note),
         }
 
     def _get_connectivity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -332,15 +357,34 @@ class NeuPrintTool(BaseTool):
             cypher = (
                 match + " RETURN m.bodyId AS partnerId, m.type AS type, "
                 "m.instance AS instance, w.weight AS weight "
-                f"ORDER BY w.weight DESC LIMIT {limit}"
+                f"ORDER BY w.weight DESC LIMIT {limit + 1}"
             )
-            return self._rows(self._custom_cypher(cypher, dataset))
+            return self._page(
+                self._rows(self._custom_cypher(cypher, dataset)),
+                limit,
+                arguments.get("limit"),
+            )
 
         data: Dict[str, Any] = {"body_id": body_id}
+        pages: Dict[str, Any] = {}
         if direction in ("downstream", "both"):
-            data["downstream"] = partners(down=True)
+            data["downstream"], pages["downstream"] = partners(down=True)
         if direction in ("upstream", "both"):
-            data["upstream"] = partners(down=False)
+            data["upstream"], pages["upstream"] = partners(down=False)
+        note = (
+            "weight is the number of synapses from the source to the target "
+            "neuron. Downstream = targets of the body; upstream = sources "
+            "onto it."
+        )
+        # The partners are the strongest by synapse weight, so a full page is
+        # the top of a longer list: counting partners or summing weights from
+        # it undercounts unless has_more is false.
+        if any(page["has_more"] for page in pages.values()):
+            note += (
+                " This body has more partners than the page holds; the rows "
+                "are the strongest by weight only. Raise limit (max 500) "
+                "before counting partners or summing weights."
+            )
         return {
             "status": "success",
             "data": data,
@@ -348,8 +392,7 @@ class NeuPrintTool(BaseTool):
                 dataset=dataset,
                 direction=direction,
                 limit=limit,
-                note="weight is the number of synapses from the source to the "
-                "target neuron. Downstream = targets of the body; upstream = "
-                "sources onto it.",
+                pages=pages,
+                note=note,
             ),
         }

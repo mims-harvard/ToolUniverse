@@ -26,11 +26,11 @@ def NeuroMorpho_search_neurons(
     Parameters
     ----------
     query_field : str
-        Field to search on. Common fields: 'species', 'brain_region', 'cell_type', 'a...
+        Field to search on, spelled as the neuron index spells it: 'species', 'brain_...
     query_value : str
         Value to search for. Examples: 'human', 'rat', 'mouse', 'hippocampus', 'pyram...
     filter_field : str
-        Optional additional filter field. Example: 'cell_type'.
+        Optional additional filter field, spelled as the neuron index spells it. Exam...
     filter_value : str
         Value for the filter field. Example: 'pyramidal'.
     page : int

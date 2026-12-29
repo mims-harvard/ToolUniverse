@@ -1,7 +1,7 @@
 """
 AllenBrain_get_structure
 
-Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns f...
+Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns t...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def AllenBrain_get_structure(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns f...
+    Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns t...
 
     Parameters
     ----------

@@ -1,7 +1,7 @@
 """
 OpenNeuro_list_datasets
 
-List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts 1000+ BIDS-formatted ...
+List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts ~2,000 BIDS-formatted...
 """
 
 from typing import Any, Optional, Callable
@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def OpenNeuro_list_datasets(
-    first: Optional[int] = None,
+    first: Optional[int] = 10,
     after: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -17,12 +17,12 @@ def OpenNeuro_list_datasets(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts 1000+ BIDS-formatted ...
+    List publicly available neuroimaging datasets on OpenNeuro. OpenNeuro hosts ~2,000 BIDS-formatted...
 
     Parameters
     ----------
     first : int
-        Number of datasets to return (default 10, max 25)
+        Number of datasets to return per page (default 10). OpenNeuro serves at most ...
     after : str
         Cursor for pagination - use endCursor from previous response
     stream_callback : Callable, optional

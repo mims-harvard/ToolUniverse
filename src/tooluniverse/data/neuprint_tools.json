@@ -114,7 +114,7 @@
   {
     "name": "NeuPrint_find_neurons",
     "type": "NeuPrintTool",
-    "description": "Find neurons in a neuPrint connectome dataset by cell type, instance name substring and/or reconstruction status. Returns each matching neuron's body ID, type, instance name, status and presynaptic/postsynaptic site counts (pre/post), ordered by pre count. Provide at least one filter, e.g. type='EPG', name='PEN' or status='Traced'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Pass a returned bodyId to NeuPrint_get_connectivity.",
+    "description": "Find neurons in a neuPrint connectome dataset by cell type, instance name substring and/or reconstruction status. Returns each matching neuron's body ID, type, instance name, status and presynaptic/postsynaptic site counts (pre/post), ordered by pre count. The rows are one page: metadata reports returned, limit, has_more and result_set_complete, so a full page is not mistaken for every match. Provide at least one filter, e.g. type='EPG', name='PEN' or status='Traced'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Pass a returned bodyId to NeuPrint_get_connectivity.",
     "required_api_keys": ["NEUPRINT_TOKEN"],
     "api_key_info": {
       "NEUPRINT_TOKEN": {
@@ -150,7 +150,7 @@
         },
         "limit": {
           "type": ["integer", "null"],
-          "description": "Maximum neurons to return (default 50, max 500)."
+          "description": "Maximum neurons to return (default 50). A larger value is capped at 500, and metadata.limit_requested/limit_capped_at say so; metadata.has_more says whether more neurons match than the page holds."
         }
       }
     },
@@ -217,7 +217,7 @@
   {
     "name": "NeuPrint_get_connectivity",
     "type": "NeuPrintTool",
-    "description": "Get the synaptic partners of a neuron in a neuPrint connectome dataset: the downstream neurons it connects to and/or the upstream neurons that connect onto it, each with partner body ID, type, instance name and synapse weight (number of synapses), ordered by weight. Set direction to 'downstream' (default), 'upstream' or 'both'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Get a body ID from NeuPrint_find_neurons.",
+    "description": "Get the synaptic partners of a neuron in a neuPrint connectome dataset: the downstream neurons it connects to and/or the upstream neurons that connect onto it, each with partner body ID, type, instance name and synapse weight (number of synapses), ordered by weight. Each direction is one page of the strongest partners: metadata.pages gives returned, limit, has_more and result_set_complete per direction, because a neuron can have far more partners than a page holds. Set direction to 'downstream' (default), 'upstream' or 'both'. Needs a personal neuPrint API token: set NEUPRINT_TOKEN to the bearer token from your account page (https://neuprint.janelia.org/account); without it this tool is unavailable (NeuPrint_list_datasets and NeuPrint_get_version need no token). Get a body ID from NeuPrint_find_neurons.",
     "required_api_keys": ["NEUPRINT_TOKEN"],
     "api_key_info": {
       "NEUPRINT_TOKEN": {
@@ -250,7 +250,7 @@
         },
         "limit": {
           "type": ["integer", "null"],
-          "description": "Maximum partners per direction (default 50, max 500)."
+          "description": "Maximum partners per direction (default 50). A larger value is capped at 500, and metadata says so. Partners come back strongest-first by synapse weight, so check metadata.pages.<direction>.has_more before counting partners or summing weights."
         }
       }
     },

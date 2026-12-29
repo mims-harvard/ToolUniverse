@@ -144,7 +144,7 @@
   },
   {
     "name": "AllenBrain_search_structures",
-    "description": "Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Metadata reports the upstream total and next_start_row so later structures remain reachable.",
+    "description": "Search Allen Brain Atlas structures by acronym or name with exact RMA row pagination. Allen holds 17 structure graphs (adult mouse, three developing-mouse, human, developing human, non-human primate, spinal cord...) and a structure id is only unique inside one of them: unfiltered, acronym 'CA1' matches nine structures across the mouse, developing-mouse and human atlases. Pass species or graph_id to search one atlas, and read structure_graph on each record (and metadata.structure_graphs_on_page) to see which atlas and species an id belongs to. Metadata reports the upstream total and next_start_row so later structures remain reachable.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -161,6 +161,26 @@
             "null"
           ],
           "description": "Structure name for partial match (alternative to acronym). Example: 'hippocampus', 'cerebellum'. Matching is case-insensitive; a value containing an apostrophe is refused (the atlas query language cannot quote one)."
+        },
+        "species": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "mouse",
+            "human",
+            "non-human primate",
+            null
+          ],
+          "description": "Restrict the search to the structure graphs Allen labels with this species: 'mouse' (adult and developing mouse plus spinal cord), 'human' (adult and developing human) or 'non-human primate'. Omit to search every graph, which mixes species. Cannot be combined with graph_id."
+        },
+        "graph_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Restrict the search to one Allen structure graph: 1 = Mouse Brain Atlas (the adult mouse CCF, the ids used by the ISH expression tools), 10 = Human Brain Atlas, 16 = Developing Human Brain Atlas, 4/13/17 = developing mouse, 8 = Non-Human Primate Brain Atlas. Cannot be combined with species."
         },
         "num_rows": {
           "type": "integer",
@@ -303,6 +323,32 @@
           },
           "structure_name_facet": {
             "description": "Allen's internal facet id for the name."
+          },
+          "structure_graph": {
+            "type": "object",
+            "description": "Which Allen atlas this id belongs to, added by the tool from Allen's own StructureGraph table. The record itself carries only the numeric graph_id, so an id could not be told apart from the same-named structure in another species' atlas.",
+            "properties": {
+              "graph_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "structure_graph_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "e.g. 'Mouse Brain Atlas', 'Human Brain Atlas', 'Developing Human Brain Atlas'."
+              },
+              "species": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The species the graph's own name states: 'mouse', 'human' or 'non-human primate'; null for the graphs that name none (Glioblastoma, Uber-anatomy Ontology)."
+              }
+            }
           }
         }
       }
@@ -310,7 +356,7 @@
   },
   {
     "name": "AllenBrain_get_expression_datasets",
-    "description": "Get Allen Mouse Brain ISH expression datasets for a gene with exact RMA row pagination. Failed experiments are excluded from data, while metadata separately reports the upstream total including failed rows, failed rows on this page, and next_start_row.",
+    "description": "Get Allen Brain Atlas expression datasets (SectionDataSets) for a gene with exact RMA row pagination. product_id selects which Allen product, and so which species, the datasets come from: it defaults to 1, the mouse brain ISH product. Metadata reports product_names and product_species taken from the returned records, together with gene_acronyms_matched, because Allen spells a gene differently per organism and an acronym that matches nothing exactly is retried ignoring case: 'Gad1' with product_id=2 matches human 'GAD1'. Failed experiments are excluded from data, while metadata separately reports the upstream total including failed rows, failed rows on this page, and next_start_row.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -320,7 +366,7 @@
         },
         "product_id": {
           "type": "integer",
-          "description": "Product ID for the dataset type. 1=Mouse Brain ISH, 2=Mouse Brain microarray. Default: 1.",
+          "description": "Allen product id, which fixes the species as well as the assay. From Allen's own Product table: 1 = Mouse Brain (mouse ISH, the default), 2 = Human Brain Microarray (HUMAN, not mouse), 3 = Developing Mouse Brain, 9/10/11 = Human Brain ISH cortex / subcortex / schizophrenia studies, 18 = Non-Human Primate ISH, 22 = Developing Human Brain ISH. Check metadata.product_species in the answer. Default: 1.",
           "default": 1
         },
         "num_rows": {
@@ -529,6 +575,45 @@
             },
             "description": "The genes the experiment measured"
           },
+          "products": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The Allen product the dataset belongs to, which is what fixes its species. Requested so an answer says whether it is mouse or human data.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "e.g. 'Mouse Brain', 'Human Brain Microarray'."
+                },
+                "species": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Allen's species for the product: 'Mouse', 'Human' or 'NHP'."
+                },
+                "abbreviation": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            }
+          },
           "failed_facet": {
             "type": [
               "string",
@@ -558,7 +643,7 @@
   },
   {
     "name": "AllenBrain_get_structure",
-    "description": "Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns full structure record including name, hierarchy path, parent structure, color code. Example: structure_id=382 returns 'Field CA1' in hippocampus.",
+    "description": "Get detailed information about a brain structure by its Allen Brain Atlas structure ID. Returns the full structure record including name, hierarchy path, parent structure, colour code, plus structure_graph, which names the atlas and species the id belongs to: Allen ids are only unique inside one of its 17 structure graphs, so id 382 is 'Field CA1' in the adult Mouse Brain Atlas while 4254 is 'CA1 field, left' in the Human Brain Atlas and 12117 is a Developing Human Brain Atlas region.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -690,6 +775,30 @@
         },
         "structure_name_facet": {
           "description": "Allen's internal facet id for the name."
+        },
+        "structure_graph": {
+          "type": "object",
+          "description": "Which Allen atlas this id belongs to, added by the tool from Allen's own StructureGraph table: graph_id, structure_graph_name (e.g. 'Mouse Brain Atlas', 'Developing Human Brain Atlas') and the species the graph's name states. Ids are only unique inside one graph.",
+          "properties": {
+            "graph_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "structure_graph_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "species": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
         }
       }
     }
