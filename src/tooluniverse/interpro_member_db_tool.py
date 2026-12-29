@@ -36,7 +36,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
-from .interpro_api import not_found_message
+from .interpro_api import not_found_message, upstream_error
 from .tool_registry import register_tool
 
 
@@ -231,10 +231,7 @@ class InterProMemberDBTool(BaseTool):
                 "request: the query was valid but matched zero records.",
             }
         if resp.status_code != 200:
-            return None, {
-                "status": "error",
-                "error": f"InterPro API HTTP error: {resp.status_code}",
-            }
+            return None, upstream_error(resp.status_code)
         return resp.json(), None
 
     @staticmethod

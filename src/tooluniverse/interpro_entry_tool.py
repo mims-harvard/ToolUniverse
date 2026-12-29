@@ -14,7 +14,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
-from .interpro_api import not_found_message
+from .interpro_api import not_found_message, upstream_error
 
 
 INTERPRO_BASE_URL = "https://www.ebi.ac.uk/interpro/api"
@@ -111,7 +111,7 @@ class InterProEntryTool(BaseTool):
                     "error": not_found_message(url, asked),
                     "retriable": True,
                 }
-            return {"status": "error", "error": f"InterPro API HTTP error: {code}"}
+            return upstream_error(code)
         except Exception as e:
             return {
                 "status": "error",
