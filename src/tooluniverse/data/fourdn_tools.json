@@ -230,7 +230,7 @@
   {
     "name": "FourDN_get_experiment_metadata",
     "type": "FourDNTool",
-    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), experiment_summary (one-line human-readable summary naming the cell type/tissue and key design), cell type, processing status, replicate experiment_sets, and list of output files. Note: with the compact frame used here biosample is an @id reference and the biosource array may be empty; experiment_summary carries the cell type in text. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
+    "description": "Get metadata for 4DN experiments including experimental design, biosource information, protocol details, and associated files. Returns experiment type (Hi-C variants, ATAC-seq, ChIP-seq), experiment_summary (one-line human-readable summary naming the cell type/tissue and key design), cell type, processing status, replicate experiment_sets, and its files in two lists: 'files' is the submitted sequencing reads and 'processed_files' the processed output (contact matrices, TAD calls, compartment and loop annotations), with 'other_processed_files' for supplementary groups and 'file_counts' giving the size of each. Most experiments have both, so read both: 35 of 60 experiments checked carried reads AND processed output. Note: with the compact frame used here each file is an @id reference, biosample is an @id reference and the biosource array may be empty; experiment_summary carries the cell type in text. Prerequisites: Requires experiment accession - obtain by using FourDN_search_data with item_type='Experiment'. Use for: understanding experimental context, finding all files from experiment, checking data provenance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -293,7 +293,31 @@
           "type": "string"
         },
         "files": {
-          "type": "array"
+          "type": "array",
+          "description": "The experiment's SUBMITTED files only (sequencing reads), as @id references. The processed output is in processed_files, not here."
+        },
+        "processed_files": {
+          "type": "array",
+          "description": "The experiment's processed output as @id references: contact matrices, TAD calls, compartment and loop annotations. A separate list upstream, and most experiments have entries in both."
+        },
+        "other_processed_files": {
+          "type": "array",
+          "description": "Supplementary processed file groups, when the experiment has any; an empty list otherwise."
+        },
+        "file_counts": {
+          "type": "object",
+          "description": "How many entries each of the three file lists holds, so an empty list is distinguishable from one that was not read.",
+          "properties": {
+            "files": {
+              "type": "integer"
+            },
+            "processed_files": {
+              "type": "integer"
+            },
+            "other_processed_files": {
+              "type": "integer"
+            }
+          }
         },
         "experiment_sets": {
           "type": "array",

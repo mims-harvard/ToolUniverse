@@ -248,10 +248,18 @@ class FourDNTool(BaseTool):
                 biosource_list = biosample.get("biosource", [])
                 biosource_summary = biosample.get("biosource_summary", "")
 
-            # Combine files from different possible fields
-            files = api_data.get("files", [])
-            if not files:
-                files = api_data.get("processed_files", [])
+            # A 4DN experiment keeps its submitted reads and its processed
+            # output in two separate lists, and most carry both: of 60
+            # experiments read on 2026-12-29, 35 had both and none had
+            # processed files alone. Reading "files" and falling back to
+            # "processed_files" only when it was empty therefore dropped the
+            # processed output -- the contact matrices, TAD calls and
+            # compartment annotations this tool exists to find -- from every
+            # experiment that has reads as well (57 processed files across
+            # those 35). Both lists are reported, each under its own name.
+            files = api_data.get("files") or []
+            processed_files = api_data.get("processed_files") or []
+            other_processed_files = api_data.get("other_processed_files") or []
 
             # Handle experiment_type - can be dict or string
             exp_type = api_data.get("experiment_type")
@@ -284,6 +292,13 @@ class FourDNTool(BaseTool):
                 "description": api_data.get("description"),
                 "data_status": api_data.get("status"),
                 "files": files,
+                "processed_files": processed_files,
+                "other_processed_files": other_processed_files,
+                "file_counts": {
+                    "files": len(files),
+                    "processed_files": len(processed_files),
+                    "other_processed_files": len(other_processed_files),
+                },
                 # The replicate set(s) this experiment belongs to, for grouping
                 # replicates of the same condition.
                 "experiment_sets": api_data.get("experiment_sets") or [],
