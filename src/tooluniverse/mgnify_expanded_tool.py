@@ -6,17 +6,32 @@ MGnify (formerly EBI Metagenomics) provides analysis and archiving of
 metagenomics data. This expanded tool covers genomes, taxonomy, biomes,
 and samples - complementing the existing study/analysis search tools.
 
-API: https://www.ebi.ac.uk/metagenomics/api/v1
+API: https://www.ebi.ac.uk/metagenomics/api/v2, and v1 where v2 holds less
+(see mgnify_v2.py).
 No authentication required. Free for academic/research use.
 """
 
+import csv
+import gzip
+import time
 import requests
 from urllib.parse import quote
-from typing import Dict, Any
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from . import mgnify_v2
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-MGNIFY_BASE_URL = "https://www.ebi.ac.uk/metagenomics/api/v1"
+MGNIFY_BASE_URL = mgnify_v2.V1_URL
+MGNIFY_V2_URL = mgnify_v2.V2_URL
+
+# v1 answers in 10-35 s when it does; its HTTP 500 comes after 30-66 s.
+_V1_TIMEOUT = 40
+
+# The files in which each pipeline publishes the counts that v2 does not serve.
+_SUMMARY_FILES = {
+    "go": ("Complete GO annotation", "GO Term counts"),
+    "interpro": ("InterPro summary", "InterPro Identifier counts"),
+}
 
 
 @register_tool("MGnifyExpandedTool")
@@ -111,10 +126,14 @@ class MGnifyExpandedTool(BaseTool):
                 "error": "genome_id parameter is required (e.g., MGYG000000001)",
             }
 
-        url = f"{MGNIFY_BASE_URL}/genomes/{genome_id}"
-        response = requests.get(url, params={"format": "json"}, timeout=self.timeout)
-        response.raise_for_status()
-        raw = response.json()
+        path = f"genomes/{quote(str(genome_id), safe='')}"
+        raw, version = self._v1_or_v2(
+            path,
+            {"format": "json"},
+            lambda: {
+                "data": mgnify_v2.genome(self._get_json(f"{MGNIFY_V2_URL}/{path}", {}))
+            },
+        )
 
         data = raw.get("data", {})
         attrs = data.get("attributes", {})
@@ -179,6 +198,10 @@ class MGnifyExpandedTool(BaseTool):
                 "source": "MGnify",
                 "query": genome_id,
                 "endpoint": "genomes/detail",
+                **self._origin(
+                    version,
+                    ["busco_completeness", "ncbi_sample_accession", "first_created"],
+                ),
             },
         }
 
@@ -218,10 +241,14 @@ class MGnifyExpandedTool(BaseTool):
                 ),
             }
 
-        url = f"{MGNIFY_BASE_URL}/genomes"
-        response = requests.get(url, params=params, timeout=self.timeout)
-        response.raise_for_status()
-        raw = response.json()
+        v2_params = {"page": page, "page_size": page_size}
+        if arguments.get("taxonomy"):
+            v2_params["search"] = mgnify_v2.genome_search(arguments["taxonomy"])
+        raw, version = self._v1_or_v2(
+            "genomes",
+            params,
+            lambda: self._v2_page("genomes/", v2_params, mgnify_v2.genome),
+        )
 
         results = []
         for item in raw.get("data", []):
@@ -278,7 +305,26 @@ class MGnifyExpandedTool(BaseTool):
                 results,
                 page,
                 page_size,
-                {"source": "MGnify", "endpoint": "genomes/search"},
+                {
+                    "source": "MGnify",
+                    "endpoint": "genomes/search",
+                    # MGnify_get_genome has all of these but the first two.
+                    **self._origin(
+                        version,
+                        [
+                            "busco_completeness",
+                            "first_created",
+                            "num_proteins",
+                            "rna_5s",
+                            "rna_16s",
+                            "rna_23s",
+                            "trnas",
+                            "eggnog_coverage",
+                            "ipr_coverage",
+                            "pangenome_size",
+                        ],
+                    ),
+                },
             ),
         }
 
@@ -298,48 +344,69 @@ class MGnifyExpandedTool(BaseTool):
         depth = arguments.get("depth")
         lineage = arguments.get("lineage")
 
-        url = f"{MGNIFY_BASE_URL}/biomes"
+        path = "biomes"
+        v2_filter = {}
         if lineage:
-            url = f"{MGNIFY_BASE_URL}/biomes/{quote(str(lineage), safe=':')}/children"
+            path = f"biomes/{quote(str(lineage), safe=':')}/children"
+            v2_filter["biome_lineage"] = lineage
 
         if depth is None:
-            params = {"format": "json", "page_size": page_size, "page": page}
-            raw = self._get_json(url, params)
+            raw, version = self._v1_or_v2(
+                path,
+                {"format": "json", "page_size": page_size, "page": page},
+                lambda: self._v2_page(
+                    "biomes/",
+                    {**v2_filter, "page": page, "page_size": page_size},
+                    mgnify_v2.biome,
+                ),
+            )
             results = self._biome_rows(raw)
         else:
             depth = int(depth)
-            rows = []
-            fetch_page = 1
-            while True:  # the API caps a page at 250 biomes (491 in total)
-                raw = self._get_json(
-                    url, {"format": "json", "page_size": 250, "page": fetch_page}
+            try:  # v1 caps a page at 250 biomes (491 in total)
+                rows = self._all_biomes(
+                    lambda number: mgnify_v2.v1_records(
+                        self._get_json(
+                            f"{MGNIFY_BASE_URL}/{path}",
+                            {"format": "json", "page_size": 250, "page": number},
+                            timeout=min(self.timeout, _V1_TIMEOUT),
+                        )
+                    )
                 )
-                rows.extend(self._biome_rows(raw))
-                total_pages = raw.get("meta", {}).get("pagination", {}).get("pages", 1)
-                if fetch_page >= (total_pages or 1) or fetch_page >= 10:
-                    break
-                fetch_page += 1
+                version = "v1"
+            except (requests.exceptions.RequestException, ValueError):
+                rows = self._all_biomes(
+                    lambda number: self._v2_page(
+                        "biomes/",
+                        {
+                            **v2_filter,
+                            "max_depth": depth,
+                            "page": number,
+                            "page_size": 100,
+                        },
+                        mgnify_v2.biome,
+                    )
+                )
+                version = "v2"
             matching = [r for r in rows if r["biome_id"].count(":") + 1 == depth]
-            total = len(matching)
             start = (page - 1) * page_size
             results = matching[start : start + page_size]
             # Paged locally, so describe the filtered list in MGnify's shape.
-            raw = {
-                "meta": {
-                    "pagination": {
-                        "count": total,
-                        "page": page,
-                        "pages": max(1, -(-total // page_size)),
-                    }
-                }
-            }
+            raw = mgnify_v2.page_of(
+                "", {"page": page, "page_size": page_size}, len(matching), results
+            )
+            raw["links"] = {}
 
         metadata = self._pagination_metadata(
             raw,
             results,
             page,
             page_size,
-            {"source": "MGnify", "endpoint": "biomes"},
+            {
+                "source": "MGnify",
+                "endpoint": "biomes",
+                **self._origin(version, ["samples_count"]),
+            },
         )
         metadata["pages"] = metadata["total_pages"]
         return {
@@ -348,10 +415,64 @@ class MGnifyExpandedTool(BaseTool):
             "metadata": metadata,
         }
 
-    def _get_json(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        response = requests.get(url, params=params, timeout=self.timeout)
+    def _get_json(
+        self, url: str, params: Dict[str, Any], timeout: Optional[int] = None
+    ) -> Dict[str, Any]:
+        response = requests.get(url, params=params, timeout=timeout or self.timeout)
         response.raise_for_status()
         return response.json()
+
+    def _v1_or_v2(
+        self,
+        path: str,
+        params: Dict[str, Any],
+        read_v2: Callable[[], Dict[str, Any]],
+    ) -> Tuple[Dict[str, Any], str]:
+        """Read v1 while it answers; read_v2 gives the same shape when it does not."""
+        try:
+            answer = self._get_json(
+                f"{MGNIFY_BASE_URL}/{path}",
+                params,
+                timeout=min(self.timeout, _V1_TIMEOUT),
+            )
+            return mgnify_v2.v1_records(answer), "v1"
+        except (requests.exceptions.RequestException, ValueError):
+            # Slow, failing, turned off, or a record newer than v1's frozen data.
+            return read_v2(), "v2"
+
+    def _v2_page(
+        self,
+        path: str,
+        params: Dict[str, Any],
+        convert: Callable[[Dict[str, Any]], Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        url = f"{MGNIFY_V2_URL}/{path}"
+        answer = self._get_json(url, params)
+        rows = [convert(item) for item in answer["items"]]
+        return mgnify_v2.page_of(url, params, answer["count"], rows)
+
+    @staticmethod
+    def _origin(
+        version: str, not_provided: List[str], remark: str = ""
+    ) -> Dict[str, Any]:
+        """Say which API answered and which fields it could not fill."""
+        if version == "v1":
+            return {"api_version": "v1", "note": mgnify_v2.V1_NOTE}
+        return {
+            "api_version": "v2",
+            "note": mgnify_v2.V2_NOTE + remark,
+            "fields_not_provided": not_provided,
+        }
+
+    def _all_biomes(self, read_page: Callable[[int], Dict[str, Any]]) -> list:
+        rows = []
+        for number in range(1, 11):
+            raw = read_page(number)
+            rows.extend(self._biome_rows(raw))
+            pages = raw.get("meta", {}).get("pagination", {}).get("pages", 1)
+            if number >= (pages or 1):
+                break
+        return rows
 
     @staticmethod
     def _biome_rows(raw: Dict[str, Any]) -> list:
@@ -376,10 +497,17 @@ class MGnifyExpandedTool(BaseTool):
                 "error": "study_accession parameter is required (e.g., MGYS00002008)",
             }
 
-        url = f"{MGNIFY_BASE_URL}/studies/{study_accession}"
-        response = requests.get(url, params={"format": "json"}, timeout=self.timeout)
-        response.raise_for_status()
-        raw = response.json()
+        path = f"studies/{quote(str(study_accession), safe='')}"
+
+        def read_v2() -> Dict[str, Any]:
+            record = mgnify_v2.study(self._get_json(f"{MGNIFY_V2_URL}/{path}", {}))
+            samples = self._get_json(
+                f"{MGNIFY_V2_URL}/{path}/samples/", {"page": 1, "page_size": 1}
+            )
+            record["attributes"]["samples-count"] = samples["count"]
+            return {"data": record}
+
+        raw, version = self._v1_or_v2(path, {"format": "json"}, read_v2)
 
         data = raw.get("data", {})
         attrs = data.get("attributes", {})
@@ -421,6 +549,20 @@ class MGnifyExpandedTool(BaseTool):
                 "source": "MGnify",
                 "query": study_accession,
                 "endpoint": "studies/detail",
+                **self._origin(
+                    version,
+                    [
+                        field
+                        for field, key in (
+                            ("study_abstract", "study-abstract"),
+                            ("centre_name", "centre-name"),
+                            ("data_origination", "data-origination"),
+                            ("public_release_date", "public-release-date"),
+                        )
+                        if key not in attrs
+                    ],
+                    mgnify_v2.V2_STUDY_REMARK,
+                ),
             },
         }
 
@@ -435,12 +577,16 @@ class MGnifyExpandedTool(BaseTool):
         sample_accession = (arguments.get("sample_accession") or "").strip()
 
         if sample_accession:
-            url = f"{MGNIFY_BASE_URL}/samples/{sample_accession}"
-            response = requests.get(
-                url, params={"format": "json"}, timeout=self.timeout
+            path = f"samples/{quote(sample_accession, safe='')}"
+            raw, version = self._v1_or_v2(
+                path,
+                {"format": "json"},
+                lambda: {
+                    "data": mgnify_v2.sample(
+                        self._get_json(f"{MGNIFY_V2_URL}/{path}", {})
+                    )
+                },
             )
-            response.raise_for_status()
-            raw = response.json()
             results = [self._format_sample(raw.get("data", {}))]
             return {
                 "status": "success",
@@ -450,6 +596,7 @@ class MGnifyExpandedTool(BaseTool):
                     "query": sample_accession,
                     "returned": len(results),
                     "endpoint": "samples/detail",
+                    **self._origin(version, self._empty_sample_fields(results)),
                 },
             }
 
@@ -468,10 +615,21 @@ class MGnifyExpandedTool(BaseTool):
         if biome:
             params["biome_name"] = biome
 
-        url = f"{MGNIFY_BASE_URL}/samples"
-        response = requests.get(url, params=params, timeout=self.timeout)
-        response.raise_for_status()
-        raw = response.json()
+        def read_v2() -> Dict[str, Any]:
+            if study and biome:
+                raise ValueError(
+                    "MGnify API v1 does not answer, and API v2 cannot combine "
+                    "study_accession with biome; give one of them"
+                )
+            v2_params = {"page": page, "page_size": page_size}
+            path = "samples/"
+            if study:
+                path = f"studies/{quote(study, safe='')}/samples/"
+            elif biome:
+                v2_params["biome_lineage"] = biome
+            return self._v2_page(path, v2_params, mgnify_v2.sample)
+
+        raw, version = self._v1_or_v2("samples", params, read_v2)
 
         results = [self._format_sample(item) for item in raw.get("data", [])]
         return {
@@ -482,9 +640,26 @@ class MGnifyExpandedTool(BaseTool):
                 results,
                 page,
                 page_size,
-                {"source": "MGnify", "endpoint": "samples"},
+                {
+                    "source": "MGnify",
+                    "endpoint": "samples",
+                    **self._origin(
+                        version,
+                        self._empty_sample_fields(results),
+                        mgnify_v2.V2_SAMPLE_BIOME_REMARK if biome else "",
+                    ),
+                },
             ),
         }
+
+    @staticmethod
+    def _empty_sample_fields(rows: list) -> List[str]:
+        """The fields v2 filled in no row: it holds few of a sample's details."""
+        return [
+            field
+            for field in (rows[0] if rows else {})
+            if not any(row[field] for row in rows)
+        ]
 
     @staticmethod
     def _format_sample(item: Dict[str, Any]) -> Dict[str, Any]:
@@ -545,14 +720,10 @@ class MGnifyExpandedTool(BaseTool):
         if isinstance(pagination_args, dict):
             return pagination_args
         page, page_size = pagination_args
-        url = f"{MGNIFY_BASE_URL}/analyses/{analysis_id}/downloads"
-        response = requests.get(
-            url,
-            params={"format": "json", "page": page, "page_size": page_size},
-            timeout=self.timeout,
-        )
-        response.raise_for_status()
-        raw = response.json()
+        files = [
+            mgnify_v2.download(f) for f in self._analysis(analysis_id)["downloads"]
+        ]
+        raw = self._local_page(files, page, page_size)
 
         results = []
         for item in raw.get("data", []):
@@ -577,8 +748,7 @@ class MGnifyExpandedTool(BaseTool):
                     # verified for integrity. Carried beside the URL the caller
                     # fetches; MGnify nests them under `file-checksum`.
                     "file_checksum": checksum.get("checksum") or None,
-                    "checksum_algorithm": checksum.get("checksum-algorithm")
-                    or None,
+                    "checksum_algorithm": checksum.get("checksum-algorithm") or None,
                     "group_type": attrs.get("group-type"),
                     "download_url": (item.get("links") or {}).get("self"),
                 }
@@ -596,6 +766,7 @@ class MGnifyExpandedTool(BaseTool):
                     "analysis_id": analysis_id,
                     "source": "MGnify",
                     "endpoint": "analyses/downloads",
+                    "fields_not_provided": ["file_checksum", "checksum_algorithm"],
                 },
             ),
         }
@@ -665,19 +836,108 @@ class MGnifyExpandedTool(BaseTool):
         metadata.update(extra)
         return metadata
 
-    def _fetch_analysis_annotations(
-        self,
-        analysis_id: str,
-        annotation_type: str,
-        page: int = 1,
-        page_size: int = 25,
-    ) -> Dict[str, Any]:
-        """Shared helper to fetch paginated annotations from an analysis."""
-        url = f"{MGNIFY_BASE_URL}/analyses/{analysis_id}/{annotation_type}"
-        params = {"format": "json", "page": page, "page_size": page_size}
-        response = requests.get(url, params=params, timeout=self.timeout)
+    def _analysis(self, analysis_id: str) -> Dict[str, Any]:
+        """Read one analysis with the list of its result files."""
+        return self._get_json(
+            f"{MGNIFY_V2_URL}/analyses/{quote(str(analysis_id), safe='')}", {}
+        )
+
+    @staticmethod
+    def _local_page(rows: list, page: int, page_size: int) -> Dict[str, Any]:
+        start = (page - 1) * page_size
+        raw = mgnify_v2.page_of(
+            "",
+            {"page": page, "page_size": page_size},
+            len(rows),
+            rows[start : start + page_size],
+        )
+        raw["links"] = {}  # there is no address for this page alone
+        return raw
+
+    def _summary_rows(self, url: str) -> List[List[str]]:
+        """Read a CSV or TSV table of counts, gzipped or not, without its header."""
+        for attempt in (1, 2, 3):
+            try:
+                response = requests.get(url, timeout=self.timeout)
+                break
+            except requests.exceptions.ConnectionError:
+                # The file server now and then refuses a connection.
+                if attempt == 3:
+                    raise
+                time.sleep(attempt)
         response.raise_for_status()
-        return response.json()
+        content = response.content
+        if content[:2] == b"\x1f\x8b":
+            content = gzip.decompress(content)
+        lines = content.decode("utf-8").splitlines()
+        delimiter = "\t" if lines and "\t" in lines[0] else ","
+        rows = list(csv.reader(lines, delimiter=delimiter))
+        if rows and "count" in rows[0]:
+            rows = rows[1:]
+        return rows
+
+    def _annotation_counts(
+        self, analysis_id: str, kind: str, page: int, page_size: int
+    ) -> Tuple[List[Dict[str, Any]], Dict[str, Any], Dict[str, Any]]:
+        """Read the GO or InterPro counts of an analysis from its summary file.
+
+        v2 does not serve these counts, but lists the files that v1 took them
+        from. Returns the records of the page, the page and extra metadata.
+        """
+        analysis = self._analysis(analysis_id)
+        files = {f["short_description"]: f["url"] for f in analysis["downloads"]}
+        url = next((files[n] for n in _SUMMARY_FILES[kind] if n in files), None)
+        version = analysis.get("pipeline_version")
+        if url:
+            records = []
+            for row in self._summary_rows(url):
+                if kind == "go":  # accession, description, category, count
+                    accession, description, lineage, count = row
+                elif row[0].startswith("IPR"):  # pipeline V6
+                    accession, description, count = row
+                else:  # pipeline V5
+                    count, accession, description = row
+                if not accession.startswith(("GO:", "IPR")):
+                    raise ValueError(f"{url} is not a table of {kind} counts")
+                record = {
+                    "accession": accession,
+                    "description": description,
+                    "count": int(count),
+                }
+                if kind == "go":
+                    record["lineage"] = lineage
+                records.append(record)
+            raw = self._local_page(records, page, page_size)
+            return raw["data"], raw, {"source_file": url}
+        if kind == "interpro" and "InterPro matches" in files:
+            # Pipelines V1-V4 published no InterPro table; only v1 has counts.
+            try:
+                raw = mgnify_v2.v1_records(
+                    self._get_json(
+                        f"{MGNIFY_BASE_URL}/analyses/{analysis_id}/interpro-identifiers",
+                        {"format": "json", "page": page, "page_size": page_size},
+                    )
+                )
+            except (requests.exceptions.RequestException, ValueError) as error:
+                raise RuntimeError(
+                    f"analysis {analysis_id} is from pipeline {version}, whose "
+                    "InterPro counts are only in MGnify API v1, which does not "
+                    f"answer now ({type(error).__name__}). Try again, or count the "
+                    f"matches in {files['InterPro matches']}"
+                ) from error
+            records = [item.get("attributes", {}) for item in raw["data"]]
+            return records, raw, {"api_version": "v1"}
+        return (
+            [],
+            self._local_page([], page, page_size),
+            {
+                "note": (
+                    f"MGnify published no {kind} counts for this analysis "
+                    f"(pipeline {version}, {analysis.get('experiment_type')}). "
+                    "MGnify_list_analysis_downloads lists what it has."
+                )
+            },
+        )
 
     def _analysis_taxonomy(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get taxonomic composition from a MGnify analysis (SSU or LSU)."""
@@ -700,9 +960,35 @@ class MGnifyExpandedTool(BaseTool):
         if isinstance(pagination_args, dict):
             return pagination_args
         page, page_size = pagination_args
-        raw = self._fetch_analysis_annotations(
-            analysis_id, f"taxonomy/{rna_type}", page, page_size
+        path = f"analyses/{quote(str(analysis_id), safe='')}/annotations"
+        params = {"page": page, "page_size": page_size}
+        url = f"{MGNIFY_V2_URL}/{path}/taxonomies__{rna_type}"
+        answer = self._get_json(url, params)
+        items = answer["items"]
+        version = None
+        if any("|" not in item["organism"] for item in items):
+            # Pipeline V6 no longer writes its version beside each taxon.
+            version = (self._analysis(analysis_id).get("pipeline_version") or "")[1:]
+        raw = mgnify_v2.page_of(
+            url,
+            params,
+            answer["count"],
+            [mgnify_v2.organism(item, version) for item in items],
         )
+        note = {}
+        if not answer["count"]:
+            note["note"] = (
+                f"MGnify has no {rna_type.upper()} taxonomy for this analysis. "
+                "Pipelines V1-V3 published theirs only as files, see "
+                "MGnify_list_analysis_downloads."
+            )
+        elif any(not item.get("count") for item in items):
+            note["note"] = (
+                "A null count means that the MGnify API has no number for the "
+                "taxon, as for all analyses of pipeline V6 seen so far. The numbers "
+                f"are in the 'SILVA-{rna_type.upper()} taxonomy table', see "
+                "MGnify_list_analysis_downloads."
+            )
 
         results = []
         for item in raw.get("data", []):
@@ -736,6 +1022,7 @@ class MGnifyExpandedTool(BaseTool):
                     "rna_type": rna_type,
                     "source": "MGnify",
                     "endpoint": f"analyses/taxonomy/{rna_type}",
+                    **note,
                 },
             ),
         }
@@ -753,11 +1040,12 @@ class MGnifyExpandedTool(BaseTool):
         if isinstance(pagination_args, dict):
             return pagination_args
         page, page_size = pagination_args
-        raw = self._fetch_analysis_annotations(analysis_id, "go-terms", page, page_size)
+        records, raw, extra = self._annotation_counts(
+            analysis_id, "go", page, page_size
+        )
 
         results = []
-        for item in raw.get("data", []):
-            attrs = item.get("attributes", {})
+        for attrs in records:
             results.append(
                 {
                     "go_id": attrs.get("accession"),
@@ -779,6 +1067,7 @@ class MGnifyExpandedTool(BaseTool):
                     "analysis_id": analysis_id,
                     "source": "MGnify",
                     "endpoint": "analyses/go-terms",
+                    **extra,
                 },
             ),
         }
@@ -796,13 +1085,12 @@ class MGnifyExpandedTool(BaseTool):
         if isinstance(pagination_args, dict):
             return pagination_args
         page, page_size = pagination_args
-        raw = self._fetch_analysis_annotations(
-            analysis_id, "interpro-identifiers", page, page_size
+        records, raw, extra = self._annotation_counts(
+            analysis_id, "interpro", page, page_size
         )
 
         results = []
-        for item in raw.get("data", []):
-            attrs = item.get("attributes", {})
+        for attrs in records:
             results.append(
                 {
                     "interpro_id": attrs.get("accession"),
@@ -823,6 +1111,7 @@ class MGnifyExpandedTool(BaseTool):
                     "analysis_id": analysis_id,
                     "source": "MGnify",
                     "endpoint": "analyses/interpro-identifiers",
+                    **extra,
                 },
             ),
         }

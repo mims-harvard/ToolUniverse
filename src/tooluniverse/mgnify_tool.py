@@ -1,8 +1,9 @@
 import json
-from typing import Any, Dict
-from urllib.parse import urlencode
+from typing import Any, Callable, Dict, Tuple
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from tooluniverse import mgnify_v2
 from tooluniverse.tool_registry import register_tool
 
 
@@ -18,6 +19,43 @@ def _http_get(
             return json.loads(data.decode("utf-8", errors="ignore"))
         except Exception:
             return {"raw": data.decode("utf-8", errors="ignore")}
+
+
+def _v1_or_v2(
+    v1_url: str,
+    query: Dict[str, Any],
+    timeout: int,
+    v2_url: str,
+    v2_query: Dict[str, Any],
+    convert: Callable[[Dict[str, Any]], Dict[str, Any]],
+    not_in_v2: Tuple[str, ...],
+    remark: str = "",
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Read one page from MGnify v1, or from v2 in the same shape.
+
+    Returns the answer and what to tell the caller about where it came from.
+    """
+    headers = {"Accept": "application/json"}
+    try:
+        answer = _http_get(
+            f"{v1_url}?{urlencode(query)}", headers=headers, timeout=timeout
+        )
+        return mgnify_v2.v1_records(answer), {
+            "api_version": "v1",
+            "note": mgnify_v2.V1_NOTE,
+        }
+    except Exception:  # slow, failing, moved or turned off: ask its successor
+        pass
+    answer = _http_get(
+        f"{v2_url}?{urlencode(v2_query)}", headers=headers, timeout=timeout
+    )
+    rows = [convert(item) for item in answer["items"]]
+    present = {key for row in rows for key in row["attributes"]}
+    return mgnify_v2.page_of(v2_url, v2_query, answer["count"], rows), {
+        "api_version": "v2",
+        "note": mgnify_v2.V2_NOTE + remark,
+        "fields_not_provided": [key for key in not_in_v2 if key not in present],
+    }
 
 
 @register_tool(
@@ -76,27 +114,25 @@ class MGnifyStudiesTool:
         query["page_size"] = int(size) if size is not None else 10
         query["page"] = max(int(arguments.get("page", 1)), 1)
 
-        url = f"{base}/studies?{urlencode(query)}"
+        v2_query = {
+            "biome_lineage" if key == "lineage" else key: value
+            for key, value in query.items()
+        }
         try:
-            api_response = _http_get(
-                url, headers={"Accept": "application/json"}, timeout=timeout
+            api_response, origin = _v1_or_v2(
+                f"{base}/studies",
+                query,
+                timeout,
+                f"{mgnify_v2.V2_URL}/studies/",
+                v2_query,
+                mgnify_v2.study,
+                mgnify_v2.STUDY_FIELDS_NOT_IN_V2,
+                mgnify_v2.V2_STUDY_REMARK,
             )
-            # API returns {"data": [...], "links": {...}, "meta": {...}}
-            # Extract the data array directly
-            if isinstance(api_response, dict) and "data" in api_response:
-                data_array = api_response.get("data", [])
-            else:
-                # Fallback if response format is unexpected
-                data_array = api_response if isinstance(api_response, list) else []
-
-            pagination = (
-                api_response.get("meta", {}).get("pagination", {})
-                if isinstance(api_response, dict)
-                else {}
-            )
-            links = (
-                api_response.get("links", {}) if isinstance(api_response, dict) else {}
-            )
+            # {"data": [...], "links": {...}, "meta": {...}}
+            data_array = api_response["data"]
+            pagination = api_response.get("meta", {}).get("pagination", {})
+            links = api_response.get("links", {})
             return {
                 "status": "success",
                 "source": "MGnify",
@@ -113,6 +149,7 @@ class MGnifyStudiesTool:
                     "truncated": bool(links.get("next")),
                     "next_page": query["page"] + 1 if links.get("next") else None,
                     "links": links,
+                    **origin,
                 },
                 "success": True,
             }
@@ -173,27 +210,21 @@ class MGnifyAnalysesTool:
         query["page_size"] = int(size) if size is not None else 10
         query["page"] = max(int(arguments.get("page", 1)), 1)
 
-        url = f"{base}/analyses?{urlencode(query)}"
+        study = quote(str(query["study_accession"]), safe="")
         try:
-            api_response = _http_get(
-                url, headers={"Accept": "application/json"}, timeout=timeout
+            api_response, origin = _v1_or_v2(
+                f"{base}/analyses",
+                query,
+                timeout,
+                f"{mgnify_v2.V2_URL}/studies/{study}/analyses/",
+                {"page": query["page"], "page_size": query["page_size"]},
+                mgnify_v2.analysis,
+                mgnify_v2.ANALYSIS_FIELDS_NOT_IN_V2,
             )
-            # API returns {"data": [...], "links": {...}, "meta": {...}}
-            # Extract the data array directly
-            if isinstance(api_response, dict) and "data" in api_response:
-                data_array = api_response.get("data", [])
-            else:
-                # Fallback if response format is unexpected
-                data_array = api_response if isinstance(api_response, list) else []
-
-            pagination = (
-                api_response.get("meta", {}).get("pagination", {})
-                if isinstance(api_response, dict)
-                else {}
-            )
-            links = (
-                api_response.get("links", {}) if isinstance(api_response, dict) else {}
-            )
+            # {"data": [...], "links": {...}, "meta": {...}}
+            data_array = api_response["data"]
+            pagination = api_response.get("meta", {}).get("pagination", {})
+            links = api_response.get("links", {})
             return {
                 "status": "success",
                 "source": "MGnify",
@@ -210,6 +241,7 @@ class MGnifyAnalysesTool:
                     "truncated": bool(links.get("next")),
                     "next_page": query["page"] + 1 if links.get("next") else None,
                     "links": links,
+                    **origin,
                 },
                 "success": True,
             }
