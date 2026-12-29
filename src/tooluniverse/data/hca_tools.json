@@ -247,7 +247,7 @@
     {
         "name": "hca_get_file_manifest",
         "type": "HCATool",
-        "description": "Retrieves a list of downloadable files for a specific Human Cell Atlas (HCA) project identified by its Project ID.",
+        "description": "Retrieves one page of the downloadable files for a specific Human Cell Atlas (HCA) project identified by its Project ID. total_files is the project's whole file count and returned is how many are on this page; while has_more is true the rest are behind the `next` cursor URL.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -265,7 +265,7 @@
                 },
                 "limit": {
                     "type": "integer",
-                    "description": "The maximum number of files to list. The default is 10.",
+                    "description": "The maximum number of files to list on this page. The default is 10; a project can hold many more, so check has_more.",
                     "default": 10
                 }
             },
@@ -279,11 +279,11 @@
             "properties": {
                 "total_files": {
                     "type": "integer",
-                    "description": "The total number of files available for the project."
+                    "description": "The total number of files available for the project, which can be larger than the number in `files`."
                 },
                 "files": {
                     "type": "array",
-                    "description": "A list of file objects with download links and metadata.",
+                    "description": "One page of file objects with download links and metadata; `returned` says how many are here.",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -368,6 +368,25 @@
                             }
                         }
                     }
+                },
+                "returned": {
+                    "type": "integer",
+                    "description": "How many files this page holds."
+                },
+                "has_more": {
+                    "type": "boolean",
+                    "description": "True when the project has files beyond this page."
+                },
+                "next": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Azul cursor URL for the next page, or null."
+                },
+                "result_set_complete": {
+                    "type": "boolean",
+                    "description": "True when `files` holds every file of the project."
                 }
             }
         },

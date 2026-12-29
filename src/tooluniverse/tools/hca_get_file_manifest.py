@@ -1,7 +1,7 @@
 """
 hca_get_file_manifest
 
-Retrieves a list of downloadable files for a specific Human Cell Atlas (HCA) project identified b...
+Retrieves one page of the downloadable files for a specific Human Cell Atlas (HCA) project identi...
 """
 
 from typing import Any, Optional, Callable
@@ -18,7 +18,7 @@ def hca_get_file_manifest(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Retrieves a list of downloadable files for a specific Human Cell Atlas (HCA) project identified b...
+    Retrieves one page of the downloadable files for a specific Human Cell Atlas (HCA) project identi...
 
     Parameters
     ----------
@@ -27,7 +27,7 @@ def hca_get_file_manifest(
     project_id : str
         The unique UUID of the project (entryId) for which to retrieve files. This ID...
     limit : int
-        The maximum number of files to list. The default is 10.
+        The maximum number of files to list on this page. The default is 10; a projec...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
