@@ -24,7 +24,7 @@ def FDA_OrangeBook_get_approval_history(
     operation : str
         Operation type (fixed)
     application_number : str
-        FDA application number (e.g., 'NDA020402')
+        FDA application number, e.g. 'NDA020402', 'ANDA078394' or 'BLA125514'. The Or...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

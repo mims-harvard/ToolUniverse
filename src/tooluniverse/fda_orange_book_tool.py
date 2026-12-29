@@ -412,18 +412,40 @@ class FDAOrangeBookTool(BaseTool):
                     "error": "Missing required parameter: application_number",
                 }
 
-            data = self._openfda_get(
-                {"search": f'application_number:"{app_number}"', "limit": 1}
-            )
+            # Drugs@FDA stores the application number only as NDA020702 /
+            # ANDA078394 / BLA125514. The sibling Orange Book tools accept
+            # 'NDA021695', 'N021695' and '021695' alike, and this one answered
+            # the Orange Book's own 'N020702' with "No application found" --
+            # an existing application reported as missing. Every full form the
+            # short one can mean is asked for at once.
+            forms = self._application_number_forms(app_number)
+            if forms is None:
+                return {
+                    "status": "error",
+                    "error": f"Unrecognized application_number {app_number!r}; "
+                    "use a form like NDA021695, N021695 or 021695.",
+                }
+            search = " OR ".join(f'application_number:"{f}"' for f in forms)
+            data = self._openfda_get({"search": search, "limit": 5})
             results = data.get("results", [])
 
             if not results:
                 return {
                     "status": "error",
-                    "error": f"No application found for {app_number}",
+                    "error": f"No application found for {app_number}"
+                    + (
+                        f" (asked Drugs@FDA for {', '.join(forms)})"
+                        if forms != [str(app_number).strip().upper()]
+                        else ""
+                    ),
                 }
 
             result = results[0]
+            others = [
+                r.get("application_number")
+                for r in results[1:]
+                if r.get("application_number")
+            ]
 
             # Extract approval history
             submissions = result.get("submissions", [])
@@ -460,7 +482,11 @@ class FDAOrangeBookTool(BaseTool):
 
             return {
                 "status": "success",
-                "application_number": app_number,
+                # The application this history is actually about, as Drugs@FDA
+                # names it, not the possibly short form that was asked for.
+                "application_number": result.get("application_number") or app_number,
+                "requested_application_number": str(app_number).strip(),
+                "other_matching_applications": others,
                 "sponsor_name": result.get("sponsor_name"),
                 "original_approval_date": original_approval.get(
                     "submission_status_date"
@@ -622,6 +648,35 @@ class FDAOrangeBookTool(BaseTool):
             }
             _orange_book_cache["data"] = data
             return data
+
+    @classmethod
+    def _application_number_forms(cls, value: Any) -> Optional[List[str]]:
+        """Every full Drugs@FDA application number a caller's form can mean.
+
+        Drugs@FDA stores NDA020702 / ANDA078394 / BLA125514 only. 'N020702' is
+        the Orange Book's own spelling of NDA020702, 'A078394' of ANDA078394,
+        and a bare '020702' could be any of the three. None when the value is
+        no application number at all -- openFDA answers such a search with
+        HTTP 400, which reads as an outage rather than a typo.
+        """
+        raw = str(value or "").strip().upper()
+        # BLA is Drugs@FDA's own prefix and has no Orange Book letter, so it is
+        # read here rather than in _parse_application_number, which serves the
+        # Orange Book data files where biologics do not appear.
+        match = re.fullmatch(r"(NDA|ANDA|BLA|N|A|B)?\s*-?\s*0*(\d{1,6})", raw)
+        if not match:
+            return None
+        digits = match.group(2).zfill(6)
+        prefixes = {
+            "NDA": ["NDA"],
+            "N": ["NDA"],
+            "ANDA": ["ANDA"],
+            "A": ["ANDA"],
+            "BLA": ["BLA"],
+            "B": ["BLA"],
+        }.get(match.group(1), ["NDA", "ANDA", "BLA"])
+        forms = [prefix + digits for prefix in prefixes]
+        return forms if raw in forms else [raw, *forms]
 
     @staticmethod
     def _parse_application_number(value: str) -> Optional[Tuple[Optional[str], str]]:
