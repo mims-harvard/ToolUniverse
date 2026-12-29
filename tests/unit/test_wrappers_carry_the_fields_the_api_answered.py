@@ -6913,7 +6913,7 @@ def test_a_capped_result_says_the_cap_was_hit():
 
 
 def test_two_data_keyed_levels_are_left_open_on_purpose():
-    """geo_get_sample_info and VariantValidator key a level by data.
+    """geo_get_dataset_info and VariantValidator key a level by data.
 
     GEO keys its records by UID and VariantValidator by the variant string
     submitted. The declared-fields audit reports those keys and will keep
@@ -6927,9 +6927,18 @@ def test_two_data_keyed_levels_are_left_open_on_purpose():
     declaring less is the wrong trade, so both levels keep their properties,
     carry a description saying the keys are data, and the audit's two
     remaining complaints are expected.
+
+    The GEO half named geo_get_sample_info until 2026-12-29, when that tool
+    was found to be a byte-for-byte copy of geo_get_dataset_info: it ran
+    esummary and returned the dataset record, so this UID-keyed level was the
+    copy, not the sample data the tool promised. geo_get_sample_info now
+    returns the samples themselves and has no UID-keyed level at all, so the
+    guard belongs on geo_get_dataset_info, which does. `n_samples` went with
+    it -- esummary's field for a dataset is `samples`, and `n_samples` was
+    only ever declared on the copy.
     """
     for tool, kept in (
-        ("geo_get_sample_info", ('"uid"', '"title"', '"n_samples"')),
+        ("geo_get_dataset_info", ('"uid"', '"title"', '"samples"')),
         (
             "VariantValidator_format_genomic_to_transcripts",
             ('"mane_select"', '"refseq_select"', '"t_hgvs"', '"hgvs_t_and_p"'),

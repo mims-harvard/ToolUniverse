@@ -116,12 +116,13 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
         # The PeptideAtlas-exact CGI params must be forwarded.
         sent = get.call_args.kwargs["params"]
         self.assertEqual(sent["biosequence_name_constraint"], "P02768")
-        self.assertEqual(
-            sent["atlas_build_id"], peptideatlas_tool._DEFAULT_BUILD_ID
-        )
+        self.assertEqual(sent["atlas_build_id"], peptideatlas_tool._DEFAULT_BUILD_ID)
         self.assertEqual(sent["output_mode"], "json")
         self.assertEqual(sent["apply_action"], "QUERY")
-        self.assertEqual(sent["row_limit"], 5)
+        # One row more than the caller asked for: GetPeptides reports no
+        # total, so the extra row is how a cut table is told from a complete
+        # one. The caller still receives at most row_limit rows.
+        self.assertEqual(sent["row_limit"], 6)
 
     def test_success_build_level_no_constraint(self):
         """Build-level query omits biosequence_name_constraint."""
@@ -138,7 +139,7 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
 
         sent = get.call_args.kwargs["params"]
         self.assertNotIn("biosequence_name_constraint", sent)
-        self.assertEqual(sent["row_limit"], 2)
+        self.assertEqual(sent["row_limit"], 3)  # row_limit 2 + the probe row
 
     def test_string_args_coerced(self):
         """String atlas_build_id / row_limit are coerced to ints.
@@ -154,7 +155,7 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
             tool.run({"atlas_build_id": "572", "row_limit": "2"})
         sent = get.call_args.kwargs["params"]
         self.assertEqual(sent["atlas_build_id"], 572)
-        self.assertEqual(sent["row_limit"], 2)
+        self.assertEqual(sent["row_limit"], 3)  # row_limit 2 + the probe row
 
     def test_empty_result_error(self):
         """An empty array yields a no-peptides error envelope."""

@@ -6,7 +6,7 @@ epigenomic landscapes with 433,000+ ChIP-seq, ATAC-seq, and Bisulfite-seq experi
 """
 
 import requests
-from typing import Dict, Any
+from typing import Any, Dict, List
 from .base_tool import BaseTool
 from .response_cache import cached_text
 from .tool_registry import register_tool
@@ -186,50 +186,111 @@ class ChIPAtlasTool(BaseTool):
             return error_payload(str(e))
 
     def _get_experiment_list(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Get metadata for all ChIP-Atlas experiments.
+        """The experiment IDs ChIP-Atlas holds for an antigen or a cell type.
 
-        Note: The experimentList.tab file is 344MB+ (433k+ experiments).
-        This method provides guidance on accessing the data rather than downloading.
+        This returned a fixed instructional message and ``status: success``
+        with no experiment in it, while its own description promised
+        "experiment details with SRX/ERX/DRX IDs" and ``limit`` was read into a
+        discarded expression. ``_get_colocalization`` even told callers to
+        "Query ChIPAtlas_get_experiments first to find tissue classes for an
+        antigen", which that answer could not do.
+
+        experimentList.tab really is 344 MB, but it is not the only index:
+        antigenList.tab and celltypeList.tab are ~10 MB each and carry the
+        experiment IDs of every antigen / cell type per genome. Those are read
+        here (the same tables ChIPAtlas_search_datasets reads) and flattened
+        into one experiment per row.
         """
         try:
-            genome = arguments.get("genome")
+            genome = arguments.get("genome") or "hg38"
             antigen = arguments.get("antigen")
             cell_type = arguments.get("cell_type")
-            arguments.get("limit", 100)
 
-            # The file is too large (344MB) to download efficiently
-            # Provide guidance instead
-            metadata_url = f"{CHIPATLAS_DATA_URL}/metadata/experimentList.tab"
-            web_search_url = f"{CHIPATLAS_BASE_URL}/search"
+            limit = arguments.get("limit", 100)
+            offset = arguments.get("offset", 0)
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+                return error_payload("limit must be an integer of at least 1")
+            if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+                return error_payload("offset must be a non-negative integer")
 
-            message = (
-                "ChIP-Atlas experimentList.tab is 344MB+ with 433,000+ experiments. "
-                "For efficient searching, use: (1) ChIPAtlas_search_datasets tool "
-                "for antigen/cell-type search, or (2) Download the file directly for "
-                "local analysis."
+            if not antigen and not cell_type:
+                return error_payload(
+                    "Give an antigen (e.g. 'CTCF') or a cell_type (e.g. 'K-562') "
+                    "to list experiments for. ChIP-Atlas has no index of all "
+                    f"{genome} experiments smaller than experimentList.tab "
+                    f"({CHIPATLAS_DATA_URL}/metadata/experimentList.tab, 344 MB, "
+                    "433,000+ rows), which this tool will not download."
+                )
+            if antigen and cell_type:
+                return error_payload(
+                    "Provide exactly one of antigen or cell_type; ChIP-Atlas "
+                    "indexes the two separately and they cannot be intersected "
+                    "here. List by antigen, then read each experiment's cell "
+                    "type with ChIPAtlas_get_experiment_metadata."
+                )
+
+            found = self._search_datasets(
+                {
+                    "genome": genome,
+                    "antigen": antigen,
+                    "cell_type": cell_type,
+                    # Every index row that matches, with all of its ids; the
+                    # page is cut from the flattened sequence below.
+                    "limit": 1000,
+                    "offset": 0,
+                    "experiment_id_limit": 10_000_000,
+                    "experiment_id_offset": 0,
+                }
             )
+            if found.get("status") != "success":
+                return found
 
-            filters = {}
-            if genome:
-                filters["genome"] = genome
-            if antigen:
-                filters["antigen"] = antigen
-            if cell_type:
-                filters["cell_type"] = cell_type
+            data = found.get("data") or {}
+            experiments: List[Dict[str, Any]] = []
+            for row in data.get("results") or []:
+                for experiment_id in row.get("experiment_ids") or []:
+                    experiments.append(
+                        {
+                            "experiment_id": experiment_id,
+                            "genome": row.get("genome"),
+                            "antigen": row.get("name") if antigen else None,
+                            "antigen_class": row.get("class") if antigen else None,
+                            "cell_type": row.get("cell_type") if cell_type else None,
+                            "cell_type_class": (
+                                row.get("cell_type_class") if cell_type else None
+                            ),
+                        }
+                    )
+
+            total = len(experiments)
+            page = experiments[offset : offset + limit]
+            next_offset = offset + len(page)
+            has_more = next_offset < total
 
             result_data = {
-                "message": message,
-                "metadata_file_url": metadata_url,
-                "web_search_url": web_search_url,
-                "file_size": "344MB",
-                "total_experiments": "433,000+",
-                "filters_requested": filters if filters else "none",
-                "recommendation": (
-                    "Use ChIPAtlas_search_datasets tool for filtered searches by "
-                    "antigen or cell type, or download the metadata file for local analysis."
+                "genome": genome,
+                "filter": {"antigen": antigen} if antigen else {"cell_type": cell_type},
+                "index_entries_matched": [
+                    row.get("name") if antigen else row.get("cell_type")
+                    for row in (data.get("results") or [])
+                ],
+                "total_experiments": total,
+                "returned": len(page),
+                "offset": offset,
+                "limit": limit,
+                "has_more": has_more,
+                "truncated": has_more,
+                "next_offset": next_offset if has_more else None,
+                "experiments": page,
+                "note": (
+                    "The index matches an antigen or cell-type name as a "
+                    "substring, so 'CTCF' also lists CTCFL; each record names "
+                    "the entry it came from. Per-experiment processing "
+                    "statistics (reads, % mapped, % duplicates, peak count), "
+                    "the cell type of an experiment found by antigen and its "
+                    "title come from ChIPAtlas_get_experiment_metadata."
                 ),
             }
-
             return {"status": "success", "data": result_data}
 
         except Exception as e:
@@ -257,13 +318,59 @@ class ChIPAtlasTool(BaseTool):
                     f"Invalid format: {format_type}. Use 'bigwig', 'bed', or 'bigbed'"
                 )
 
+            # The URL was built from the arguments and returned as a success
+            # without ever being checked, so an experiment ChIP-Atlas does not
+            # hold in that genome, or a threshold or format it never processed,
+            # came back as a working download link. One HEAD request tells the
+            # two apart (measured 2026-12-29: SRX097088.bw answers 200 for
+            # hg19 and hg38, SRX999999999.bw answers 404) and also reports the
+            # file's size, which a caller about to download it wants.
+            try:
+                head = requests.head(url, timeout=30, allow_redirects=True)
+            except requests.exceptions.Timeout:
+                return error_payload(
+                    f"ChIP-Atlas did not answer within 30s for {url}, so whether "
+                    "this file exists is unknown.",
+                    url=url,
+                )
+            except requests.exceptions.RequestException as exc:
+                return error_payload(
+                    f"Could not reach ChIP-Atlas to check {url}: {exc}",
+                    url=url,
+                )
+
+            if head.status_code == 404:
+                return error_payload(
+                    f"ChIP-Atlas has no {format_type} peak file for experiment "
+                    f"'{experiment_id}' in {genome}"
+                    + (
+                        f" at threshold {threshold}"
+                        if format_type.lower() != "bigwig"
+                        else ""
+                    )
+                    + ". Check the experiment ID with "
+                    "ChIPAtlas_get_experiment_metadata, which also reports the "
+                    "genome(s) the experiment was processed against.",
+                    url=url,
+                )
+            if head.status_code != 200:
+                return error_payload(
+                    f"ChIP-Atlas returned HTTP {head.status_code} for {url}; "
+                    "whether this file exists is unknown.",
+                    url=url,
+                )
+
             result_data = {
                 "experiment_id": experiment_id,
                 "genome": genome,
                 "format": format_type,
                 "url": url,
+                "file_exists": True,
                 "message": "Use this URL to download peak data",
             }
+            size = head.headers.get("Content-Length") if head.headers else None
+            if size and str(size).isdigit():
+                result_data["file_size_bytes"] = int(size)
 
             return {"status": "success", "data": result_data}
 

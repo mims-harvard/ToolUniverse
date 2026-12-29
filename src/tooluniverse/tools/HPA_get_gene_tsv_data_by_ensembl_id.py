@@ -1,7 +1,7 @@
 """
 HPA_get_gene_tsv_data_by_ensembl_id
 
-Get detailed gene data in TSV format from Human Protein Atlas using Ensembl Gene ID (backward com...
+Get one gene's Human Protein Atlas record as a TSV table, by Ensembl gene ID (backward-compatibil...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def HPA_get_gene_tsv_data_by_ensembl_id(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed gene data in TSV format from Human Protein Atlas using Ensembl Gene ID (backward com...
+    Get one gene's Human Protein Atlas record as a TSV table, by Ensembl gene ID (backward-compatibil...
 
     Parameters
     ----------

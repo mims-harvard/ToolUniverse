@@ -118,7 +118,7 @@
   {
     "name": "ChIPAtlas_get_experiments",
     "type": "ChIPAtlasTool",
-    "description": "Search ChIP-Atlas experiment metadata including experiment IDs, antigens, cell types, and processing statistics. Filter by genome, antigen (TF/histone), or cell type. Returns experiment details with SRX/ERX/DRX IDs. Use for: finding relevant experiments, getting experiment metadata, dataset discovery, batch analysis planning.",
+    "description": "List the ChIP-Atlas experiment IDs (SRX/ERX/DRX) recorded for one antigen (TF or histone mark) or one cell type, in one genome assembly. Give exactly one of antigen or cell_type; the two are indexed separately and cannot be intersected. Name matching is a case-insensitive substring, so antigen='CTCF' also lists CTCFL, and each record names the index entry it came from. total_experiments, has_more and next_offset state what was left out. Per-experiment processing statistics (reads, % mapped, % duplicates, peak count), titles and the cell type of an experiment found by antigen come from ChIPAtlas_get_experiment_metadata; download URLs from ChIPAtlas_get_peak_data.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -131,7 +131,7 @@
         },
         "genome": {
           "type": "string",
-          "description": "Filter by genome assembly",
+          "description": "Genome assembly to search (default hg38).",
           "enum": [
             "hg38",
             "hg19",
@@ -143,54 +143,164 @@
             "ce11",
             "ce10",
             "sacCer3"
-          ]
+          ],
+          "default": "hg38"
         },
         "antigen": {
           "type": "string",
-          "description": "Filter by antigen/protein name (e.g., 'CTCF', 'H3K4me3')"
+          "description": "Antigen/protein name, e.g. 'CTCF' or 'H3K4me3'. Give this or cell_type, not both."
         },
         "cell_type": {
           "type": "string",
-          "description": "Filter by cell type (e.g., 'K-562', 'HepG2', 'CD4')"
+          "description": "Cell type name as ChIP-Atlas spells it, e.g. 'K-562', 'HepG2', 'CD4'. Give this or antigen, not both."
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum results to return",
+          "description": "Maximum experiments to return (default 100).",
           "default": 100,
           "minimum": 1,
           "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Number of experiments to skip; advance by 'returned' while has_more is true."
         }
       },
       "required": []
     },
     "return_schema": {
-      "type": "object",
-      "description": "Response with experiment metadata including URLs and file info",
-      "additionalProperties": true,
-      "properties": {
-        "message": {
-          "type": "string"
-        },
-        "metadata_file_url": {
-          "type": "string"
-        },
-        "web_search_url": {
-          "type": "string"
-        },
-        "file_size": {
-          "type": "string"
-        },
-        "total_experiments": {
-          "type": "string"
-        },
-        "filters_requested": {
+      "oneOf": [
+        {
           "type": "object",
-          "additionalProperties": true
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "genome": {
+                  "type": "string"
+                },
+                "filter": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "The antigen or cell_type the list was built from."
+                },
+                "index_entries_matched": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "The index names the substring matched."
+                },
+                "total_experiments": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                },
+                "limit": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "next_offset": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "experiments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "experiment_id": {
+                        "type": "string",
+                        "description": "SRX/ERX/DRX accession."
+                      },
+                      "genome": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "antigen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "antigen_class": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "cell_type": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "cell_type_class": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "experiments",
+                "total_experiments"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "data"
+          ]
         },
-        "recommendation": {
-          "type": "string"
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
@@ -198,6 +308,12 @@
         "genome": "hg38",
         "antigen": "CTCF",
         "limit": 10
+      },
+      {
+        "operation": "get_experiment_list",
+        "genome": "hg38",
+        "cell_type": "K-562",
+        "limit": 5
       }
     ],
     "fields": {
@@ -207,7 +323,7 @@
   {
     "name": "ChIPAtlas_get_peak_data",
     "type": "ChIPAtlasTool",
-    "description": "Get download URLs for ChIP-Atlas peak-call data in BigWig, BED, or BigBed format. BigWig contains coverage scores in RPM (Reads Per Million). BED/BigBed contain peak regions with MACS2 (Model-based Analysis of ChIP-Seq) peak caller scores. Use for: downloading raw data, integrating with genome browsers (UCSC, IGV), custom analysis, visualization.",
+    "description": "Get the download URL for a ChIP-Atlas experiment's peak-call data in BigWig, BED or BigBed format, after checking that ChIP-Atlas actually serves that file: an experiment it does not hold in the requested genome, or a threshold or format it never processed, is reported as an error rather than as a working link. BigWig contains coverage scores in RPM (Reads Per Million); BED/BigBed contain peak regions with MACS2 peak-caller scores. Returns the URL and the file size in bytes. Use for: downloading raw data, genome browsers (UCSC, IGV), custom analysis, visualization.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -283,6 +399,14 @@
         },
         "message": {
           "type": "string"
+        },
+        "file_exists": {
+          "type": "boolean",
+          "description": "True; the URL was confirmed to be served."
+        },
+        "file_size_bytes": {
+          "type": "integer",
+          "description": "Content-Length of the file, when ChIP-Atlas reports it."
         }
       }
     },

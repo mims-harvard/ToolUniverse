@@ -1473,42 +1473,6 @@
    ]
   },
   {
-   "config": "geo_tools.json",
-   "tool": "geo_get_sample_info",
-   "path": [
-    "return_schema",
-    "properties",
-    "result",
-    "additionalProperties",
-    "additionalProperties"
-   ],
-   "observations": {
-    "string": 46,
-    "array": 10,
-    "integer": 2
-   },
-   "total_observations": 58,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "measured_types": [
-    "array",
-    "integer",
-    "string"
-   ],
-   "declared_after": [
-    "array",
-    "null",
-    "number",
-    "string"
-   ]
-  },
-  {
    "config": "gtdb_tools.json",
    "tool": "GTDB_get_genome",
    "path": [
@@ -8506,29 +8470,6 @@
   },
   {
    "config": "geo_tools.json",
-   "tool": "geo_get_sample_info",
-   "path": [
-    "return_schema",
-    "properties",
-    "result",
-    "additionalProperties",
-    "additionalProperties",
-    "additionalProperties"
-   ],
-   "observations": {},
-   "total_observations": 0,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "why_not_narrowed": "the tool's own examples never reached this position"
-  },
-  {
-   "config": "geo_tools.json",
    "tool": "geo_search_datasets",
    "path": [
     "return_schema",
@@ -8540,75 +8481,6 @@
    ],
    "observations": {
     "string": 4
-   },
-   "total_observations": 4,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "why_not_narrowed": "4 observation(s), under the 10 this sweep required before narrowing"
-  },
-  {
-   "config": "geo_tools.json",
-   "tool": "geo_get_sample_info",
-   "path": [
-    "return_schema",
-    "properties",
-    "header",
-    "additionalProperties",
-    "additionalProperties"
-   ],
-   "observations": {},
-   "total_observations": 0,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "why_not_narrowed": "the tool's own examples never reached this position"
-  },
-  {
-   "config": "geo_tools.json",
-   "tool": "geo_get_sample_info",
-   "path": [
-    "return_schema",
-    "properties",
-    "header",
-    "additionalProperties"
-   ],
-   "observations": {
-    "string": 4
-   },
-   "total_observations": 4,
-   "declared_before": [
-    "array",
-    "boolean",
-    "null",
-    "number",
-    "object",
-    "string"
-   ],
-   "why_not_narrowed": "4 observation(s), under the 10 this sweep required before narrowing"
-  },
-  {
-   "config": "geo_tools.json",
-   "tool": "geo_get_sample_info",
-   "path": [
-    "return_schema",
-    "properties",
-    "result",
-    "additionalProperties"
-   ],
-   "observations": {
-    "array": 2,
-    "object": 2
    },
    "total_observations": 4,
    "declared_before": [
@@ -24409,7 +24281,7 @@
   }
  ],
  "what_blocked_the_rest": "402 of the 864 positions could not be typed because the tool's examples did not answer, and 393 of those are five OpenAlex tools that this host is rate-limited by (HTTP 429, still 429 after 30/60/90/120s backoff) plus MassBank, whose host answers its portal but times out on the REST path these tools call. A rate limit is not something to push through, so those positions are recorded unmeasured rather than narrowed on a guess.",
- "removed_since_the_sweep": "iDigBio_get_record's two positions are gone: the sweep found all four iDigBio tools returning HTTP 410 from a retired API, and #914 moved them to GBIF, which replaced that sub-schema. A row pointing at a position that no longer exists is a measurement pointing at nothing, so they were dropped rather than left to skip.",
+ "removed_since_the_sweep": "iDigBio_get_record's two positions are gone: the sweep found all four iDigBio tools returning HTTP 410 from a retired API, and #914 moved them to GBIF, which replaced that sub-schema. A row pointing at a position that no longer exists is a measurement pointing at nothing, so they were dropped rather than left to skip. geo_get_sample_info's five positions are gone for the same reason: it was a byte-for-byte copy of geo_get_dataset_info and returned the esummary envelope ({header, result}) instead of any sample, so every position measured here sat inside a payload the tool should never have been returning. It now returns the samples themselves and its return_schema was rewritten around them, so the old positions no longer exist.",
  "remeasured": {
   "2026-12-28": "Five OpenNIH positions were re-measured after the weekly health check of 2026-12-28 reported the family as schema_error: each had gained a type the 2026-11-27 sweep did not see. Every other row in this file is untouched."
  }

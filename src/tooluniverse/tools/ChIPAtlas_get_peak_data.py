@@ -1,7 +1,7 @@
 """
 ChIPAtlas_get_peak_data
 
-Get download URLs for ChIP-Atlas peak-call data in BigWig, BED, or BigBed format. BigWig contains...
+Get the download URL for a ChIP-Atlas experiment's peak-call data in BigWig, BED or BigBed format...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def ChIPAtlas_get_peak_data(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get download URLs for ChIP-Atlas peak-call data in BigWig, BED, or BigBed format. BigWig contains...
+    Get the download URL for a ChIP-Atlas experiment's peak-call data in BigWig, BED or BigBed format...
 
     Parameters
     ----------
