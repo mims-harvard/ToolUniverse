@@ -83,9 +83,7 @@ def _tool() -> ImmPortTool:
 def test_assay_filter_is_sent_and_total_counts_the_filtered_set(monkeypatch) -> None:
     calls = _patched(monkeypatch)
 
-    result = _tool().run(
-        {"query": "influenza", "assay_method": "ELISPOT", "limit": 10}
-    )
+    result = _tool().run({"query": "influenza", "assay_method": "ELISPOT", "limit": 10})
 
     page = calls[-1]
     assert page.get("assayMethod") == ["ELISPOT"], (

@@ -1,7 +1,7 @@
 """
 iedb_search_bcr_sequences
 
-Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody sequences w...
+Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody records wit...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def iedb_search_bcr_sequences(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody sequences w...
+    Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody records wit...
 
     Parameters
     ----------
@@ -30,7 +30,7 @@ def iedb_search_bcr_sequences(
     select : str | list[str]
         Columns to return.
     filters : dict[str, Any]
-        PostgREST filters. Key columns: receptor_group_id, receptor_type, receptor_na...
+        PostgREST filters, e.g. {"chain1_cdr3_seq": "eq.ARGLDS"}. Key columns: recept...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

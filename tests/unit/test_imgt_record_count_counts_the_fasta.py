@@ -44,7 +44,11 @@ def test_record_count_is_the_number_of_fasta_records(monkeypatch) -> None:
     )
 
     result = _tool().run(
-        {"operation": "get_germline_fasta", "gene_type": "TRBV", "species": "Mus musculus"}
+        {
+            "operation": "get_germline_fasta",
+            "gene_type": "TRBV",
+            "species": "Mus musculus",
+        }
     )
 
     assert result["status"] == "success"

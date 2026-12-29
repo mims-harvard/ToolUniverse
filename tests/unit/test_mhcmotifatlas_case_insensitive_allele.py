@@ -20,7 +20,9 @@ from tooluniverse.mhcmotifatlas_tool import MHCMotifAtlasTool
 
 pytestmark = pytest.mark.unit
 
-_CLASS_I_TSV = "Allele\tPeptide\nA0201\tALFTKVLENV\nA0201\tGILGFVFTL\nB0702\tRANDOMPEP\n"
+_CLASS_I_TSV = (
+    "Allele\tPeptide\nA0201\tALFTKVLENV\nA0201\tGILGFVFTL\nB0702\tRANDOMPEP\n"
+)
 _CLASS_II_TSV = "Allele\tPeptide\tCore\nDRB1_01_01\tAAAAAKAAKYGLVPGVGVAPG\tYGLVPGVGV\n"
 
 
