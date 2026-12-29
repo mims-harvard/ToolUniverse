@@ -29,7 +29,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Field abbreviations to return, e.g. ['id','ac','ox','ca']. A full record is very large (one HeLa hit is roughly 670 KB), so restrict this whenever the whole record is not needed. See https://api.cellosaurus.org/api-fields."
+          "description": "Field tags to return, e.g. ['id','ac','ox','ca']. Both forms the service publishes are accepted: the canonical tag ('genome-ancestry', 'characteristics') and its abbreviation ('anc', 'char'). A full record is very large (one HeLa hit was 851 KB on 2026-12-29), so restrict this whenever the whole record is not needed. See https://api.cellosaurus.org/api-fields."
         }
       },
       "required": [
@@ -169,7 +169,10 @@
               }
             },
             "total": {
-              "type": ["integer", "null"],
+              "type": [
+                "integer",
+                "null"
+              ],
               "description": "Total number of cell lines matching the query across all pages (Solr numFound). The JSON endpoint omits this count, so it is fetched from the txt format; null if that request failed. This is NOT the number of rows on the current page -- see 'returned'."
             },
             "returned": {
@@ -189,7 +192,10 @@
               "description": "Whether more matching cell lines exist beyond this page."
             },
             "next_offset": {
-              "type": ["integer", "null"],
+              "type": [
+                "integer",
+                "null"
+              ],
               "description": "offset to pass to retrieve the next page, or null when has_more is false."
             }
           }
@@ -325,23 +331,23 @@
   {
     "type": "CellosaurusGetCellLineInfoTool",
     "name": "cellosaurus_get_cell_line_info",
-    "description": "Get detailed information about a specific cell line using its Cellosaurus accession number (CVCL_ format).",
+    "description": "Get the full Cellosaurus record for one cell line by accession ('CVCL_' plus four uppercase alphanumeric characters, e.g. CVCL_0030 for HeLa or CVCL_A2EX). Only 9,838 of the 169,026 cell lines have a digits-only accession, so most accessions contain letters. Returns the record as the API sends it, plus the cell line's references resolved to titles, journals, PubMed ids and DOIs when a reference tag is requested.",
     "parameter": {
       "type": "object",
       "properties": {
         "accession": {
           "type": "string",
-          "description": "Cellosaurus accession number (must start with 'CVCL_')",
-          "pattern": "^CVCL_[0-9]{4}$"
+          "description": "Cellosaurus accession: 'CVCL_' plus four uppercase alphanumeric characters, e.g. 'CVCL_0030' (HeLa) or 'CVCL_A2EX'. Most of Cellosaurus uses letters in the suffix; accessions are case-sensitive.",
+          "pattern": "^CVCL_[A-Z0-9]{4}$"
         },
         "format": {
           "type": "string",
-          "description": "Response format",
+          "description": "Response format accepted by the Cellosaurus API: json (parsed record plus resolved publications), xml, txt or tsv (both returned as raw text in 'data'). The API has no fasta representation for a cell line.",
           "enum": [
             "json",
             "xml",
             "txt",
-            "fasta"
+            "tsv"
           ],
           "default": "json"
         },
@@ -655,12 +661,26 @@
           }
         },
         "publication_count": {
-          "type": "integer",
-          "description": "Number of references the cell line carries (83 for CVCL_0030); publications holds at most the first PUBLICATIONS_PER_CELL_LINE of them."
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of references the cell line carries (83 for CVCL_0030); publications holds at most the first PUBLICATIONS_PER_CELL_LINE of them. Null when 'fields' was given without a reference tag, because the record then arrives without its reference-list and the count is not knowable from the answer."
         },
         "publications_truncated": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when publication_count exceeds the number of records in publications. Absent when publications were not requested."
+        },
+        "publications_requested": {
           "type": "boolean",
-          "description": "True when publication_count exceeds the number of records in publications."
+          "description": "False when the 'fields' selection left out the reference tags (ref, rx, ra, rt, rl), so no statement is made about the cell line's publications."
+        },
+        "publications_note": {
+          "type": "string",
+          "description": "Present only when publications were not requested: says how to request them."
         }
       }
     },
@@ -674,6 +694,23 @@
           "id",
           "ox",
           "char"
+        ]
+      },
+      {
+        "accession": "CVCL_A2EX",
+        "fields": [
+          "id",
+          "ac",
+          "ox"
+        ]
+      },
+      {
+        "accession": "CVCL_0030",
+        "format": "tsv",
+        "fields": [
+          "id",
+          "ac",
+          "genome-ancestry"
         ]
       }
     ]

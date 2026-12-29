@@ -8,69 +8,107 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 
-# Cellosaurus query-field abbreviations accepted by the API's `fields`
-# parameter. These are query tags, not JSON response keys.
+# Every field tag the Cellosaurus API accepts in its `fields` parameter, as
+# https://api.cellosaurus.org/api-fields publishes them. That page gives the
+# canonical name in its "Field tag" column and an abbreviation in a second
+# "Short name" column; 25 fields have both ("genome-ancestry"/"anc",
+# "characteristics"/"char", "sequence-variation"/"var" and so on). This set
+# held only the abbreviations, so a caller who followed the link in the
+# tool's own parameter description and used the page's primary column was
+# refused -- verified live 2026-12-29: the service accepts all 25 long names
+# and returns the same content as the short form. These are query tags, not
+# JSON response keys.
+_ACCESSION_RE = re.compile(r"^CVCL_[A-Z0-9]{4}$")
+
+# The field tags that bring `reference-list` into the reply.
+_REFERENCE_FIELDS = {"ref", "rx", "ra", "rt", "rl"}
+
 CELLOSAURUS_FIELDS = {
-    "id",
-    "sy",
-    "idsy",
     "ac",
     "acas",
-    "dr",
-    "ref",
-    "rx",
-    "ra",
-    "rt",
-    "rl",
-    "ww",
+    "ag",
     "anc",
-    "hla",
-    "reg",
-    "var",
     "anec",
+    "anecdotal",
     "biot",
+    "biotechnology",
     "breed",
+    "ca",
     "caution",
-    "cell",
-    "char",
-    "donor",
-    "site",
-    "disc",
-    "time",
-    "from",
-    "group",
-    "kar",
-    "ko",
-    "msi",
-    "misc",
-    "miss",
-    "mabi",
-    "mabt",
-    "omics",
-    "part",
-    "pop",
-    "prob",
-    "res",
-    "sen",
-    "int",
-    "tfor",
-    "vir",
     "cc",
-    "str",
+    "cell",
+    "cell-type",
+    "ch",
+    "char",
+    "characteristics",
+    "derived-from-site",
     "di",
     "din",
     "dio",
-    "ox",
-    "sx",
-    "ag",
-    "oi",
-    "hi",
-    "ch",
-    "ca",
+    "disc",
+    "discontinued",
+    "donor",
+    "donor-info",
+    "doubling-time",
+    "dr",
     "dt",
     "dtc",
     "dtu",
     "dtv",
+    "from",
+    "genome-ancestry",
+    "group",
+    "hi",
+    "hla",
+    "id",
+    "idsy",
+    "int",
+    "integrated",
+    "kar",
+    "karyotype",
+    "knockout",
+    "ko",
+    "mab-isotype",
+    "mab-target",
+    "mabi",
+    "mabt",
+    "misc",
+    "miscellaneous",
+    "miss",
+    "misspelling",
+    "msi",
+    "oi",
+    "omics",
+    "ox",
+    "part",
+    "part-of",
+    "pop",
+    "population",
+    "prob",
+    "problematic",
+    "ra",
+    "ref",
+    "reg",
+    "registration",
+    "res",
+    "resistance",
+    "rl",
+    "rt",
+    "rx",
+    "sen",
+    "senescence",
+    "sequence-variation",
+    "site",
+    "str",
+    "sx",
+    "sy",
+    "tfor",
+    "time",
+    "transformant",
+    "var",
+    "vir",
+    "virology",
+    "ww",
 }
 
 
@@ -102,9 +140,7 @@ def _publication_record(publication: dict) -> dict:
         if not isinstance(author, dict):
             continue
         name = author.get("name") or " ".join(
-            part
-            for part in (author.get("last-name"), author.get("first-name"))
-            if part
+            part for part in (author.get("last-name"), author.get("first-name")) if part
         )
         if name:
             authors.append(name.strip())
@@ -1390,16 +1426,26 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
     def _get_cell_line_info(self, accession, format_type, fields):
         """Get detailed cell line information by accession number."""
         try:
-            # Validate accession format
-            # (Cellosaurus accessions start with CVCL_)
-            if not accession.startswith("CVCL_"):
+            # Validate accession format. A Cellosaurus accession is 'CVCL_'
+            # plus four uppercase alphanumeric characters; only 9,838 of the
+            # 169,026 cell lines have a digits-only suffix (measured against
+            # the service's own index on 2026-12-29), so a digits-only rule
+            # hides 94% of the registry -- including rows this family's own
+            # search returns, such as CVCL_WH96 ("HeLa 292").
+            if not _ACCESSION_RE.match(accession):
                 return {
                     "status": "error",
-                    "error": ("Accession must start with 'CVCL_' (Cellosaurus format)"),
+                    "error": (
+                        f"'{accession}' is not a Cellosaurus accession: expected "
+                        "'CVCL_' plus four uppercase alphanumeric characters, "
+                        "e.g. 'CVCL_0030' or 'CVCL_A2EX'."
+                    ),
                 }
 
-            # Validate format
-            valid_formats = ["json", "xml", "txt", "fasta"]
+            # Validate format. The API answers 422 for 'fasta' on every
+            # accession -- it has no fasta representation of a cell line -- and
+            # accepts 'tsv', which was declared nowhere.
+            valid_formats = ["json", "xml", "txt", "tsv"]
             if format_type not in valid_formats:
                 return {
                     "status": "error",
@@ -1419,7 +1465,10 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                 if invalid_fields:
                     return {
                         "status": "error",
-                        "error": f"Invalid fields: {list(invalid_fields)}",
+                        "error": (
+                            f"Invalid fields: {sorted(invalid_fields)}. Valid "
+                            "field tags: " + ", ".join(sorted(CELLOSAURUS_FIELDS))
+                        ),
                     }
 
             # Prepare request parameters
@@ -1427,14 +1476,14 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
             if fields:
                 params["fields"] = ",".join(fields)
 
-            # Make API request
+            # Make API request. The service selects the representation from the
+            # `format` query parameter; sending Accept: application/txt would
+            # name a media type that does not exist.
             url = f"{self.base_url}/cell-line/{accession}"
-            headers = {"Accept": f"application/{format_type}"}
 
             resp = requests.get(
                 url,
                 params=params,
-                headers=headers,
                 timeout=self.timeout_seconds,
             )
             resp.raise_for_status()
@@ -1464,10 +1513,8 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                 # against those abbreviations matched no JSON key and emptied
                 # every record, including this tool's own test example.
 
-                publications = _cell_line_publications(
-                    cellosaurus_data, cell_line_data
-                )
-                return {
+                publications = _cell_line_publications(cellosaurus_data, cell_line_data)
+                answer = {
                     "success": True,
                     "accession": accession,
                     "data": cell_line_data,
@@ -1475,13 +1522,30 @@ class CellosaurusGetCellLineInfoTool(BaseTool):
                     # pointers; these are the publications they point at,
                     # with the PubMed ids and DOIs under cross_references.
                     "publications": publications,
-                    "publication_count": len(cell_line_data.get("reference-list") or []),
-                    "publications_truncated": len(
-                        cell_line_data.get("reference-list") or []
-                    )
-                    > len(publications),
                     "format": format_type,
                 }
+                # A `fields` selection that leaves out the reference tags
+                # removes `reference-list` from the reply, and counting it then
+                # reported "publication_count": 0 as a fact about the cell
+                # line: HeLa (CVCL_0030) carries 83 references but answered 0
+                # for fields=["id","ac"], flagged as not truncated. The count
+                # is only knowable when references were asked for.
+                if fields and not (set(fields) & _REFERENCE_FIELDS):
+                    answer["publication_count"] = None
+                    answer["publications_requested"] = False
+                    answer["publications_note"] = (
+                        "Publications were not requested: add 'ref' to 'fields' "
+                        "(or omit 'fields') to retrieve them. This answer says "
+                        "nothing about how many references the cell line has."
+                    )
+                else:
+                    reference_count = len(cell_line_data.get("reference-list") or [])
+                    answer["publication_count"] = reference_count
+                    answer["publications_requested"] = True
+                    answer["publications_truncated"] = reference_count > len(
+                        publications
+                    )
+                return answer
             else:
                 # For non-JSON formats, return the raw content
                 return {

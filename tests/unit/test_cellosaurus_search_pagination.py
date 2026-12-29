@@ -60,9 +60,7 @@ def test_total_is_the_numfound_count_not_the_page_size():
     search_resp.raise_for_status.return_value = None
     count_resp = MagicMock()
     count_resp.raise_for_status.return_value = None
-    count_resp.text = (
-        "##   query.rows: 0\n##   response.numFound: 2872\n\nID   HeLa\n"
-    )
+    count_resp.text = "##   query.rows: 0\n##   response.numFound: 2872\n\nID   HeLa\n"
 
     with patch(
         "tooluniverse.cellosaurus_tool.requests.get",

@@ -1,7 +1,7 @@
 """
 cellosaurus_get_cell_line_info
 
-Get detailed information about a specific cell line using its Cellosaurus accession number (CVCL_...
+Get the full Cellosaurus record for one cell line by accession ('CVCL_' plus four uppercase alpha...
 """
 
 from typing import Any, Optional, Callable
@@ -18,14 +18,14 @@ def cellosaurus_get_cell_line_info(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get detailed information about a specific cell line using its Cellosaurus accession number (CVCL_...
+    Get the full Cellosaurus record for one cell line by accession ('CVCL_' plus four uppercase alpha...
 
     Parameters
     ----------
     accession : str
-        Cellosaurus accession number (must start with 'CVCL_')
+        Cellosaurus accession: 'CVCL_' plus four uppercase alphanumeric characters, e...
     format : str
-        Response format
+        Response format accepted by the Cellosaurus API: json (parsed record plus res...
     fields : list[str]
         Specific fields to retrieve (e.g., ['id', 'ox', 'char']). If not specified, a...
     stream_callback : Callable, optional
