@@ -613,6 +613,12 @@ class GEOGetSampleInfo(GEORESTTool):
             record[key] = value
         return record
 
+    #: One request brings every sample of a series, and a large one takes a
+    #: while to build: GSE68086's 285 samples measured 15.4 s on 2026-12-29,
+    #: against the 30 s the E-utilities calls use. Bounded, but wide enough
+    #: that a big series is answered rather than timed out.
+    SOFT_TIMEOUT = 90
+
     def _fetch_soft(self, accession: str, target: str) -> Dict[str, Any]:
         """SOFT text for ``accession``, or an error naming what went wrong."""
         params = {
@@ -621,14 +627,15 @@ class GEOGetSampleInfo(GEORESTTool):
             "form": "text",
             "view": "brief",
         }
+        timeout = max(self.timeout, self.SOFT_TIMEOUT)
         try:
-            resp = requests.get(self.ACC_CGI, params=params, timeout=self.timeout)
+            resp = requests.get(self.ACC_CGI, params=params, timeout=timeout)
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
                 "error": (
                     f"GEO's accession display did not answer within "
-                    f"{self.timeout} seconds for {accession}."
+                    f"{timeout} seconds for {accession}."
                 ),
             }
         except requests.exceptions.ConnectionError:
