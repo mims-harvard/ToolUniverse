@@ -7,7 +7,7 @@
 **Skill Execution**:
 
 ### Phase 1: Patient Profile Standardization
-- Disease: "non-small cell lung cancer" -> EFO_0003060 (non-small cell lung carcinoma)
+- Disease: "non-small cell lung cancer" -> MONDO_0005233 (non-small cell lung carcinoma)
 - Gene: EGFR -> Ensembl: ENSG00000146648, Entrez: 1956
 - Biomarker: EGFR L858R -> type: mutation, gene: EGFR, alteration: L858R
 - FDA Biomarker: EGFR is FDA-recognized biomarker (afatinib, osimertinib, erlotinib, gefitinib)
@@ -40,7 +40,7 @@ Trials testing:
 **Skill Execution**:
 
 ### Phase 1: Standardization
-- Disease: melanoma -> EFO_0000756
+- Disease: melanoma -> MONDO_0005105
 - Gene: BRAF -> ENSG00000157764, CIViC ID: 5
 - Biomarker: BRAF V600E -> type: mutation
 - FDA: BRAF is FDA-recognized (dabrafenib, vemurafenib, encorafenib)
@@ -66,7 +66,7 @@ Trials testing:
 **Skill Execution**:
 
 ### Phase 1: Standardization
-- Disease: colorectal cancer -> EFO_0005842
+- Disease: colorectal cancer -> MONDO_0005575
 - Gene: KRAS -> ENSG00000133703, CIViC ID: 30
 - Biomarkers: KRAS G12C (mutation), MSS (status)
 - FDA: KRAS G12C targeted (sotorasib approved for NSCLC, under investigation for CRC)
@@ -91,7 +91,7 @@ Trials testing:
 **Skill Execution**:
 
 ### Phase 1: Standardization
-- Disease: breast cancer -> EFO_0000305
+- Disease: breast cancer -> MONDO_0004989
 - Gene: HER2/ERBB2 -> ENSG00000141736, CIViC ID: 20
 - Biomarker: HER2 amplification
 - FDA: HER2 recognized (trastuzumab, pertuzumab, T-DXd, tucatinib)
@@ -139,7 +139,7 @@ Trials testing:
 **Skill Execution**:
 
 ### Phase 1: Standardization
-- Disease: lung cancer -> EFO_0001071
+- Disease: lung cancer -> MONDO_0005138
 - Geographic preference: Boston, Massachusetts
 
 ### Phase 2: Trial Discovery

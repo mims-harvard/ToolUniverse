@@ -8,7 +8,7 @@
 |------|---------|----------------|
 | `civic_search_variants` | Search variants | `gene` + optional `variant_name` (e.g. `gene="EGFR", variant_name="L858R"`), or `query` (variant name only, no gene prefix) |
 | `civic_get_variant` | Get variant details | `variant_id` (numeric variant ID) |
-| `civic_get_evidence_item` | Get evidence details | `id` (evidence item ID) |
+| `civic_get_evidence_item` | Get evidence details | `evidence_id` (evidence item ID) |
 | `civic_search_genes` | Search genes | `query` (gene name) |
 | `civic_search_evidence_items` | Search evidence | `therapy`, `disease`, `evidence_type`, `significance` |
 
@@ -180,8 +180,7 @@ Aggregate genomic data across cancer studies.
 | `cBioPortal_get_cancer_studies` | List available studies | `limit` |
 | `cBioPortal_get_mutations` | Mutations for genes | `study_id`, `gene_list` |
 | `cBioPortal_get_molecular_profiles` | Study molecular profiles | `study_id` |
-| `cBioPortal_get_clinical_data` | Clinical data | `study_id`, `sample_ids` |
-| `cBioPortal_get_clinical_data` | Patient clinical data | `study_id`, `patient_ids` |
+| `cBioPortal_get_clinical_data` | Clinical data, one attribute for all patients or samples | `study_id`, `clinical_attribute_id` (e.g. `OS_STATUS`) |
 
 **Example - Query mutations across studies**:
 ```python
@@ -350,7 +349,7 @@ cells = tu.tools.DepMap_get_cell_lines(
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `MyGene_query_genes` | Search genes | `query`, `species`, `size` |
-| `MyGene_get_gene_annotation` | Get gene info | `geneid` |
+| `MyGene_get_gene_annotation` | Get gene info | `gene_id` |
 
 ### UniProt
 
@@ -393,7 +392,7 @@ cells = tu.tools.DepMap_get_cell_lines(
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
 | `EuropePMC_search_articles` | Search articles | `query`, `page_size` |
-| `EuropePMC_get_citations` | Get citations | `source`, `ext_id` |
+| `EuropePMC_get_citations` | Get citations | `source`, `article_id` |
 
 ---
 
@@ -420,7 +419,7 @@ expression = tu.tools.CELLxGENE_get_expression_data(
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `intact_search_interactions` | Find interactions | `query`, `species` |
+| `intact_search_interactions` | Find interactions | `query` |
 | `intact_get_interaction_network` | Network view | `gene_symbol`, `depth`, `limit` |
 
 **Example - Resistance network**:
@@ -437,7 +436,7 @@ network = tu.tools.intact_get_interaction_network(
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `kegg_search_pathway` | Search pathways | `query` |
+| `kegg_search_pathway` | Search pathways | `keyword` |
 | `kegg_get_gene_info` | Gene pathway membership | `gene_id` |
 
 **Example - Get pathway context**:
@@ -496,7 +495,7 @@ gene_ids = resolve_gene(tu, "EGFR")
 # 2. Get CIViC evidence for L858R
 civic_ev = get_civic_evidence(tu, "EGFR", "L858R")
 
-# 3. Get approved drugs
+# 3. Get drugs for the target; approved for some disease: drug.maximumClinicalStage == 'APPROVAL'
 drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
     ensemblId=gene_ids['ensembl']
 )

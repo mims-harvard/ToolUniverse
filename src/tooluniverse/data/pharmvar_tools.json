@@ -10,7 +10,7 @@
       "endpoint": "https://www.pharmvar.org/api-service/genes",
       "auth_header": {
         "env_var": "PHARMVAR_API_KEY",
-        "header": "x-api-key",
+        "header": "Api-Key",
         "register_url": "https://www.pharmvar.org/"
       }
     },
@@ -83,10 +83,11 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.pharmvar.org/api-service/alleles",
+      "endpoint": "https://www.pharmvar.org/api-service/genes/{gene}",
+      "extract_path": "alleles",
       "auth_header": {
         "env_var": "PHARMVAR_API_KEY",
-        "header": "x-api-key",
+        "header": "Api-Key",
         "register_url": "https://www.pharmvar.org/"
       }
     },

@@ -124,7 +124,7 @@ def fit_model(
     for cov in covariates:
         if cov not in full.columns:
             continue
-        if full[cov].dtype == object:
+        if pd.api.types.is_string_dtype(full[cov].dtype):
             full[f"{cov}_cat"] = le.fit_transform(full[cov])
             design_cols.append(f"{cov}_cat")
         else:

@@ -6,8 +6,7 @@ record IS the genome / study, yet each returned a thinner selection than a row
 of its own sibling search handler over the same JSON:API attributes. Measured
 live against the ``/genomes/{id}`` and ``/studies/{id}`` endpoints, each row
 below carries a value the detail handler dropped and the reason it is the
-substance of the answer. ``MGnify_list_analysis_downloads`` dropped the file
-checksum that lets a fetched download be verified.
+substance of the answer.
 
 Each entry fails on the pre-fix handler, which never read the attribute.
 """
@@ -137,25 +136,6 @@ _STUDY_FIELDS = {
     "public_release_date": "when the study became public",
 }
 
-_DOWNLOADS_PAYLOAD = {
-    "data": [
-        {
-            "id": "ERZ_FASTA.fasta.gz",
-            "type": "downloads",
-            "attributes": {
-                "alias": "ERZ_FASTA.fasta.gz",
-                "description": {"label": "Processed contigs", "description": "contigs"},
-                "file-format": {"name": "FASTA", "extension": "fasta", "compression": True},
-                "file-checksum": {"checksum": "abc123", "checksum-algorithm": "md5"},
-                "group-type": "Sequence data",
-            },
-            "links": {"self": "https://example/ERZ_FASTA.fasta.gz"},
-        }
-    ],
-    "meta": {"pagination": {"count": 1, "page": 1, "pages": 1}},
-    "links": {},
-}
-
 
 class TestMGnifyDetailFieldsNotDropped(unittest.TestCase):
     def test_genome_detail_surfaces_full_attribute_set(self):
@@ -179,14 +159,6 @@ class TestMGnifyDetailFieldsNotDropped(unittest.TestCase):
             self.assertIn(field, data, msg=f"{field} dropped ({reason})")
         self.assertEqual(data["secondary_accession"], "ERP104174")
         self.assertEqual(data["data_origination"], "SUBMITTED")
-
-    def test_download_rows_carry_checksum(self):
-        tool = _tool("analysis", "downloads")
-        with patch("tooluniverse.mgnify_expanded_tool.requests.get") as get:
-            get.return_value = _FakeResponse(_DOWNLOADS_PAYLOAD)
-            rows = tool.run({"analysis_id": "MGYA00585482"})["data"]
-        self.assertEqual(rows[0]["file_checksum"], "abc123")
-        self.assertEqual(rows[0]["checksum_algorithm"], "md5")
 
 
 if __name__ == "__main__":

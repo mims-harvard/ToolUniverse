@@ -7,15 +7,10 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from .base_tool import BaseTool
 from .extras import install_hint
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
+from .public_url import PrivateAddressError, failure_text, public_only
 from .tool_registry import register_tool
 from .http_utils import request_with_retry
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 @register_tool("ArXivTool")
@@ -362,7 +357,7 @@ class ArXivPDFSnippetsTool(BaseTool):
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "ToolUniverse/1.0 (arxiv pdf client; contact: support@tooluniverse.ai)"
@@ -483,9 +478,9 @@ class ArXivPDFSnippetsTool(BaseTool):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"PDF download/processing failed: {str(e)}",
+                "error": failure_text("PDF download/processing failed", e),
                 "url": final_pdf_url,
-                "retryable": True,
+                "retryable": not isinstance(e, PrivateAddressError),
             }
 
         # Extract snippets around terms

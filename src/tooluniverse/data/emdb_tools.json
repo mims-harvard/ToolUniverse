@@ -523,7 +523,7 @@
   {
     "type": "EMDBRESTTool",
     "name": "EMDB_search_structures",
-    "description": "Search EMDB through the official EBI Search emdb domain with exact hitCount and start/rows pagination. The former /emdb/api/search path currently returns HTTP 200 empty arrays for valid common queries. Continue with metadata.next_start; use EMDB_get_structure on returned IDs for full archive metadata.",
+    "description": "Search EMDB through the official EBI Search emdb domain with exact hitCount and start/rows pagination. The former /emdb/api/search path currently returns HTTP 200 empty arrays for valid common queries. Each hit carries the fields this domain actually serves: name, description, resolution (Angstroms), scispeciesname (source organism) and sciname (sample component names), method (imaging technique), depositiondate, headerreleasedate, authors, titlepublication, and the PDB, UNIPROTKB, TAXONOMY and PUBMED cross-references. An individual field comes back as an empty list when that entry has no value indexed for it, which is not the same as the value being unknown in EMDB -- call EMDB_get_structure on the returned IDs for the full archive record. Continue with metadata.next_start.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -553,7 +553,7 @@
       "endpoint": "https://www.ebi.ac.uk/ebisearch/ws/rest/emdb",
       "params": {
         "format": "json",
-        "fields": "name,description,resolution,organism"
+        "fields": "name,description,resolution,scispeciesname,sciname,method,depositiondate,headerreleasedate,authors,titlepublication,PDB,UNIPROTKB,TAXONOMY,PUBMED"
       },
       "param_mapping": {
         "rows": "size"
@@ -582,7 +582,108 @@
               },
               "fields": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "The requested EBI Search fields for this entry. Every value is a list, empty when the entry has no value indexed for that field.",
+                "properties": {
+                  "name": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Entry title."
+                  },
+                  "description": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Sample/entry description."
+                  },
+                  "resolution": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Reported resolution in Angstroms, as a string."
+                  },
+                  "scispeciesname": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Source organism scientific name(s)."
+                  },
+                  "sciname": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Names of the sample components, which are not organisms."
+                  },
+                  "method": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Reconstruction/imaging method, e.g. 'single-particle reconstruction'."
+                  },
+                  "depositiondate": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Deposition date, YYYYMMDD."
+                  },
+                  "headerreleasedate": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Header release date, YYYYMMDD."
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Author list as deposited."
+                  },
+                  "titlepublication": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Title of the associated publication."
+                  },
+                  "PDB": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PDB entry IDs fitted into this map."
+                  },
+                  "UNIPROTKB": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "UniProt accessions cross-referenced by this entry."
+                  },
+                  "TAXONOMY": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "NCBI taxonomy IDs of the source organism(s)."
+                  },
+                  "PUBMED": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PubMed IDs cross-referenced by this entry."
+                  }
+                }
               }
             }
           }

@@ -97,6 +97,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",
@@ -284,6 +288,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "ontologyId": {
           "type": "string"
         },
@@ -741,6 +749,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "iri": {
           "type": "string"
         },
@@ -903,6 +915,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",
@@ -1083,6 +1099,10 @@
     "return_schema": {
       "type": "object",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "terms": {
           "type": "array",
           "description": "The terms, each with the definition and synonyms the same response carried.",
@@ -1192,7 +1212,7 @@
   {
     "type": "OLSTool",
     "name": "ols_find_similar_terms",
-    "description": "Find similar terms using LLM-based similarity",
+    "description": "Find the current terms of one ontology that are nearest in meaning to a given term, using OLS's language-model embeddings. For a retired term (EFO has retired many in favour of MONDO), source_term.replaced_by names its replacement. If the similarity search is unavailable the tool falls back to a text search and says so in note.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1217,7 +1237,7 @@
         },
         "term_id": {
           "type": "string",
-          "description": "Alias for term_iri. Short-form ontology ID (e.g., GO:0008150) or full IRI."
+          "description": "Alias for term_iri. Short-form ontology ID (e.g., GO:0008150, EFO:0000384) or full IRI."
         }
       },
       "required": [
@@ -1268,7 +1288,7 @@
         },
         "source_term": {
           "type": "object",
-          "description": "The term the similar ones are similar to. The tool fetches this whole record to read its label and nothing else -- including whether the term is obsolete, which the tool's own test example is: EFO:0000384 is obsolete_Crohn's disease.",
+          "description": "The term the similar ones are similar to, including whether it is retired: EFO:0000384 is obsolete_Crohn's disease.",
           "properties": {
             "iri": {
               "type": "string"
@@ -1308,7 +1328,14 @@
                 "boolean",
                 "null"
               ],
-              "description": "True when the source term has been retired, in which case the similar terms are probably not what was wanted"
+              "description": "True when the source term has been retired"
+            },
+            "replaced_by": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "IRI of the term that replaces a retired one"
             },
             "curated_from_sources": {
               "type": [
@@ -1357,6 +1384,7 @@
         },
         "similar_terms": {
           "type": "array",
+          "description": "Current terms, nearest first: iri, label, obo_id, short_form, ontology_name, description, and score (similarity, at most 1; absent after a text search)",
           "items": {
             "type": "object"
           }

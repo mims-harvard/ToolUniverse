@@ -14,6 +14,7 @@ Comprehensive structural data integration using ToolUniverse tools across PDB, A
 - AlphaFold confidence: `alphafold_get_summary`
 - Ligands/affinities: `PDBe_get_structure_ligands` and `BindingDB_get_ligands_by_uniprot`
 - Protein-protein binding mutations (ddG): `SKEMPI_search_by_structure`/`SKEMPI_search_by_protein`/`SKEMPI_get_mutation` -- BindingDB's protein-protein equivalent, for interface-mutation affinity effects rather than small-molecule ligands
+  - A measured ddG is only exact where `ddg_kcal_per_mol` is non-null. Where SKEMPI recorded a limit (`>1.5E-04`) the row carries `ddg_qualifier` and `ddg_bound_kcal_per_mol` instead, and `no_binding_detected` marks the rows where binding was looked for and not found. Never average, rank or compare a bound as if it were a value, and say which it is when a measured ddG is used to check a prediction.
 - Druggability: `ProteinsPlus_predict_binding_sites`
 
 ## COMPUTE, DON'T DESCRIBE
@@ -46,7 +47,7 @@ Resolution determines valid conclusions: <2A = atom positions visible; 2-3A = si
 `PDBe_get_compound_summary` (comp_id — 3-letter PDB chemical-component code) — formula, weight, InChI/InChIKey, SMILES, systematic names, and cross-references to PubChem/DrugBank/EPA CompTox for one ligand. `PDBe_get_compound_structures` (comp_id) — **see gotcha below, does not return an exhaustive structure list**.
 
 ### Foldseek
-`Foldseek_search_structure` (sequence, mode="tmalign"), `Foldseek_get_result` (ticket)
+`Foldseek_search_structure` (sequence; `mode` defaults to `3diaa` — do not pass `tmalign`, see the gotcha table), `Foldseek_get_result` (ticket)
 
 ### GPCRdb
 `GPCRdb_get_protein` (protein), `GPCRdb_get_structures` (protein), `GPCRdb_get_ligands` (protein), `GPCRdb_get_mutations` (protein). Accepts entry names, gene symbols (auto-converted to `{symbol.lower()}_human`), or UniProt accessions.
@@ -270,10 +271,10 @@ Phase 8: Evidence integration
 
 | Tool | Mistake | Correct |
 |------|---------|---------|
-| `alphafold_get_prediction/summary` | `uniprot_id` | `qualifier` |
+| `alphafold_get_prediction` / `alphafold_get_summary` | - | `qualifier`; `uniprot_id`, `uniprot_accession` and `accession` are declared aliases and work too |
 | `GPCRdb_get_protein` | `gene_name` | `protein` |
-| `PDBeSIFTS_get_best_structures` | gene symbol | `uniprot_id` (e.g., "P04637") |
-| `Foldseek_search_structure` | `mode="3diaa"` | `mode="tmalign"` |
+| `PDBeSIFTS_get_best_structures` | gene symbol, `uniprot_id` | `uniprot_accession` (e.g., "P04637") |
+| `Foldseek_search_structure` | `mode="tmalign"` | `mode="3diaa"` (the schema default; `tmalign` returned noise-level hits for every query) |
 | `SAbDab_search_structures` | `name` | `query` or `antigen` |
 | `RCSB_get_chemical_component` | `ligand_id` | `comp_id` |
 | `BMRB_search_by_keyword` | `keyword` | `term` |

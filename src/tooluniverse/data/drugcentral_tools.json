@@ -2,13 +2,13 @@
   {
     "name": "DrugCentral_search",
     "type": "DrugCentralTool",
-    "description": "Search for drugs in DrugCentral by name, returning DrugCentral-curated data including drug names (INN), CAS registry numbers, SMILES structures, regulatory approval status (FDA/EMA/PMDA), and cross-references to DrugBank, ChEMBL, PubChem, and other databases. DrugCentral is an open-access drug information resource from the University of New Mexico. Data accessed via MyChem.info aggregation. Example: searching 'metformin' returns its approval history, structure, and database cross-references.",
+    "description": "Search for drugs in DrugCentral by name, brand name or identifier, returning DrugCentral-curated data including drug names (INN), CAS registry numbers, SMILES structures, regulatory approval status (FDA/EMA/PMDA), and cross-references to DrugBank, ChEMBL, PubChem, and other databases. The search tries the INN, then DrugCentral's synonyms (so 'aspirin' finds acetylsalicylic acid and 'Gleevec' finds imatinib), then DrugBank/CAS identifiers, then free text. metadata.matched_on names which of those answered: on 'full_text' nothing is NAMED by the query and the hits merely mention it -- typically the co-ingredients of a combination product -- and metadata.warning says so. metadata reports total_hits, returned, has_more and result_set_complete. DrugCentral is an open-access drug information resource from the University of New Mexico; data is accessed via MyChem.info aggregation because DrugCentral's own REST service is unreachable. To resolve one exact drug, use DrugCentral_get_drug.",
     "parameter": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "Drug name or identifier to search for. Examples: 'metformin', 'aspirin', 'imatinib', 'pembrolizumab'."
+          "description": "Drug name, brand name or identifier to search for. Examples: 'metformin', 'aspirin', 'Gleevec', 'DB00945', '50-78-2', 'pembrolizumab'."
         },
         "size": {
           "type": "integer",
@@ -16,7 +16,9 @@
           "description": "Maximum number of results to return (default: 10, max: 50)."
         }
       },
-      "required": ["query"]
+      "required": [
+        "query"
+      ]
     },
     "fields": {
       "operation": "search"
@@ -42,19 +44,31 @@
         "type": "object",
         "properties": {
           "inchikey": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "InChIKey identifier"
           },
           "name": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "International Nonproprietary Name (INN)"
           },
           "cas_rn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "CAS Registry Number"
           },
           "smiles": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "SMILES chemical structure"
           },
           "approval": {
@@ -63,11 +77,29 @@
               {
                 "type": "object",
                 "properties": {
-                  "agency": {"type": ["string", "null"]},
-                  "company": {"type": ["string", "null"]},
-                  "date": {"type": ["string", "null"]},
+                  "agency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "company": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "orphan": {
-                    "type": ["string", "null"],
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "description": "Orphan-drug designation flag, reported upstream as the string 'True' or 'False'."
                   }
                 }
@@ -77,29 +109,62 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "agency": {"type": ["string", "null"]},
-                    "company": {"type": ["string", "null"]},
-                    "date": {"type": ["string", "null"]},
+                    "agency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "company": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "date": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "orphan": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "description": "Orphan-drug designation flag, reported upstream as the string 'True' or 'False'."
                     }
                   }
                 }
               },
-              {"type": "null"}
+              {
+                "type": "null"
+              }
             ]
           },
           "drugbank_id": {
-            "type": ["string", "array", "null"],
+            "type": [
+              "string",
+              "array",
+              "null"
+            ],
             "description": "DrugBank identifier, or a list of them when DrugCentral cross-references several -- 'insulin' answers ['DB09564', 'DB00030']."
           },
           "chembl_id": {
-            "type": ["string", "array", "null"],
+            "type": [
+              "string",
+              "array",
+              "null"
+            ],
             "description": "ChEMBL identifier(s)"
           },
           "pubchem_cid": {
-            "type": ["string", "integer", "array", "null"],
+            "type": [
+              "string",
+              "integer",
+              "array",
+              "null"
+            ],
             "description": "PubChem Compound ID, or a list when several are cross-referenced ('insulin' answers ['118984462', '118984375']); an empty list when the xref record carries none."
           },
           "cross_references": {
@@ -113,16 +178,18 @@
   {
     "name": "DrugCentral_get_drug",
     "type": "DrugCentralTool",
-    "description": "Get detailed DrugCentral information for a specific drug by its InChIKey or ChEMBL ID. Returns comprehensive drug data including: regulatory approvals (FDA/EMA/PMDA with dates), therapeutic indications (with SNOMED/UMLS codes), contraindications, off-label uses, chemical structure (SMILES, CAS RN), and cross-references to DrugBank, ChEMBL, PubChem, KEGG, RxNorm, etc. DrugCentral data accessed via MyChem.info. Example: 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' returns full metformin data.",
+    "description": "Get detailed DrugCentral information for a specific drug by its InChIKey or ChEMBL ID. Returns comprehensive drug data including: regulatory approvals (FDA/EMA/PMDA with dates), therapeutic indications (with SNOMED/UMLS codes), contraindications, off-label uses, chemical structure (InChI, SMILES, CAS RN), and cross-references to DrugBank, ChEMBL, PubChem, KEGG, RxNorm, etc. DrugCentral data accessed via MyChem.info. Example: 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' returns full metformin data.",
     "parameter": {
       "type": "object",
       "properties": {
         "chem_id": {
           "type": "string",
-          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N' for aspirin). Also accepts ChEMBL ID (e.g., 'CHEMBL1431')."
+          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N' for aspirin). Also accepts ChEMBL ID (e.g., 'CHEMBL1431') or a drug name. A name must be the full name or a synonym of one DrugCentral drug; otherwise the error lists the drugs whose names contain it."
         }
       },
-      "required": ["chem_id"]
+      "required": [
+        "chem_id"
+      ]
     },
     "fields": {
       "operation": "get_drug"
@@ -150,20 +217,39 @@
               "description": "Detailed DrugCentral drug information",
               "properties": {
                 "inchikey": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "InChIKey identifier"
                 },
                 "name": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "International Nonproprietary Name (INN)"
                 },
                 "cas_rn": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "CAS Registry Number"
                 },
                 "smiles": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "SMILES chemical structure"
+                },
+                "inchi": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Full InChI string, from drugcentral.structures.inchi. Null for a biologic with no small-molecule structure."
                 },
                 "approval": {
                   "type": "array",
@@ -171,10 +257,30 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "agency": {"type": ["string", "null"]},
-                      "company": {"type": ["string", "null"]},
-                      "date": {"type": ["string", "null"]},
-                      "orphan": {"type": ["string", "null"]}
+                      "agency": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "company": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "date": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "orphan": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -184,9 +290,24 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "name": {"type": ["string", "null"]},
-                      "snomed_id": {"type": ["integer", "null"]},
-                      "umls_cui": {"type": ["string", "null"]}
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "snomed_id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "umls_cui": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -196,9 +317,24 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "name": {"type": ["string", "null"]},
-                      "snomed_id": {"type": ["integer", "null"]},
-                      "umls_cui": {"type": ["string", "null"]}
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "snomed_id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "umls_cui": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -208,9 +344,24 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "name": {"type": ["string", "null"]},
-                      "snomed_id": {"type": ["integer", "null"]},
-                      "umls_cui": {"type": ["string", "null"]}
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "snomed_id": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "umls_cui": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -219,12 +370,18 @@
                   "description": "Cross-references to DrugBank, ChEMBL, PubChem, KEGG, RxNorm, etc."
                 },
                 "drugcentral_id": {
-                  "type": ["integer", "string", "null"],
+                  "type": [
+                    "integer",
+                    "string",
+                    "null"
+                  ],
                   "description": "DrugCentral's own structure id, for linking back to drugcentral.org"
                 },
                 "synonyms": {
                   "type": "array",
-                  "items": {"type": "string"},
+                  "items": {
+                    "type": "string"
+                  },
                   "description": "Every name DrugCentral records for the drug, including brand names and research codes"
                 },
                 "pharmacologic_classes": {
@@ -233,9 +390,22 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "system": {"type": "string", "description": "fda_epc (FDA Established Pharmacologic Class), mesh_pa (MeSH pharmacologic action) or chebi (ChEBI role)"},
-                      "code": {"type": ["string", "null"]},
-                      "name": {"type": ["string", "null"]}
+                      "system": {
+                        "type": "string",
+                        "description": "fda_epc (FDA Established Pharmacologic Class), mesh_pa (MeSH pharmacologic action) or chebi (ChEBI role)"
+                      },
+                      "code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -245,9 +415,26 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "dosage": {"type": ["string", "number", "null"]},
-                      "unit": {"type": ["string", "null"]},
-                      "route": {"type": ["string", "null"], "description": "DrugCentral route code, e.g. 'O' for oral"}
+                      "dosage": {
+                        "type": [
+                          "string",
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "route": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "DrugCentral route code, e.g. 'O' for oral"
+                      }
                     }
                   }
                 },
@@ -257,16 +444,70 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "meddra_term": {"type": ["string", "null"]},
-                      "meddra_code": {"type": ["string", "null"]},
-                      "meddra_level": {"type": ["string", "null"], "description": "MedDRA level of the term, e.g. 'PT' for Preferred Term"},
-                      "llr": {"type": ["string", "null"], "description": "Log-likelihood ratio, as the string upstream sends"},
-                      "llr_threshold": {"type": ["string", "null"], "description": "The value above which DrugCentral calls the pair a signal"},
-                      "is_signal": {"type": ["boolean", "null"], "description": "llr > llr_threshold; null when either does not parse"},
-                      "reports_with_drug_and_event": {"type": ["string", "null"]},
-                      "reports_with_drug_without_event": {"type": ["string", "null"]},
-                      "reports_without_drug_with_event": {"type": ["string", "null"]},
-                      "reports_without_drug_without_event": {"type": ["string", "null"]}
+                      "meddra_term": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "meddra_code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "meddra_level": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "MedDRA level of the term, e.g. 'PT' for Preferred Term"
+                      },
+                      "llr": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Log-likelihood ratio, as the string upstream sends"
+                      },
+                      "llr_threshold": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "The value above which DrugCentral calls the pair a signal"
+                      },
+                      "is_signal": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "llr > llr_threshold; null when either does not parse"
+                      },
+                      "reports_with_drug_and_event": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "reports_with_drug_without_event": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "reports_without_drug_with_event": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "reports_without_drug_without_event": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     }
                   }
                 },
@@ -279,7 +520,10 @@
                   "description": "True when adverse_event_signal_count exceeds the cap"
                 },
                 "license": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "DrugCentral's licence terms for the record, as MyChem reports them"
                 }
               }
@@ -287,10 +531,18 @@
             "metadata": {
               "type": "object",
               "properties": {
-                "query_id": {"type": "string"},
-                "source": {"type": "string"},
-                "signals_per_drug": {"type": "integer"},
-                "adverse_event_signal_scale": {"type": "string"}
+                "query_id": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "signals_per_drug": {
+                  "type": "integer"
+                },
+                "adverse_event_signal_scale": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -298,9 +550,13 @@
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }
@@ -314,10 +570,12 @@
       "properties": {
         "chem_id": {
           "type": "string",
-          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'KTUFNOKKBVMGRW-UHFFFAOYSA-N' for imatinib). Also accepts ChEMBL ID (e.g., 'CHEMBL1431')."
+          "description": "Drug identifier. InChIKey recommended (e.g., 'XZWYZXLIPXDOLR-UHFFFAOYSA-N' for metformin, 'KTUFNOKKBVMGRW-UHFFFAOYSA-N' for imatinib). Also accepts ChEMBL ID (e.g., 'CHEMBL1431') or a drug name. A name must be the full name or a synonym of one DrugCentral drug; otherwise the error lists the drugs whose names contain it."
         }
       },
-      "required": ["chem_id"]
+      "required": [
+        "chem_id"
+      ]
     },
     "fields": {
       "operation": "get_targets"
@@ -345,7 +603,10 @@
               "description": "Drug target information from DrugCentral",
               "properties": {
                 "drug_name": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "Drug INN name"
                 },
                 "targets": {
@@ -355,31 +616,52 @@
                     "type": "object",
                     "properties": {
                       "target_name": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Target protein name"
                       },
                       "target_class": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Target class (Enzyme, Kinase, Transporter, GPCR, Ion channel, etc.)"
                       },
                       "organism": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Target organism"
                       },
                       "action_type": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Drug action type (INHIBITOR, AGONIST, ANTAGONIST, etc.)"
                       },
                       "activity_type": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Raw DrugCentral activity measure type (IC50, Ki, EC50, Kd, etc.). NOTE: the accompanying activity_value is the p-scale (-log10 M) form of this measure, not a concentration -- see activity_type_reported."
                       },
                       "activity_value": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Potency on the p-scale: -log10 of the molar potency, as reported by DrugCentral (e.g. '4.01' means 10^-4.01 M = ~96800 nM). This is NOT a nM/uM concentration. Higher = more potent."
                       },
                       "activity_type_reported": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Name of the quantity actually reported in activity_value, i.e. the p-scale form of activity_type (e.g. 'pIC50', 'pKi', 'pKd'). Null when DrugCentral reports no activity type."
                       },
                       "activity_value_scale": {
@@ -387,7 +669,10 @@
                         "description": "Plain-language statement of the scale and units of activity_value (constant: pActivity, -log10 molar, with the nM conversion formula)."
                       },
                       "activity_value_nM": {
-                        "type": ["number", "null"],
+                        "type": [
+                          "number",
+                          "null"
+                        ],
                         "description": "activity_value converted to nanomolar as 10**(9 - activity_value), rounded to 4 significant figures. Null when activity_value is missing or non-numeric."
                       },
                       "is_moa": {
@@ -395,22 +680,31 @@
                         "description": "Whether this target is the mechanism of action target"
                       },
                       "source": {
-                        "type": ["string", "null"],
+                        "type": [
+                          "string",
+                          "null"
+                        ],
                         "description": "Data source (CHEMBL, WOMBAT-PK, etc.)"
                       },
                       "uniprot_ids": {
                         "type": "array",
-                        "items": {"type": "string"},
+                        "items": {
+                          "type": "string"
+                        },
                         "description": "UniProt protein IDs for target subunits"
                       },
                       "gene_symbols": {
                         "type": "array",
-                        "items": {"type": "string"},
+                        "items": {
+                          "type": "string"
+                        },
                         "description": "Gene symbols for target subunits"
                       },
                       "swissprot_entries": {
                         "type": "array",
-                        "items": {"type": "string"},
+                        "items": {
+                          "type": "string"
+                        },
                         "description": "Swiss-Prot entry names for the same subunits, e.g. 'PGH2_HUMAN'"
                       }
                     }
@@ -421,9 +715,15 @@
             "metadata": {
               "type": "object",
               "properties": {
-                "total_targets": {"type": "integer"},
-                "query_id": {"type": "string"},
-                "source": {"type": "string"}
+                "total_targets": {
+                  "type": "integer"
+                },
+                "query_id": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -431,9 +731,13 @@
         {
           "type": "object",
           "properties": {
-            "error": {"type": "string"}
+            "error": {
+              "type": "string"
+            }
           },
-          "required": ["error"]
+          "required": [
+            "error"
+          ]
         }
       ]
     }

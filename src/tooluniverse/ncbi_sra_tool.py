@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from typing import Any, Dict
 import requests
 from .ncbi_eutils_tool import NCBIEUtilsTool, esearch_query_disclosure
+from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
 
 
@@ -36,6 +37,7 @@ class NCBISRATool(NCBIEUtilsTool):
             return [accessions]
         return accessions
 
+    @species_params(organism=ENTREZ)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the SRA tool with given arguments."""
         operation = arguments.get("operation") or self.get_schema_const_operation()

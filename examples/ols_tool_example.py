@@ -11,6 +11,8 @@ This example demonstrates all major operations of the OLSTool:
 - Finding similar terms
 """
 
+import sys
+
 from tooluniverse import ToolUniverse
 
 
@@ -42,7 +44,7 @@ def example_search_terms():
         for i, term in enumerate(result["terms"][:3], 1):
             print(f"\n  {i}. {term.get('label', 'N/A')}")
             print(f"     IRI: {term.get('iri', 'N/A')}")
-            print(f"     Ontology: {term.get('ontology_name', 'N/A')}")
+            print(f"     Ontology: {term.get('ontologyName', 'N/A')}")
 
 
 def example_search_ontologies():
@@ -69,7 +71,7 @@ def example_search_ontologies():
     if "results" in result:
         for i, ontology in enumerate(result["results"][:5], 1):
             print(f"\n  {i}. {ontology.get('title', 'N/A')}")
-            print(f"     ID: {ontology.get('id', 'N/A')}")
+            print(f"     ID: {ontology.get('ontologyId', 'N/A')}")
             if ontology.get("description"):
                 desc = ontology["description"][:100] + "..."
                 print(f"     Description: {desc}")
@@ -96,7 +98,7 @@ def example_get_ontology_info():
     )
 
     print(f"\nOntology Information:")
-    print(f"  ID: {result.get('id', 'N/A')}")
+    print(f"  ID: {result.get('ontologyId', 'N/A')}")
     print(f"  Title: {result.get('title', 'N/A')}")
     print(f"  Version: {result.get('version', 'N/A')}")
     if result.get("description"):
@@ -120,7 +122,7 @@ def example_get_term_info():
             "name": "ols_get_term_info",
             "arguments": {
                 "operation": "get_term_info",
-                "id": "EFO:0000408",
+                "id": "MONDO:0005148",
             },
         }
     )
@@ -129,9 +131,9 @@ def example_get_term_info():
         print(f"\nTerm Information:")
         print(f"  Label: {result.get('label', 'N/A')}")
         print(f"  IRI: {result.get('iri', 'N/A')}")
-        print(f"  Short Form: {result.get('short_form', 'N/A')}")
+        print(f"  Short Form: {result.get('shortForm', 'N/A')}")
         if result.get("description"):
-            print(f"  Description: {result.get('description')}")
+            print(f"  Description: {' '.join(result['description'])}")
         if result.get("synonyms"):
             print(f"  Synonyms: {', '.join(result.get('synonyms', []))}")
     else:
@@ -167,7 +169,7 @@ def example_exact_search():
         print(f"  Showing: {result['showing']} results")
         for term in result["terms"]:
             print(f"\n  - {term.get('label', 'N/A')}")
-            print(f"    OBO ID: {term.get('obo_id', 'N/A')}")
+            print(f"    OBO ID: {term.get('oboId', 'N/A')}")
 
 
 def example_search_with_filters():
@@ -197,35 +199,40 @@ def example_search_with_filters():
     print(f"  Filters Applied:")
     if "filters" in result:
         filters = result["filters"]
-        print(f"    - Ontology: {filters.get('ontology', 'All')}")
+        print(f"    - Ontology: {filters.get('ontology') or 'All'}")
         print(f"    - Exact Match: {filters.get('exact_match', False)}")
         print(f"    - Include Obsolete: {filters.get('include_obsolete', False)}")
 
 
 def example_term_hierarchy():
-    """Example: Explore term hierarchies (if IRIs available)."""
+    """Example: Explore term hierarchies."""
     print("\n" + "=" * 70)
-    print("EXAMPLE 7: Term Hierarchy (Children/Ancestors)")
+    print("EXAMPLE 7: Term Hierarchy (Children)")
     print("=" * 70)
 
-    print("\nNote: This example demonstrates the API structure.")
-    print("To use get_term_children or get_term_ancestors, you need a valid term IRI.")
-    print("\nExample IRI structure:")
-    print("  - http://purl.obolibrary.org/obo/GO_0008150")
-    print("  - http://www.ebi.ac.uk/efo/EFO_0000408")
-    print("\nYou can obtain IRIs from search results and use them as follows:\n")
+    tu = ToolUniverse()
+    tu.load_tools()
 
-    print("  result = tu.run({")
-    print('      "name": "ols_get_term_children",')
-    print("      \"arguments\": {")
-    print('          "operation": "get_term_children",')
-    print(
-        '          "term_iri": "http://www.ebi.ac.uk/efo/EFO_0000408",'
+    # A term is named by its IRI, which every search result carries
+    result = tu.run(
+        {
+            "name": "ols_get_term_children",
+            "arguments": {
+                "operation": "get_term_children",
+                "term_iri": "http://purl.obolibrary.org/obo/MONDO_0005148",
+                "ontology": "mondo",
+                "size": 20,
+            },
+        }
     )
-    print('          "ontology": "efo",')
-    print('          "size": 20')
-    print("      }")
-    print("  })")
+
+    print("\nChildren of type 2 diabetes mellitus (MONDO:0005148):")
+    if "error" in result:
+        print(f"  No answer: {result['error']}")
+        return
+    print(f"  Total: {result.get('total_items', 0)}")
+    for term in result.get("terms", []):
+        print(f"  - {term['label']} ({term['oboId']})")
 
 
 def example_error_handling():
@@ -238,7 +245,7 @@ def example_error_handling():
     tu.load_tools()
 
     # Try with invalid parameters
-    print("\n1. Missing required parameter:")
+    print("\n1. Missing required parameter:")  # noqa: skill-call
     result = tu.run(
         {
             "name": "ols_search_terms",
@@ -253,6 +260,7 @@ def example_error_handling():
         {
             "name": "ols_search_terms",
             "arguments": {
+                # noqa: skill-call -- deliberately wrong, to show the refusal
                 "operation": "invalid_operation",
                 "query": "test",
             },
@@ -303,6 +311,7 @@ def main():
         import traceback
 
         traceback.print_exc()
+        sys.exit(1)
 
 
 if __name__ == "__main__":

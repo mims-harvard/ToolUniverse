@@ -85,24 +85,24 @@
   },
   {
     "name": "BIOCYC_EMAIL",
-    "requirement": "required",
+    "requirement": "optional",
     "type": "secret",
     "domain": "Biological Pathways",
     "register_url": "https://biocyc.org/signup.shtml",
-    "purpose": "BioCyc account email \u2014 unlocks MetaCyc pathway/compound/reaction web services.",
-    "without": "MetaCyc tools are blocked without an account (paired with the password).",
+    "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+    "without": "MetaCyc tools still answer anonymously; heavy use may be throttled.",
     "used_by": [
       "metacyc_tools.json"
     ]
   },
   {
     "name": "BIOCYC_PASSWORD",
-    "requirement": "required",
+    "requirement": "optional",
     "type": "secret",
     "domain": "Biological Pathways",
     "register_url": "https://biocyc.org/signup.shtml",
-    "purpose": "BioCyc account password \u2014 authenticates the MetaCyc web-service session.",
-    "without": "Required together with the BioCyc email.",
+    "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+    "without": "MetaCyc tools still answer anonymously.",
     "used_by": [
       "metacyc_tools.json"
     ]
@@ -118,6 +118,18 @@
     "used_by": [
       "biogrid_tools.json",
       "biogridorcs_tools.json"
+    ]
+  },
+  {
+    "name": "BIOPORTAL_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Clinical & Safety",
+    "register_url": "https://bioportal.bioontology.org/",
+    "purpose": "Your own rate allowance for BioPortal's 900+ biomedical ontologies (search, concept lookup, Annotator, hierarchy).",
+    "without": "The BioPortal tools fall back to a key shared by every ToolUniverse install, whose rate allowance is shared with it.",
+    "used_by": [
+      "bioportal_tools.json"
     ]
   },
   {
@@ -238,6 +250,18 @@
     "without": "Consensus tools are blocked without it. Requires a paid Consensus account (Pro, Deep, or Teams plan).",
     "used_by": [
       "consensus_tools.json"
+    ]
+  },
+  {
+    "name": "CONTEXT_DEV_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://context.dev/signup",
+    "purpose": "Authenticate the backend='context' option (Context Search, https://api.context.dev/v1/search) with query-relevant Highlights. Searches use account credits.",
+    "without": "The default web_search chain is unaffected; backend='context' falls back to the normal DDGS chain without a key.",
+    "used_by": [
+      "web_search_tools.json"
     ]
   },
   {
@@ -413,6 +437,19 @@
     ]
   },
   {
+    "name": "GENENETWORK_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Genetics & Variants",
+    "register_url": "https://auth.genenetwork.org/",
+    "purpose": "Read GeneNetwork's species, groups, datasets, traits and sample data. GeneNetwork closed its /api/v_pre1 endpoints behind a bearer token, and every path now answers 401 without one.",
+    "without": "GeneNetwork answers 401 on every endpoint, so none of these tools can read anything.",
+    "used_by": [
+      "genenetwork_ext_tools.json",
+      "genenetwork_tools.json"
+    ]
+  },
+  {
     "name": "GENOMIC_INTELLIGENCE_API_KEY",
     "requirement": "optional",
     "type": "api_key",
@@ -523,6 +560,18 @@
     ]
   },
   {
+    "name": "MYMOL_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Drugs & Chemistry",
+    "register_url": "https://chemillusion.com/docs/mymol-chemistry-mcp.html",
+    "purpose": "Endpoint URL for the opt-in MyMol Chemistry MCP connection (SPR/BLI/ITC biophysical fitting, deterministic NMR candidate ranking, and editable CDXML export).",
+    "without": "Leave blank to keep this third-party MCP connection disabled. The public read-only endpoint is https://chemillusion.com/mcp/marketplace/mcp and requires no authentication.",
+    "used_by": [
+      "mcp_auto_loader_mymol.json"
+    ]
+  },
+  {
     "name": "NCBI_API_KEY",
     "requirement": "optional",
     "type": "secret",
@@ -595,7 +644,7 @@
     "domain": "Drugs & Chemistry",
     "register_url": "https://www.oncokb.org/apiAccess",
     "purpose": "Annotate cancer variants with oncogenicity and matched therapy implications.",
-    "without": "Runs in demo mode (BRAF, TP53, ROS1 only) without a token.",
+    "without": "Answers nothing without a token: every endpoint but /info replies HTTP 401.",
     "used_by": [
       "oncokb_tools.json"
     ]
@@ -769,6 +818,18 @@
     ]
   },
   {
+    "name": "SEARCHAPI_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Other",
+    "register_url": "https://www.searchapi.io",
+    "purpose": "Authenticate the backend='searchapi' option (Google results from SearchApi, https://www.searchapi.io/api/v1/search).",
+    "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='searchapi' falls back to the normal DDGS chain without it.",
+    "used_by": [
+      "web_search_tools.json"
+    ]
+  },
+  {
     "name": "SEMANTIC_SCHOLAR_API_KEY",
     "requirement": "optional",
     "type": "secret",
@@ -815,6 +876,30 @@
     "without": "web_search still works via DDGS/Parallel/DuckDuckGo-HTML/Wikipedia; backend='specstream' falls back to the normal DDGS chain without it.",
     "used_by": [
       "web_search_tools.json"
+    ]
+  },
+  {
+    "name": "TINYFISH_API_KEY",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Literature & Patents",
+    "register_url": "https://agent.tinyfish.ai/api-keys",
+    "purpose": "Sent as a Bearer token to the TinyFish MCP server for web search and page fetch.",
+    "without": "The TinyFish MCP connection stays disabled; the server refuses calls without a key.",
+    "used_by": [
+      "mcp_auto_loader_tinyfish.json"
+    ]
+  },
+  {
+    "name": "TINYFISH_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Literature & Patents",
+    "register_url": "https://docs.tinyfish.ai/mcp-integration",
+    "purpose": "Endpoint URL for the opt-in TinyFish web search and fetch MCP connection.",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://agent.tinyfish.ai/mcp and set TINYFISH_API_KEY.",
+    "used_by": [
+      "mcp_auto_loader_tinyfish.json"
     ]
   },
   {

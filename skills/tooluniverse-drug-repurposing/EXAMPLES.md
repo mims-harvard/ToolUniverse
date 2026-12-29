@@ -111,7 +111,7 @@ if repurposing_candidates:
 
 **Expected Output**:
 ```
-Disease ID: EFO_0000249
+Disease ID: MONDO_0004975
 Description: Alzheimer's disease is a neurodegenerative disorder...
 
 Top 10 targets for Alzheimer's disease:

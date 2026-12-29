@@ -105,9 +105,9 @@ are the separate tools for genomic *coordinates* and the raw *FASTA
 sequence* respectively — verified live:
 
 ```
-tu.run_tool("RNAcentral_get_genome_locations", {"urs_id": "URS00003B7674", "taxid": 9606})
+tu.run({"name": "RNAcentral_get_genome_locations", "arguments": {"urs_id": "URS00003B7674", "taxid": 9606}})
 #   -> locations[] with chromosome, strand, start, end, assembly_id (GRCh38), gca_accession
-tu.run_tool("RNAcentral_get_sequence", {"urs_id": "URS00003B7674"})
+tu.run({"name": "RNAcentral_get_sequence", "arguments": {"urs_id": "URS00003B7674"}})
 #   -> real verified response for let-7a-5p:
 #      {"fasta_header": "URS00003B7674 ncRNA from 61 species",
 #       "sequence": "UGAGGUAGUAGAUUGUAUAGUU", "length": 22}
@@ -118,10 +118,10 @@ tu.run_tool("RNAcentral_get_sequence", {"urs_id": "URS00003B7674"})
 modification and mass-spec-based modification identification:
 
 ```
-tu.run_tool("MODOMICS_search_modifications", {"query": "pseudouridine"})
+tu.run({"name": "MODOMICS_search_modifications", "arguments": {"query": "pseudouridine"}})
 #   -> matches by name/short-name/formula, e.g. id 8 "1-methyl-3-(3-amino-
 #      3-carboxypropyl)pseudouridine"
-tu.run_tool("MODOMICS_list_modifications", {"limit": 20})
+tu.run({"name": "MODOMICS_list_modifications", "arguments": {"limit": 20}})
 #   -> browse all 430+ known modifications with formula/mass/reference_moiety
 ```
 
@@ -146,7 +146,7 @@ for a specific ID — say so rather than fabricating those fields.
 
 Supporting/fallback approaches:
 3. **Literature** (for mechanism/validation context): `PubMed_search_articles(query="miR-21 target validation luciferase")`
-4. **Cross-references**: `miRBase_get_mirna_xrefs(accession="MIMAT0000076")`
+4. **Cross-references**: `miRBase_get_mirna_xrefs(rnacentral_id="URS000039ED8D")`
 5. **For novel miRNAs** not in ENCORI: search PubMed for "[miRNA] target".
 
 Well-studied miRNA targets (for common oncomiRs/tumor suppressors):
@@ -182,7 +182,7 @@ GTEx_get_median_gene_expression(gene_symbol="MIR21")  # miRNA host gene expressi
 ### Phase 3: Disease Associations
 
 ```python
-DisGeNET_search_gene(query="MIR21")  # miR-21 disease associations
+DisGeNET_search_gene(gene="MIR21")  # miR-21 disease associations
 PubMed_search_articles(query="miR-21 biomarker cancer")
 ```
 

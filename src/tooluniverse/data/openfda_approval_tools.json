@@ -45,7 +45,7 @@
         "offset": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 26000,
+          "maximum": 25000,
           "default": 0,
           "description": "openFDA skip offset; continue with metadata.next_offset"
         }
@@ -195,6 +195,9 @@
       }
     },
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "search_approvals"
     }
   },
@@ -407,6 +410,9 @@
       "FDA_API_KEY"
     ],
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_approval_history"
     }
   },
@@ -615,6 +621,9 @@
       "FDA_API_KEY"
     ],
     "fields": {
+      "drug_name_params": [
+        "drug_name"
+      ],
       "operation": "get_approved_products"
     }
   }

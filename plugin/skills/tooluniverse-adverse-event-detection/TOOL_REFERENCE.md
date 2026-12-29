@@ -6,19 +6,23 @@ Verified parameter names, response formats, and fallback chains for all tools us
 
 ## FAERS Tools (OpenFDA-based)
 
+The `FAERS_count_*` tools answer `{"results": [{"term", "count"}, ...], ...}` with no status key; an error has `"status": "error"`.
+
 | Tool | Key Parameters | Notes |
 |------|---------------|-------|
-| `FAERS_count_reactions_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Returns [{term, count}] |
-| `FAERS_count_seriousness_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Returns [{term: "Serious"/"Non-serious", count}] |
-| `FAERS_count_outcomes_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Returns [{term: "Fatal"/"Recovered"/..., count}] |
-| `FAERS_count_patient_age_distribution` | `medicinalproduct` (REQUIRED) | Returns [{term: "Elderly"/"Adult"/..., count}] |
-| `FAERS_count_death_related_by_drug` | `medicinalproduct` (REQUIRED) | Returns [{term: "alive"/"death", count}] |
-| `FAERS_count_reportercountry_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `serious` | Returns [{term: "US"/"GB"/..., count}] |
+| `FAERS_count_reactions_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Rows {term, count} |
+| `FAERS_count_seriousness_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Rows {term: "Serious"/"Non-serious", count} |
+| `FAERS_count_outcomes_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `occurcountry` | Rows {term: "Fatal"/"Recovered"/..., count} |
+| `FAERS_count_patient_age_distribution` | `medicinalproduct` (REQUIRED) | Rows {term: "Elderly"/"Adult"/..., count} |
+| `FAERS_count_death_related_by_drug` | `medicinalproduct` (REQUIRED) | Terms "death criterion met" and "death criterion not met", a report-level criterion. Neither says whether a patient survived |
+| `FAERS_count_reportercountry_by_drug_event` | `medicinalproduct` (REQUIRED), `patientsex`, `patientagegroup`, `serious` | Rows {term: "US"/"GB"/..., count} |
 | `FAERS_search_adverse_event_reports` | `medicinalproduct`, `limit` (max 100), `skip` | Returns individual case reports with patient/drug/reaction data |
 | `FAERS_search_reports_by_drug_and_reaction` | `medicinalproduct` (REQUIRED), `reactionmeddrapt` (REQUIRED), `limit`, `skip`, `patientsex`, `serious` | Returns individual reports filtered by specific reaction |
 | `FAERS_search_serious_reports_by_drug` | `medicinalproduct` (REQUIRED), `serious`, `seriousnessdeath`, `seriousnesshospitalization`, `seriousnesslifethreatening`, `seriousnessdisabling`, `limit` | Case reports. Despite the name it returns serious AND non-serious reports unless you pass `serious='Yes'` or one of the `seriousness*` criteria |
 
 ## FAERS Analytics Tools (operation-based)
+
+All answer `{"status", "data": {...}}`; the fields named here are under `data`.
 
 | Tool | Key Parameters | Notes |
 |------|---------------|-------|
@@ -26,7 +30,7 @@ Verified parameter names, response formats, and fallback chains for all tools us
 | `FAERS_analyze_temporal_trends` | `operation`="analyze_temporal_trends", `drug_name` (REQUIRED), `adverse_event` (optional) | Returns yearly counts and trend direction |
 | `FAERS_compare_drugs` | `operation`="compare_drugs", `drug1` (REQUIRED), `drug2` (REQUIRED), `adverse_event` (REQUIRED) | Returns PRR/ROR/IC for both drugs side-by-side |
 | `FAERS_filter_serious_events` | `operation`="filter_serious_events", `drug_name` (REQUIRED), `seriousness_type` (death/hospitalization/disability/life_threatening/all) | Returns top serious reactions with counts |
-| `FAERS_stratify_by_demographics` | `operation`="stratify_by_demographics", `drug_name` (REQUIRED), `adverse_event` (REQUIRED), `stratify_by` (sex/age/country) | Returns stratified counts and percentages. Sex codes: 0=Unknown, 1=Male, 2=Female |
+| `FAERS_stratify_by_demographics` | `operation`="stratify_by_demographics", `drug_name` (REQUIRED), `adverse_event` (REQUIRED), `stratify_by` (sex/age/country) | Returns stratified counts and percentages. For sex, `group` is "Male", "Female" or "Unknown" |
 | `FAERS_rollup_meddra_hierarchy` | `operation`="rollup_meddra_hierarchy", `drug_name` (REQUIRED) | Returns top 50 preferred terms with counts |
 
 ## FAERS Aggregate Tools (multi-drug)
@@ -57,7 +61,7 @@ Verified parameter names, response formats, and fallback chains for all tools us
 |------|---------------|-------|
 | `OpenTargets_get_drug_chembId_by_generic_name` | `drugName` | Returns `{data: {search: {hits: [{id, name, description}]}}}` |
 | `OpenTargets_get_drug_adverse_events_by_chemblId` | `chemblId` | Returns `{data: {drug: {adverseEvents: {count, rows: [{name, meddraCode, count, logLR}]}}}}` |
-| `OpenTargets_get_drug_blackbox_status_by_chembl_ID` | `chemblId` | Returns `{data: {drug: {hasBeenWithdrawn, blackBoxWarning}}}` |
+| `OpenTargets_get_drug_blackbox_status_by_chembl_ID` | `chemblId` | Returns `{data: {drug: {id, name, drugWarnings: [{warningType, description, toxicityClass}]}}}`; `warningType` is "Black Box Warning" or "Withdrawn"; `drugWarnings` is left out when Open Targets lists none |
 | `OpenTargets_get_drug_warnings_by_chemblId` | `chemblId` | Returns drug warnings (may be empty) |
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | Returns `{data: {drug: {mechanismsOfAction: {rows: [...]}}}}` |
 | `OpenTargets_get_drug_indications_by_chemblId` | `chemblId` | Returns approved and investigational indications |
@@ -95,8 +99,8 @@ Verified parameter names, response formats, and fallback chains for all tools us
 |------|---------------|-------|
 | `PubMed_search_articles` | `query`, `limit` | Returns list of article dicts |
 | `openalex_search_works` | `query`, `limit` | Returns works with citation counts |
-| `EuropePMC_search_articles` | `query`, `source` ("PPR" for preprints), `pageSize` | Returns articles including preprints |
-| `search_clinical_trials` | `query_term` (REQUIRED), `condition`, `intervention`, `pageSize` | Returns clinical trials |
+| `EuropePMC_search_articles` | `query`, `page_size` | Returns articles including preprints |
+| `search_clinical_trials` | `query_term`, `condition`, `intervention`, `pageSize` (none required) | Returns clinical trials |
 
 ---
 

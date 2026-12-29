@@ -13,9 +13,11 @@ import requests
 import re
 from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 
 
 REACTOME_CS_BASE_URL = "https://reactome.org/ContentService"
+
 
 def _species_names(value):
     """Reactome gives `species` as a record, a list of records, or a string."""
@@ -31,6 +33,51 @@ def _species_names(value):
                 names.append(item)
         return [n for n in names if n]
     return [value] if value else []
+
+
+def check_species(query, types, species, labels, timeout):
+    """Did Reactome's search use ``species``? It drops one that has no hit for the
+    query, without a word, and answers for all species.
+
+    ``labels`` are the species the entries carry. A pathway of a virus or bacterium
+    is labelled only 'Homo sapiens', so a species missing there is looked up in
+    Reactome's own count of hits per species.
+
+    Returns (the species as Reactome spells it, or None when it was dropped; what
+    the caller should know, or None).
+    """
+    if not species or not labels or species in labels:
+        return species, None
+    params = {"query": query, **({"types": types} if types else {})}
+    try:
+        response = requests.get(
+            f"{REACTOME_CS_BASE_URL}/search/facet_query",
+            params=params,
+            headers={"Accept": "application/json"},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        facet = response.json()["speciesFacet"]
+        hits = {
+            one["name"]: one["count"] for part in facet.values() for one in part or []
+        }
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        return species, (
+            f"Reactome drops a species that has no hit for the query, and its count of "
+            f"hits per species did not answer, so these entries may be of other species "
+            f"than {species!r}: see the species of each entry."
+        )
+    if species in hits:
+        return species, None
+    for name in hits:
+        if name.lower() == str(species).lower():
+            return name, None
+    named = ", ".join(f"{name} ({count})" for name, count in list(hits.items())[:15])
+    return None, (
+        f"Reactome has no hit for {query!r} under species {species!r}: it dropped the "
+        f"species and returned entries of others. Species with hits for this query: "
+        f"{named}."
+    )
 
 
 class ReactomeContentTool(BaseTool):
@@ -50,6 +97,7 @@ class ReactomeContentTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.endpoint = fields.get("endpoint", "search")
 
+    @species_params(species=SCIENTIFIC(dog="Canis familiaris"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the Reactome Content Service API call."""
         try:
@@ -202,6 +250,15 @@ class ReactomeContentTool(BaseTool):
                     }
                 )
 
+        labels = {s for e in all_entries for s in e["species"] or []}
+        spelling, species_note = check_species(
+            query, types, species, labels, self.timeout
+        )
+        if spelling is None and arguments.get("species"):
+            return {"status": "error", "error": species_note, "parameter": "species"}
+        if spelling not in (None, species):
+            return self._search({**arguments, "species": spelling})
+
         # Fix-R19-1: `total_results` is documented in this tool's return_schema
         # as "Total number of results", but was computed as len(all_entries)
         # over a single unpaginated upstream page -- i.e. it reported Reactome's
@@ -249,6 +306,8 @@ class ReactomeContentTool(BaseTool):
             },
         }
 
+        if species_note:
+            result["metadata"]["species_note"] = species_note
         if result["data"]["has_more"]:
             result["truncated"] = True
             result["data"]["truncated"] = True

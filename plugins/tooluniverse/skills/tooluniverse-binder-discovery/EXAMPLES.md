@@ -653,7 +653,7 @@ tu.tools.ChEMBL_get_target_activities(chembl_target_id="CHEMBL203")
 tu.tools.ChEMBL_get_target_activities(target_chembl_id="CHEMBL203")
 ```
 
-**Solution**: Always verify tool parameters before first use.
+**Solution**: Use the parameter names that `find_tools` returned (or `get_tool_info`, for a tool you did not find that way).
 
 ### Pitfall 2: ADMET Batch Size
 

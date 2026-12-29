@@ -1,0 +1,1132 @@
+[
+  {
+    "name": "NIAGADS_get_gene",
+    "description": "Get the NIAGADS record for a human gene in the context of Alzheimer's disease and related dementias: whether it sits at a known Alzheimer's locus, the evidence tiers curated by the Alzheimer's Disease Sequencing Project (ADSP), pathways, GO annotation, GRCh38 location and cross-references.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene": {
+          "type": "string",
+          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted. A name shared by several genes is refused with the list of them."
+        }
+      },
+      "required": [
+        "gene"
+      ]
+    },
+    "fields": {
+      "operation": "gene"
+    },
+    "test_examples": [
+      {
+        "gene": "APOE"
+      },
+      {
+        "gene": "ENSG00000136717"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Ensembl gene ID."
+            },
+            "gene_symbol": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "gene_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "synonyms": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "location": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "GRCh38 span, e.g. 'chr19:44903787-44909396'."
+            },
+            "cytogenic_location": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "gene_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "associated_with_known_ad_locus": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether NIAGADS places the gene at a known Alzheimer's disease locus."
+            },
+            "memberships": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "pathways, gene_families and curated_lists. curated_lists holds the ADSP evidence: rank/tier 1 is sufficient evidence of association and higher tiers are weaker. One gene can have several rows, one per study."
+            },
+            "functional_annotation": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "GO terms by aspect, with evidence codes."
+            },
+            "xrefs": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "publications": {
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "Gene Annotation"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "gene_annotation"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  },
+  {
+    "name": "NIAGADS_get_variant",
+    "description": "Get the NIAGADS records for a human variant, one per alternate allele of an rsID: alleles and GRCh38 position, most severe consequence, CADD score, allele frequencies (gnomAD, 1000 Genomes, ALFA) and whether it was found by the Alzheimer's Disease Sequencing Project (ADSP). For its Alzheimer's association results use NIAGADS_get_variant_associations.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "variant": {
+          "type": "string",
+          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'. For chromosomes X, Y and MT use an rsID."
+        },
+        "include_all_consequences": {
+          "type": "boolean",
+          "description": "Also return the predicted consequence for every transcript and regulatory feature. These can run to dozens of rows; by default only the most severe is returned and the number left out is reported in metadata.omitted_consequences.",
+          "default": false
+        }
+      },
+      "required": [
+        "variant"
+      ]
+    },
+    "fields": {
+      "operation": "variant"
+    },
+    "test_examples": [
+      {
+        "variant": "rs429358"
+      },
+      {
+        "variant": "19:44908822:C:T"
+      },
+      {
+        "variant": "rs328"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "variants": {
+              "type": "array",
+              "description": "One record per alternate allele. An rsID can have several; check 'alt' before using a frequency or score.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "chromosome:position:ref:alt on GRCh38."
+                  },
+                  "ref_snp_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "chromosome": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "variant_class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "is_adsp_variant": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether the variant was found by ADSP sequencing. This is about where it was seen, not whether it affects disease risk."
+                  },
+                  "most_severe_consequence": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "functional_annotation": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "predictor_scores (CADD, Enformer), plus predicted_consequences when include_all_consequences is true."
+                  },
+                  "allele_frequency": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Frequencies by source and population."
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            },
+            "count": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "variants",
+            "count"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "Variant Annotation"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "variant_annotation"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  },
+  {
+    "name": "NIAGADS_get_gene_associations",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a human gene, ranked by p-value across the studies hosted by NIAGADS. Reports the ancestry and trait of each track. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "gene": {
+          "type": "string",
+          "description": "Gene symbol or Ensembl gene ID, e.g. 'APOE' or 'ENSG00000130203'. Entrez IDs are not accepted. A name shared by several genes is refused with the list of them."
+        },
+        "flank": {
+          "type": "integer",
+          "description": "Base pairs to include on each side of the gene (0-1000000; default 0).",
+          "minimum": 0,
+          "maximum": 1000000,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Associations to return, most significant first (1-1000; default 50).",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 50
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset into the ranked associations. Continue with next_offset while has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": [
+        "gene"
+      ]
+    },
+    "fields": {
+      "operation": "gene_associations"
+    },
+    "test_examples": [
+      {
+        "gene": "APOE",
+        "limit": 10
+      },
+      {
+        "gene": "BIN1",
+        "flank": 50000,
+        "limit": 10
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "object",
+              "description": "The gene queried (Ensembl ID and symbol) and the flank."
+            },
+            "associations": {
+              "type": "array",
+              "description": "Ranked by p-value, most significant first.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "description": "chromosome:position:ref:alt on GRCh38."
+                  },
+                  "chromosome": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  },
+                  "ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "neg_log10_pvalue": {
+                    "type": "number"
+                  },
+                  "pvalue": {
+                    "type": "string",
+                    "description": "Kept as text because values such as 1.98e-170 lose precision or underflow as numbers."
+                  },
+                  "effect_direction": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'+' or '-', for test_allele. The trait it applies to is on the track."
+                  },
+                  "test_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Track ID; pass to NIAGADS_get_tracks for the study behind it."
+                  }
+                },
+                "required": [
+                  "variant",
+                  "neg_log10_pvalue",
+                  "pvalue",
+                  "track"
+                ]
+              }
+            },
+            "tracks": {
+              "type": "array",
+              "description": "Every track with a match, counted over all matches and not only the returned page.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "num_associations": {
+                    "type": "integer"
+                  },
+                  "traits": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "What was measured and in whom, by context (disease, derived_phenotype, population, gender, ...).",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "curie": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "term": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "total_count": {
+              "type": "integer"
+            },
+            "returned_count": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "associations",
+            "tracks",
+            "total_count",
+            "returned_count",
+            "has_more"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "GWAS"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "gwas"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  },
+  {
+    "name": "NIAGADS_get_variant_associations",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for one human variant in every study NIAGADS serves here, for example to compare the APOE e4 variant rs429358 across ancestries. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "variant": {
+          "type": "string",
+          "description": "rsID or GRCh38 chromosome:position:ref:alt, e.g. 'rs429358' or '19:44908684:T:C'. For chromosomes X, Y and MT use an rsID."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Associations to return, most significant first (1-1000; default 50).",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 50
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset into the ranked associations. Continue with next_offset while has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": [
+        "variant"
+      ]
+    },
+    "fields": {
+      "operation": "variant_associations"
+    },
+    "test_examples": [
+      {
+        "variant": "rs429358"
+      },
+      {
+        "variant": "19:44908684:T:C"
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "object",
+              "description": "The feature queried, as sent to NIAGADS."
+            },
+            "associations": {
+              "type": "array",
+              "description": "Ranked by p-value, most significant first.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "description": "chromosome:position:ref:alt on GRCh38."
+                  },
+                  "chromosome": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  },
+                  "ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "neg_log10_pvalue": {
+                    "type": "number"
+                  },
+                  "pvalue": {
+                    "type": "string",
+                    "description": "Kept as text because values such as 1.98e-170 lose precision or underflow as numbers."
+                  },
+                  "effect_direction": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'+' or '-', for test_allele. The trait it applies to is on the track."
+                  },
+                  "test_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Track ID; pass to NIAGADS_get_tracks for the study behind it."
+                  }
+                },
+                "required": [
+                  "variant",
+                  "neg_log10_pvalue",
+                  "pvalue",
+                  "track"
+                ]
+              }
+            },
+            "tracks": {
+              "type": "array",
+              "description": "Every track with a match, counted over all matches and not only the returned page.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "num_associations": {
+                    "type": "integer"
+                  },
+                  "traits": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "What was measured and in whom, by context (disease, derived_phenotype, population, gender, ...).",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "curie": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "term": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "total_count": {
+              "type": "integer"
+            },
+            "returned_count": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "associations",
+            "tracks",
+            "total_count",
+            "returned_count",
+            "has_more"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "GWAS"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "gwas"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  },
+  {
+    "name": "NIAGADS_get_region_associations",
+    "description": "Get genetic associations with Alzheimer's disease and related traits for variants in a GRCh38 region shorter than 100,000 bp, ranked by p-value across the studies hosted by NIAGADS. Only associations with p <= 0.001 from a few studies are served, not the largest published meta-analyses, so an empty result is not evidence of no association.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "region": {
+          "type": "string",
+          "description": "GRCh38 chromosome:start-end, shorter than 100,000 bp, e.g. 'chr19:44905791-44909393'."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Associations to return, most significant first (1-1000; default 50).",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 50
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Zero-based offset into the ranked associations. Continue with next_offset while has_more is true.",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": [
+        "region"
+      ]
+    },
+    "fields": {
+      "operation": "region_associations"
+    },
+    "test_examples": [
+      {
+        "region": "chr19:44905791-44909393",
+        "limit": 10
+      },
+      {
+        "region": "2:127130000-127140000",
+        "limit": 10
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "object",
+              "description": "The feature queried, as sent to NIAGADS."
+            },
+            "associations": {
+              "type": "array",
+              "description": "Ranked by p-value, most significant first.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "description": "chromosome:position:ref:alt on GRCh38."
+                  },
+                  "chromosome": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  },
+                  "ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "neg_log10_pvalue": {
+                    "type": "number"
+                  },
+                  "pvalue": {
+                    "type": "string",
+                    "description": "Kept as text because values such as 1.98e-170 lose precision or underflow as numbers."
+                  },
+                  "effect_direction": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'+' or '-', for test_allele. The trait it applies to is on the track."
+                  },
+                  "test_allele": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Track ID; pass to NIAGADS_get_tracks for the study behind it."
+                  }
+                },
+                "required": [
+                  "variant",
+                  "neg_log10_pvalue",
+                  "pvalue",
+                  "track"
+                ]
+              }
+            },
+            "tracks": {
+              "type": "array",
+              "description": "Every track with a match, counted over all matches and not only the returned page.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "track": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "num_associations": {
+                    "type": "integer"
+                  },
+                  "traits": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "What was measured and in whom, by context (disease, derived_phenotype, population, gender, ...).",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "curie": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "term": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "total_count": {
+              "type": "integer"
+            },
+            "returned_count": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "has_more": {
+              "type": "boolean"
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "associations",
+            "tracks",
+            "total_count",
+            "returned_count",
+            "has_more"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "GWAS"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "gwas"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  },
+  {
+    "name": "NIAGADS_get_tracks",
+    "description": "Get the study behind NIAGADS association tracks: description, publication, case and control counts, ancestry, phenotype and covariates. Use it to interpret and cite the track IDs returned by the NIAGADS association tools.",
+    "type": "NIAGADSTool",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "track_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Track IDs (up to 50), e.g. ['NG00166_0472B88D_STD_OA']."
+        }
+      },
+      "required": [
+        "track_ids"
+      ]
+    },
+    "fields": {
+      "operation": "tracks"
+    },
+    "test_examples": [
+      {
+        "track_ids": [
+          "NG00166_0472B88D_STD_OA",
+          "NG00161_05E5A54C_STD_OA"
+        ]
+      }
+    ],
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tracks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "genome_build": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cohorts": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "provenance": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "Includes accession, attribution and pubmed_id, for citing the study."
+                  },
+                  "study_diagnosis": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Case and control counts by phenotype."
+                  },
+                  "participant_phenotypes": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "experimental_design": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            },
+            "not_found": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Requested IDs NIAGADS does not hold."
+            }
+          },
+          "required": [
+            "tracks",
+            "not_found"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    },
+    "label": [
+      "NIAGADS",
+      "Alzheimer's Disease",
+      "Study Metadata"
+    ],
+    "metadata": {
+      "tags": [
+        "alzheimers",
+        "dementia",
+        "genetics",
+        "study_metadata"
+      ],
+      "estimated_execution_time": "1-5 seconds"
+    }
+  }
+]

@@ -131,20 +131,23 @@ class TestMetaAnalysis:
         assert isinstance(result, MetaAnalysisResult)
         assert result.locus == "rs7903146"
 
-        if result.n_studies > 0:
-            assert result.combined_p_value is not None
-            assert 0 <= result.heterogeneity_i2 <= 100
-            assert result.heterogeneity_level in ["low", "moderate", "substantial", "considerable"]
+        # The GWAS Catalog has dozens of associations of this SNP with the trait.
+        assert result.n_studies >= 2, "no studies for the best known T2D locus"
+        assert len(result.pooled_studies) >= 2, "nothing was pooled"
+        assert len(result.pooled_studies) + len(result.skipped) == result.n_studies
+        # The T allele raises the risk, by about 1.4 per copy.
+        assert result.effect_allele == "T"
+        assert 0.2 < result.combined_beta < 0.5
+        assert 0 <= result.heterogeneity_i2 <= 100
+        assert result.heterogeneity_level in ["low", "moderate", "substantial", "considerable"]
 
-            print(f"  ✓ Studies: {result.n_studies}")
-            print(f"  ✓ Combined p: {result.combined_p_value:.2e}")
-            print(f"  ✓ Heterogeneity: {result.heterogeneity_level} (I²={result.heterogeneity_i2:.1f}%)")
-            print(f"  ✓ Interpretation: {result.interpretation}")
+        print(f"  ✓ Studies: {result.n_studies}")
+        print(f"  ✓ Combined p: {result.combined_p_value:.2e}")
+        print(f"  ✓ Heterogeneity: {result.heterogeneity_level} (I²={result.heterogeneity_i2:.1f}%)")
+        print(f"  ✓ Interpretation: {result.interpretation}")
 
-            # TCF7L2 should be genome-wide significant for T2D
-            assert result.is_significant, "TCF7L2 should be genome-wide significant for T2D"
-        else:
-            print("  ⚠️  No associations found (trait filtering may be strict)")
+        # TCF7L2 should be genome-wide significant for T2D
+        assert result.is_significant, "TCF7L2 should be genome-wide significant for T2D"
 
     def test_meta_analyze_apoe(self, tu):
         """Test 6: Meta-analyze APOE locus for Alzheimer's."""
@@ -157,12 +160,11 @@ class TestMetaAnalysis:
 
         assert result.locus == "rs429358"
 
-        if result.n_studies > 0:
-            print(f"  ✓ Studies: {result.n_studies}")
-            print(f"  ✓ Combined p: {result.combined_p_value:.2e if result.combined_p_value else 'N/A'}")
-            print(f"  ✓ Heterogeneity: I²={result.heterogeneity_i2:.1f}%")
-        else:
-            print("  ⚠️  No associations found")
+        assert result.n_studies >= 2, "no studies for APOE and Alzheimer's"
+        assert result.combined_p_value is not None
+        print(f"  ✓ Studies: {result.n_studies}")
+        print(f"  ✓ Combined p: {result.combined_p_value:.2e}")
+        print(f"  ✓ Interpretation: {result.interpretation}")
 
     def test_heterogeneity_interpretation(self, tu):
         """Test 7: Heterogeneity interpretation logic."""
@@ -449,7 +451,7 @@ class TestEdgeCases:
 
         if result.n_studies == 1:
             assert result.combined_p_value is not None
-            assert result.heterogeneity_i2 == 0.0
+            assert result.heterogeneity_i2 is None
             print("  ✓ Handles single study correctly")
         else:
             print(f"  ⚠️  Found {result.n_studies} studies (expected 0-1)")

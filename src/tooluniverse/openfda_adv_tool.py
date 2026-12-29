@@ -3,9 +3,19 @@ import copy
 import time
 import requests
 import urllib.parse
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .cache.memory_cache import LRUCache
-from .http_utils import request_with_retry
+from .http_utils import redact_url_secrets, request_with_retry
+from .medical_spelling import british_spelling
+from .openfda_paging import (
+    MAX_SKIP,
+    PAGING_LIMIT_NOTE,
+    is_no_match,
+    past_end_note,
+    read_answer,
+    total_if_past_end,
+)
 from .tool_registry import register_tool
 
 
@@ -343,6 +353,10 @@ def faers_detail_envelope(reports, total, limit, skip):
             f"FAERS_count_* tools if you need aggregate counts rather than "
             f"individual case narratives."
         )
+        if skip + count > MAX_SKIP:
+            envelope["truncation_note"] += " " + PAGING_LIMIT_NOTE
+    elif total and skip >= total:
+        envelope["past_end_note"] = past_end_note("skip", skip, total, "reports")
     return envelope
 
 
@@ -355,6 +369,28 @@ def _is_error_payload(payload):
         and "error" in payload[0]
         and "term" not in payload[0]
     )
+
+
+def reaction_spellings(term):
+    """The reaction term as given and, when different, in British spelling.
+
+    MedDRA terms are British: "Diarrhea" matches no report, "Diarrhoea" does.
+    """
+    british = british_spelling(term)
+    return [term] if british.lower() == term.lower() else [term, british]
+
+
+def _reaction_spelling_note(arguments, search_fields):
+    for name, value in arguments.items():
+        fields = search_fields.get(name) or []
+        if isinstance(value, str) and "reactionmeddrapt" in " ".join(fields):
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    f"FAERS reaction terms (MedDRA) use British spelling, so "
+                    f"'{forms[0]}' was also searched as '{forms[1]}'."
+                )
+    return None
 
 
 def _is_range(value):
@@ -428,7 +464,19 @@ def _render_clause(fda_field_name, value):
     wildcard (``aspirin*``) is now matched literally. No parameter here
     documents wildcards as supported.
     """
-    if isinstance(value, str) and not _is_range(value):
+    if isinstance(value, str):
+        # openFDA's documentation writes ranges as "[a+TO+b]".
+        spaced = value.replace("+TO+", " TO ")
+        if _is_range(spaced):
+            return f"{fda_field_name}:{spaced}"
+        if "reactionmeddrapt" in fda_field_name:
+            forms = reaction_spellings(value)
+            if len(forms) > 1:
+                return (
+                    "("
+                    + "+OR+".join(f'{fda_field_name}:"{form}"' for form in forms)
+                    + ")"
+                )
         return f'{fda_field_name}:"{value}"'
     return f"{fda_field_name}:{value}"
 
@@ -479,11 +527,13 @@ HUMAN_TO_FDA_MAP = {
         "Unknown": "6",
     },
     "serious": {"Yes": "1", "No": "2"},
-    "seriousnessdeath": {"Yes": "1"},
-    "seriousnesshospitalization": {"Yes": "1"},
-    "seriousnessdisabling": {"Yes": "1"},
-    "seriousnesslifethreatening": {"Yes": "1"},
-    "seriousnessother": {"Yes": "1"},
+    # 2 is "reported as not met"; a report that states neither carries no such
+    # field at all, which is why "No" is not the complement of "Yes".
+    "seriousnessdeath": {"Yes": "1", "No": "2"},
+    "seriousnesshospitalization": {"Yes": "1", "No": "2"},
+    "seriousnessdisabling": {"Yes": "1", "No": "2"},
+    "seriousnesslifethreatening": {"Yes": "1", "No": "2"},
+    "seriousnessother": {"Yes": "1", "No": "2"},
     "primarysource.qualification": {
         "Physician": "1",
         "Pharmacist": "2",
@@ -630,7 +680,10 @@ class FDADrugAdverseEventTool(BaseTool):
         )
         if self.disclose_denominator:
             self._add_coverage_disclosure(envelope, arguments)
-        return envelope
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note:
+            envelope["reaction_spelling_note"] = note
+        return with_success_status(envelope)
 
     # ---- count paging / truncation disclosure ----
 
@@ -1130,6 +1183,7 @@ class FDADrugAdverseEventTool(BaseTool):
         if not response or not isinstance(response, list):
             return []
 
+        wanted = {form.upper() for form in reaction_spellings(reaction_filter or "")}
         mapped_results = []
         for item in response:
             try:
@@ -1146,7 +1200,7 @@ class FDADrugAdverseEventTool(BaseTool):
                 # If reaction_filter is specified, only include matching reactions
                 if reaction_filter is not None:
                     # Case-insensitive comparison
-                    if term and term.upper() != reaction_filter.upper():
+                    if term and term.upper() not in wanted:
                         continue
 
                 # Apply mapping if available. Fall back to the raw code as a
@@ -1164,8 +1218,7 @@ class FDADrugAdverseEventTool(BaseTool):
             except Exception:
                 # Keep the original term in case of an exception
                 if reaction_filter is None or (
-                    isinstance(item, dict)
-                    and item.get("term", "").upper() == reaction_filter.upper()
+                    isinstance(item, dict) and item.get("term", "").upper() in wanted
                 ):
                     mapped_results.append(item)
 
@@ -1256,7 +1309,7 @@ class FDADrugAdverseEventTool(BaseTool):
                 response = response["results"]
             return response
         except requests.exceptions.RequestException as e:
-            return [{"error": f"API request failed: {str(e)}"}]
+            return [{"error": f"API request failed: {redact_url_secrets(str(e))}"}]
 
     def _map_value(self, param_name, value):
         # Special handling for seriousness fields: if value is "No", skip this field
@@ -1268,14 +1321,21 @@ class FDADrugAdverseEventTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 
@@ -1406,6 +1466,9 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             return {"status": "error", "error": validation_error}
 
         response = self._search(arguments)
+        note = _reaction_spelling_note(arguments, self.search_fields)
+        if note and response.get("status") == "success":
+            response["reaction_spelling_note"] = note
         return response
 
     def validate_enum_arguments(self, arguments):
@@ -1465,6 +1528,11 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             }
         if not isinstance(skip, int) or skip < 0:
             return {"status": "error", "error": "skip must be a non-negative integer"}
+        if skip > MAX_SKIP:
+            return {
+                "status": "error",
+                "error": f"skip must be {MAX_SKIP} or less. {PAGING_LIMIT_NOTE}",
+            }
 
         error, search_query = self._build_search_query(arguments)
         if error:
@@ -1472,33 +1540,23 @@ class FDADrugAdverseEventDetailTool(BaseTool):
         search_encoded = urllib.parse.quote(search_query, safe='+:"')
 
         # Build URL with limit and skip (not count)
-        if self.api_key:
+        def ask(limit, skip):
+            key = f"api_key={self.api_key}&" if self.api_key else ""
             url = (
-                f"{self.endpoint_url}?api_key={self.api_key}"
-                f"&search={search_encoded}&limit={limit}&skip={skip}"
+                f"{self.endpoint_url}?{key}search={search_encoded}"
+                f"&limit={limit}&skip={skip}"
             )
-        else:
-            url = (
-                f"{self.endpoint_url}?search={search_encoded}&limit={limit}&skip={skip}"
-            )
+            return read_answer(requests.get(url, timeout=30))
 
         # API request
         try:
-            response = requests.get(url)
-            # 404 is openFDA's "no matches found", not a server error. It is a
-            # real, complete answer -- zero reports matched -- so it reports a
-            # total of 0 rather than the "not reported" None.
-            if response.status_code == 404:
-                try:
-                    error_data = response.json()
-                    if "error" in error_data and "No matches found" in str(
-                        error_data.get("error", {})
-                    ):
-                        return faers_detail_envelope([], 0, limit, skip)
-                except (ValueError, KeyError):
-                    pass
-            response.raise_for_status()
-            response_data = response.json()
+            response_data = ask(limit, skip)
+            # openFDA's "no matches found" is not a server error. It is a real,
+            # complete answer: zero reports matched, or none this far down, so
+            # it reports that total rather than the "not reported" None.
+            if is_no_match(response_data):
+                total = total_if_past_end(skip, lambda: ask(1, 0))
+                return faers_detail_envelope([], total or 0, limit, skip)
             results = response_data.get("results", [])
             total = faers_meta_total(response_data)
 
@@ -1536,7 +1594,10 @@ class FDADrugAdverseEventDetailTool(BaseTool):
 
             return faers_detail_envelope(results, total, limit, skip)
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"API request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"API request failed: {redact_url_secrets(str(e))}",
+            }
 
     def _extract_essential_fields(self, report):
         """
@@ -1725,14 +1786,21 @@ class FDADrugAdverseEventDetailTool(BaseTool):
             "seriousnessother",
         }
         if param_name in seriousness_fields:
-            if value == "No":
-                return None, None  # Signal to skip this field
-            # Feature-66B-005: also accept native openFDA integer 1 or string "1" as "Yes"
+            # Accept native openFDA integers and strings as well as Yes/No.
             if value in ("Yes", 1, "1"):
                 return None, "1"
-            # If not Yes/No/1, error
+            # "No" used to drop the filter instead of applying it, so a caller
+            # asking for reports where the criterion was NOT met got every
+            # report. openFDA records these per report as 1 (met) or 2 (not
+            # met) and omits the field from reports that state neither, so 2
+            # is a real and answerable value: measured for vasopressin, 1,738
+            # reports carry seriousnessdeath 1, 1,351 carry 2 and 1,354 carry
+            # neither.
+            if value in ("No", 2, "2"):
+                return None, "2"
             return (
-                f"Invalid value '{value}' for '{param_name}'. Allowed values: ['Yes'] (omit to include all).",
+                f"Invalid value '{value}' for '{param_name}'. Allowed values: "
+                "['Yes', 'No'] (omit to include every report).",
                 None,
             )
 

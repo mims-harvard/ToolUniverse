@@ -18,6 +18,7 @@ import requests
 from typing import Dict, Any
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 
@@ -46,6 +47,7 @@ class ARCHS4Tool(BaseTool):
         self.session = requests.Session()
         self.timeout = 30
 
+    @species_params(species=OneOf({"human": "human", "mouse": "mouse"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")
@@ -84,8 +86,8 @@ class ARCHS4Tool(BaseTool):
         if not gene:
             return {"status": "error", "error": "Missing required parameter: gene"}
 
-        species = arguments.get("species", "human")
-        expression_type = arguments.get("type", "tissue")
+        species = arguments.get("species") or "human"
+        expression_type = arguments.get("type") or "tissue"
 
         params = {
             "search": gene,
@@ -116,6 +118,14 @@ class ARCHS4Tool(BaseTool):
         header = next(reader, None)
         if not header:
             return {"status": "error", "error": "Empty response from ARCHS4"}
+        if header[:2] != ["id", "min"]:
+            return {
+                "status": "error",
+                "error": "ARCHS4 did not return its expression table (a web page "
+                "or another format came instead); nothing is known about {}".format(
+                    gene
+                ),
+            }
 
         tissues = []
         categories = []
@@ -140,6 +150,14 @@ class ARCHS4Tool(BaseTool):
             }
             tissues.append(entry)
 
+        # For a gene it does not hold, ARCHS4 lists the tissues without values.
+        if not tissues:
+            return {
+                "status": "error",
+                "error": "ARCHS4 has no {} gene named '{}'. This is not zero "
+                "expression: check the symbol and the species.".format(species, gene),
+            }
+
         # Sort by median expression descending
         tissues.sort(key=lambda x: x.get("median") or 0, reverse=True)
 
@@ -161,7 +179,7 @@ class ARCHS4Tool(BaseTool):
         if not gene:
             return {"status": "error", "error": "Missing required parameter: gene"}
 
-        count = arguments.get("count", 20)
+        count = arguments.get("count") or 20
         if count < 2:
             count = 2
         if count > 200:
@@ -182,6 +200,21 @@ class ARCHS4Tool(BaseTool):
             }
 
         data = response.json()
+        # An unknown gene is answered with HTTP 200 and {"error": "... not in
+        # colids"}; the match is case-sensitive.
+        if data.get("error") and gene != gene.upper():
+            gene = gene.upper()
+            response = self.session.post(
+                url, json={"id": gene, "count": count + 1}, timeout=self.timeout
+            )
+            data = response.json()
+        if data.get("error") or "rowids" not in data:
+            return {
+                "status": "error",
+                "error": "ARCHS4 has no correlations for '{}': {}".format(
+                    gene, data.get("error") or "unexpected answer"
+                ),
+            }
         gene_ids = data.get("rowids", [])
         values = data.get("values", [])
 

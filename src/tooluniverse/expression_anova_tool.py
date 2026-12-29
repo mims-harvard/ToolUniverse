@@ -26,12 +26,23 @@ from .extras import install_hint
 from .tool_registry import register_tool
 
 
+def _group_label(value) -> str:
+    """Text of a group value; one empty cell turns the integers 1, 2 into 1.0, 2.0."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def load_data(
     counts_path: str, meta_path: str, group_col: str, exclude_groups: list[str]
 ):
     """Load count matrix and metadata, return per-gene group means."""
     counts = pd.read_csv(counts_path, index_col=0)
     meta = pd.read_csv(meta_path)
+    # Sample names that are numbers are read as text in the header of one file and
+    # as integers in the other, and then never match. Compare them all as text.
+    counts.columns = counts.columns.astype(str)
+    counts.index = counts.index.astype(str)
 
     # Try to match columns: search each meta column for overlap with counts columns
     if meta.index.name is None and len(meta.columns) > 0:
@@ -48,6 +59,7 @@ def load_data(
                     break
 
     # Align
+    meta.index = meta.index.astype(str)
     common = counts.columns.intersection(meta.index)
     if len(common) == 0:
         # Try transposing counts
@@ -57,9 +69,11 @@ def load_data(
     meta = meta.loc[common]
 
     # Filter groups
-    groups = meta[group_col].unique()
+    # Samples without a group are left out; a numeric group matches its text form.
+    groups = list(meta[group_col].dropna().unique())
     if exclude_groups:
-        groups = [g for g in groups if g not in exclude_groups]
+        excluded = {_group_label(g) for g in exclude_groups}
+        groups = [g for g in groups if _group_label(g) not in excluded]
     meta = meta[meta[group_col].isin(groups)]
     counts = counts[meta.index]
 
@@ -93,7 +107,7 @@ def per_gene_anova(counts, meta, group_col, groups):
         "p_value": float(p_val),
         "n_genes": int(len(counts)),
         "n_samples": int(counts.shape[1]),
-        "groups": [str(g) for g in groups],
+        "groups": [_group_label(g) for g in groups],
     }
 
 
@@ -127,8 +141,8 @@ def per_gene_fold_change(counts, meta, group_col, group_a, group_b):
         "median_log2fc": float(median_fc),
         "mean_log2fc": float(mean_fc),
         "n_genes": int(len(log2fc)),
-        "group_a": str(group_a),
-        "group_b": str(group_b),
+        "group_a": _group_label(group_a),
+        "group_b": _group_label(group_b),
         "n_samples_a": int(len(samples_a)),
         "n_samples_b": int(len(samples_b)),
         "n_abs_log2fc_gt_1": n_big,
@@ -206,9 +220,9 @@ class ExpressionANOVAPerGeneTool(BaseTool):
 
         # fold_change — coerce group values to actual dtype of meta column
         group_vals = list(groups)
-        str_map = {str(g): g for g in group_vals}
-        resolved_a = str_map.get(str(group_a), group_a)
-        resolved_b = str_map.get(str(group_b), group_b)
+        str_map = {_group_label(g): g for g in group_vals}
+        resolved_a = str_map.get(_group_label(group_a), group_a)
+        resolved_b = str_map.get(_group_label(group_b), group_b)
         if resolved_a not in group_vals or resolved_b not in group_vals:
             return {
                 "status": "error",

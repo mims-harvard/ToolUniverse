@@ -9,6 +9,14 @@ configs.
 
 Defect this covers
 ------------------
+``examples/zinc_examples.py`` called ``ZINC_get_substance``,
+``ZINC_search_by_name`` and ``ZINC_get_catalogs``, none of which has ever
+existed, and the sweep below could not see them: it read the tool name out of
+a ``{"name": "X"}`` key, and those three were the first positional argument of
+``tu.run_tool("X", {...})``. The capitalisation rule already covered the
+names; only the call shape was new, so the shapes that carry a tool name as a
+bare string are collected too now.
+
 ``BioRxiv_search_preprints`` and ``MedRxiv_search_preprints`` were removed
 because the bioRxiv/medRxiv APIs have no keyword-search endpoint at all (see
 ``docs/dev_docs/SEARCHING_BIORXIV.md``). The tool configs were cleaned up, but
@@ -41,6 +49,8 @@ import re
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "src" / "tooluniverse" / "data"
@@ -139,7 +149,32 @@ def _collect_tools_imports():
     return refs
 
 
+# `tu.run_tool("X", {...})`, `.call_tool("X", ...)`, `.execute_tool("X", ...)`:
+# the tool name as the first positional argument. `.run("X"` is included for
+# the same reason, although `run` normally takes the dict form above.
+_POSITIONAL_CALL = re.compile(
+    r"\.(?:run_tool|call_tool|execute_tool|run)\(\s*[\"']([A-Za-z_][A-Za-z0-9_]*)[\"']"
+)
+
+
+def _collect_positional_tool_calls():
+    """(file, tool_name) for every tool name passed as a bare first argument."""
+    refs = []
+    for root in SEARCH_ROOTS:
+        for path in sorted(root.rglob("*")):
+            if path.suffix not in {".rst", ".md", ".py"} or not path.is_file():
+                continue
+            try:
+                text = path.read_text()
+            except UnicodeDecodeError:
+                continue
+            for match in _POSITIONAL_CALL.finditer(text):
+                refs.append((str(path.relative_to(ROOT)), match.group(1)))
+    return refs
+
+
 NAME_REFS = _collect_name_key_references()
+CALL_REFS = _collect_positional_tool_calls()
 IMPORT_REFS = _collect_tools_imports()
 
 
@@ -148,6 +183,7 @@ def test_sweep_found_sources_to_check():
     assert len(DECLARED) > 1000, f"only {len(DECLARED)} tool names found in {DATA_DIR}"
     assert EXPORTS, "tooluniverse.tools exports no names -- __all__ parse failed"
     assert NAME_REFS, f"no '\"name\": ...' references found under {SEARCH_ROOTS}"
+    assert CALL_REFS, f"no run_tool('X', ...) calls found under {SEARCH_ROOTS}"
     assert IMPORT_REFS, "no 'from tooluniverse.tools import' found in examples"
 
 
@@ -190,4 +226,26 @@ def test_example_imports_from_tools_package_resolve():
         f"examples import names that tooluniverse.tools does not export: "
         f"{unknown}. These raise ImportError at module load, so the example "
         "cannot run at all."
+    )
+
+
+def test_tool_names_passed_as_a_bare_first_argument_resolve():
+    """`tu.run_tool("X", {...})` in a runnable example must name a real tool.
+
+    The same check and the same conservative capitalisation rule as
+    :func:`test_documented_tool_names_resolve`, over the other call shape. It
+    is what three ZINC names needed: they sat in this shape for as long as the
+    file shipped, and the `"name": "X"` sweep looked straight past them.
+    """
+    unknown = sorted(
+        {
+            (path, name)
+            for path, name in CALL_REFS
+            if name not in DECLARED and re.match(r"^[A-Z][A-Za-z0-9]*_[a-z]", name)
+        }
+    )
+    assert not unknown, (
+        "docs/examples call tools that are not declared in any config: "
+        f"{unknown}. A reader who copies the snippet gets "
+        "\"Tool 'X' not found even after loading tools\"."
     )

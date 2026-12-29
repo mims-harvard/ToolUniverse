@@ -40,6 +40,18 @@ BOLTZ_MANIFEST = os.path.join(
 
 
 # --------------------------------------------------------------------- protocol
+def _connect_once_listening(client, sock_path):
+    """The socket file appears at bind(); until listen() a connection is refused."""
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            return client.connect(sock_path)
+        except ConnectionRefusedError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.02)
+
+
 class TestProtocol:
     def test_round_trip(self):
         a, b = socket.socketpair()
@@ -3258,7 +3270,7 @@ class TestCublasWorkspacesAreReleased:
                     break
                 time.sleep(0.02)
             c = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
-            c.connect(sock_path)
+            _connect_once_listening(c, sock_path)
             buf = bytearray()
             P.send_line(c, payload)
             reply = P.recv_line(c, buf)
@@ -3331,7 +3343,7 @@ class TestCublasWorkspacesAreReleased:
                     break
                 time.sleep(0.02)
             c = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
-            c.connect(sock_path)
+            _connect_once_listening(c, sock_path)
             buf = bytearray()
             P.send_line(c, {"op": "predict"})
             reply = P.recv_line(c, buf)
@@ -3469,7 +3481,7 @@ class TestARefusalEndsTheWorkerAndSaysSo:
                     break
                 time.sleep(0.02)
             c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            c.connect(sock_path)
+            _connect_once_listening(c, sock_path)
             buf = bytearray()
             replies = []
             for payload in payloads:

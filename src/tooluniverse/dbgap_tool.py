@@ -15,6 +15,7 @@ API: https://dbgap-api.ncbi.nlm.nih.gov/fhir/x1
 No authentication required for metadata.
 """
 
+import html
 from typing import Any, Dict, List
 
 import requests
@@ -266,7 +267,7 @@ class DbGaPTool(BaseTool):
 
     def _search_studies(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search dbGaP studies by title keyword."""
-        query = (arguments.get("query") or "").strip()
+        query = " ".join((arguments.get("query") or "").split())
         if not query:
             return {
                 "status": "error",
@@ -278,19 +279,32 @@ class DbGaPTool(BaseTool):
             limit = 25
         limit = min(limit, 100)
 
+        # A bare `title` matches only titles that BEGIN with the text: 2 studies
+        # for "diabetes" where `:contains` finds 51. dbGaP stores titles with HTML
+        # entities ("Alzheimer&#39;s"), and FHIR reads a bare comma as "or".
+        text = query.replace("&", "&amp;").replace("'", "&#39;")
+        for special in ("\\", ",", "$", "|"):
+            text = text.replace(special, "\\" + special)
         response = requests.get(
             f"{DBGAP_FHIR_URL}/ResearchStudy",
-            params={"title": query, "_count": limit},
+            params={"title:contains": text, "_count": limit},
             timeout=self.timeout,
         )
         response.raise_for_status()
         payload = response.json()
+        if not isinstance(payload, dict) or payload.get("resourceType") != "Bundle":
+            return {
+                "status": "error",
+                "error": "dbGaP did not answer with a list of studies, so this says "
+                "nothing about which studies exist. Try again later.",
+            }
         entries = payload.get("entry") or []
 
         if not entries:
             return {
                 "status": "error",
-                "error": f"No dbGaP studies matching '{query}'.",
+                "error": f"No dbGaP study has '{query}' in its title. The words must "
+                "stand in the title together and in this order; try one word.",
             }
 
         rows = []
@@ -299,7 +313,7 @@ class DbGaPTool(BaseTool):
             rows.append(
                 {
                     "phs_id": study.get("id"),
-                    "title": study.get("title"),
+                    "title": html.unescape(study.get("title") or "") or None,
                     "status": study.get("status"),
                     "conditions": _unique_texts(study.get("condition"), limit=5),
                     # The MeSH coding behind those strings, so a hit can be
@@ -343,13 +357,18 @@ class DbGaPTool(BaseTool):
             }
         response.raise_for_status()
         study = response.json()
+        if not isinstance(study, dict) or study.get("resourceType") != "ResearchStudy":
+            return {
+                "status": "error",
+                "error": "dbGaP did not answer with a study record. Try again later.",
+            }
         extensions = study.get("extension") or []
 
         return {
             "status": "success",
             "data": {
                 "phs_id": study.get("id"),
-                "title": study.get("title"),
+                "title": html.unescape(study.get("title") or "") or None,
                 "status": study.get("status"),
                 "description": study.get("description"),
                 "study_version": _study_version(study.get("identifier")),

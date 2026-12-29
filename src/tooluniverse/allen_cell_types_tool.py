@@ -14,10 +14,34 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 BRAINMAP_QUERY = "https://api.brain-map.org/api/v2/data/query.json"
 _MODEL = "model::ApiCellTypesSpecimenDetail"
+_FILE_DOWNLOAD = "https://api.brain-map.org/api/v2/well_known_file_download"
+
+
+def _files(r: Dict[str, Any]) -> Dict[str, Any]:
+    """Where the specimen's own recordings and reconstruction are downloaded.
+
+    The API gives each as a well-known-file id -- ``erwkf__id`` for the
+    electrophysiology NWB, ``nrwkf__id`` for the SWC morphology -- which the
+    download route below turns into the file itself. Both were dropped, so a
+    search that reported how many bifurcations a reconstruction has gave no
+    way to open the reconstruction. Null where the specimen has none.
+    """
+    out: Dict[str, Any] = {}
+    for field, key in (
+        ("electrophysiology", "erwkf__id"),
+        ("reconstruction", "nrwkf__id"),
+    ):
+        file_id = r.get(key)
+        out[f"{field}_file_id"] = file_id
+        out[f"{field}_download_url"] = (
+            f"{_FILE_DOWNLOAD}/{file_id}" if file_id else None
+        )
+    return out
 
 
 @register_tool("AllenCellTypesSpecimensTool")
@@ -28,6 +52,7 @@ class AllenCellTypesSpecimensTool(BaseTool):
         super().__init__(tool_config)
         self.timeout = tool_config.get("fields", {}).get("timeout", 30)
 
+    @species_params(species=OneOf({"human": "Homo Sapiens", "mouse": "Mus musculus"}))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         criteria = _MODEL
         filters: List[str] = []
@@ -247,7 +272,20 @@ class AllenCellTypesSpecimensTool(BaseTool):
             # How many models the Allen Institute fit to this cell.
             "model_counts": {
                 "glif": r.get("m__glif"),
+                # `m__biophys` is the fourth count the API sends, beside the
+                # two it breaks out; it was the only one of the four dropped.
+                "biophysical": r.get("m__biophys"),
                 "biophysical_perisomatic": r.get("m__biophys_perisomatic"),
                 "biophysical_all_active": r.get("m__biophys_all_active"),
             },
+            # The two files the specimen *is*: the recorded sweeps and the
+            # reconstructed arbor. The row said a reconstruction exists and
+            # gave five numbers measured from it, and withheld the id that
+            # fetches it, so an answer about a neuron's morphology could not
+            # lead to the morphology. Present on every specimen for the ephys
+            # (2,000 of 2,000 sampled) and on every reconstructed one for the
+            # morphology (563 of 2,000, the same 563 that have a
+            # reconstruction_type). Downloaded from the path below:
+            # nrwkf__id 500961530 serves an 83,865-byte Vaa3D-sorted SWC.
+            **_files(r),
         }

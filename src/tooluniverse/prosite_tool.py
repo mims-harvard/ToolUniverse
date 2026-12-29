@@ -26,6 +26,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import not_found_message
 from .tool_registry import register_tool
 
 
@@ -92,6 +93,17 @@ class PROSITETool(BaseTool):
                     "use a more specific signature accession."
                 ),
             }
+        except requests.exceptions.HTTPError as e:
+            response = e.response
+            if response is not None and response.status_code == 404:
+                return {
+                    "status": "error",
+                    "error": not_found_message(
+                        response.url, arguments.get("query", ""), "PROSITE/InterPro"
+                    ),
+                    "retriable": True,
+                }
+            return {"status": "error", "error": f"PROSITE API error: {str(e)}"}
         except Exception as e:
             return {"status": "error", "error": f"PROSITE API error: {str(e)}"}
 

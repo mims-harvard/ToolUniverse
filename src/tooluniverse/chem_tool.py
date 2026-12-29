@@ -7,15 +7,18 @@ This module provides tools for accessing the ChEMBL database:
 """
 
 import re
+import time
 import requests
 from urllib.parse import quote
 from typing import Any, Dict, Optional
 
 # from rdkit import Chem
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
+from .generic_drug_name import _is_same_drug, retry_with_generic_name
 from .extras import install_hint
 from .tool_registry import register_tool
-from .http_utils import request_with_retry
+from .http_utils import quote_value, request_with_retry
 
 try:
     from indigo import Indigo
@@ -46,6 +49,10 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
         "drug_chembl_id",  # mapped to molecule_chembl_id__exact / parent_...
         "molecule_chembl_id",  # alias for drug_chembl_id
         "drug_name",  # not a ChEMBL API param; handled per-tool in run()
+        # ChEMBL_get_molecule_targets' own continuation cursor over the activity
+        # table: read in run(), never sent, so it must not be mistaken for a
+        # filter ChEMBL ignores.
+        "activity_offset",
     }
 )
 
@@ -53,6 +60,25 @@ _CHEMBL_HANDLED_ARGS = _CHEMBL_QUERY_CONTROLS | frozenset(
 # process from /<resource>/schema.json. A None value records a lookup that could
 # not be completed, so it is not retried on every call.
 _CHEMBL_FILTER_FIELDS: Dict[str, Optional[set]] = {}
+
+
+_TARGET_FIELDS = (
+    "target_chembl_id,pref_name,organism,target_type,tax_id,species_group_flag"
+)
+_TARGET_SYNONYM = (
+    "target_components__target_component_synonyms__component_synonym__iexact"
+)
+_MOLECULE_SYNONYM = "molecule_synonyms__molecule_synonym__iexact"
+
+
+def _no_molecule_has_the_name(data: Any, params: Dict[str, Any]) -> bool:
+    return (
+        bool(params.get("pref_name__icontains"))
+        and isinstance(data, dict)
+        and data.get("molecules") == []
+        # An empty page past the last match is not a missing name.
+        and not (data.get("page_meta") or {}).get("total_count")
+    )
 
 
 @register_tool("ChEMBLRESTTool")
@@ -88,7 +114,7 @@ class ChEMBLRESTTool(BaseTool):
                 args = dict(args, chembl_id=args["molecule_chembl_id"])
             # Replace placeholders in URL
             for k, v in args.items():
-                url = url.replace(f"{{{k}}}", str(v))
+                url = url.replace(f"{{{k}}}", quote_value(v))
             # Fix-R40A-1: ChEMBL_search_similarity's endpoint template
             # (/similarity/{smiles}/{threshold}.json) has a path placeholder
             # that this loop never fills unless the caller explicitly
@@ -404,52 +430,171 @@ class ChEMBLRESTTool(BaseTool):
         except Exception:
             return None
 
-    def _lookup_chembl_id_by_name(
+    def _molecule_named(
         self, drug_name: str, failures: Optional[list] = None
-    ) -> Optional[str]:
-        """Look up a ChEMBL molecule ID by preferred name (case-insensitive).
+    ) -> Optional[dict]:
+        """The ChEMBL molecule whose preferred name or synonym is ``drug_name``.
 
-        Feature-79B-001: Uses icontains first (most reliable), then iexact as
-        fallback. The iexact and search endpoints frequently timeout for newer drugs.
-        Returns the ChEMBL ID of the first matching molecule, or None.
+        None when no name holds the text, or when a lookup failed (each failure is
+        recorded in ``failures``). Raises ``NotOneRecord`` when it is only part of
+        other molecules' names -- a partial search answers "insulin" with INSULIN
+        LISPRO first -- or a synonym of several molecules.
         """
-        base = f"{self.base_url}/molecule.json"
-        headers = {"Accept": "application/json", "User-Agent": "ToolUniverse/1.0"}
-        # Try icontains first (faster/more reliable than iexact on ChEMBL API)
-        for lookup_params in (
-            {"pref_name__icontains": drug_name, "format": "json", "limit": 5},
-            {"pref_name__iexact": drug_name, "format": "json", "limit": 5},
+        failures = [] if failures is None else failures
+        molecules = []
+        for field, limit in (
+            ("pref_name__iexact", 20),
+            # Brand names (Gleevec) are synonyms, never the preferred name.
+            (_MOLECULE_SYNONYM, 20),
+            # Only to tell which molecules the text is part of the name of.
+            ("pref_name__icontains", 20),
         ):
             try:
                 resp = request_with_retry(
                     self.session,
                     "GET",
-                    base,
-                    params=lookup_params,
-                    headers=headers,
+                    f"{self.base_url}/molecule.json",
+                    params={field: drug_name, "format": "json", "limit": limit},
+                    headers={
+                        "Accept": "application/json",
+                        "User-Agent": "ToolUniverse/1.0",
+                    },
                     timeout=20,
                 )
                 resp.raise_for_status()
-                molecules = resp.json().get("molecules", [])
-                if molecules:
-                    # Prefer exact name match when icontains returns multiple
-                    for mol in molecules:
-                        if (mol.get("pref_name") or "").lower() == drug_name.lower():
-                            return self._extract_parent_chembl_id(mol)
-                    return self._extract_parent_chembl_id(molecules[0])
+                molecules = resp.json().get("molecules") or []
             except Exception as e:
                 # A failed lookup is not a miss: the caller reports these
                 # instead of "not found in ChEMBL".
-                if failures is not None:
-                    failures.append(str(e) or type(e).__name__)
+                failures.append(str(e) or type(e).__name__)
+                continue
+            if not molecules:
+                continue
+            try:
+                return the_one_named(
+                    drug_name,
+                    molecules,
+                    (
+                        lambda m: [m.get("pref_name")],
+                        lambda m: [
+                            s.get("molecule_synonym")
+                            for s in m.get("molecule_synonyms") or []
+                        ],
+                        # A salt of it: both lead to the same parent molecule.
+                        lambda m: (
+                            [drug_name]
+                            if _is_same_drug(m.get("pref_name") or "", drug_name)
+                            else []
+                        ),
+                    ),
+                    id_of=self._extract_parent_chembl_id,
+                    describe=lambda m: (
+                        f"{m.get('pref_name')} ({m.get('molecule_chembl_id')})"
+                    ),
+                    what="ChEMBL molecules",
+                    pass_instead="Pass the drug_chembl_id of the one you mean.",
+                )[0]
+            except NotOneRecord:
+                # An exact lookup that failed leaves the question open.
+                if not failures:
+                    raise
         return None
 
+    def _get_page(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        response = request_with_retry(
+            self.session,
+            "GET",
+            url,
+            params=params,
+            timeout=self.timeout,
+            max_attempts=3,
+            backoff_seconds=0.5,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def _targets_called(self, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        """Targets whose gene symbol or synonym is the name, then name matches.
+
+        ChEMBL's preferred names are protein names: "EGFR" is part of six of
+        them, VEGFR1 mRNA among them, and not of CHEMBL203, "Epidermal growth
+        factor receptor". The symbol is a synonym of the target's component.
+        """
+        name = params["pref_name__icontains"]
+        limit, offset = int(params.get("limit", 20)), int(params.get("offset", 0))
+        filters = {
+            key: value
+            for key, value in params.items()
+            if key not in ("pref_name__icontains", "limit", "offset", "only")
+        }
+        brief = {**filters, "only": _TARGET_FIELDS, "limit": 1000}
+        by_symbol = self._get_page(url, {**brief, _TARGET_SYNONYM: name})["targets"]
+        by_name = {**brief, "pref_name__icontains": name}
+        named = self._get_page(url, by_name)
+        by_symbol.sort(
+            key=lambda t: (
+                t["target_type"] != "SINGLE PROTEIN",
+                t["organism"] != "Homo sapiens",
+            )
+        )
+        found = {t["target_chembl_id"]: t for t in by_symbol + named["targets"]}
+        named_total, read = named["page_meta"]["total_count"], len(named["targets"])
+        # "kinase" is in 1,351 names and ChEMBL sends at most 1,000 at a time.
+        while read < named_total and len(found) < offset + limit:
+            more = self._get_page(url, {**by_name, "offset": read})["targets"]
+            if not more:
+                break
+            read += len(more)
+            for target in more:
+                found.setdefault(target["target_chembl_id"], target)
+        page = list(found)[offset : offset + limit]
+        targets = [found[target_id] for target_id in page]
+        if page and params["only"] != _TARGET_FIELDS:
+            wanted = self._get_page(
+                url,
+                {
+                    **filters,
+                    "only": f"target_chembl_id,{params['only']}",
+                    "target_chembl_id__in": ",".join(page),
+                    "limit": limit,
+                },
+            )
+            targets = sorted(
+                wanted["targets"], key=lambda t: page.index(t["target_chembl_id"])
+            )
+        total = len(found) + named_total - read
+        end = offset + len(page)
+        page_meta = {
+            "limit": limit,
+            "offset": offset,
+            "total_count": total,
+            "next": f"offset={end}" if page and end < total else None,
+            "previous": f"offset={max(0, offset - limit)}" if offset else None,
+        }
+        return {
+            "status": "success",
+            "data": {"targets": targets, "page_meta": page_meta},
+            "url": url,
+            "page_meta": page_meta,
+            "count": len(targets),
+            "metadata": {
+                "matched_by_gene_symbol_or_synonym": len(by_symbol),
+                "order": (
+                    "Targets whose gene symbol or synonym is the search text come "
+                    "first, single human proteins before the rest, then targets "
+                    "whose name contains it."
+                ),
+            },
+        }
+
+    @retry_with_generic_name
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the ChEMBL API call"""
         try:
             url = self._build_url(arguments)
             params = self._build_params(arguments)
             tool_name = self.tool_config.get("name", "")
+            looked_up = None
 
             # Feature-39A-01: ChEMBL_get_drug_mechanisms — validate at least one molecule
             # filter is present; without it the ChEMBL API returns all mechanisms
@@ -491,16 +636,29 @@ class ChEMBLRESTTool(BaseTool):
                     drug_name = arguments.get("drug_name")
                     if drug_name:
                         failures: list = []
-                        mol_id = self._lookup_chembl_id_by_name(drug_name, failures)
-                        if not mol_id and len(failures) == 2:
-                            # both lookups failed: ChEMBL did not answer
+                        try:
+                            molecule = self._molecule_named(drug_name, failures)
+                        except NotOneRecord as error:
+                            return {"status": "error", "error": str(error)}
+                        if not molecule and failures:
+                            # Each lookup covers names the others do not, so
+                            # one that failed leaves the question open.
                             return {
                                 "status": "error",
                                 "error": f"Could not look up drug '{drug_name}': "
                                 f"ChEMBL did not answer ({failures[-1]}). This is "
                                 "not a 'not found'; retry later.",
                             }
-                        if mol_id:
+                        if molecule:
+                            mol_id = self._extract_parent_chembl_id(molecule)
+                            looked_up = {
+                                "drug_name": drug_name,
+                                "used": mol_id,
+                                "matched_molecule": (
+                                    f"{molecule.get('pref_name')} "
+                                    f"({molecule.get('molecule_chembl_id')})"
+                                ),
+                            }
                             arguments = dict(arguments)
                             arguments["drug_chembl_id"] = mol_id
                             params = self._build_params(arguments)
@@ -592,50 +750,133 @@ class ChEMBLRESTTool(BaseTool):
                     or arguments.get("chembl_id")
                 )
                 if mol_id:
+                    # The targets are deduplicated out of activity records, so
+                    # one page of activities is not one page of targets: aspirin
+                    # (CHEMBL25) has 4087 activity rows against 356 distinct
+                    # targets, and the single 500-row request this used to make
+                    # found 42 of them -- returned as `count: 42` with nothing
+                    # saying the list was a fragment, under a description that
+                    # promises "all unique targets". Page through the activities
+                    # instead, up to a bounded number of requests, and say so
+                    # when even that was not enough.
                     activity_url = self.base_url + "/activity.json"
-                    limit = arguments.get("limit", 500)
-                    act_params = {
-                        "molecule_chembl_id": mol_id,
-                        "limit": min(limit, 500),
-                        "format": "json",
-                        "only": "target_chembl_id,target_pref_name,target_organism,target_tax_id",
-                    }
-                    resp = request_with_retry(
-                        self.session,
-                        "GET",
-                        activity_url,
-                        params=act_params,
-                        timeout=self.timeout,
-                        max_attempts=3,
-                    )
-                    resp.raise_for_status()
-                    act_data = resp.json()
-                    activities = act_data.get("activities", [])
-                    # Deduplicate by target_chembl_id
+                    try:
+                        target_limit = int(arguments.get("limit") or 500)
+                    except (TypeError, ValueError):
+                        target_limit = 500
+                    target_limit = max(1, target_limit)
+                    page_size = 1000  # ChEMBL's maximum page size
+                    max_pages = 10  # 10,000 activity rows
+                    # /activity.json answers a 1,000-row page in anything from 4
+                    # to 40 s, so a row cap alone cannot bound the call. Stop
+                    # asking for more pages once this much time has gone and say
+                    # what was covered.
+                    budget_seconds = 60.0
+                    deadline = time.monotonic() + budget_seconds
                     seen = set()
                     targets = []
-                    for act in activities:
-                        tid = act.get("target_chembl_id")
-                        if tid and tid not in seen:
-                            seen.add(tid)
-                            targets.append(
-                                {
-                                    "target_chembl_id": tid,
-                                    "pref_name": act.get("target_pref_name"),
-                                    "organism": act.get("target_organism"),
-                                }
-                            )
-                    return {
+                    try:
+                        start_offset = max(
+                            0, int(arguments.get("activity_offset") or 0)
+                        )
+                    except (TypeError, ValueError):
+                        start_offset = 0
+                    offset = start_offset
+                    total_activities = None
+                    scanned = 0
+                    pages = 0
+                    resp = None
+                    while pages < max_pages:
+                        act_params = {
+                            "molecule_chembl_id": mol_id,
+                            "limit": page_size,
+                            "offset": offset,
+                            "format": "json",
+                            "only": "target_chembl_id,target_pref_name,target_organism,target_tax_id",
+                        }
+                        resp = request_with_retry(
+                            self.session,
+                            "GET",
+                            activity_url,
+                            params=act_params,
+                            timeout=self.timeout,
+                            max_attempts=3,
+                        )
+                        resp.raise_for_status()
+                        act_data = resp.json()
+                        activities = act_data.get("activities", [])
+                        page_meta = act_data.get("page_meta") or {}
+                        if total_activities is None:
+                            total_activities = page_meta.get("total_count")
+                        scanned += len(activities)
+                        pages += 1
+                        for act in activities:
+                            tid = act.get("target_chembl_id")
+                            if tid and tid not in seen:
+                                seen.add(tid)
+                                targets.append(
+                                    {
+                                        "target_chembl_id": tid,
+                                        "pref_name": act.get("target_pref_name"),
+                                        "organism": act.get("target_organism"),
+                                    }
+                                )
+                        if len(activities) < page_size or not page_meta.get("next"):
+                            break
+                        if time.monotonic() > deadline:
+                            break
+                        offset += page_size
+
+                    activities_complete = total_activities is None or (
+                        start_offset + scanned >= total_activities
+                    )
+                    targets_found = len(targets)
+                    returned = targets[:target_limit]
+                    result = {
                         "status": "success",
-                        "data": {"targets": targets},
+                        "data": {"targets": returned},
                         "molecule_chembl_id": mol_id,
-                        "count": len(targets),
-                        "url": resp.url,
+                        "count": len(returned),
+                        "targets_found": targets_found,
+                        "activities_scanned": scanned,
+                        "activity_offset": start_offset,
+                        "total_activities": total_activities,
+                        "complete": activities_complete
+                        and targets_found == len(returned),
+                        "url": resp.url if resp is not None else activity_url,
                     }
+                    notes = []
+                    if not activities_complete:
+                        result["next_activity_offset"] = start_offset + scanned
+                        notes.append(
+                            f"Scanned activity records {start_offset}-"
+                            f"{start_offset + scanned} of {total_activities} for "
+                            f"{mol_id} (the cap is {max_pages} pages of {page_size} or "
+                            f"{int(budget_seconds)} s of paging, whichever comes first); "
+                            "further targets may exist. Call again with "
+                            f"activity_offset={start_offset + scanned} to continue from "
+                            "where this stopped, and merge the target lists."
+                        )
+                    if targets_found > len(returned):
+                        notes.append(
+                            f"{targets_found} distinct targets were found; the first "
+                            f"{len(returned)} are returned because limit={target_limit}. "
+                            "Raise `limit` for the rest."
+                        )
+                    if notes:
+                        result["note"] = " ".join(notes)
+                    return result
                 return {
                     "status": "error",
                     "error": "molecule_chembl_id__exact or molecule_chembl_id is required",
                 }
+
+            if tool_name == "ChEMBL_search_targets":
+                # A whole target record lists every synonym and cross-reference
+                # of its proteins: 20 of them took 335 KB and up to 145 seconds.
+                params.setdefault("only", _TARGET_FIELDS)
+                if params.get("pref_name__icontains"):
+                    return self._targets_called(url, params)
 
             # Check if this is an image endpoint
             is_image_endpoint = (
@@ -666,13 +907,47 @@ class ChEMBLRESTTool(BaseTool):
                         "image_size_bytes": len(response.content),
                     }
 
+            # A non-JSON format was offered in the schema and then parsed as
+            # JSON: `format: "xml"` and `format: "yaml"` both answer HTTP 200
+            # with an XML or YAML body (verified live), and `response.json()`
+            # turned every one of those answers into "Expecting value: line 1
+            # column 1". Hand the body back as text instead.
+            requested_format = str(params.get("format", "json")).lower()
+            if requested_format not in ("json", ""):
+                return {
+                    "status": "success",
+                    "data": response.text,
+                    "format": requested_format,
+                    "content_type": response.headers.get("Content-Type"),
+                    "url": response.url,
+                    "note": (
+                        f"Returned as {requested_format} text, exactly as ChEMBL "
+                        "sent it; omit `format` for parsed JSON."
+                    ),
+                }
+
             data = response.json()
+            by_synonym = None
+            if _no_molecule_has_the_name(data, params):
+                # "Gleevec" is in no preferred name, only among the synonyms.
+                name = params["pref_name__icontains"]
+                again = {k: v for k, v in params.items() if k != "pref_name__icontains"}
+                data = self._get_page(url, {**again, _MOLECULE_SYNONYM: name})
+                if data.get("molecules"):
+                    by_synonym = f"Matched '{name}' as a synonym or trade name."
 
             response_data = {
                 "status": "success",
                 "data": data,
                 "url": response.url,
             }
+            if by_synonym:
+                response_data["metadata"] = {"note": by_synonym}
+            if looked_up:
+                # A brand name or synonym leads to a molecule of another name.
+                response_data.setdefault("metadata", {})["resolved_molecule"] = (
+                    looked_up
+                )
 
             # Extract count if available (ChEMBL pagination)
             if isinstance(data, dict):
@@ -1084,8 +1359,16 @@ class ChEMBLTool(BaseTool):
                     )
                     response.raise_for_status()
                     results = response.json().get("molecules", [])
-                    if results and len(results) > 0:
-                        molecule = results[0]
+                    # The search also returns molecules that only mention the text.
+                    molecule = next(
+                        (
+                            m
+                            for m in results
+                            if str(m.get("pref_name")).casefold() == query.casefold()
+                        ),
+                        None,
+                    )
+                    if molecule:
                         molecule_type = molecule.get("molecule_type", "Unknown")
                         chembl_id = molecule.get("molecule_chembl_id")
                         if molecule_type in [

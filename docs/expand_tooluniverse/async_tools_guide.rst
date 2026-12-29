@@ -907,7 +907,7 @@ Examples
 - ``src/tooluniverse/proteinsplus_tool.py`` - Simple polling example
 - ``src/tooluniverse/swissdock_tool.py`` - Complex multi-step workflow
 - ``examples/proteinsplus_tools_example.py`` - Usage examples
-- ``tests/test_async_base.py`` - Test examples
+- ``tests/unit/test_async_base.py`` - Test examples
 
 Changelog
 =========

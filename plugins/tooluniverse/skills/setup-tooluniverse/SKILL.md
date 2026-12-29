@@ -298,20 +298,21 @@ Skills are pre-built research workflows that turn basic tool calls into expert i
 
 **Chat mode users**: The agent should run this for the user:
 ```bash
-git clone --depth 1 https://github.com/mims-harvard/ToolUniverse.git /tmp/tu-skills
+skills_dir=.claude/skills   # the client's folder, from the table
+tmp=$(mktemp -d) &&
+  git clone --depth 1 https://github.com/mims-harvard/ToolUniverse.git "$tmp" &&
+  mkdir -p "$skills_dir" && cp -r "$tmp"/skills/* "$skills_dir"/ &&
+  echo "Skills installed" || echo "Skills NOT installed"
+rm -rf "$tmp"
 ```
 
-Then copy to client's skill directory:
-
-| Client | Command |
+| Client | `skills_dir` |
 |--------|---------|
-| Cursor | `mkdir -p .cursor/skills && cp -r /tmp/tu-skills/skills/* .cursor/skills/` |
-| Claude Code | `mkdir -p .claude/skills && cp -r /tmp/tu-skills/skills/* .claude/skills/` |
-| Windsurf | `mkdir -p .windsurf/skills && cp -r /tmp/tu-skills/skills/* .windsurf/skills/` |
-| Codex | `mkdir -p .agents/skills && cp -r /tmp/tu-skills/skills/* .agents/skills/` |
-| Gemini CLI | `mkdir -p .gemini/skills && cp -r /tmp/tu-skills/skills/* .gemini/skills/` |
-
-Clean up: `rm -rf /tmp/tu-skills`
+| Cursor | `.cursor/skills` |
+| Claude Code | `.claude/skills` |
+| Windsurf | `.windsurf/skills` |
+| Codex | `.agents/skills` |
+| Gemini CLI | `.gemini/skills` |
 
 Skills activate automatically based on user's question. Try: "Research the drug metformin" or "What does the literature say about CRISPR in cancer?"
 

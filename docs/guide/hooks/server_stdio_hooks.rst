@@ -12,7 +12,7 @@ ToolUniverse provides intelligent output processing hooks that can automatically
 - **FileSaveHook**: File-based archiving with metadata
 - **Custom Hooks**: User-defined processing logic
 
-These hooks are available in both server and stdio modes with different default behaviors.
+These hooks are available in both server and stdio modes, and are off in both unless you switch them on.
 
 Server Mode (HTTP/SSE)
 -----------------------
@@ -88,7 +88,7 @@ Example Configurations
            }
          },
          "hook_config": {
-           "temp_dir": "/tmp/tooluniverse_outputs",
+           "temp_dir": "~/.cache/tooluniverse/outputs",
            "file_prefix": "tool_output",
            "include_metadata": true,
            "auto_cleanup": true,
@@ -101,17 +101,20 @@ Example Configurations
 Stdio Mode (Desktop AI)
 ------------------------
 
-The stdio mode is designed for desktop AI applications like Claude Desktop, with hooks enabled by default.
+The stdio mode is designed for desktop AI applications like Claude Desktop.
 
 Default Behavior
 ^^^^^^^^^^^^^^^^^
 
-Stdio mode enables SummarizationHook by default:
+Hooks are off by default. ``--hooks`` switches the SummarizationHook on:
 
 .. code-block:: bash
 
-   # Default: hooks enabled with SummarizationHook
+   # Default: no hooks
    tooluniverse-smcp-stdio
+
+   # Long outputs are summarized by a language model, on your key
+   tooluniverse-smcp-stdio --hooks
 
    # Equivalent to:
    tooluniverse-smcp-stdio --hook-type SummarizationHook
@@ -119,12 +122,9 @@ Stdio mode enables SummarizationHook by default:
 Hook Control
 ^^^^^^^^^^^^
 
-Disable or modify hook behavior:
+Choose other hooks:
 
 .. code-block:: bash
-
-   # Disable hooks completely
-   tooluniverse-smcp-stdio --no-hooks
 
    # Use FileSaveHook instead
    tooluniverse-smcp-stdio --hook-type FileSaveHook
@@ -135,7 +135,7 @@ Disable or modify hook behavior:
 Available Parameters
 ^^^^^^^^^^^^^^^^^^^^
 
-- ``--no-hooks``: Disable output processing hooks (default: enabled)
+- ``--hooks``: Enable output processing hooks (default: off)
 - ``--hook-type``: Choose hook type (SummarizationHook, FileSaveHook)
 - ``--hook-config-file``: Path to custom hook configuration JSON file
 
@@ -253,8 +253,7 @@ Server Mode
 Stdio Mode
 ^^^^^^^^^^
 
-- Leverage default hook behavior for desktop AI
-- Use ``--no-hooks`` only when hooks cause issues
+- Use ``--hooks`` when long outputs fill the context of the desktop AI
 - Consider FileSaveHook for data archiving needs
 - Test hook configurations before deployment
 
@@ -298,7 +297,7 @@ Enable verbose logging for troubleshooting:
 .. code-block:: bash
 
    # Server mode
-   tooluniverse-smcp-server --hooks-enabled --verbose --port 8000
+   TOOLUNIVERSE_LOG_LEVEL=DEBUG tooluniverse-smcp-server --hooks-enabled --port 8000
 
    # Stdio mode
    tooluniverse-smcp-stdio --hook-type SummarizationHook --verbose

@@ -9,7 +9,7 @@ def resolve_gene_ids(tu, gene_symbol):
     """Resolve gene symbol to Ensembl, Entrez, UniProt IDs."""
     result = tu.tools.MyGene_query_genes(query=gene_symbol, species='human')
 
-    hits = result.get('hits', [])
+    hits = result.get('data', {}).get('hits', [])
     # Take the top hit where symbol matches exactly
     gene_hit = None
     for hit in hits:
@@ -226,11 +226,19 @@ def get_target_drugs(tu, ensembl_id):
         ensemblId=ensembl_id
     )
     drugs = result.get('data', {}).get('target', {}).get('drugAndClinicalCandidates', {})
-    rows = drugs.get('rows', [])  # {drug: {id, name}, maxClinicalStage, diseases[]}
-    # maxClinicalStage values seen live: APPROVAL, PHASE_3, PHASE_2_3, PHASE_2, PHASE_1_2, PHASE_1, UNKNOWN
-    approved = [r for r in rows if r.get('maxClinicalStage') == 'APPROVAL']
-    phase3 = [r for r in rows if r.get('maxClinicalStage') in ('PHASE_3', 'PHASE_2_3')]
-    phase2 = [r for r in rows if r.get('maxClinicalStage') in ('PHASE_2', 'PHASE_1_2')]
+    rows = drugs.get('rows', [])  # {drug: {id, name, maximumClinicalStage}, maxClinicalStage, diseases[]}
+    # Two stages. drug.maximumClinicalStage: the furthest the drug got for any disease.
+    # maxClinicalStage: the furthest in the records that link it to this target, which is
+    # PHASE_4 for osimertinib on EGFR and vemurafenib on BRAF, so it misses approved drugs.
+    # Values seen live: APPROVAL, PHASE_4, PHASE_3, PHASE_2_3, PHASE_2, PHASE_1_2, PHASE_1, WITHDRAWAL, UNKNOWN
+    def stage(row):
+        return row['drug'].get('maximumClinicalStage')
+
+    # "approved" is for at least one disease, not said which: before calling a drug approved for
+    # the patient's cancer, check OpenTargets_get_approved_indications_by_drug_chemblId or the label
+    approved = [r for r in rows if stage(r) == 'APPROVAL']
+    phase3 = [r for r in rows if stage(r) in ('PHASE_3', 'PHASE_2_3')]
+    phase2 = [r for r in rows if stage(r) in ('PHASE_2', 'PHASE_1_2')]
     return {
         'total': drugs.get('count', 0),
         'approved': approved,
@@ -287,6 +295,8 @@ def get_disease_specific_drugs(tu, efo_id, limit=30):
     """Get drugs associated with a specific disease/cancer type."""
     # No size/paging parameter: all rows come back (1072 for MONDO_0005233 at time of writing),
     # so cap client-side. Rows: data.disease.drugAndClinicalCandidates.rows[] -> {drug, maxClinicalStage}
+    # maxClinicalStage == 'APPROVAL': approved for this disease.
+    # drug.maximumClinicalStage == 'APPROVAL': approved for some disease, perhaps not this one.
     result = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId=efo_id)
     rows = result.get('data', {}).get('disease', {}).get('drugAndClinicalCandidates', {}).get('rows', [])
     return rows[:limit]
@@ -311,7 +321,7 @@ def search_resistance_literature(tu, gene_symbol, drug_name):
         query=f'"{gene_symbol}" AND "{drug_name}" AND resistance AND mechanism',
         limit=15, include_abstract=True
     )
-    articles = result if isinstance(result, list) else result.get('articles', []) if isinstance(result, dict) else []
+    articles = result.get('data', []) if isinstance(result, dict) else []
     return articles
 ```
 
@@ -354,7 +364,7 @@ def find_clinical_trials(tu, gene_symbol, variant_name, cancer_type=None):
     return {'variant_specific': result1, 'gene_level': result2}
 ```
 
-**Response structure**: `{studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}`
+**Response structure**: `{data: {studies: [{NCT ID, brief_title, brief_summary, overall_status, condition, phase}], nextPageToken, total_count}}`
 
 ### 6.2 Trial Filtering
 

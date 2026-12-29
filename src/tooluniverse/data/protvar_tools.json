@@ -578,7 +578,7 @@
   {
     "name": "ProtVar_get_population",
     "type": "ProtVarPopulationTool",
-    "description": "Get the known variants at a protein position from ProtVar's population observations: one row per amino-acid change with its consequence, clinical significance (ClinVar/UniProt/Ensembl), population allele frequencies (gnomAD, ClinVar MAF), SIFT/PolyPhen predictions, associated diseases and cross-references. Only accession and position are needed.",
+    "description": "Get the known variants at a protein position from ProtVar's population observations: one row per amino-acid change with its consequence, clinical significance (ClinVar/UniProt/Ensembl), population allele frequencies (gnomAD, ClinVar MAF), SIFT/PolyPhen predictions, associated diseases and cross-references. Only accession and position are needed. Add genomic_variant (chr-pos-ref-alt) to also get the gnomAD per-allele frequencies at that genomic position plus the chromosome and genomic coordinate; the variant list itself is the same either way.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -590,9 +590,9 @@
           "type": "integer",
           "description": "Amino acid position in the protein (1-based)."
         },
-        "genomic_location": {
-          "type": "integer",
-          "description": "Optional genomic coordinate (GRCh38); ProtVar answers for the whole protein position without it."
+        "genomic_variant": {
+          "type": "string",
+          "description": "Optional GRCh38 variant as 'chr-pos-ref-alt' (e.g. '17-7675089-G-A'). It does not filter the variant list -- the same rows come back with or without it. What it adds is the gnomAD per-allele frequency block (allele_frequencies) and the chromosome and genomic_position for that coordinate, which are null/empty otherwise. ProtVar ignores a value it cannot place and answers as if none were given; the reply then says genomic_variant_recognized: false."
         }
       },
       "required": [
@@ -609,11 +609,52 @@
         "position": {
           "type": "integer"
         },
-        "genomic_location": {
+        "genomic_variant": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The genomic_variant that was sent to ProtVar as ?genomicVariant=, or null when none was given."
+        },
+        "chromosome": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Chromosome of the genomic_variant, e.g. '17'. Null unless a genomic_variant ProtVar recognised was sent."
+        },
+        "genomic_position": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "GRCh38 coordinate of the genomic_variant, e.g. 7675089. Null unless a genomic_variant ProtVar recognised was sent."
+        },
+        "alt_base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Alternate base ProtVar resolved for the genomic_variant. Measured null even for a recognised variant."
+        },
+        "allele_frequencies": {
+          "type": "object",
+          "description": "gnomAD allele frequency at the genomic position, keyed by alternate base, e.g. {'A': {'ac': 8, 'an': 1461884, 'af': 5.47239e-06}}. Empty {} unless a genomic_variant ProtVar recognised was sent; ProtVar's freqMap, dropped entirely before.",
+          "additionalProperties": true
+        },
+        "genomic_variant_recognized": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when ProtVar placed the genomic_variant (chromosome came back), false when it silently fell back to the whole-position answer, null when no genomic_variant was given."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Present only when something about the request needs saying: an unrecognised genomic_variant, or a genomic_location argument that was ignored."
         },
         "colocated_variants": {
           "type": "array",
@@ -710,6 +751,11 @@
       {
         "accession": "P04637",
         "position": 175
+      },
+      {
+        "accession": "P04637",
+        "position": 175,
+        "genomic_variant": "17-7675089-G-A"
       }
     ],
     "label": [

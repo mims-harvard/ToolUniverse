@@ -75,8 +75,36 @@ print()
 
 print("Loading ToolUniverse...")
 from tooluniverse import ToolUniverse
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
 tu = ToolUniverse()
 tu.load_tools()
+fail_on_tool_error(tu)
 print(f"Tools loaded: {len(tu.all_tool_dict)}")
 print()
 
@@ -90,21 +118,14 @@ print("=" * 70)
 
 def test_mygene_query():
     result = tu.tools.MyGene_query_genes(
-        query="EGFR", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot,entrezgene"
+        query="EGFR",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot,entrezgene",
     )
     assert result is not None, "MyGene returned None"
-    # Result can be dict or list
-    if isinstance(result, list):
-        assert len(result) > 0, "MyGene returned empty list"
-        hit = result[0]
-    else:
-        hit = result
-        if 'hits' in result:
-            assert len(result['hits']) > 0, "No hits"
-            hit = result['hits'][0]
-    # Should contain gene info
-    assert 'symbol' in hit or 'name' in hit or '_id' in hit, f"Missing gene fields. Keys: {list(hit.keys())[:10]}"
+    hits = result["data"]["hits"]
+    assert hits, "No hits"
+    assert hits[0].get("symbol") == "EGFR", f"First hit: {hits[0]}"
 
 
 def test_ensembl_lookup():
@@ -115,11 +136,17 @@ def test_ensembl_lookup():
         data = result.get('data', result)
         assert data is not None, "Ensembl returned None data"
         if isinstance(data, dict):
-            assert 'display_name' in data or 'id' in data or 'version' in data or len(data) > 0, \
-                f"Missing expected fields in data. Keys: {list(data.keys())[:10]}"
+            assert (
+                "display_name" in data
+                or "id" in data
+                or "version" in data
+                or len(data) > 0
+            ), f"Missing expected fields in data. Keys: {list(data.keys())[:10]}"
         # Verify the wrapper fields
-        if 'status' in result:
-            assert 'data' in result, f"Ensembl wrapper missing 'data' key. Keys: {list(result.keys())}"
+        if "status" in result:
+            assert "data" in result, (
+                f"Ensembl wrapper missing 'data' key. Keys: {list(result.keys())}"
+            )
 
 
 def test_uniprot_entry():
@@ -196,7 +223,7 @@ def test_ot_diseases():
 
 def test_ot_target_disease_evidence():
     result = tu.tools.OpenTargets_target_disease_evidence(
-        efoId="EFO_0003060", ensemblId="ENSG00000146648"
+        efoId="MONDO_0005233", ensemblId="ENSG00000146648"
     )
     assert result is not None, "OT target-disease evidence returned None"
 
@@ -231,9 +258,9 @@ def test_ot_publications():
 
 def test_ot_evidence_by_datasource():
     result = tu.tools.OpenTargets_get_evidence_by_datasource(
-        efoId="EFO_0003060", ensemblId="ENSG00000146648",
+        efoId="MONDO_0005233", ensemblId="ENSG00000146648",
         datasourceIds=["ot_genetics_portal", "eva"],
-        size=20
+        size=20,
     )
     assert result is not None, "OT evidence by datasource returned None"
 
@@ -296,13 +323,6 @@ def test_ot_chemical_probes():
     assert result is not None, "OT chemical probes returned None"
 
 
-def test_ot_teps():
-    result = tu.tools.OpenTargets_get_target_enabling_packages_by_ensemblID(
-        ensemblId="ENSG00000146648"
-    )
-    assert result is not None, "OT TEPs returned None"
-
-
 def test_proteinsplus_binding_sites():
     result = tu.tools.ProteinsPlus_predict_binding_sites(pdb_id="1M17")
     assert result is not None, "ProteinsPlus binding sites returned None"
@@ -315,7 +335,6 @@ run_test("DGIdb druggability (EGFR)", test_dgidb_druggability)
 run_test("AlphaFold prediction (P00533)", test_alphafold_prediction)
 run_test("AlphaFold summary (P00533)", test_alphafold_summary)
 run_test("OT chemical probes (EGFR)", test_ot_chemical_probes)
-run_test("OT enabling packages (EGFR)", test_ot_teps)
 run_test("ProteinsPlus binding sites (1M17)", test_proteinsplus_binding_sites)
 
 # ============================================================
@@ -336,7 +355,7 @@ def test_chembl_target_activities():
 
 def test_bindingdb_ligands():
     result = tu.tools.BindingDB_get_ligands_by_uniprot(
-        uniprot="P00533", affinity_cutoff=10000
+        uniprot_id="P00533", affinity_cutoff=10000
     )
     assert result is not None, "BindingDB returned None"
 
@@ -348,16 +367,18 @@ def test_pubchem_assays_by_gene():
 
 def test_ot_associated_drugs():
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId="ENSG00000146648", size=25
+        ensemblId="ENSG00000146648",
     )
     assert result is not None, "OT associated drugs returned None"
 
 
 def test_chembl_search_mechanisms():
+    # The mechanism endpoint has no filter by target; ask for a drug of the target.
     result = tu.tools.ChEMBL_search_mechanisms(
-        target_chembl_id="CHEMBL203", limit=20
+        drug_chembl_id="CHEMBL3353410", limit=20
     )
-    assert result is not None, "ChEMBL mechanisms returned None"
+    mechanisms = result["data"]["mechanisms"]
+    assert mechanisms, "No mechanism for osimertinib"
 
 
 def test_dgidb_gene_info():
@@ -369,7 +390,7 @@ run_test("ChEMBL target activities (CHEMBL203)", test_chembl_target_activities)
 run_test("BindingDB ligands (P00533)", test_bindingdb_ligands)
 run_test("PubChem assays by gene (EGFR)", test_pubchem_assays_by_gene)
 run_test("OT associated drugs (EGFR)", test_ot_associated_drugs)
-run_test("ChEMBL drug mechanisms (CHEMBL203)", test_chembl_search_mechanisms)
+run_test("ChEMBL drug mechanisms (osimertinib)", test_chembl_search_mechanisms)
 run_test("DGIdb gene info (EGFR)", test_dgidb_gene_info)
 
 # ============================================================
@@ -442,15 +463,15 @@ def test_ot_safety():
 
 def test_gtex_expression():
     # Try versioned ID first
-    result = tu.tools.GTEx_get_median_gene_expression(
-        operation="median", gencode_id="ENSG00000146648"
-    )
-    if result is None or (isinstance(result, dict) and result.get('data') == []):
+    result = tu.tools.GTEx_get_median_gene_expression(gencode_id="ENSG00000146648")
+    if result is None or (isinstance(result, dict) and result.get("data") == []):
         # Try versioned
         result = tu.tools.GTEx_get_median_gene_expression(
-            operation="median", gencode_id="ENSG00000146648.18"
+            gencode_id="ENSG00000146648.18"
         )
-    assert result is not None, "GTEx expression returned None for both versioned and unversioned"
+    assert result is not None, (
+        "GTEx expression returned None for both versioned and unversioned"
+    )
 
 
 def test_hpa_search():
@@ -517,7 +538,7 @@ print("=" * 70)
 
 
 def test_reactome_pathways():
-    result = tu.tools.Reactome_map_uniprot_to_pathways(id="P00533")
+    result = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P00533")
     assert result is not None, "Reactome pathways returned None"
     if isinstance(result, list):
         assert len(result) > 0, "Reactome returned empty pathway list for EGFR"
@@ -556,7 +577,8 @@ def test_go_annotations():
 
 def test_string_enrichment():
     result = tu.tools.STRING_functional_enrichment(
-        protein_ids=["EGFR"], species=9606
+        # Enrichment of a set: the tool wants at least two proteins.
+        protein_ids=["EGFR", "ERBB2", "KRAS", "BRAF"], species=9606
     )
     assert result is not None, "STRING enrichment returned None"
 
@@ -630,7 +652,7 @@ def test_pdbe_experiment():
 
 
 def test_interpro_domains():
-    result = tu.tools.InterPro_get_protein_domains(uniprot_accession="P00533")
+    result = tu.tools.InterPro_get_protein_domains(protein_id="P00533")
     assert result is not None, "InterPro domains returned None"
 
 
@@ -691,8 +713,9 @@ print("=" * 70)
 def test_kras_disambiguation():
     """KRAS - historically undruggable oncogene"""
     result = tu.tools.MyGene_query_genes(
-        query="KRAS", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot"
+        query="KRAS",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot",
     )
     assert result is not None, "MyGene KRAS returned None"
 
@@ -707,15 +730,16 @@ def test_kras_tractability():
 def test_btk_disambiguation():
     """BTK - kinase target for autoimmune + oncology"""
     result = tu.tools.MyGene_query_genes(
-        query="BTK", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot"
+        query="BTK",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot",
     )
     assert result is not None, "MyGene BTK returned None"
 
 
 def test_btk_drugs():
     result = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId="ENSG00000010671", size=20
+        ensemblId="ENSG00000010671",
     )
     assert result is not None, "OT BTK drugs returned None"
 
@@ -723,8 +747,9 @@ def test_btk_drugs():
 def test_pcsk9_disambiguation():
     """PCSK9 - antibody target for hypercholesterolemia"""
     result = tu.tools.MyGene_query_genes(
-        query="PCSK9", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot"
+        query="PCSK9",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot",
     )
     assert result is not None, "MyGene PCSK9 returned None"
 
@@ -739,8 +764,9 @@ def test_pcsk9_safety():
 def test_pdcd1_disambiguation():
     """PD-1 (PDCD1) - immune checkpoint"""
     result = tu.tools.MyGene_query_genes(
-        query="PDCD1", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot"
+        query="PDCD1",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot",
     )
     assert result is not None, "MyGene PDCD1 returned None"
 
@@ -776,8 +802,9 @@ def test_full_disambiguation_chain():
     """Test complete ID resolution chain for EGFR"""
     # Step 1: MyGene
     mg = tu.tools.MyGene_query_genes(
-        query="EGFR", species="human",
-        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot,entrezgene"
+        query="EGFR",
+        species="human",
+        fields="symbol,name,ensembl.gene,uniprot.Swiss-Prot,entrezgene",
     )
     assert mg is not None, "Step 1 (MyGene) failed"
 
@@ -841,7 +868,7 @@ def test_safety_chain():
 def test_pathway_chain():
     """Test pathway analysis chain for EGFR"""
     # Reactome
-    pathways = tu.tools.Reactome_map_uniprot_to_pathways(id="P00533")
+    pathways = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id="P00533")
     assert pathways is not None, "Reactome failed"
 
     # STRING

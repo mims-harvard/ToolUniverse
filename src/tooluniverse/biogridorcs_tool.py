@@ -11,6 +11,7 @@ from typing import Any, Dict
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .tool_registry import register_tool
 
 ORCS_BASE_URL = "https://orcsws.thebiogrid.org"
@@ -86,7 +87,7 @@ class BioGRIDORCSTool(BaseTool):
         except requests.exceptions.Timeout:
             return {"__error__": "BioGRID-ORCS request timed out after 30s"}
         except requests.exceptions.RequestException as exc:
-            return {"__error__": f"BioGRID-ORCS request failed: {exc}"}
+            return {"__error__": f"BioGRID-ORCS request failed: {redact_url_secrets(str(exc))}"}
 
         if resp.status_code != 200:
             message = f"HTTP {resp.status_code}"
@@ -164,7 +165,8 @@ class BioGRIDORCSTool(BaseTool):
             return {"status": "error", "error": err}
         params = {"start": start, "max": max_}
         hits_only = arguments.get("hits_only", True)
-        params["hit"] = "yes" if hits_only else "no"
+        # "no" selects only the screens in which the gene was NOT a hit.
+        params["hit"] = "yes" if hits_only else "all"
         organism = arguments.get("organism")
         if organism not in (None, ""):
             organism = str(organism)

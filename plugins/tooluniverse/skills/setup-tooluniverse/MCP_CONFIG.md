@@ -116,6 +116,8 @@ Using development installation:
       "args": [
         "-m",
         "tooluniverse.smcp_server",
+        "--transport",
+        "stdio",
         "--compact-mode"
       ],
       "cwd": "/path/to/ToolUniverse-main"
@@ -157,9 +159,9 @@ If using the pip-based `tooluniverse-smcp-stdio` command, pass `--compact-mode` 
 **Core tools exposed in compact mode**:
 - `list_tools` - List all available tools
 - `grep_tools` - Search tools by keyword
-- `get_tool_info` - Get tool details
+- `get_tool_info` - Get tool details (for names from `list_tools` or `grep_tools`)
 - `execute_tool` - Execute any tool by name
-- `find_tools` - Find tools by description
+- `find_tools` - Find tools by description; returns their inputs, so `execute_tool` can follow directly
 
 ### Specific Categories
 
@@ -452,6 +454,8 @@ For tool development and testing:
       "args": [
         "-m",
         "tooluniverse.smcp_server",
+        "--transport",
+        "stdio",
         "--compact-mode",
         "--verbose"
       ],
@@ -485,15 +489,15 @@ For production with specific tool categories:
 
 ## Advanced Features
 
-### Space Configuration
+### Profile
 
-Load preset tool configurations:
+Load a profile: a file, a URL, or a Hugging Face repository (`hf:user/repo`):
 
 ```json
 "args": [
   "--compact-mode",
   "--load",
-  "community/proteomics-toolkit"
+  "/path/to/my-profile.yaml"
 ]
 ```
 

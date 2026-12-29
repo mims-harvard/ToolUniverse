@@ -76,7 +76,7 @@ import os
 import shutil
 import subprocess
 import sys
-import time
+import tempfile
 from pathlib import Path
 
 
@@ -229,7 +229,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--fastq-r2", help="paired-end R2 (gz or plain)")
     p.add_argument("--vcf", help="pre-existing VCF; if given, only counts (skips alignment + HaplotypeCaller)")
     p.add_argument("--workdir", help="scratch directory for intermediate BAM/VCF (must be outside the input data folder). "
-                                     "Defaults to /tmp/gatk_hc_<timestamp>.")
+                                     "Defaults to a new folder in the temp dir.")
     p.add_argument("--sample-name", default="sample", help="basename for intermediate files (default: sample)")
     p.add_argument("--ploidy", type=int, default=2,
                    help="--sample-ploidy for HaplotypeCaller. Default 2 matches "
@@ -254,10 +254,7 @@ def main() -> int:
     # Validate workdir FIRST so the workspace-isolation guard fires before
     # any I/O (reference / BAM / FASTQ existence checks).
     if args.workdir:
-        workdir = Path(args.workdir).resolve()
-    else:
-        workdir = Path("/tmp") / f"gatk_hc_{int(time.time())}"
-    reject_canonical(workdir)
+        reject_canonical(Path(args.workdir).resolve())
 
     if not args.reference:
         sys.stderr.write("--reference is required unless --vcf is provided.\n")
@@ -268,7 +265,11 @@ def main() -> int:
         sys.stderr.write(f"reference FASTA not found: {reference}\n")
         return 1
 
-    workdir.mkdir(parents=True, exist_ok=True)
+    if args.workdir:
+        workdir = Path(args.workdir).resolve()
+        workdir.mkdir(parents=True, exist_ok=True)
+    else:
+        workdir = Path(tempfile.mkdtemp(prefix="gatk_hc_")).resolve()
     sys.stderr.write(f"[workdir] {workdir}\n")
 
     # Stage reference into workdir if it lives inside a input data folder —

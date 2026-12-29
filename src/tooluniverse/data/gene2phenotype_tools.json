@@ -465,13 +465,50 @@
   },
   {
     "name": "G2P_download_panel",
-    "description": "Download the FULL content of a Gene2Phenotype (G2P) clinical panel as structured gene-disease records. Unlike G2P_get_panel (which returns only summary counts), this returns EVERY curated gene-disease entry in the panel with: G2P stable id, gene symbol, HGNC id, gene MIM, disease name, disease MIM, disease MONDO id, allelic requirement (inheritance), confidence (definitive/strong/moderate/limited), variant consequence, variant types, molecular mechanism, phenotypes (HPA/HP terms), supporting publications (PubMed IDs), panels, and review dates. Use this to enumerate all genes in a panel or to build clinical gene lists. Panels: DD (developmental disorders, ~2856 records), Cancer (~125 records), Skeletal, Eye, Cardiac, Ear, Skin, Hearing loss, Mitochondrial.",
+    "description": "List the curated gene-disease records of a Gene2Phenotype (G2P) clinical panel, with filters and paging. G2P_get_panel gives only counts; this returns each record: G2P stable id, gene symbol, HGNC id, gene MIM, disease name, disease MIM and MONDO id, allelic requirement (inheritance), confidence, variant consequence, variant types, molecular mechanism, phenotypes (HP terms), publications (PubMed IDs), panels and review date. metadata.genes lists the genes of ALL matching records, whatever the page, so a panel's gene list takes one call. Data come from the newest monthly G2P release (its date is in metadata.release_date). Panels: DD (developmental disorders, about 2,880 records), Cancer, Skeletal, Eye, Cardiac, Ear, Skin.",
     "parameter": {
       "type": "object",
       "properties": {
         "panel": {
           "type": "string",
-          "description": "Panel name (case-insensitive). Examples: 'Cancer', 'DD' (developmental disorders), 'Skeletal', 'Eye', 'Cardiac', 'Ear', 'Skin'."
+          "description": "Panel name (case-insensitive): 'DD' (developmental disorders), 'Cancer', 'Skeletal', 'Eye', 'Cardiac', 'Ear', 'Skin', or 'all' for every panel together."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "definitive",
+            "strong",
+            "moderate",
+            "limited",
+            "disputed",
+            "refuted"
+          ],
+          "description": "Keep only records with this confidence (optional)."
+        },
+        "gene_symbol": {
+          "type": "string",
+          "description": "Keep only records of this gene (optional), e.g. 'SCN1A'."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "description": "Maximum number of records to return (default 100; about 1 KB each)."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based position to start from; pass metadata.next_offset for the next page."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "release",
+            "live"
+          ],
+          "default": "release",
+          "description": "'release' (default) reads the monthly file. 'live' asks the G2P database for today's state, which G2P sends at about 4 records a second: minutes for Eye or Skin, over 10 minutes for DD."
         }
       },
       "required": [
@@ -482,16 +519,20 @@
       "endpoint": "https://www.ebi.ac.uk/gene2phenotype/api/panel/{panel}/download/",
       "parse_csv": true
     },
-    "type": "BaseRESTTool",
+    "type": "G2PPanelTool",
     "test_examples": [
       {
-        "panel": "Cancer"
+        "panel": "Cancer",
+        "limit": 5
       },
       {
-        "panel": "DD"
+        "panel": "DD",
+        "gene_symbol": "SCN1A"
       },
       {
-        "panel": "Eye"
+        "panel": "Eye",
+        "confidence": "definitive",
+        "limit": 5
       }
     ],
     "return_schema": {

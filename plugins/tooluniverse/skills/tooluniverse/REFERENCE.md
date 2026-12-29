@@ -136,7 +136,6 @@ Detailed tool chains, fallback strategies, and examples for comprehensive scient
 **Step 5: Get Treatment Options**
 - `OpenTargets_get_associated_drugs_by_disease_efoId` → Approved/trial drugs
 - `search_clinical_trials` → Clinical trials
-- `GtoPdb_search_diseases` → Guide to Pharmacology (all `GtoPdb_*` tools need `GTOPDB_API_KEY`)
 
 **Step 6: Get Pathways**
 - `Reactome_get_diseases` → Disease pathways
@@ -262,7 +261,7 @@ Detailed tool chains, fallback strategies, and examples for comprehensive scient
 
 ### Example 3: "Research Alzheimer's disease"
 
-1. **Disambiguate**: EFO_0000249
+1. **Disambiguate**: MONDO_0004975
 2. **Get ontology**: Disease subtypes, synonyms
 3. **Get targets**: Top 50 associated genes
 4. **For top targets**: Get evidence details

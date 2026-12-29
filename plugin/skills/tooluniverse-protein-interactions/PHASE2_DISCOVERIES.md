@@ -19,8 +19,8 @@ Testing revealed **multiple parameter name errors** that would have caused bugs 
 |------|-------------------|------------------|------|-------|
 | `STRING_map_identifiers` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |
 | | `species` | ✅ `species` | int (default 9606) | Correct |
-| `STRING_get_network` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |
-| `STRING_get_interaction_partners` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |
+| `STRING_get_network` | `protein_ids` | ✅ `identifiers` | str (join with `\r`) | **WRONG NAME!** |
+| `STRING_get_interaction_partners` | `protein_ids` | ✅ `identifiers` | str (one protein) | **WRONG NAME!** |
 | `STRING_get_protein_interactions` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |
 | `STRING_functional_enrichment` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |
 | `STRING_ppi_enrichment` | `identifiers` | ✅ `protein_ids` | list[str] | **WRONG NAME!** |

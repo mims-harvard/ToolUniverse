@@ -28,7 +28,6 @@ def main():
     print("\nRunning BioModels Tool: Searching for 'glycolysis' models...")
     try:
         result = tu.tools.biomodels_search(
-            action="search_models",
             query="glycolysis",
             limit=2
         )

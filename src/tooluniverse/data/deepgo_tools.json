@@ -2,7 +2,7 @@
   {
     "type": "DeepGOTool",
     "name": "DeepGO_predict_function",
-    "description": "Predict protein function from amino acid sequence using deep learning. Returns Gene Ontology (GO) term predictions for Biological Process, Molecular Function, and Cellular Component with confidence scores. Uses DeepGOPlus method - 600x faster than sequence alignment approaches.",
+    "description": "Predict protein function from amino acid sequence using deep learning. Returns Gene Ontology (GO) term predictions for Biological Process, Molecular Function, and Cellular Component with confidence scores. Uses DeepGOPlus method - 600x faster than sequence alignment approaches. Always asks the service for its newest model, and returns the version it used as data.model_version: the scores differ between models, so cite that version with the result.",
     "parameter": {
       "type": "object",
       "required": ["sequence"],
@@ -38,6 +38,10 @@
             "sequence_name": {"type": "string"},
             "sequence_length": {"type": "integer"},
             "threshold": {"type": "number"},
+            "model_version": {
+              "type": "string",
+              "description": "The DeepGO model version the service resolved 'latest' to and used for these scores, as it reported it back (for example '1.0.30'). Quote it with any result: 'latest' moves and the scores move with it."
+            },
             "predictions": {
               "type": "object",
               "properties": {

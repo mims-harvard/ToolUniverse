@@ -1,7 +1,7 @@
 """
 RGD_get_annotations
 
-Get disease, phenotype, pathway, GO, and expression annotations for an RGD gene with limit/offset...
+Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with li...
 """
 
 from typing import Any, Optional, Callable
@@ -19,14 +19,14 @@ def RGD_get_annotations(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get disease, phenotype, pathway, GO, and expression annotations for an RGD gene with limit/offset...
+    Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with li...
 
     Parameters
     ----------
     rgd_id : str
         RGD gene ID (e.g., '2218' for Brca1)
     aspect : str
-        Filter by annotation type: 'D' (Disease), 'P' (Pathway), 'W' (Phenotype), 'F'...
+        Filter by annotation type: 'D' (Disease), 'W' (Pathway), 'N' (Mammalian Pheno...
     limit : int
         Maximum number of filtered annotations to return in this page.
     offset : int

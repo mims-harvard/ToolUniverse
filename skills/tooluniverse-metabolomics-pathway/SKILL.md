@@ -44,7 +44,7 @@ Phase 3: Enzyme/Gene Linkage → Phase 4: Disease Associations → Phase 5: Cros
 **MetabolomicsWorkbench_search_by_exact_mass**: `exact_mass` (REQUIRED), `tolerance`. Uses moverz/REFMET/{mass}/M/{tolerance}.
 
 ### By ID
-**Metabolite_get_info**: `compound_name`, `hmdb_id` (e.g., "HMDB0000122"), or `pubchem_cid`. Returns HMDB ID, CID, InChIKey, classification.
+**Metabolite_get_info**: `compound_name`, `hmdb_id` (e.g., "HMDB0000122"), or `pubchem_cid`. Returns CID, name, formula, weight, SMILES, InChIKey (from PubChem; no HMDB ID and no classification: `MetabolomicsWorkbench_get_compound_by_pubchem_cid` gives the HMDB and KEGG IDs).
 **KEGG_get_compound**: `compound_id` (e.g., "C00031"). Returns linked pathways, enzymes, reactions.
 
 ### ID Cross-Referencing

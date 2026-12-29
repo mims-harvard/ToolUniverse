@@ -80,7 +80,8 @@ drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
     ensemblId='ENSG00000146648'
 )
 # No size/paging parameter: every row comes back in one call (82 for EGFR at time of writing)
-# Rows: data.target.drugAndClinicalCandidates.rows[] -> {drug: {id, name}, maxClinicalStage, diseases[]}
+# Rows: data.target.drugAndClinicalCandidates.rows[] -> {drug: {id, name, maximumClinicalStage}, maxClinicalStage, diseases[]}
+# Approved for at least one disease: drug.maximumClinicalStage == 'APPROVAL' (the row's maxClinicalStage is for this target only)
 
 # FDA label
 fda = tu.tools.FDA_get_indications_by_drug_name(drug_name='osimertinib', limit=3)

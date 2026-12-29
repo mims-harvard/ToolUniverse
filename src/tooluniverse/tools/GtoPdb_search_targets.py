@@ -1,7 +1,7 @@
 """
 GtoPdb_search_targets
 
-Search the Guide to Pharmacology database (GtoPdb) for drug targets including GPCRs, ion channels...
+Find a pharmacological drug target in the Guide to Pharmacology (GtoPdb) by name or gene symbol: ...
 """
 
 from typing import Any, Optional, Callable
@@ -21,22 +21,22 @@ def GtoPdb_search_targets(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search the Guide to Pharmacology database (GtoPdb) for drug targets including GPCRs, ion channels...
+    Find a pharmacological drug target in the Guide to Pharmacology (GtoPdb) by name or gene symbol: ...
 
     Parameters
     ----------
     name : str
-        Target NAME substring to search. Examples: 'dopamine', 'serotonin receptor', ...
+        Target name to search, e.g. 'dopamine', 'serotonin receptor', 'TRPV1', 'carbo...
     gene_symbol : str
-        HGNC gene symbol for an exact target lookup. Examples: 'CHRNA7' (nicotinic ac...
+        HGNC gene symbol for an exact lookup, e.g. 'CHRNA7', 'GRIN2B', 'HTR6'. Case i...
     type_ : str
-        Target type filter, enforced by ToolUniverse against each returned record (Gt...
+        Not available and refused with an explanation: GtoPdb's target classification...
     query : str
-        Name/keyword to search for. Alias for the "name" parameter.
+        Alias for 'name'.
     limit : int
-        Number of targets on this page (1-200; default 25).
+        Records on this page (1-200; default 25).
     offset : int
-        Zero-based target offset. Continue with next_offset while has_more is true.
+        Zero-based offset. Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

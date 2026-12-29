@@ -11,8 +11,10 @@ No authentication required.
 """
 
 import requests
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from .base_tool import BaseTool
+from .reactome_content_tool import check_species
+from .species_forms import SCIENTIFIC, TAXID_INT, find_species, species_params
 from .tool_registry import register_tool
 
 REACTOME_BASE_URL = "https://reactome.org/ContentService"
@@ -217,6 +219,34 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    def _holds_species(self, taxon_id: int) -> Optional[bool]:
+        """Whether Reactome holds the species, or None when the list is unreadable.
+
+        This second request only ever turns an answer into a refusal, so it must
+        be sure it read the list: an empty or unparsable body (a maintenance page
+        served with HTTP 200) must not become 'Reactome has no such species'.
+        """
+        try:
+            response = requests.get(
+                f"{REACTOME_BASE_URL}/data/species/all", timeout=self.timeout
+            )
+            response.raise_for_status()
+            listed = response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            return None
+        if not isinstance(listed, list) or not listed:
+            return None
+        known = find_species(taxon_id)
+        return any(
+            isinstance(one, dict)
+            and (
+                str(one.get("taxId")) == str(taxon_id)
+                or (known and one.get("displayName") == known.scientific)
+            )
+            for one in listed
+        )
+
+    @species_params(species=TAXID_INT)
     def _get_entity_pathways(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get Reactome pathways associated with a specific entity."""
         entity_id = arguments.get("entity_id", "")
@@ -248,6 +278,16 @@ class ReactomeInteractorsTool(BaseTool):
                     }
                 )
 
+        # Reactome drops a species it does not hold and answers for the entity's own.
+        if pathways and species != 9606 and self._holds_species(species) is False:
+            return {
+                "status": "error",
+                "error": (
+                    f"Reactome has no species with taxon id {species}. "
+                    "Reactome_list_species lists the ones it has."
+                ),
+            }
+
         return {
             "status": "success",
             "data": pathways,
@@ -259,6 +299,7 @@ class ReactomeInteractorsTool(BaseTool):
             },
         }
 
+    @species_params(species=SCIENTIFIC(dog="Canis familiaris"))
     def _search_entity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search Reactome for entities (proteins, complexes, reactions)."""
         query = arguments.get("query", "")
@@ -314,6 +355,7 @@ class ReactomeInteractorsTool(BaseTool):
                     "returned": len(entries),
                 }
             )
+
             def _unhighlight(text):
                 return (
                     (text or "")
@@ -348,6 +390,15 @@ class ReactomeInteractorsTool(BaseTool):
                         "reference_url": entry.get("referenceURL"),
                     }
                 )
+
+        labels = {s for one in results for s in one["species"] or []}
+        spelling, species_note = check_species(
+            query, types, species, labels, self.timeout
+        )
+        if spelling is None and arguments.get("species"):
+            return {"status": "error", "error": species_note, "parameter": "species"}
+        if spelling not in (None, species):
+            return self._search_entity({**arguments, "species": spelling})
 
         total = data.get("numberOfMatches")
         if not isinstance(total, int):

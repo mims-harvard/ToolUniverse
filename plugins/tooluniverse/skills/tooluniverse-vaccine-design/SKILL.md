@@ -96,10 +96,14 @@ BVBRC_search_genome_features(keyword="surface protein", genome_id="[taxon_id]")
 
 ```python
 # Option A: Search for KNOWN validated epitopes from IEDB
+# Every column filter goes inside `filters` as a PostgREST expression;
+# iedb_search_mhc declares only filters, select, limit, offset and order.
 iedb_search_mhc(
-    mhc_class="I",
-    qualitative_measure="Positive",
-    filters={"source_organism_iri": "eq.NCBITaxon:2697049"},  # SARS-CoV-2
+    filters={
+        "mhc_class": "eq.I",
+        "qualitative_measure": "eq.Positive",
+        "source_organism_iri": "eq.NCBITaxon:2697049",  # SARS-CoV-2
+    },
     select=["linear_sequence", "mhc_restriction", "qualitative_measure"],
     limit=50
 )
@@ -121,9 +125,11 @@ IEDB_predict_mhci_binding(
 
 ```python
 iedb_search_mhc(
-    mhc_class="II",
-    qualitative_measure="Positive",
-    filters={"source_organism_iri": "eq.NCBITaxon:2697049"},
+    filters={
+        "mhc_class": "eq.II",
+        "qualitative_measure": "eq.Positive",
+        "source_organism_iri": "eq.NCBITaxon:2697049",
+    },
     limit=50
 )
 ```
@@ -153,8 +159,10 @@ B-cell epitopes trigger antibody production. Look for:
 # De-novo predict LINEAR B-cell epitopes along the antigen sequence (BepiPred).
 # Returns contiguous predicted epitope regions + per-residue scores.
 IEDB_predict_bcell_epitopes(sequence="[antigen_aa_sequence]", method="Bepipred")
-# Cross-check against KNOWN experimentally validated epitopes
-iedb_search_epitopes(query="[protein_name]", epitope_type="B cell")
+# Cross-check against KNOWN experimentally validated epitopes.
+# iedb_search_epitopes has no antigen-name argument: search by peptide
+# sequence, or filter columns through `filters`.
+iedb_search_epitopes(sequence_contains="[peptide_fragment]", structure_type="Linear peptide")
 # Get structure for conformational epitope prediction
 alphafold_get_prediction(uniprot_id="[accession]")
 ```

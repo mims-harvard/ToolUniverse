@@ -224,8 +224,70 @@ def test_markov_half_cycle_correction(configs):
     hc = run(configs, "HealthEcon_markov_trace", "markov_trace", half_cycle_correction=True, **base)[
         "data"
     ]
-    # First (1.0) and last (0.81) cycles weighted 0.5: 0.5*1 + 0.9 + 0.5*0.81.
-    assert hc["total_discounted_qaly"] == pytest.approx(0.5 * 1 + 0.9 + 0.5 * 0.81)
+    # Trapezoid over the four cycle boundaries of three cycles. The time really
+    # lived is the integral of 0.9**t from 0 to 3, which is 2.572.
+    expected = 0.5 * 1 + 0.9 + 0.81 + 0.5 * 0.729
+    assert hc["total_discounted_qaly"] == pytest.approx(expected)
+    assert hc["total_discounted_qaly"] == pytest.approx(2.572, abs=0.01)
+    assert hc["total_discounted_cost"] == pytest.approx(100 * expected)
+
+
+@pytest.mark.parametrize("cycles", [1, 10])
+def test_half_cycle_correction_keeps_the_time_horizon(configs, cycles):
+    """Nobody dies: 10 yearly cycles are 10 years. The answer used to be 9."""
+    out = run(
+        configs,
+        "HealthEcon_markov_trace",
+        "markov_trace",
+        transition_matrix=[[1.0]],
+        initial=[1],
+        state_costs=[100],
+        state_utilities=[1],
+        cycles=cycles,
+        discount_rate=0.0,
+        half_cycle_correction=True,
+        return_trace=True,
+    )["data"]
+    assert out["total_discounted_qaly"] == pytest.approx(cycles)
+    assert out["total_discounted_cost"] == pytest.approx(100 * cycles)
+    assert len(out["trace"]) == cycles + 1
+
+
+def test_repeated_strategy_names_are_refused(configs):
+    out = run(
+        configs,
+        "HealthEcon_icer",
+        "icer",
+        strategies=[
+            {"name": "A", "cost": 1000, "effect": 5},
+            {"name": "A", "cost": 9000, "effect": 1},
+        ],
+    )
+    assert out["status"] == "error" and "different names" in out["error"]
+
+
+@pytest.mark.parametrize(
+    "cost,effect,start",
+    [
+        (12000, 2.0, "costs more, more effective"),
+        (8000, 2.0, "dominant"),
+        (12000, 1.0, "dominated"),
+        (8000, 1.0, "costs less, less effective"),
+        (10000, 1.5, "same cost"),
+    ],
+)
+def test_net_benefit_says_what_the_icer_means(configs, cost, effect, start):
+    out = run(
+        configs,
+        "HealthEcon_net_benefit",
+        "net_benefit",
+        cost=cost,
+        effect=effect,
+        wtp=50000,
+        comparator_cost=10000,
+        comparator_effect=1.5,
+    )["data"]
+    assert out["icer_interpretation"].startswith(start)
 
 
 def test_markov_bad_matrix(configs):

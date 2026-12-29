@@ -16,6 +16,33 @@ import sys
 import time
 import traceback
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 # Track results
 results = []
 total_tests = 0
@@ -49,7 +76,22 @@ def setup():
     from tooluniverse import ToolUniverse
     tu = ToolUniverse()
     tu.load_tools()
+    fail_on_tool_error(tu)
     return tu
+
+
+def label_section(tool, drug):
+    """The labels of a drug that have this section, or None if there are none.
+
+    openFDA answers a search without a match with an error, NOT_FOUND. That is
+    an answer; every other error is a failure.
+    """
+    try:
+        return tu.run({"name": tool, "arguments": {"drug_name": drug}})
+    except AssertionError as error:
+        if "NOT_FOUND" in str(error):
+            return None
+        raise
 
 
 # Initialize once
@@ -81,11 +123,18 @@ def test_02_drug_blackbox_status():
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     drug = result["data"]["drug"]
     assert drug["name"] == "ATORVASTATIN", f"Wrong drug: {drug['name']}"
-    assert drug["blackBoxWarning"] is False, "Atorvastatin should not have blackbox warning"
-    assert drug["hasBeenWithdrawn"] is False, "Atorvastatin should not be withdrawn"
-    print(f"  Drug: {drug['name']}")
-    print(f"  Blackbox: {drug['blackBoxWarning']}")
-    print(f"  Withdrawn: {drug['hasBeenWithdrawn']}")
+    # drugWarnings is left out when Open Targets lists none
+    warnings = drug.get("drugWarnings") or []
+    assert warnings == [], (
+        f"Atorvastatin should have no blackbox or withdrawal, got {warnings}"
+    )
+
+    # A drug that has both, so that "none" above is not just a field nobody sends
+    result = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId="CHEMBL122")
+    rofecoxib = result["data"]["drug"]
+    types = {w["warningType"] for w in rofecoxib["drugWarnings"]}
+    assert {"Black Box Warning", "Withdrawn"} <= types, f"Rofecoxib warnings: {types}"
+    print(f"  {drug['name']}: no warnings; {rofecoxib['name']}: {sorted(types)}")
 
 
 def test_03_drug_mechanism_of_action():
@@ -95,8 +144,12 @@ def test_03_drug_mechanism_of_action():
     rows = result["data"]["drug"]["mechanismsOfAction"]["rows"]
     assert len(rows) > 0, "No MOA found"
     moa = rows[0]
-    assert "HMG-CoA reductase" in moa["mechanismOfAction"], f"Unexpected MOA: {moa['mechanismOfAction']}"
-    assert moa["actionType"] == "INHIBITOR", f"Expected INHIBITOR, got {moa['actionType']}"
+    assert "HMG-CoA reductase" in moa["mechanismOfAction"], (
+        f"Unexpected MOA: {moa['mechanismOfAction']}"
+    )
+    assert moa["actionType"] == "INHIBITOR", (
+        f"Expected INHIBITOR, got {moa['actionType']}"
+    )
     targets = moa.get("targets", [])
     assert len(targets) > 0, "No targets found"
     print(f"  MOA: {moa['mechanismOfAction']}")
@@ -110,6 +163,7 @@ def test_04_drugbank_safety():
         query="atorvastatin", case_sensitive=False, exact_match=False, limit=3
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
+    result = result["data"]
     assert result["total_matches"] >= 1, "No DrugBank matches found"
     drug = result["results"][0]
     assert drug["drug_name"] == "Atorvastatin", f"Wrong drug: {drug['drug_name']}"
@@ -126,16 +180,21 @@ def test_04_drugbank_safety():
 def test_05_faers_top_reactions():
     """Phase 1: Get top adverse event reactions from FAERS."""
     result = tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    # The answer is {"results": [{"term": ..., "count": ...}, ...]}.
+    result = result["results"]
     assert len(result) >= 10, f"Expected >= 10 reactions, got {len(result)}"
     # Verify structure
     first = result[0]
     assert "term" in first, f"Missing 'term' key"
     assert "count" in first, f"Missing 'count' key"
-    assert isinstance(first["count"], int), f"Count should be int, got {type(first['count'])}"
+    assert isinstance(first["count"], int), (
+        f"Count should be int, got {type(first['count'])}"
+    )
     # Verify myalgia is present (known statin AE)
     terms = [r["term"].upper() for r in result]
-    assert any("MYALGIA" in t for t in terms), f"Expected MYALGIA in results, got top terms: {terms[:10]}"
+    assert any("MYALGIA" in t for t in terms), (
+        f"Expected MYALGIA in results, got top terms: {terms[:10]}"
+    )
     print(f"  Total reactions returned: {len(result)}")
     print(f"  Top 5: {[(r['term'], r['count']) for r in result[:5]]}")
 
@@ -143,7 +202,7 @@ def test_05_faers_top_reactions():
 def test_06_faers_seriousness():
     """Phase 1: Get seriousness distribution."""
     result = tu.tools.FAERS_count_seriousness_by_drug_event(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     assert len(result) >= 2, f"Expected at least 2 categories (Serious/Non-serious)"
     terms = {r["term"]: r["count"] for r in result}
     assert "Serious" in terms, "Missing 'Serious' category"
@@ -157,7 +216,7 @@ def test_06_faers_seriousness():
 def test_07_faers_outcomes():
     """Phase 1: Get outcome distribution."""
     result = tu.tools.FAERS_count_outcomes_by_drug_event(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     terms = {r["term"]: r["count"] for r in result}
     assert "Fatal" in terms, "Missing 'Fatal' outcome"
     assert terms["Fatal"] > 0, "Fatal count should be > 0 for atorvastatin"
@@ -167,7 +226,7 @@ def test_07_faers_outcomes():
 def test_08_faers_age_distribution():
     """Phase 1: Get age distribution."""
     result = tu.tools.FAERS_count_patient_age_distribution(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     terms = {r["term"]: r["count"] for r in result}
     assert "Elderly" in terms or "Adult" in terms, "Missing expected age groups"
     print(f"  Age distribution: {json.dumps(terms, indent=2)}")
@@ -176,18 +235,17 @@ def test_08_faers_age_distribution():
 def test_09_faers_death_counts():
     """Phase 1: Get death-related counts."""
     result = tu.tools.FAERS_count_death_related_by_drug(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     terms = {r["term"]: r["count"] for r in result}
-    assert "death" in terms, "Missing 'death' category"
-    assert "alive" in terms, "Missing 'alive' category"
-    print(f"  Alive: {terms['alive']}")
-    print(f"  Death: {terms['death']}")
+    # A report-level criterion, not whether the patient survived.
+    assert terms["death criterion met"] > 0
+    print(f"  Reports that meet the death criterion: {terms['death criterion met']}")
 
 
 def test_10_faers_reporter_country():
     """Phase 1: Get reporter country distribution."""
     result = tu.tools.FAERS_count_reportercountry_by_drug_event(medicinalproduct="ATORVASTATIN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     assert len(result) >= 5, "Expected multiple countries"
     # US should be top reporter
     top_country = result[0]["term"]
@@ -204,10 +262,13 @@ def test_11_disproportionality_rhabdomyolysis():
     result = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="ATORVASTATIN",
-        adverse_event="Rhabdomyolysis"
+        adverse_event="Rhabdomyolysis",
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
-    assert result.get("status") == "success", f"Status not success: {result.get('status')}"
+    assert result.get("status") == "success", (
+        f"Status not success: {result.get('status')}"
+    )
+    result = result["data"]
 
     # Check contingency table
     ct = result["contingency_table"]
@@ -235,7 +296,9 @@ def test_11_disproportionality_rhabdomyolysis():
     # Check signal detection
     sd = result["signal_detection"]
     assert sd["signal_detected"] is True, "Signal should be detected"
-    assert "Strong" in sd["signal_strength"], f"Expected strong signal, got {sd['signal_strength']}"
+    assert "Strong" in sd["signal_strength"], (
+        f"Expected strong signal, got {sd['signal_strength']}"
+    )
 
     print(f"  PRR: {prr:.3f} (CI: {metrics['PRR']['ci_95_lower']:.3f}-{metrics['PRR']['ci_95_upper']:.3f})")
     print(f"  ROR: {ror:.3f} (CI: {metrics['ROR']['ci_95_lower']:.3f}-{metrics['ROR']['ci_95_upper']:.3f})")
@@ -248,12 +311,14 @@ def test_12_disproportionality_myalgia():
     result = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="ATORVASTATIN",
-        adverse_event="Myalgia"
+        adverse_event="Myalgia",
     )
     assert result.get("status") == "success", f"Status not success"
-    prr = result["metrics"]["PRR"]["value"]
+    # The metrics live under data, with the contingency table beside them.
+    data = result["data"]
+    prr = data["metrics"]["PRR"]["value"]
     assert prr > 1.0, f"PRR should be > 1 for myalgia, got {prr}"
-    sd = result["signal_detection"]
+    sd = data["signal_detection"]
     assert sd["signal_detected"] is True, "Signal should be detected for myalgia"
     print(f"  PRR: {prr:.3f}")
     print(f"  Signal: {sd['signal_strength']}")
@@ -264,10 +329,11 @@ def test_13_serious_events_death():
     result = tu.tools.FAERS_filter_serious_events(
         operation="filter_serious_events",
         drug_name="ATORVASTATIN",
-        seriousness_type="death"
+        seriousness_type="death",
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result.get("status") == "success", f"Status not success"
+    result = result["data"]
     assert result["total_serious_events"] > 0, "Should have death-related events"
     assert len(result["top_serious_reactions"]) > 0, "Should have top reactions"
     print(f"  Total death-related events: {result['total_serious_events']}")
@@ -280,17 +346,17 @@ def test_14_demographic_stratification():
         operation="stratify_by_demographics",
         drug_name="ATORVASTATIN",
         adverse_event="Rhabdomyolysis",
-        stratify_by="sex"
+        stratify_by="sex",
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result.get("status") == "success", f"Status not success"
+    result = result["data"]
     assert result["total_reports"] > 0, "Should have reports"
     strat = result["stratification"]
     assert len(strat) >= 2, "Should have at least 2 groups (male/female)"
     print(f"  Total reports: {result['total_reports']}")
     for s in strat:
-        sex_label = {0: "Unknown", 1: "Male", 2: "Female"}.get(s["group"], f"Code {s['group']}")
-        print(f"  {sex_label}: {s['count']} ({s['percentage']:.1f}%)")
+        print(f"  {s['group']}: {s['count']} ({s['percentage']:.1f}%)")
 
 
 def test_15_meddra_rollup():
@@ -301,6 +367,7 @@ def test_15_meddra_rollup():
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result.get("status") == "success", f"Status not success"
+    result = result["data"]
     pt_level = result["meddra_hierarchy"]["PT_level"]
     assert len(pt_level) >= 10, f"Expected >= 10 PTs, got {len(pt_level)}"
     print(f"  Total PTs: {len(pt_level)}")
@@ -313,11 +380,9 @@ def test_15_meddra_rollup():
 
 def test_16_fda_boxed_warning_none():
     """Phase 3: Verify atorvastatin has no boxed warning."""
-    result = tu.tools.FDA_get_boxed_warning_info_by_drug_name(drug_name="atorvastatin")
     # Atorvastatin should NOT have a boxed warning
-    assert isinstance(result, dict), f"Expected dict, got {type(result)}"
-    if "error" in result:
-        assert result["error"]["code"] == "NOT_FOUND", f"Unexpected error: {result['error']}"
+    result = label_section("FDA_get_boxed_warning_info_by_drug_name", "atorvastatin")
+    if result is None:
         print("  Confirmed: No boxed warning (NOT_FOUND)")
     else:
         # Some formulations might return results - check content
@@ -331,8 +396,9 @@ def test_17_fda_boxed_warning_present():
     if "results" in result and len(result["results"]) > 0:
         bw = result["results"][0].get("boxed_warning", [])
         if bw:
-            assert "lactic acidosis" in bw[0].lower() or "metformin" in bw[0].lower(), \
+            assert "lactic acidosis" in bw[0].lower() or "metformin" in bw[0].lower(), (
                 f"Expected lactic acidosis warning, got: {bw[0][:100]}"
+            )
             print(f"  Boxed warning found: {bw[0][:150]}...")
         else:
             print("  No boxed_warning field in results (metformin may have changed labels)")
@@ -346,7 +412,9 @@ def test_18_fda_contraindications():
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result["meta"]["total"] > 0, "Should have contraindication results"
     text = result["results"][0]["contraindications"][0].lower()
-    assert "liver" in text or "hypersensitivity" in text, f"Expected liver/hypersensitivity, got: {text[:200]}"
+    assert "liver" in text or "hypersensitivity" in text, (
+        f"Expected liver/hypersensitivity, got: {text[:200]}"
+    )
     print(f"  Results: {result['meta']['total']}")
     print(f"  Text: {text[:200]}...")
 
@@ -357,8 +425,9 @@ def test_19_fda_adverse_reactions():
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result["meta"]["total"] > 0, "Should have adverse reaction results"
     text = result["results"][0]["adverse_reactions"][0].lower()
-    assert "myopathy" in text or "rhabdomyolysis" in text or "adverse" in text, \
+    assert "myopathy" in text or "rhabdomyolysis" in text or "adverse" in text, (
         f"Expected safety terms in label, got: {text[:200]}"
+    )
     print(f"  Results: {result['meta']['total']}")
     print(f"  Preview: {text[:200]}...")
 
@@ -369,8 +438,9 @@ def test_20_fda_drug_interactions():
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result["meta"]["total"] > 0, "Should have drug interaction results"
     text = result["results"][0]["drug_interactions"][0].lower()
-    assert "cyp3a4" in text or "cyclosporine" in text or "interaction" in text, \
+    assert "cyp3a4" in text or "cyclosporine" in text or "interaction" in text, (
         f"Expected CYP3A4 or cyclosporine, got: {text[:200]}"
+    )
     print(f"  Results: {result['meta']['total']}")
     print(f"  Preview: {text[:200]}...")
 
@@ -395,8 +465,9 @@ def test_21_opentargets_adverse_events():
     assert "logLR" in first, "Missing 'logLR' field"
     # Myalgia should be top
     names = [r["name"] for r in rows]
-    assert "myalgia" in names or "rhabdomyolysis" in names, \
+    assert "myalgia" in names or "rhabdomyolysis" in names, (
         f"Expected myalgia/rhabdomyolysis, got: {names}"
+    )
     print(f"  Count: {ae['count']}")
     top3 = [(r['name'], r['count'], round(r['logLR'], 1)) for r in rows[:3]]
     print(f"  Top 3: {top3}")
@@ -407,7 +478,9 @@ def test_22_target_safety_profile():
     result = tu.tools.OpenTargets_get_target_safety_profile_by_ensemblID(ensemblId="ENSG00000113161")
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     target = result["data"]["target"]
-    assert target["approvedSymbol"] == "HMGCR", f"Wrong target: {target['approvedSymbol']}"
+    assert target["approvedSymbol"] == "HMGCR", (
+        f"Wrong target: {target['approvedSymbol']}"
+    )
     liabilities = target.get("safetyLiabilities", [])
     print(f"  Target: {target['approvedSymbol']}")
     print(f"  Safety liabilities: {len(liabilities)}")
@@ -441,10 +514,11 @@ def test_24_compare_drugs():
         operation="compare_drugs",
         drug1="ATORVASTATIN",
         drug2="SIMVASTATIN",
-        adverse_event="Rhabdomyolysis"
+        adverse_event="Rhabdomyolysis",
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result.get("status") == "success", f"Status not success"
+    result = result["data"]
 
     d1 = result["drug1"]
     d2 = result["drug2"]
@@ -467,7 +541,7 @@ def test_25_aggregate_class_reactions():
     result = tu.tools.FAERS_count_additive_adverse_reactions(
         medicinalproducts=["ATORVASTATIN", "SIMVASTATIN", "ROSUVASTATIN"]
     )
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     assert len(result) >= 10, f"Expected >= 10 reactions, got {len(result)}"
     # Check MYALGIA is present (class-wide effect)
     terms = [r["term"].upper() for r in result]
@@ -481,7 +555,7 @@ def test_26_aggregate_class_seriousness():
     result = tu.tools.FAERS_count_additive_seriousness_classification(
         medicinalproducts=["ATORVASTATIN", "SIMVASTATIN"]
     )
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     terms = {r["term"]: r["count"] for r in result}
     assert "Serious" in terms, "Missing 'Serious' category"
     print(f"  Class seriousness: {json.dumps(terms, indent=2)}")
@@ -527,7 +601,12 @@ def test_29_pharmgkb_drug_details():
 
 def test_30_pharmgkb_dosing_guidelines():
     """Phase 6: Get SLCO1B1 dosing guidelines (key statin pharmacogene)."""
-    result = tu.tools.PharmGKB_get_dosing_guidelines(gene="SLCO1B1")
+    guidelines = tu.tools.CPIC_list_guidelines(gene="SLCO1B1")
+    clinpgx_ids = [
+        g.get("clinpgxid") for g in guidelines.get("data", []) if g.get("clinpgxid")
+    ]
+    assert clinpgx_ids, "CPIC listed no SLCO1B1 guideline to look up"
+    result = tu.tools.PharmGKB_get_dosing_guidelines(guideline_id=clinpgx_ids[0])
     assert result is not None, "PharmGKB dosing guidelines returned None"
     print(f"  Result type: {type(result)}")
     if isinstance(result, dict):
@@ -552,7 +631,7 @@ def test_31_pubmed_search():
         query="atorvastatin adverse events safety rhabdomyolysis",
         limit=5
     )
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["data"]
     assert len(result) > 0, "No PubMed results"
     first = result[0]
     assert "pmid" in first, "Missing 'pmid'"
@@ -595,9 +674,10 @@ def test_33_metformin_disproportionality():
     result = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="METFORMIN",
-        adverse_event="Lactic acidosis"
+        adverse_event="Lactic acidosis",
     )
     assert result.get("status") == "success"
+    result = result["data"]
     prr = result["metrics"]["PRR"]["value"]
     assert prr > 5.0, f"Expected strong PRR for lactic acidosis, got {prr}"
     sd = result["signal_detection"]
@@ -609,7 +689,7 @@ def test_33_metformin_disproportionality():
 def test_34_pembrolizumab_reactions():
     """Cross-drug: Pembrolizumab (biologic/immunotherapy) FAERS profile."""
     result = tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="PEMBROLIZUMAB")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     assert len(result) >= 5, "Expected multiple reactions"
     print(f"  Reactions: {len(result)}")
     print(f"  Top 5: {[(r['term'], r['count']) for r in result[:5]]}")
@@ -620,9 +700,10 @@ def test_35_pembrolizumab_disproportionality():
     result = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="PEMBROLIZUMAB",
-        adverse_event="Colitis"
+        adverse_event="Colitis",
     )
     assert result.get("status") == "success"
+    result = result["data"]
     prr = result["metrics"]["PRR"]["value"]
     assert prr > 1.0, f"Expected PRR > 1 for pembrolizumab colitis"
     print(f"  PRR: {prr:.3f}")
@@ -632,7 +713,7 @@ def test_35_pembrolizumab_disproportionality():
 def test_36_ibuprofen_reactions():
     """Cross-drug: Ibuprofen (NSAID, OTC) FAERS profile."""
     result = tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="IBUPROFEN")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     assert len(result) >= 5, "Expected multiple reactions"
     print(f"  Reactions: {len(result)}")
     print(f"  Top 5: {[(r['term'], r['count']) for r in result[:5]]}")
@@ -643,12 +724,15 @@ def test_37_ibuprofen_gi_bleeding():
     result = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="IBUPROFEN",
-        adverse_event="Gastrointestinal haemorrhage"
+        adverse_event="Gastrointestinal haemorrhage",
     )
     assert result.get("status") == "success"
+    result = result["data"]
     prr = result["metrics"]["PRR"]["value"]
     sd = result["signal_detection"]
-    assert sd["signal_detected"] is True, "GI hemorrhage should be a signal for ibuprofen"
+    assert sd["signal_detected"] is True, (
+        "GI hemorrhage should be a signal for ibuprofen"
+    )
     print(f"  PRR: {prr:.3f}")
     print(f"  Signal: {sd['signal_strength']}")
 
@@ -659,9 +743,10 @@ def test_38_compare_nsaids():
         operation="compare_drugs",
         drug1="IBUPROFEN",
         drug2="NAPROXEN",
-        adverse_event="Gastrointestinal haemorrhage"
+        adverse_event="Gastrointestinal haemorrhage",
     )
     assert result.get("status") == "success"
+    result = result["data"]
     d1 = result["drug1"]
     d2 = result["drug2"]
     print(f"  Ibuprofen PRR:  {d1['metrics']['PRR']['value']:.3f}")
@@ -677,7 +762,7 @@ def test_39_rare_drug_faers():
     """Edge case: Drug with fewer FAERS reports."""
     # Tocilizumab - biologic with moderate reports
     result = tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="TOCILIZUMAB")
-    assert isinstance(result, list), f"Expected list, got {type(result)}"
+    result = result["results"]
     print(f"  Reactions: {len(result)}")
     if len(result) > 0:
         print(f"  Top 3: {[(r['term'], r['count']) for r in result[:3]]}")
@@ -718,8 +803,7 @@ def test_41_search_by_drug_and_reaction():
         reactions = [r["reactionmeddrapt"] for r in report["patient"]["reaction"]]
         assert "Rhabdomyolysis" in reactions, "Expected Rhabdomyolysis in reactions"
     print(
-        f"  Reports with rhabdomyolysis: {len(reports)} "
-        f"of {result['total_available']}"
+        f"  Reports with rhabdomyolysis: {len(reports)} of {result['total_available']}"
     )
 
 
@@ -731,9 +815,11 @@ def test_42_temporal_trends():
     )
     assert isinstance(result, dict), f"Expected dict, got {type(result)}"
     assert result.get("status") == "success", f"Status: {result.get('status')}"
-    trend = result.get("trend_analysis", {})
-    print(f"  Trend: {trend.get('trend', 'N/A')}")
-    print(f"  Temporal data points: {len(result.get('temporal_data', []))}")
+    result = result["data"]
+    assert result["temporal_data"], "Should have yearly counts"
+    trend = result["trend_analysis"]
+    print(f"  Trend: {trend['trend']}")
+    print(f"  Temporal data points: {len(result['temporal_data'])}")
 
 
 def test_43_safety_signal_score_calculation():
@@ -742,28 +828,36 @@ def test_43_safety_signal_score_calculation():
     disp = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="ATORVASTATIN",
-        adverse_event="Rhabdomyolysis"
+        adverse_event="Rhabdomyolysis",
     )
-    prr = disp["metrics"]["PRR"]["value"]
+    prr = disp["data"]["metrics"]["PRR"]["value"]
     faers_score = 35 if prr >= 5 else (20 if prr >= 3 else (10 if prr >= 2 else 0))
 
     # Component 2: Serious Adverse Events
     deaths = tu.tools.FAERS_count_death_related_by_drug(medicinalproduct="ATORVASTATIN")
-    death_count = next((r["count"] for r in deaths if r["term"] == "death"), 0)
+    death_count = next(
+        r["count"]
+        for r in deaths["results"]
+        if r["term"] == "death criterion met"
+    )
     serious_score = 30 if death_count > 100 else (25 if death_count > 0 else 0)
 
     # Component 3: FDA Label Warnings
-    boxed = tu.tools.FDA_get_boxed_warning_info_by_drug_name(drug_name="atorvastatin")
-    has_boxed = not (isinstance(boxed, dict) and "error" in boxed)
-    contras = tu.tools.FDA_get_contraindications_by_drug_name(drug_name="atorvastatin")
-    has_contras = isinstance(contras, dict) and contras.get("meta", {}).get("total", 0) > 0
+    has_boxed = (
+        label_section("FDA_get_boxed_warning_info_by_drug_name", "atorvastatin")
+        is not None
+    )
+    has_contras = (
+        label_section("FDA_get_contraindications_by_drug_name", "atorvastatin")
+        is not None
+    )
     label_score = 25 if has_boxed else (15 if has_contras else 5)
 
     # Component 4: Literature (simplified - just check if papers exist)
     papers = tu.tools.PubMed_search_articles(
         query="atorvastatin adverse events safety",
         limit=5
-    )
+    )["data"]
     lit_score = 7 if len(papers) >= 3 else (4 if len(papers) > 0 else 0)
 
     total_score = faers_score + serious_score + label_score + lit_score

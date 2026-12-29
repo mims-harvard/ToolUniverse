@@ -14,13 +14,16 @@ Reference: Cerami et al., Nucleic Acids Res. 2011; Rodchenkov et al., Nucleic Ac
 
 import requests
 import math
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 
 from .base_tool import BaseTool
+from .species_forms import TAXID_OR_NAME, species_params
 from .tool_registry import register_tool
 
 
 PC2_BASE_URL = "https://www.pathwaycommons.org/pc2"
+HUMAN = "9606"
+NO_ORGANISM = "0"  # a taxon id that nothing is filed under
 
 SIF_PATTERNS = {
     "controls-state-change-of",
@@ -59,6 +62,7 @@ class PathwayCommonsTool(BaseTool):
         self.session = requests.Session()
         self.timeout = 120
 
+    @species_params(organism=TAXID_OR_NAME(yeast="559292"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = (
             arguments.get("operation")
@@ -163,6 +167,59 @@ class PathwayCommonsTool(BaseTool):
             params["direction"] = normalized_direction
 
         return params, None
+
+    def _rows_without_organism(
+        self, params: Dict[str, Any], timeout: int
+    ) -> Tuple[set, Optional[str]]:
+        """The rows the graph service returns for any organism at all.
+
+        Its filter keeps what is filed under the organism and also everything
+        that is filed under none, mostly complexes of human proteins: 5,230 of
+        the interactions of CDK2, for mouse, fly and an id that does not exist.
+        Human answers are left as they are.
+
+        This second request gets the same checks as the first: without its
+        answer every row filed under no organism would be reported as filed
+        under the organism asked for, so a failure is an error, never a silent
+        empty set.
+        """
+        if params.get("organism") in (None, HUMAN):
+            return set(), None
+        unreadable = (
+            "PathwayCommons did not answer the second request, the one that finds "
+            "which interactions carry no organism, so the ones filed under "
+            "organism {} could not be told apart{}".format(params.get("organism"), "{}")
+        )
+        try:
+            response = self.session.get(
+                "{}/graph".format(PC2_BASE_URL),
+                params={**params, "organism": NO_ORGANISM},
+                timeout=timeout,
+            )
+        except requests.exceptions.RequestException as exc:
+            return set(), unreadable.format(": {}.".format(exc))
+        if response.status_code != 200:
+            return set(), unreadable.format(": HTTP {}.".format(response.status_code))
+        if response.text.strip().startswith("<"):
+            return set(), unreadable.format(
+                ": it returned a web page instead of the graph."
+            )
+        return {line.strip() for line in response.text.splitlines()}, None
+
+    @staticmethod
+    def _organism_report(organism: Any, kept: int, left_out: int) -> Dict[str, Any]:
+        if not left_out:
+            return {}
+        return {
+            "interactions_without_organism": left_out,
+            "organism_note": (
+                "{} interactions are filed under organism {}. {} more carry no "
+                "organism in Pathway Commons, come back for any organism and are "
+                "left out; call without organism to get them.".format(
+                    kept, organism, left_out
+                )
+            ),
+        }
 
     def _search(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Search PathwayCommons for pathways/interactions by gene or keyword."""
@@ -325,6 +382,23 @@ class PathwayCommonsTool(BaseTool):
         # its own so db and id can never be mismatched.
         xref_uris = self._traverse(uri, "Pathway/xref")
 
+        # None is a failed request, which says nothing about the URI.
+        if all(
+            values == []
+            for values in (
+                name,
+                sub_pathways,
+                participants,
+                processes,
+                data_source,
+                xref_uris,
+            )
+        ):
+            return {
+                "status": "error",
+                "error": "Pathway Commons has no pathway with the URI '{}'. Take "
+                "the uri from a Pathway Commons search result.".format(uri),
+            }
         if name is None:
             return {
                 "status": "error",
@@ -440,6 +514,11 @@ class PathwayCommonsTool(BaseTool):
             }
 
         text = response.text.strip()
+        if text.startswith("<"):
+            return {
+                "status": "error",
+                "error": "PathwayCommons returned a web page instead of the graph",
+            }
         if not text:
             return {
                 "status": "success",
@@ -470,10 +549,17 @@ class PathwayCommonsTool(BaseTool):
                 "error": "PathwayCommons returned an unexpected TXT graph format",
             }
         interactions = []
+        unfiled, unreadable = self._rows_without_organism(params, self.timeout)
+        if unreadable:
+            return {"status": "error", "error": unreadable}
+        left_out = 0
 
         for line in lines[1:]:
             if not line.strip():
                 break
+            if line.strip() in unfiled:
+                left_out += 1
+                continue
             fields = line.split("\t")
             if len(fields) >= 3:
                 interaction = {
@@ -521,6 +607,9 @@ class PathwayCommonsTool(BaseTool):
                 "limit": limit,
                 "complete_graph_retrieved": True,
                 "source_resolution": self._source_resolution(gene),
+                **self._organism_report(
+                    params.get("organism"), len(interactions), left_out
+                ),
             },
         }
 
@@ -640,7 +729,18 @@ class PathwayCommonsTool(BaseTool):
             }
 
         text = response.text.strip()
-        edges = self._parse_sif_edges(text)
+        if text.startswith("<"):
+            return {
+                "status": "error",
+                "error": "PathwayCommons returned a web page instead of the graph",
+            }
+        unfiled, unreadable = self._rows_without_organism(params, 30)
+        if unreadable:
+            return {"status": "error", "error": unreadable}
+        rows = text.splitlines()
+        filed = [row for row in rows if row.strip() not in unfiled]
+        edges = self._parse_sif_edges("\n".join(filed))
+        left_out = len(rows) - len(filed)
 
         relation_counts = {}
         entities = set()
@@ -683,5 +783,6 @@ class PathwayCommonsTool(BaseTool):
                 "source_resolution": [
                     self._source_resolution(gene) for gene in clean_genes
                 ],
+                **self._organism_report(params.get("organism"), len(edges), left_out),
             },
         }

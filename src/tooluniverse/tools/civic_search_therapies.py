@@ -1,7 +1,7 @@
 """
 civic_search_therapies
 
-Search CIViC therapies with cursor pagination. CIViC publishes no filter-aware total for this bro...
+Search CIViC therapies with cursor pagination. A brand or code name that matches no therapy name ...
 """
 
 from typing import Any, Optional, Callable
@@ -19,7 +19,7 @@ def civic_search_therapies(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Search CIViC therapies with cursor pagination. CIViC publishes no filter-aware total for this bro...
+    Search CIViC therapies with cursor pagination. A brand or code name that matches no therapy name ...
 
     Parameters
     ----------

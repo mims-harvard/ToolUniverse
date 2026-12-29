@@ -61,7 +61,19 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 
 **Outcome**: Quantitative assessment of effect size consistency with heterogeneity interpretation
 
-> **Honesty rule (important)**: A real inverse-variance meta-analysis needs each study's **beta + 95% CI**. `python_implementation.py` parses these from the GWAS Catalog `beta`/`or_value` + `range` fields and only then pools effect sizes and computes Cochran's-Q I². When the matched associations don't report usable effect sizes (common), it returns `method="descriptive"`, `combined_beta=None`, `heterogeneity_i2=None`, and `combined_p_value` = the **smallest reported p (not a pooled p)** — do NOT present a descriptive result as a formal meta-analysis or invent an I².
+> **What `meta_analyze_locus` pools, and what it leaves out.** It pools the studies that give **an effect with a 95% CI, for the same allele, on the same scale** (random effects, one association per study). Two scales are recognised and never mixed: log odds ratios, and the change in a **named** unit of a continuous trait ("0.28 mmol/L decrease"). The larger group is the one pooled; `scale` says which it was, and `combined_beta` is on that scale — a log odds ratio, or a change in that unit per copy of `effect_allele`. It leaves out, and lists in `skipped` with the reason:
+> - effects given as "0.28 unit increase/decrease": where the paper named no unit the Catalog writes the word "unit" itself, and log odds, SD and mg/dl all come back that way, so these share no scale with anything. For a quantitative trait this is most studies. **They are not comparable between studies, which is measurable, not assumed:** rs1801133 with homocysteine has four such betas — 0.05, 0.1583, 0.26, 0.296488 — all for allele A with non-overlapping CIs, and for rs9939609 with BMI the one "unit" study gives 0.0537 where three kg/m2 studies give 0.24–0.36 (0.24 kg/m2 ÷ a BMI SD of ~4.5 = 0.053, so that study is per SD). Within one study they are consistent; across studies they are not. Their own numbers are still in `forest_plot_data`, with the per-study `scale`;
+> - studies whose effect is on the other scale than the pooled one;
+> - studies with no CI, or whose effect allele is unknown ("rs123-?");
+> - studies that give the effect for another allele than most do. Pooling those as they are would mix opposite directions;
+> - studies whose effect allele is not an allele of this variant on either strand;
+> - associations the Catalog marks a haplotype or an interaction, where the effect is not this variant's alone.
+>
+> **Strand.** Effect alleles are put on the forward strand using the variant's own alleles from `gwas_get_snp_by_id`, so a study that reported the reverse-strand name (G where the variant is C/T) is pooled with the studies that named it forward; `forest_plot_data[i]["note"]` says when that happened. A **C/G or A/T variant reads the same from both strands**, so a study that used the other strand cannot be recognised and would be pooled as though it agreed — `caveats` says so, and `interpretation` repeats it. Read that caveat before quoting the pooled value for such a variant.
+>
+> Report the pooled value with `effect_allele`, `scale` and "from N of M studies" (`interpretation` has all three). Studies left out are not evidence against the effect: compare their direction yourself, turned round when they name the other allele. With fewer than two studies to pool, `method` is `"descriptive"`, `combined_beta` and `heterogeneity_i2` are `None`, and `combined_p_value` is the **smallest reported p, not a pooled p**. Do NOT present that as a meta-analysis or invent an I².
+>
+> It reads the 200 strongest associations of the SNP, so weak or null results may be missing and the pooled effect may be too large. Studies that share a cohort are counted as independent.
 
 ### 3. Replication Analysis
 **Scenario**: "Which findings from the discovery cohort replicated in the independent sample?"
@@ -69,7 +81,7 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 **Workflow**:
 - Get top hits from discovery study
 - Check for presence and significance in replication study
-- Assess direction consistency
+- Assess direction consistency (`consistent_direction` is `None` when a study gives no direction, no effect allele, or another allele: that is "not known", not "consistent")
 - Calculate replication rate
 - Identify novel vs failed replication
 
@@ -93,14 +105,14 @@ LOOK UP DON'T GUESS: effect sizes, p-values, allele frequencies, and LD structur
 
 ### Meta-Analysis Approach
 
-This skill implements standard GWAS meta-analysis methods:
+The script always uses the random-effects model (`MetaAnalysis_run`, DerSimonian-Laird). For fixed effects call `MetaAnalysis_run` with `method="fixed"`.
 
 **Fixed-Effects Model**:
 - Used when heterogeneity is low (I² < 25%)
 - Weights studies by inverse variance
 - Assumes true effect size is the same across studies
 
-**Random-Effects Model** (recommended when I² > 50%):
+**Random-Effects Model** (used by the script; recommended when I² > 50%):
 - Accounts for between-study variation
 - More conservative than fixed-effects
 - Better for diverse ancestries or methodologies
@@ -267,6 +279,7 @@ The skill evaluates studies based on:
 - `gwas_get_study_by_id`: Get detailed study metadata
 - `gwas_get_associations_for_study`: Retrieve study associations
 - `gwas_get_associations_for_snp`: Get SNP associations across studies
+- `gwas_get_snp_by_id`: A variant's own alleles, per strand, to read reported effect alleles against
 - `gwas_search_associations`: Search associations by trait
 
 ### Open Targets Genetics GraphQL API

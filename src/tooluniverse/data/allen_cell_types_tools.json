@@ -8,9 +8,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Donor species: 'Homo Sapiens' or 'Mus musculus'."
+          "description": "Donor species: human or mouse. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "structure": {
           "type": [
@@ -390,9 +391,44 @@
                       "null"
                     ],
                     "description": "All-active biophysical models"
+                  },
+                  "biophysical": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The fourth model count the API sends, beside the two broken out below; it was the only one of the four not reported."
                   }
                 },
                 "description": "How many models the Allen Institute fit to this cell"
+              },
+              "electrophysiology_file_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Well-known-file id of the recorded sweeps (NWB). Present on every specimen: 2,000 of 2,000 sampled."
+              },
+              "electrophysiology_download_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "https://api.brain-map.org/api/v2/well_known_file_download/<electrophysiology_file_id>"
+              },
+              "reconstruction_file_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Well-known-file id of the SWC morphology reconstruction. Null where the specimen has none; present on the same 563 of 2,000 that carry a reconstruction_type."
+              },
+              "reconstruction_download_url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "https://api.brain-map.org/api/v2/well_known_file_download/<reconstruction_file_id>; serves the SWC itself (83,865 bytes for id 500961530)."
               }
             },
             "required": [

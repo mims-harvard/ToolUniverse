@@ -31,8 +31,15 @@ REGION = {"region": "chr11:47332696-47332696", "assembly": "GRCh38"}
 
 
 class _Resp:
+    # An E-utilities refusal is a 200-shaped JSON body too, so the caller reads
+    # the status before the body: a double without one is not an answer.
+    status_code = 200
+
     def __init__(self, payload):
         self._payload = payload
+
+    def raise_for_status(self):
+        return None
 
     def json(self):
         return self._payload

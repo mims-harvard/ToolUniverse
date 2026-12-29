@@ -9,9 +9,9 @@ Tests all GWAS tools with well-established PRS traits to verify:
 """
 
 import sys
-sys.path.insert(0, '/Users/shgao/logs/25.05.28tooluniverse/codes/ToolUniverse-auto/src')
 
 from tooluniverse.tools import (
+    get_shared_client,
     gwas_get_associations_for_trait,
     gwas_get_snp_by_id,
     gwas_get_associations_for_snp,
@@ -19,6 +19,36 @@ from tooluniverse.tools import (
     OpenTargets_search_gwas_studies_by_disease,
     OpenTargets_get_variant_info,
 )
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+# Every tools.* function runs through this one client.
+fail_on_tool_error(get_shared_client())
+
 
 def test_gwas_associations_for_trait():
     """Test retrieving associations for coronary artery disease"""
@@ -277,6 +307,7 @@ def run_all_tests():
     pass_count = sum(1 for s in results.values() if s == "PASS")
     total_count = len(results)
     print(f"\nOverall: {pass_count}/{total_count} tests passed ({100*pass_count//total_count}%)")
+    return pass_count == total_count
 
 if __name__ == "__main__":
-    run_all_tests()
+    sys.exit(0 if run_all_tests() else 1)

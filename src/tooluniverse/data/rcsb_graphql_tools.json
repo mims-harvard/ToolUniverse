@@ -339,7 +339,7 @@
   },
   {
     "name": "RCSBGraphQL_get_polymer_entity",
-    "description": "Get detailed polymer entity information from PDB structures including amino acid sequence, chain IDs, polymer type, source organism, and domain/family annotations (Pfam, GO terms). Each PDB entry can contain multiple polymer entities (chains). Use this to retrieve the protein sequence, identify chains, and find functional annotations for proteins in a PDB structure.",
+    "description": "Get detailed polymer entity information from PDB structures including amino acid sequence, chain IDs, polymer type, source organism, and domain/family annotations (Pfam, GO terms). A PDB entry can contain several polymer entities, and they are not ordered protein-first: 1TUP's entities 1 and 2 are DNA strands and the p53 protein is entity 3. Given only pdb_id, this returns EVERY polymer entity of the entry, ordered by entity number, with metadata.entity_count. Give entity_num or entity_ids to restrict it to named entities. Use this to retrieve protein sequences, identify chains, and find functional annotations for the molecules in a PDB structure.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -348,14 +348,14 @@
             "string",
             "null"
           ],
-          "description": "PDB ID (will fetch entity 1 by default). Examples: '4HHB' (hemoglobin), '1TUP' (p53-DNA). Use entity_num to specify which entity."
+          "description": "PDB ID. On its own it returns all polymer entities of the entry. Examples: '4HHB' (hemoglobin, 2 entities), '1TUP' (p53-DNA, 3 entities)."
         },
         "entity_num": {
           "type": [
             "integer",
             "null"
           ],
-          "description": "Entity number within the PDB entry (default: 1). PDB entries can have multiple polymer entities (1, 2, 3, ...)."
+          "description": "Optional single entity number within the PDB entry (1, 2, 3, ...). Omit it to get every polymer entity of the entry; give it only to fetch one."
         },
         "entity_ids": {
           "type": [

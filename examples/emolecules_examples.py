@@ -21,9 +21,11 @@ def main():
 
     # Example 1: Search by name
     print("\n1. Search for caffeine")
-    result = tu.run_tool(
-        "eMolecules_search",
-        {"operation": "search", "query": "caffeine"},
+    result = tu.run(
+        {
+            "name": "eMolecules_search",
+            "arguments": {"operation": "search", "query": "caffeine"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -38,13 +40,15 @@ def main():
     # Example 2: Search by SMILES (caffeine)
     print("\n2. Search by SMILES (caffeine)")
     caffeine_smiles = "Cn1cnc2c1c(=O)n(c(=O)n2C)C"
-    result = tu.run_tool(
-        "eMolecules_search_smiles",
+    result = tu.run(
         {
-            "operation": "search_smiles",
-            "smiles": caffeine_smiles,
-            "search_type": "exact",
-        },
+            "name": "eMolecules_search_smiles",
+            "arguments": {
+                "operation": "search_smiles",
+                "smiles": caffeine_smiles,
+                "search_type": "exact",
+            },
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -58,9 +62,11 @@ def main():
     # Example 3: Get vendors for aspirin
     print("\n3. Get vendors for aspirin")
     aspirin_smiles = "CC(=O)Oc1ccccc1C(=O)O"
-    result = tu.run_tool(
-        "eMolecules_get_vendors",
-        {"operation": "get_vendors", "smiles": aspirin_smiles},
+    result = tu.run(
+        {
+            "name": "eMolecules_get_vendors",
+            "arguments": {"operation": "get_vendors", "smiles": aspirin_smiles},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]
@@ -74,9 +80,11 @@ def main():
 
     # Example 4: Get compound by ID
     print("\n4. Get compound by eMolecules ID")
-    result = tu.run_tool(
-        "eMolecules_get_compound",
-        {"operation": "get_compound", "emol_id": "12345678"},
+    result = tu.run(
+        {
+            "name": "eMolecules_get_compound",
+            "arguments": {"operation": "get_compound", "emol_id": "12345678"},
+        }
     )
     if result.get("status") == "success":
         data = result["data"]

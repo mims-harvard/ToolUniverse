@@ -2,11 +2,24 @@ import requests
 from typing import Any, Dict, Optional
 from .base_tool import BaseTool
 from .credentials import get_credential
-from .http_utils import redact_url_secrets, request_with_retry
+from .http_utils import (
+    attempts_note,
+    quote_value,
+    redact_url_secrets,
+    request_with_retry,
+)
 from .logging_config import get_logger
 from .tool_registry import register_tool
 
 logger = get_logger("OpenAlexTool")
+
+# One pooled session for the literature-search helpers below. They used bare
+# `requests.get` with no timeout and no retry, so a stalled OpenAlex request
+# could hang a tool call indefinitely and a 429 -- the shared anonymous daily
+# budget, which this machine hit on 2026-12-24 -- was reported as a failure
+# without the one retry that usually clears it.
+_SESSION = requests.Session()
+_TIMEOUT = 30
 
 
 def _with_api_key(params):
@@ -64,6 +77,13 @@ def _upstream_error(resp, final_url):
         # The one thing the upstream cannot tell a caller: where this project
         # reads the key from. Its own message already explains the budget.
         message = f"{message} Here the key is read from OPENALEX_API_KEY."
+    # Say how long this refusal already took. request_with_retry stamps the
+    # count and the seconds on the response, and this error read neither, so a
+    # caller told to "retry in 38s" could not tell that the wrapper had already
+    # spent a minute retrying on their behalf.
+    waited = attempts_note(resp)
+    if waited:
+        message = f"{message} Refused {waited}."
     return {
         "status": "error",
         "error": redact_url_secrets(message),
@@ -188,7 +208,13 @@ class OpenAlexTool(BaseTool):
             params["filter"] = ",".join(filters)
 
         try:
-            response = requests.get(self.base_url, params=_with_api_key(params))
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                self.base_url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -340,7 +366,13 @@ class OpenAlexTool(BaseTool):
             url = f"https://api.openalex.org/works/https://doi.org/{doi}"
             params = {"mailto": "support@openalex.org"}
 
-            response = requests.get(url, params=_with_api_key(params))
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
+            )
             response.raise_for_status()
             work = response.json()
 
@@ -373,7 +405,13 @@ class OpenAlexTool(BaseTool):
                 "mailto": "support@openalex.org",
             }
 
-            response = requests.get(self.base_url, params=_with_api_key(params))
+            response = request_with_retry(
+                _SESSION,
+                "GET",
+                self.base_url,
+                params=_with_api_key(params),
+                timeout=_TIMEOUT,
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -478,7 +516,7 @@ class OpenAlexRESTTool(BaseTool):
                 "work_id",
             }:
                 v = self._normalize_openalex_id(v)
-            path = path.replace(f"{{{k}}}", str(v))
+            path = path.replace(f"{{{k}}}", quote_value(v))
 
         url = f"{self.base_url}{path}"
 

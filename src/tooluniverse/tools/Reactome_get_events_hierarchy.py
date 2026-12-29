@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def Reactome_get_events_hierarchy(
-    species: str,
+    species: str | int,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -20,8 +20,8 @@ def Reactome_get_events_hierarchy(
 
     Parameters
     ----------
-    species : str
-        Species taxonomy ID (e.g., '9606' for Homo sapiens) or species name. Taxonomy...
+    species : str | int
+        Species. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxo...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

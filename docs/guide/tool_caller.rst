@@ -94,10 +94,10 @@ The Tool Caller provides comprehensive error handling and validation:
     except Exception as e:
         print(f"Tool execution failed: {e}")
     
-    # Example: Missing required parameter
+    # Example: Missing required parameter  # noqa: skill-call
     result = tu.run({
         "name": "UniProt_get_entry_by_accession",
-        "arguments": {"wrong_param": "value"}  # Missing required 'accession'
+        "arguments": {"wrong_param": "value"}  # 'accession' is the declared name
     })
     # Returns: "Invalid function call: Missing required parameter: accession"
 

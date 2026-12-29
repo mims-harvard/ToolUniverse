@@ -13,24 +13,21 @@ import pytest
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from helpers.shared_universe import SharedUniverse
 from tooluniverse import ToolUniverse
 from tooluniverse.exceptions import ToolError, ToolValidationError
 
 
 @pytest.mark.unit
-class TestToolUniverseCoreMethods(unittest.TestCase):
+class TestToolUniverseCoreMethods(SharedUniverse, unittest.TestCase):
     """Test core ToolUniverse methods that are currently missing test coverage."""
-    
-    def setUp(self):
-        """Set up test fixtures."""
-        self.tu = ToolUniverse()
-        # Load a minimal set of tools for testing
-        self.tu.load_tools()
-    
+
     def test_get_tool_by_name(self):
         """Test get_tool_specification_by_names (replacement for deprecated get_tool_by_name)."""
         # Test getting existing tools
-        tool_info = self.tu.get_tool_specification_by_names(["UniProt_get_entry_by_accession"])
+        tool_info = self.tu.get_tool_specification_by_names(
+            ["UniProt_get_entry_by_accession"]
+        )
         self.assertIsInstance(tool_info, list)
         self.assertGreater(len(tool_info), 0)
         self.assertIn("name", tool_info[0])
@@ -47,7 +44,7 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         tool_info_empty = self.tu.get_tool_specification_by_names(["NonExistentTool"])
         self.assertIsInstance(tool_info_empty, list)
         self.assertEqual(len(tool_info_empty), 0)
-    
+
     def test_get_tool_description(self):
         """Test tool_specification (replacement for deprecated get_tool_description)."""
         # Test getting specification for existing tool
@@ -60,27 +57,29 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         # Test getting specification for non-existent tool
         description_none = self.tu.tool_specification("NonExistentTool")
         self.assertIsNone(description_none)
-    
+
     def test_get_tool_type_by_name(self):
         """Test get_tool_type_by_name method."""
         # Test getting type for existing tool
         tool_type = self.tu.get_tool_type_by_name("UniProt_get_entry_by_accession")
         self.assertIsInstance(tool_type, str)
         self.assertGreater(len(tool_type), 0)
-        
+
         # Test getting type for non-existent tool
         with self.assertRaises(Exception):
             self.tu.get_tool_type_by_name("NonExistentTool")
-    
+
     def test_tool_specification(self):
         """Test tool_specification method."""
         # Test getting specification for existing tool
         spec = self.tu.tool_specification("UniProt_get_entry_by_accession")
         self.assertIsInstance(spec, dict)
         self.assertIn("name", spec)
-        
+
         # Test with return_prompt=True
-        spec_with_prompt = self.tu.tool_specification("UniProt_get_entry_by_accession", return_prompt=True)
+        spec_with_prompt = self.tu.tool_specification(
+            "UniProt_get_entry_by_accession", return_prompt=True
+        )
         self.assertIsInstance(spec_with_prompt, dict)
         self.assertIn("name", spec_with_prompt)
         self.assertIn("description", spec_with_prompt)
@@ -94,7 +93,9 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
           "True is not of type 'array'"
         """
         # Every tool should return a dict with name/description/parameters keys
-        spec = self.tu.tool_specification("UniProt_get_entry_by_accession", format="openai")
+        spec = self.tu.tool_specification(
+            "UniProt_get_entry_by_accession", format="openai"
+        )
         self.assertIsInstance(spec, dict)
         self.assertIn("name", spec)
         self.assertIn("description", spec)
@@ -174,7 +175,9 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         violations = self._find_openai_violations(result)
         self.assertEqual(violations, [], f"Violations found: {violations}")
         # additionalProperties:True removed from the oneOf branch
-        self.assertNotIn("additionalProperties", result["properties"]["arguments"]["oneOf"][0])
+        self.assertNotIn(
+            "additionalProperties", result["properties"]["arguments"]["oneOf"][0]
+        )
 
     def test_sanitize_schema_for_openai_items(self):
         """_sanitize_schema_for_openai handles required:True inside array items schemas."""
@@ -212,7 +215,7 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
             f"OpenAI schema violations found in {len(violations_found)} tools: "
             f"{violations_found[:5]}",
         )
-    
+
     def test_list_built_in_tools(self):
         """Test list_built_in_tools method."""
         # Test default mode (config) - returns dictionary
@@ -221,35 +224,35 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         self.assertIn("categories", tools_dict)
         self.assertIn("total_tools", tools_dict)
         self.assertGreater(tools_dict["total_tools"], 0)
-        
+
         # Test name_only mode - returns list
         tools_list = self.tu.list_built_in_tools(mode="list_name")
         self.assertIsInstance(tools_list, list)
         self.assertGreater(len(tools_list), 0)
         self.assertIsInstance(tools_list[0], str)
-        
+
         # Test with scan_all=True
         tools_all = self.tu.list_built_in_tools(scan_all=True)
         self.assertIsInstance(tools_all, dict)
         self.assertIn("categories", tools_all)
-    
+
     def test_get_available_tools(self):
         """Test get_available_tools method."""
         # Test default parameters
         tools = self.tu.get_available_tools()
         self.assertIsInstance(tools, list)
         self.assertGreater(len(tools), 0)
-        
+
         # Test with name_only=False
         tools_detailed = self.tu.get_available_tools(name_only=False)
         self.assertIsInstance(tools_detailed, list)
         if tools_detailed:
             self.assertIsInstance(tools_detailed[0], dict)
-        
+
         # Test with category filter
         tools_filtered = self.tu.get_available_tools(category_filter="literature")
         self.assertIsInstance(tools_filtered, list)
-    
+
     def test_select_tools(self):
         """Test filter_tools (replacement for deprecated select_tools)."""
         # Test filtering tools by names
@@ -260,16 +263,20 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
 
         # Test excluding a name — result must not contain the excluded tool
         all_count = len(self.tu.all_tools)
-        no_uniprot = self.tu.filter_tools(exclude_tools={"UniProt_get_entry_by_accession"})
+        no_uniprot = self.tu.filter_tools(
+            exclude_tools={"UniProt_get_entry_by_accession"}
+        )
         self.assertIsInstance(no_uniprot, list)
         self.assertEqual(len(no_uniprot), all_count - 1)
-    
+
     def test_filter_tool_lists(self):
         """Test filter_tools + manual filtering (replacement for deprecated filter_tool_lists)."""
         all_tools = self.tu.get_available_tools(name_only=False)
         if all_tools:
             tool_names = [t.get("name", "") for t in all_tools if isinstance(t, dict)]
-            tool_descriptions = [t.get("description", "") for t in all_tools if isinstance(t, dict)]
+            tool_descriptions = [
+                t.get("description", "") for t in all_tools if isinstance(t, dict)
+            ]
 
             # Filter by category using filter_tools + category field
             lit_names = {
@@ -285,39 +292,40 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
             self.assertIsInstance(filtered_names, list)
             self.assertIsInstance(filtered_descriptions, list)
             self.assertEqual(len(filtered_names), len(filtered_descriptions))
-    
+
     def test_find_tools_by_pattern(self):
         """Test find_tools_by_pattern method."""
         # Test searching by name pattern
         results = self.tu.find_tools_by_pattern("UniProt", search_in="name")
         self.assertIsInstance(results, list)
-        
+
         # Test searching by description pattern
         results_desc = self.tu.find_tools_by_pattern("protein", search_in="description")
         self.assertIsInstance(results_desc, list)
-        
+
         # Test case insensitive search
         results_case = self.tu.find_tools_by_pattern("uniprot", case_sensitive=False)
         self.assertIsInstance(results_case, list)
-    
+
     def test_clear_cache(self):
         """Test clear_cache method."""
+        self.tu = self.fresh_universe()
         # Test that clear_cache works without errors
         self.tu.clear_cache()
-        
+
         # Verify cache is empty
         self.assertEqual(len(self.tu._cache), 0)
-    
+
     def test_get_lazy_loading_status(self):
         """Test get_lazy_loading_status method."""
         status = self.tu.get_lazy_loading_status()
         self.assertIsInstance(status, dict)
-        self.assertIn('lazy_loading_enabled', status)
-        self.assertIn('full_discovery_completed', status)
-        self.assertIn('immediately_available_tools', status)
-        self.assertIn('lazy_mappings_available', status)
-        self.assertIn('loaded_tools_count', status)
-    
+        self.assertIn("lazy_loading_enabled", status)
+        self.assertIn("full_discovery_completed", status)
+        self.assertIn("immediately_available_tools", status)
+        self.assertIn("lazy_mappings_available", status)
+        self.assertIn("loaded_tools_count", status)
+
     def test_get_tool_types(self):
         """Test get_tool_types method."""
         tool_types = self.tu.get_tool_types()
@@ -325,102 +333,104 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         self.assertGreater(len(tool_types), 0)
         # Check that it contains expected tool types
         self.assertTrue(any("uniprot" in tool_type.lower() for tool_type in tool_types))
-    
+
     def test_call_id_gen(self):
         """Test call_id_gen method."""
         # Test generating multiple IDs
         id1 = self.tu.call_id_gen()
         id2 = self.tu.call_id_gen()
-        
+
         self.assertIsInstance(id1, str)
         self.assertIsInstance(id2, str)
         self.assertNotEqual(id1, id2)
         self.assertGreater(len(id1), 0)
-    
+
     def test_toggle_hooks(self):
         """Test toggle_hooks method."""
+        self.tu = self.fresh_universe()
         # Test enabling hooks
         self.tu.toggle_hooks(True)
-        
+
         # Test disabling hooks
         self.tu.toggle_hooks(False)
-    
+
     def test_export_tool_names(self):
         """Test export_tool_names method."""
         import tempfile
         import os
-        
+
         # Test exporting to file
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.txt') as f:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".txt") as f:
             temp_file = f.name
-        
+
         try:
             self.tu.export_tool_names(temp_file)
-            
+
             # Verify file was created and has content
             self.assertTrue(os.path.exists(temp_file))
-            with open(temp_file, 'r') as f:
+            with open(temp_file, "r") as f:
                 content = f.read()
                 self.assertGreater(len(content), 0)
-                
+
         finally:
             # Clean up
             if os.path.exists(temp_file):
                 os.unlink(temp_file)
-    
+
     def test_generate_env_template(self):
         """Test generate_env_template method."""
         import tempfile
         import os
-        
+
         # Test with empty list
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.env') as f:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".env") as f:
             temp_file = f.name
-        
+
         try:
             self.tu.generate_env_template([], output_file=temp_file)
-            
+
             # Verify file was created and has content
             self.assertTrue(os.path.exists(temp_file))
-            with open(temp_file, 'r') as f:
+            with open(temp_file, "r") as f:
                 content = f.read()
                 self.assertGreater(len(content), 0)
                 self.assertIn("API Keys for ToolUniverse", content)
-                
+
         finally:
             # Clean up
             if os.path.exists(temp_file):
                 os.unlink(temp_file)
-        
+
         # Test with some missing keys
         missing_keys = ["API_KEY_1", "API_KEY_2"]
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.env') as f:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".env") as f:
             temp_file = f.name
-        
+
         try:
             self.tu.generate_env_template(missing_keys, output_file=temp_file)
-            
+
             # Verify file was created and has content
             self.assertTrue(os.path.exists(temp_file))
-            with open(temp_file, 'r') as f:
+            with open(temp_file, "r") as f:
                 content = f.read()
                 self.assertIn("API_KEY_1", content)
                 self.assertIn("API_KEY_2", content)
-                
+
         finally:
             # Clean up
             if os.path.exists(temp_file):
                 os.unlink(temp_file)
-    
+
     def test_load_tools_from_names_list(self):
         """Test load_tools(include_tools=...) (replacement for deprecated load_tools_from_names_list)."""
+        self.tu = self.fresh_universe()
         # load_tools with include_tools merges into existing tools (merge mode)
         self.tu.load_tools(include_tools=["UniProt_get_entry_by_accession"])
 
         # Verify the tool is in the registry
         available_tools = self.tu.get_available_tools()
         self.assertIn("UniProt_get_entry_by_accession", available_tools)
-    
+
     def test_check_function_call(self):
         """Test check_function_call method."""
         # Test valid function call
@@ -428,7 +438,7 @@ class TestToolUniverseCoreMethods(unittest.TestCase):
         is_valid, message = self.tu.check_function_call(valid_call)
         self.assertTrue(is_valid)
         self.assertIsInstance(message, str)
-        
+
         # Test invalid function call
         invalid_call = '{"name": "NonExistentTool", "arguments": {}}'
         is_valid, message = self.tu.check_function_call(invalid_call)

@@ -77,7 +77,7 @@ tu.tools.snomed_search_concepts(query="diabetes mellitus")
 ### OpenTargets_get_associated_phenotypes_by_disease_efoId
 **Purpose**: Get HPO phenotypes for disease
 ```python
-tu.tools.OpenTargets_get_associated_phenotypes_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_phenotypes_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: phenotypeHPO (id, name, description), phenotypeEFO
 ```
 
@@ -137,7 +137,7 @@ tu.tools.MedlinePlus_connect_lookup_by_code(
 ### OpenTargets_get_associated_targets_by_disease_efoId
 **Purpose**: Get disease-gene associations with scores
 ```python
-tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: target.id, target.approvedSymbol, score
 ```
 
@@ -152,7 +152,7 @@ tu.tools.OpenTargets_get_diseases_phenotypes_by_target_ensembl(ensemblId="ENSG00
 **Purpose**: Get evidence for target-disease association
 ```python
 tu.tools.OpenTargets_target_disease_evidence(
-    efoId="EFO_0000384", ensemblId="ENSG00000141510"
+    efoId="MONDO_0005011", ensemblId="ENSG00000141510"
 )
 # Returns: evidence details, mutation data
 ```
@@ -250,7 +250,7 @@ tu.tools.gnomad_get_variant(variant_id="19-44908822-C-T", dataset="gnomad_r4")
 ### OpenTargets_get_associated_drugs_by_disease_efoId
 **Purpose**: Get drugs for disease
 ```python
-tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: drug info, phase, status, mechanism, target
 ```
 
@@ -279,7 +279,8 @@ tu.tools.OpenTargets_get_drug_warnings_by_chemblId(chemblId="CHEMBL25")
 **Purpose**: Check withdrawn/blackbox status
 ```python
 tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId="CHEMBL25")
-# Returns: hasBeenWithdrawn, blackBoxWarning
+# Returns: drugWarnings[] -> warningType ("Black Box Warning" or "Withdrawn"), description, toxicityClass
+# drugWarnings is left out when Open Targets lists none
 ```
 
 ### search_clinical_trials
@@ -515,7 +516,7 @@ tu.tools.SemanticScholar_search_papers(query="cancer immunotherapy", limit=50)
 **Purpose**: Find similar diseases, targets, drugs
 ```python
 tu.tools.OpenTargets_get_similar_entities_by_disease_efoId(
-    efoId="EFO_0000249",
+    efoId="MONDO_0004975",
     threshold=0.5,
     size=20
 )
@@ -579,13 +580,13 @@ tu.tools.civic_search_molecular_profiles(limit=50)
 
 ## 9. Pharmacology (GtoPdb)
 
-> GtoPdb's REST web services closed (every call now answers 401 "API key is missing", and GtoPdb publishes no mechanism to obtain one). The `GtoPdb_*` tools below now read GtoPdb's open bulk CSV downloads instead and need no key; `GtoPdb_search_diseases` and `GtoPdb_get_disease_associations` are retired, since GtoPdb publishes no open disease file to read them from. Use OpenTargets_get_associated_drugs_by_disease_efoId (above) for disease-target associations instead.
+> GtoPdb asks every user to log in since December 2026, so the `GtoPdb_*` tools below read the copy GtoPdb deposits in PubChem, which is open to everyone and needs no key. That copy has no target classification, selectivity or primary-target flag; the tools return those as null; `GtoPdb_search_diseases` and `GtoPdb_get_disease_associations` are retired, since GtoPdb publishes no open disease file to read them from. Use OpenTargets_get_associated_drugs_by_disease_efoId (above) for disease-target associations instead.
 
 ### GtoPdb_search_targets
 **Purpose**: Get pharmacological targets
 ```python
-tu.tools.GtoPdb_search_targets(type="GPCR")
-# Returns: targets with drugs, ligands
+tu.tools.GtoPdb_search_targets(name="dopamine")  # type= is refused: not in this copy
+# Returns: GtoPdb target IDs, with gene symbol, species and interaction count
 ```
 
 ### GtoPdb_search_targets
@@ -624,7 +625,7 @@ tu.tools.GtoPdb_search_ligands(name="aspirin", approved=True)
 tu.tools.GtoPdb_get_ligand_properties(ligand_id=1016)
 # Returns: chemical structure and molecular properties
 ```
-> Note: GtoPdb's REST web services closed; these tools now read GtoPdb's open bulk CSV downloads and need no API key (see the module docstring in `gtopdb_tool.py` for the measured file sizes/load times).
+> Note: these tools read GtoPdb's data as deposited in PubChem and need no API key; see the module docstring in `gtopdb_tool.py` for what that copy holds.
 
 ---
 
@@ -687,8 +688,8 @@ tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="metformin", react
 
 | From | To | Tool |
 |------|-----|------|
-| Disease name | EFO ID | `OSL_get_efo_id_by_disease_name` |
-| Disease name | EFO ID | `OpenTargets_get_disease_id_description_by_name` |
+| Disease name | Open Targets disease ID (MONDO) | `OSL_get_efo_id_by_disease_name` |
+| Disease name | Open Targets disease ID (MONDO) | `OpenTargets_get_disease_id_description_by_name` |
 | Drug name | ChEMBL ID | `OpenTargets_get_drug_chembId_by_generic_name` |
 | Gene symbol | Ensembl ID | Use OpenTargets search |
 | UniProt ID | Pathways | `Reactome_map_uniprot_to_pathways` |
@@ -733,10 +734,12 @@ query = '"diabetes" AND systematic review[Publication Type]'
 
 ### OpenTargets Queries
 
-**Disease ID formats**:
-- EFO IDs: `EFO_0000249` (Alzheimer's)
+**Disease ID formats**: Open Targets moved its disease graph from EFO to MONDO.
+The old `EFO_*` disease ids no longer resolve -- `disease(efoId: "EFO_0000249")`
+returns null -- so pass the MONDO id.
+- MONDO: `MONDO_0004975` (Alzheimer's), `MONDO_0008199`
 - Orphanet: `Orphanet_558` (rare diseases)
-- MONDO: `MONDO_0008199`
+- EFO ids outside the disease branch (measurement traits such as `EFO_0004847`) still resolve
 
 **Finding disease IDs**:
 ```python

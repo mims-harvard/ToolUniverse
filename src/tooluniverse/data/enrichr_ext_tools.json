@@ -14,23 +14,15 @@
         },
         "category": {
           "type": "string",
-          "description": "Optional keyword to filter libraries (e.g., 'GO', 'KEGG', 'Reactome', 'disease', 'drug')"
+          "description": "Optional filter, matched against both the library name and the name of the category Enrichr files it under. The eight category names are Cell Types, Crowd, Diseases/Drugs, Legacy, Misc, Ontologies, Pathways and Transcription, and the answer's metadata.categories lists them with how many libraries each holds. Examples: 'Pathways' (38 libraries), 'Diseases/Drugs' (52), 'KEGG' (7 by name)."
         },
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": []
@@ -141,18 +133,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -323,18 +307,10 @@
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -465,24 +441,16 @@
         },
         "max_terms_per_library": {
           "type": "integer",
-          "description": "Optional cap on the number of term names returned per library (0 = no cap, return all). Default: 0.",
-          "default": 0
+          "description": "Gene-set names listed per library (default 20). 0 returns all, which is over 1 MB for well-studied genes; truncated_libraries gives the full count of every library that was cut.",
+          "default": 20
         },
         "species": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "enum": [
-            null,
-            "human",
-            "mouse",
-            "fly",
-            "worm",
-            "yeast",
-            "fish"
-          ],
-          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature."
+          "description": "Organism instance to query: 'human' (default), 'mouse', 'fly' (FlyEnrichr), 'worm' (WormEnrichr), 'yeast' (YeastEnrichr), or 'fish' (FishEnrichr). Gene set libraries differ per organism, and gene symbols must match that organism's nomenclature. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         }
       },
       "required": [
@@ -509,6 +477,18 @@
             "libraries": {
               "type": "object",
               "description": "Map of library_name -> list of term/gene-set names in that library containing the gene"
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True when max_terms_per_library cut the list of at least one library"
+            },
+            "truncated_libraries": {
+              "type": "object",
+              "description": "Map of library_name -> full number of gene sets, for each library whose list was cut"
+            },
+            "note": {
+              "type": "string",
+              "description": "How to get the gene sets that were cut"
             },
             "descriptions": {
               "type": "array",

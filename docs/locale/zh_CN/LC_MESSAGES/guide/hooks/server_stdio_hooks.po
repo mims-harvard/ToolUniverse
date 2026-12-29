@@ -65,13 +65,6 @@ msgstr "**FileSaveHook**\\ ：基于文件的归档及元数据管理"
 msgid "**Custom Hooks**: User-defined processing logic"
 msgstr "**自定义 Hook**\\ ：用户定义的处理逻辑"
 
-#: ../../guide/hooks/server_stdio_hooks.rst:17
-#: 3411e4c6bd5e4d48b2fec2cbd93d3ac8
-msgid ""
-"These hooks are available in both server and stdio modes with different "
-"default behaviors."
-msgstr "这些钩子可在 server 模式和 stdio 模式下使用，且默认行为各不相同。"
-
 #: ../../guide/hooks/server_stdio_hooks.rst:20
 #: 4d9c228862a64dab90b61686ff92542a
 msgid "Server Mode (HTTP/SSE)"
@@ -138,37 +131,15 @@ msgstr "**FileSaveHook 配置：**"
 msgid "Stdio Mode (Desktop AI)"
 msgstr "标准输入输出模式（桌面人工智能）"
 
-#: ../../guide/hooks/server_stdio_hooks.rst:106
-#: 749d6e9991c64a83aac235894ad32bb9
-msgid ""
-"The stdio mode is designed for desktop AI applications like Claude Desktop, "
-"with hooks enabled by default."
-msgstr "stdio 模式专为桌面 AI 应用程序（如 Claude Desktop）设计，默认启用钩子功能。"
-
 #: ../../guide/hooks/server_stdio_hooks.rst:109
 #: 9cc08ad485b14ed6b5f429721e60e765
 msgid "Default Behavior"
 msgstr "默认行为"
 
-#: ../../guide/hooks/server_stdio_hooks.rst:111
-#: 37222b8c7f834888ba775e7ab08a810f
-msgid "Stdio mode enables SummarizationHook by default:"
-msgstr "Stdio 模式默认启用 SummarizationHook："
-
 #: ../../guide/hooks/server_stdio_hooks.rst:122
 #: 69c2cae3e4fa403daa1e304040582de2
 msgid "Hook Control"
 msgstr "挂钩控制"
-
-#: ../../guide/hooks/server_stdio_hooks.rst:124
-#: d5f013f2d1814c2fa838d4073a4dbf81
-msgid "Disable or modify hook behavior:"
-msgstr "禁用或修改钩子行为："
-
-#: ../../guide/hooks/server_stdio_hooks.rst:140
-#: dc33570ab777494d8f9bb54b7b524b8f
-msgid "``--no-hooks``: Disable output processing hooks (default: enabled)"
-msgstr "``--no-hooks``\\ ：禁用输出处理钩子（默认：启用）"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:145
 #: a32725e0a0dc4b7fbb412cc189ba168f
@@ -256,16 +227,6 @@ msgstr "监控钩子性能并调整阈值"
 #: e6483089e2b2419bae1221382cb30631
 msgid "Stdio Mode"
 msgstr "标准输入输出模式"
-
-#: ../../guide/hooks/server_stdio_hooks.rst:258
-#: 702ab6d55a72474bbe209d72f5fe9921
-msgid "Leverage default hook behavior for desktop AI"
-msgstr "利用默认钩子行为优化桌面端人工智能"
-
-#: ../../guide/hooks/server_stdio_hooks.rst:259
-#: b4547bbafee64b4898e4a8c9415420c0
-msgid "Use ``--no-hooks`` only when hooks cause issues"
-msgstr "仅在钩子引发问题时使用 ``--no-hooks``"
 
 #: ../../guide/hooks/server_stdio_hooks.rst:260
 #: 2f626fea18f341b8a617ed2a57a88076
@@ -411,3 +372,31 @@ msgstr ":doc:`hook_configuration` - 高级配置"
 #: 4b7d09dde1e74654a6f223e4f0a6ac95
 msgid ":doc:`../loading_tools` - Tool loading and management"
 msgstr ":doc:`../loading_tools` - 工具加载与管理"
+
+#: ../../guide/hooks/server_stdio_hooks.rst:15
+msgid ""
+"These hooks are available in both server and stdio modes, and are off in "
+"both unless you switch them on."
+msgstr "这些钩子在服务器模式和 stdio 模式下均可使用，并且在两种模式下默认都是关闭的。"
+
+#: ../../guide/hooks/server_stdio_hooks.rst:104
+msgid ""
+"The stdio mode is designed for desktop AI applications like Claude Desktop."
+msgstr "stdio 模式专为 Claude Desktop 等桌面 AI 应用程序设计。"
+
+#: ../../guide/hooks/server_stdio_hooks.rst:109
+msgid ""
+"Hooks are off by default. ``--hooks`` switches the SummarizationHook on:"
+msgstr "钩子默认关闭。使用 ``--hooks`` 启用 SummarizationHook："
+
+#: ../../guide/hooks/server_stdio_hooks.rst:125
+msgid "Choose other hooks:"
+msgstr "选择其他钩子："
+
+#: ../../guide/hooks/server_stdio_hooks.rst:138
+msgid "``--hooks``: Enable output processing hooks (default: off)"
+msgstr "``--hooks`` ：启用输出处理钩子（默认：关闭）"
+
+#: ../../guide/hooks/server_stdio_hooks.rst:256
+msgid "Use ``--hooks`` when long outputs fill the context of the desktop AI"
+msgstr "当过长的输出占满桌面 AI 的上下文时，使用 ``--hooks``"

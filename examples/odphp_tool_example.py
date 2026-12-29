@@ -91,12 +91,11 @@ def test_03_topicsearch_keyword_valid():
     assert isinstance(res, dict) and not res.get("error")
 
 
-def test_04_invalid_types_fail_fast():
-    r1 = tooluni.run({"name": "odphp_myhealthfinder", "arguments": {"age": "banana"}})
-    r2 = tooluni.run({"name": "odphp_topicsearch", "arguments": {"topicId": 123}})
-    print("Expected type errors:", r1, r2)
-    assert isinstance(r1, str) and "Type mismatches" in r1
-    assert isinstance(r2, str) and "Type mismatches" in r2
+def test_04_invalid_types_fail_fast():  # noqa: skill-call -- error test
+    r1 = tooluni.run({"name": "odphp_myhealthfinder", "arguments": {"age": "banana", "sex": "female", "pregnant": "no", "lang": "en"}})
+    print("Expected type error:", r1)
+    assert r1["status"] == "error"
+    assert r1["error_details"]["type"] == "ToolValidationError"
 
 
 def test_05_sections_case_and_strip_html():

@@ -5,7 +5,7 @@ The U.S. EPA Envirofacts REST service exposes regulated-facility data, including
 the Toxics Release Inventory (TRI) and the Facility Registry Service (FRS). These
 tools query the two validated facility tables by state (and optional city).
 
-API: https://data.epa.gov/efservice/{table}/{col}/{val}.../rows/{a}:{b}/JSON
+API: https://data.epa.gov/dmapservice/{table}/{col}/{val}.../rows/{a}:{b}/JSON
      (public, no authentication, US Gov public domain)
 """
 
@@ -17,7 +17,12 @@ import requests
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-EFSERVICE = "https://data.epa.gov/efservice"
+# EPA's current Envirofacts Data Service API documentation names this service
+# "dmapservice" throughout and never mentions the older "efservice" path. The
+# two answered byte-identical bodies for the same path when last compared
+# (2026-12-28), and "efservice" carries no deprecation notice, so this is the
+# documented name rather than a working one replacing a broken one.
+EFSERVICE = "https://data.epa.gov/dmapservice"
 
 
 def _clean(value: Any) -> Any:

@@ -59,7 +59,7 @@ def _remap_tool():
 
 _REMAP_FAKE = {
     "region": "chr1:1000000-1010000",
-    "size": 7270,
+    "size": 2,
     "datatype": "all",
     "assembly": "hg38",
     "version": "2022",

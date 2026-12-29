@@ -49,7 +49,9 @@ def test_a_failed_fetch_keeps_the_row_and_says_why():
         result = tool.run({"query": "burn"})
     first, second = result["data"]
     assert first["description"] == "" and "403" in first["content_unavailable"]
-    assert "Error" not in first["content"]
+    # The failed extraction is never published as the row's text; `content` is
+    # null for every row of a search, which reads no guideline text.
+    assert "Error" not in first["description"] and first["content"] is None
     assert second["description"] == "TRIP summary of burn injury."
 
 
@@ -162,3 +164,17 @@ def test_the_calls_remaining_budget_caps_a_download():
     ):
         tool._page_text("https://example.org/a", deadline=103.0)
     assert get.call_args.kwargs["timeout"] == 3.0
+
+
+def test_a_pdf_is_not_converted_during_a_search():
+    """One 70-page guideline took a search from 2 s to 50 s of computing."""
+    tool = _tool()
+    page = _streamed([b"%PDF"], {"Content-Type": "application/pdf"})
+    with (
+        patch.object(tool.session, "get", return_value=page),
+        patch.object(U, "_markitdown") as converter,
+        pytest.raises(U._ContentUnavailable, match="is a PDF"),
+    ):
+        tool._page_text("https://example.org/a.pdf")
+    converter.assert_not_called()
+    page.iter_content.assert_not_called()

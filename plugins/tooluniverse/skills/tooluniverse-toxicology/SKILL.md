@@ -116,7 +116,7 @@ Capture: generic name, SMILES, PubChem CID, ChEMBL ID, drug class.
 ### Tools
 
 **AOPWiki_list_aops**:
-- **Input**: `keyword` (str) — e.g., organ ("liver", "kidney"), effect ("apoptosis", "inflammation"), or target ("AhR", "PPARalpha")
+- **Input**: `search` (str) — e.g., organ ("liver", "kidney"), effect ("apoptosis", "inflammation"), or target ("AhR", "PPARalpha")
 - **Output**: List of AOP IDs, titles, and short descriptions
 - **Use**: Discovery scan to identify candidate AOPs
 
@@ -154,20 +154,20 @@ Capture: generic name, SMILES, PubChem CID, ChEMBL ID, drug class.
 ### Tools
 
 **FAERS_count_reactions_by_drug_event**:
-- **Input**: `drug_name` (str), `limit` (int, default 50)
+- **Input**: `medicinalproduct` (str), `limit` (int, default 50)
 - **Output**: Top adverse reactions with counts
-- **Note**: param is `drug_name` not `drug`
+- **Note**: param is `medicinalproduct`, not `drug_name` or `drug`
 
 **FAERS_calculate_disproportionality**:
-- **Input**: `drug_name` (str), `reaction_meddra_pt` (str)
+- **Input**: `drug_name` (str), `adverse_event` (str)
 - **Output**: PRR, ROR, IC with confidence intervals
 
 **FAERS_filter_serious_events**:
-- **Input**: `drug_name` (str), `serious_type` (str: "death", "hospitalization", "life-threatening")
+- **Input**: `drug_name` (str), `seriousness_type` (str: "death", "hospitalization", "life_threatening")
 - **Output**: Serious event count and case details
 
 **FAERS_stratify_by_demographics**:
-- **Input**: `drug_name` (str), `reaction_meddra_pt` (str)
+- **Input**: `drug_name` (str), `adverse_event` (str)
 - **Output**: Age/sex breakdown for specific reaction
 
 ### Workflow
@@ -345,8 +345,8 @@ Key finding summary (2-3 sentences)
 
 | Tool | WRONG | CORRECT |
 |------|-------|---------|
-| `FAERS_count_reactions_by_drug_event` | `drug` | `drug_name` |
-| `AOPWiki_list_aops` | `query` | `keyword` |
+| `FAERS_count_reactions_by_drug_event` | `drug_name` | `medicinalproduct` |
+| `AOPWiki_list_aops` | `keyword` | `search` |
 | `CTD_get_chemical_gene_interactions` | `chemical` | `input_terms` |
 | `CTD_get_chemical_diseases` | `chemical` | `input_terms` |
 

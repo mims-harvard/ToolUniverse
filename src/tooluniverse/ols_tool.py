@@ -21,6 +21,7 @@ from pydantic import (
     field_validator,
 )
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -68,12 +69,16 @@ def url_encode_iri(iri: str) -> str:
     return urllib.parse.quote(urllib.parse.quote(iri, safe=""), safe="")
 
 
-def _expand_short_term_id(term_id: str) -> str:
-    """Convert short ontology IDs (e.g. GO:0006338) to full OBO IRIs.
+# Ontologies whose terms do not live under the OBO address, and where they do.
+_OWN_IRI = {
+    "EFO": "http://www.ebi.ac.uk/efo/EFO_",
+    "ORDO": "http://www.orpha.net/ORDO/Orphanet_",
+    "ORPHANET": "http://www.orpha.net/ORDO/Orphanet_",
+}
 
-    Handles standard OBO ontologies (GO, HP, MONDO, CHEBI, etc.).
-    EFO and other non-OBO ontologies keep their original form.
-    """
+
+def _expand_short_term_id(term_id: str) -> str:
+    """Convert short ontology IDs (e.g. GO:0006338, EFO:0000408) to full IRIs."""
     if not term_id or term_id.startswith("http"):
         return term_id
     # OBO PURLs are case-sensitive and always upper-case the prefix, so a
@@ -84,9 +89,14 @@ def _expand_short_term_id(term_id: str) -> str:
     separator = ":" if ":" in term_id else ("_" if "_" in term_id else "")
     if separator:
         prefix, local = term_id.split(separator, 1)
-        return f"http://purl.obolibrary.org/obo/{prefix.upper()}_{local}"
+        prefix = prefix.upper()
+        return _OWN_IRI.get(prefix, f"http://purl.obolibrary.org/obo/{prefix}_") + local
     return term_id
 
+
+_REPLACED_BY = "http://purl.obolibrary.org/obo/IAO_0100001"
+# The one OLS itself uses by default; /api/v2/llm_models lists them all.
+_SIMILARITY_MODEL = "harrier-oss-v1-27b_pca512"
 
 # EFO:0000270 carries 49 curatedFrom entries -- the text each data source
 # annotated with the term -- and this many are reported.
@@ -459,7 +469,7 @@ class OLSTool(BaseTool):
 
         handler = getattr(self, handler_name)
         try:
-            return handler(arguments)
+            return with_success_status(handler(arguments))
         except requests.RequestException as exc:
             return {"status": "error", "error": str(exc)}
         except ValidationError as exc:
@@ -829,8 +839,9 @@ class OLSTool(BaseTool):
         return formatted
 
     def _handle_find_similar_terms(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        # Feature-120A-002: /llm_similar does not exist in OLS v4; use text search instead.
-        # Resolve the term to get its label, then search within the ontology.
+        # Resolve the term to get its label, then ask OLS for the terms of the same
+        # ontology nearest to it in meaning. OLS's own /llm_similar searches all
+        # ontologies at once and has no way to ask for one.
         term_iri = _expand_short_term_id(
             arguments.get("term_iri") or arguments.get("term_id", "")
         )
@@ -879,13 +890,17 @@ class OLSTool(BaseTool):
                 "error": f"Could not retrieve label for term '{term_iri}' in ontology '{ontology}'. Verify the term ID is correct.",
             }
 
-        # Step 2: search within the ontology for terms with similar labels
-        params = {"q": label, "ontology": ontology, "type": "class", "rows": size + 1}
-        data = self._get_json("/api/search", params=params)
-        docs = data.get("response", {}).get("docs", [])
-
-        # Exclude the query term itself
-        similar = [d for d in docs if d.get("iri") != term_iri][:size]
+        # A retired term is labelled "obsolete_asthma": search for "asthma", and
+        # name the term that replaces it.
+        replaced_by = term_data.get(_REPLACED_BY)
+        name = re.sub(r"^obsolete[_ ]", "", label, flags=re.IGNORECASE)
+        similar, note = self._terms_like(name, ontology, term_iri, size)
+        if term_data.get("isObsolete"):
+            note = (
+                f"{label} is retired"
+                + (f"; {ontology} names {replaced_by} instead" if replaced_by else "")
+                + f". {note}"
+            )
 
         # The first call fetched the whole source record and only `label` was
         # read from it. Among what was thrown away: whether the source term is
@@ -906,6 +921,7 @@ class OLSTool(BaseTool):
             "is_obsolete": (term_data or {}).get("isObsolete")
             if isinstance(term_data, dict)
             else None,
+            "replaced_by": replaced_by,
             "curated_from_sources": _as_string_list(
                 (term_data or {}).get("curatedFromSources")
                 if isinstance(term_data, dict)
@@ -933,18 +949,63 @@ class OLSTool(BaseTool):
             "ontology": ontology,
             "similar_terms": similar,
             "total": len(similar),
-            "note": "Results via text search (OLS v4 semantic similarity endpoint unavailable).",
+            "note": note,
         }
         return {"status": "success", "data": payload, **payload}
 
+    def _terms_like(self, name: str, ontology: str, term_iri: str, size: int) -> tuple:
+        """Current terms of the ontology nearest to a name, and how they were found."""
+        try:
+            data = self._get_json(
+                f"/api/v2/ontologies/{ontology}/classes/llm_search",
+                # Retired terms come back too and are dropped here.
+                params={"q": name, "model": _SIMILARITY_MODEL, "size": 2 * size + 1},
+                # It took 3 to 34 seconds on 2026-12-27.
+                timeout=max(self.timeout, 60),
+            )
+            found = [
+                {
+                    "iri": term.get("iri"),
+                    "label": (_as_string_list(term.get("label")) or [None])[0],
+                    "obo_id": term.get("curie"),
+                    "short_form": term.get("shortForm"),
+                    "ontology_name": term.get("ontologyId"),
+                    "description": _as_string_list(term.get("definition")) or [],
+                    "score": term.get("score"),
+                }
+                for term in data.get("elements") or []
+                if not term.get("isObsolete")
+            ]
+            note = f"Nearest in meaning to '{name}' (OLS model {_SIMILARITY_MODEL})."
+        except requests.RequestException as error:
+            data = self._get_json(
+                "/api/search",
+                params={
+                    "q": name,
+                    "ontology": ontology,
+                    "type": "class",
+                    "rows": size + 1,
+                },
+            )
+            found = data.get("response", {}).get("docs", [])
+            note = (
+                f"Text search for '{name}', not similarity in meaning: OLS's "
+                f"similarity search failed ({error})."
+            )
+        return [term for term in found if term.get("iri") != term_iri][:size], note
+
     def _get_json(
-        self, path: str, params: Optional[Dict[str, Any]] = None
+        self,
+        path: str,
+        params: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Make a GET request to the OLS API and return JSON response.
 
         Args:
             path: API endpoint path
             params: Optional query parameters
+            timeout: Seconds to wait, when not the tool's own limit
 
         Returns:
             JSON response as dictionary
@@ -953,9 +1014,10 @@ class OLSTool(BaseTool):
             requests.RequestException: On network errors or timeouts
             requests.HTTPError: On HTTP errors (4xx, 5xx)
         """
+        timeout = timeout or self.timeout
         url = f"{self.base_url}{path}"
         try:
-            response = self.session.get(url, params=params, timeout=self.timeout)
+            response = self.session.get(url, params=params, timeout=timeout)
             if response.status_code == 503:
                 raise requests.RequestException(
                     "EBI OLS4 service is temporarily unavailable (HTTP 503). "
@@ -967,7 +1029,7 @@ class OLSTool(BaseTool):
             return response.json()
         except requests.Timeout as e:
             raise requests.RequestException(
-                f"OLS API request timed out after {self.timeout}s: {url}"
+                f"OLS API request timed out after {timeout}s: {url}"
             ) from e
         except requests.RequestException as e:
             raise requests.RequestException(

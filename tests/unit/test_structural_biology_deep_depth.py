@@ -204,7 +204,11 @@ class TestBMRBSearchChemicalShifts(unittest.TestCase):
         self.assertEqual(result["data"]["data"][0][7], 55.462)
 
     def test_optional_shift_range_forwarded(self):
-        """shift_low/shift_high are passed through as query params."""
+        """shift/threshold are passed through as query params.
+
+        The API has no shift_low/shift_high (HTTP 400 "Unknown field"); its
+        window filter is shift +/- threshold.
+        """
         tool = _bmrb_tool("BMRB_search_chemical_shifts")
         with patch(
             "tooluniverse.base_rest_tool.request_with_retry",
@@ -214,13 +218,13 @@ class TestBMRBSearchChemicalShifts(unittest.TestCase):
                 {
                     "comp_id": "HIS",
                     "atom_id": "CA",
-                    "shift_low": 54.0,
-                    "shift_high": 57.0,
+                    "shift": 55.5,
+                    "threshold": 1.5,
                 }
             )
         sent_params = mock_req.call_args[1]["params"]
-        self.assertEqual(sent_params.get("shift_low"), 54.0)
-        self.assertEqual(sent_params.get("shift_high"), 57.0)
+        self.assertEqual(sent_params.get("shift"), 55.5)
+        self.assertEqual(sent_params.get("threshold"), 1.5)
 
     def test_error_path_http_404(self):
         """HTTP 404 yields an error envelope, never raises."""
