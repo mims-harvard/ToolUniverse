@@ -49,7 +49,7 @@
   },
   {
     "name": "EBRAINS_atlas_get_region",
-    "description": "Get the detailed record for one brain region in an EBRAINS parcellation (siibra-api). Give region_id (the region name or @id, e.g. 'CA1 (Hippocampus)') and its parcellation_id. Returns the openMINDS region object: name, @id, display color, parent region(s) (hasParent), version and annotation metadata. Use after EBRAINS_atlas_search_regions. No authentication required.",
+    "description": "Get the detailed record for one brain region in an EBRAINS parcellation (siibra-api). Give region_id (the region name or @id, e.g. 'CA1 (Hippocampus)') and its parcellation_id. Returns the openMINDS region object: name, @id, display color, parent region(s) (hasParent), version and annotation metadata. With space_id the record also carries hasAnnotation.bestViewPoint, the region's coordinates in that reference space, and metadata reports space_id_requested, whether a location came back and which space the returned coordinate is actually in -- a region has no position in a space its parcellation is not mapped in (a human parcellation has none in the Allen Mouse framework), and that answers with no coordinates rather than an error. Use after EBRAINS_atlas_search_regions. No authentication required.",
     "type": "EBRAINSAtlasTool",
     "fields": {"operation": "get_region"},
     "parameter": {
@@ -57,7 +57,7 @@
       "properties": {
         "region_id": {"type": "string", "description": "Region name or @id, e.g. 'CA1 (Hippocampus)'."},
         "parcellation_id": {"type": "string", "description": "Parcellation @id the region belongs to."},
-        "space_id": {"type": ["string", "null"], "description": "Optional reference-space @id to resolve region location in that space."}
+        "space_id": {"type": ["string", "null"], "description": "Optional reference-space @id to resolve the region's location in that space, e.g. 'minds/core/referencespace/v1.0.0/dafcffc5-4826-4bf1-8ff6-46b8a31ff8e2' (MNI 152 ICBM 2009c Nonlinear Asymmetric), 'minds/core/referencespace/v1.0.0/7f39f7be-445b-47c0-9791-e971c0b6d992' (MNI Colin 27), 'minds/core/referencespace/v1.0.0/265d32a0-3d84-40a5-926f-bf89f68212b9' (Allen Mouse Common Coordinate Framework v3). It must be a space the region's own parcellation is mapped in; otherwise the record comes back without coordinates and metadata.location_returned is false."}
       },
       "required": ["region_id", "parcellation_id"]
     },
