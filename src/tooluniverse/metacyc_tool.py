@@ -201,6 +201,23 @@ def _participants(reaction: Optional[ET.Element], side: str) -> List[Dict[str, A
     return out
 
 
+# BioCyc failing is not MetaCyc lacking the object. Kept apart so a caller is
+# never told an object does not exist because a service was down.
+_UPSTREAM_PREFIX = "UPSTREAM_FAILED:"
+
+
+def _upstream_error(kind: str, object_id: str, marker: str) -> Dict[str, Any]:
+    """BioCyc answered, but not with the record -- and not with 'no such thing'."""
+    return {
+        "status": "error",
+        "error": (
+            f"BioCyc could not serve {kind} {object_id}: {marker[len(_UPSTREAM_PREFIX) :]}. "
+            "This is BioCyc failing, not MetaCyc answering that there is no such "
+            "record; the same request may work later."
+        ),
+    }
+
+
 @register_tool("MetaCycTool")
 class MetaCycTool(BaseTool):
     """
@@ -313,14 +330,25 @@ class MetaCycTool(BaseTool):
             params={"id": f"META:{object_id}", "detail": "full"},
             timeout=self.timeout,
         )
-        if resp.status_code != 200:
-            return None
-        # Detect BioCyc authentication wall (redirected to account-required page)
+        # Detect BioCyc's authentication wall: it answers 307 to
+        # /account-required.shtml, so requests lands there with status 200 and
+        # a 56 kB HTML page. Measured live on 2026-12-29, when anonymous reads
+        # that had answered minutes earlier were being refused: whether BioCyc
+        # serves an anonymous read is not a stable property of the service.
         if "account-required" in resp.url:
             return "AUTH_REQUIRED"
-        content = resp.text
-        # Verify it's actually XML (not an HTML error page)
-        return content if content.strip().startswith("<?xml") else None
+        # Anything else that is not XML is BioCyc failing, not MetaCyc lacking
+        # the object: a 500, a maintenance page or a proxy's error page all
+        # used to come back as "not found", which says the object does not
+        # exist. The caller can only tell the two apart if they are different
+        # values.
+        if resp.status_code != 200 or not resp.text.strip().startswith("<?xml"):
+            return _UPSTREAM_PREFIX + (
+                f"HTTP {resp.status_code}"
+                if resp.status_code != 200
+                else "a reply that is not XML"
+            )
+        return resp.text
 
     def _parse_pathway_hits(self, xml: str) -> List[Dict[str, str]]:
         """Extract (id, name) pairs from each <Pathway> element of a query result."""
@@ -372,11 +400,24 @@ class MetaCycTool(BaseTool):
                 f"{BIOCYC_API_URL}/xmlquery?{quote(biovelo, safe='')}&detail=low",
                 timeout=self.timeout,
             )
-            if response.status_code != 200 or "account-required" in response.url:
+            # Only the account wall is the account wall. A 500 or a
+            # maintenance page used to come back as "set BIOCYC_EMAIL and
+            # BIOCYC_PASSWORD", sending the caller to register for an account
+            # that would not have helped.
+            if "account-required" in response.url:
                 return _AUTH_WALL_ERROR
             xml = response.text
-            if not xml.strip().startswith("<?xml"):
-                return _AUTH_WALL_ERROR
+            if response.status_code != 200 or not xml.strip().startswith("<?xml"):
+                return _upstream_error(
+                    "the pathway search for",
+                    repr(query),
+                    _UPSTREAM_PREFIX
+                    + (
+                        f"HTTP {response.status_code}"
+                        if response.status_code != 200
+                        else "a reply that is not XML"
+                    ),
+                )
             # BioVelo reports a rejected query as num_results 0 plus an <error>
             # block. Returning that as an empty hit list reported a syntax
             # failure as an absence of pathways.
@@ -419,8 +460,13 @@ class MetaCycTool(BaseTool):
             xml = self._fetch_biocyc_xml(pathway_id)
             if xml == "AUTH_REQUIRED":
                 return _AUTH_WALL_ERROR
+            if xml and xml.startswith(_UPSTREAM_PREFIX):
+                return _upstream_error("pathway", pathway_id, xml)
             if xml is None:
-                return {"status": "error", "error": f"Pathway not found: {pathway_id}"}
+                return {
+                    "status": "error",
+                    "error": f"Pathway not found: {pathway_id}",
+                }
 
             pathway = _top_level(xml, "Pathway", pathway_id)
             if pathway is None:
@@ -471,6 +517,8 @@ class MetaCycTool(BaseTool):
             xml = self._fetch_biocyc_xml(compound_id)
             if xml == "AUTH_REQUIRED":
                 return _AUTH_WALL_ERROR
+            if xml and xml.startswith(_UPSTREAM_PREFIX):
+                return _upstream_error("compound", compound_id, xml)
             if xml is None:
                 return {
                     "status": "error",
@@ -543,6 +591,8 @@ class MetaCycTool(BaseTool):
             xml = self._fetch_biocyc_xml(reaction_id)
             if xml == "AUTH_REQUIRED":
                 return _AUTH_WALL_ERROR
+            if xml and xml.startswith(_UPSTREAM_PREFIX):
+                return _upstream_error("reaction", reaction_id, xml)
             if xml is None:
                 return {
                     "status": "error",

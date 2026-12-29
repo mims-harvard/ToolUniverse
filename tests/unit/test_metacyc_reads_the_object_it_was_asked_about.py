@@ -283,3 +283,116 @@ def test_a_rejected_query_is_not_reported_as_an_empty_database():
 
     assert result["status"] == "error"
     assert "badly placed dyadic operator" in result["error"]
+
+
+# BioCyc failing is not MetaCyc lacking the object ---------------------- #
+#
+# Measured live on 2026-12-29: anonymous reads of websvc.biocyc.org that had
+# answered HTTP 200 minutes earlier were answering 307 to
+# /account-required.shtml, so whether BioCyc serves an anonymous read is not a
+# stable property of the service. Everything that was not XML -- a 500, a
+# maintenance page, a proxy error -- came back as "Pathway not found", which
+# tells the caller the object does not exist in MetaCyc.
+
+
+def _failing(status_code, text, url="https://websvc.biocyc.org/getxml"):
+    r = MagicMock()
+    r.status_code = status_code
+    r.text = text
+    r.url = url
+    return r
+
+
+@pytest.mark.parametrize(
+    "response,expected",
+    [
+        (_failing(500, "<html>Internal Server Error</html>"), "HTTP 500"),
+        (_failing(200, "<html>Scheduled maintenance</html>"), "not XML"),
+        (_failing(503, ""), "HTTP 503"),
+    ],
+)
+def test_a_failing_biocyc_is_not_reported_as_an_object_that_does_not_exist(
+    response, expected
+):
+    tool = _tool("MetaCyc_get_pathway", "get_pathway")
+    tool.session.post = MagicMock(return_value=_resp(""))
+    tool.session.get = MagicMock(return_value=response)
+
+    result = tool.run({"operation": "get_pathway", "pathway_id": "PWY-3861"})
+
+    assert result["status"] == "error"
+    assert "not found" not in result["error"], result["error"]
+    assert expected in result["error"]
+    assert "not MetaCyc answering that there is no such record" in result["error"]
+
+
+def test_an_object_biocyc_really_has_no_record_of_is_still_not_found():
+    """The separation must not swallow a genuine absence."""
+    tool = _tool("MetaCyc_get_reaction", "get_reaction")
+    tool.session.post = MagicMock(return_value=_resp(""))
+    tool.session.get = MagicMock(
+        return_value=_resp('<?xml version="1.0"?><ptools-xml></ptools-xml>')
+    )
+
+    result = tool.run({"operation": "get_reaction", "reaction_id": "NO-SUCH-RXN"})
+
+    assert result["status"] == "error"
+    assert "not found" in result["error"]
+
+
+def test_the_account_wall_is_reported_as_biocycs_own_refusal():
+    """BioCyc answers 307 to /account-required.shtml; requests lands there."""
+    tool = _tool("MetaCyc_get_compound", "get_compound")
+    tool.session.post = MagicMock(return_value=_resp(""))
+    tool.session.get = MagicMock(
+        return_value=_failing(
+            200,
+            "<html>account required</html>",
+            "https://websvc.biocyc.org/account-required.shtml?redirect=...",
+        )
+    )
+
+    result = tool.run({"operation": "get_compound", "compound_id": "GLC"})
+
+    assert result["status"] == "error"
+    assert "not found" not in result["error"]
+    assert "BIOCYC_EMAIL" in result["error"]
+
+
+def test_an_outage_during_a_search_does_not_ask_for_an_account_that_would_not_help():
+    """The search path reported every failure as the account wall.
+
+    A 500 or a maintenance page came back as "Set BIOCYC_EMAIL and
+    BIOCYC_PASSWORD", which sends the caller to register for an account that
+    would not have fixed anything.
+    """
+    tool = _tool("MetaCyc_search_pathways", "search_pathways")
+    tool.session.post = MagicMock(return_value=_resp(""))
+    tool.session.get = MagicMock(
+        return_value=_failing(
+            500, "<html>err</html>", "https://websvc.biocyc.org/xmlquery"
+        )
+    )
+
+    result = tool.run({"operation": "search_pathways", "query": "glycolysis"})
+
+    assert result["status"] == "error"
+    assert "BIOCYC_EMAIL" not in result["error"], result["error"]
+    assert "HTTP 500" in result["error"]
+
+
+def test_the_search_still_names_the_account_wall_when_that_is_what_happened():
+    tool = _tool("MetaCyc_search_pathways", "search_pathways")
+    tool.session.post = MagicMock(return_value=_resp(""))
+    tool.session.get = MagicMock(
+        return_value=_failing(
+            200,
+            "<html>account required</html>",
+            "https://websvc.biocyc.org/account-required.shtml?redirect=...",
+        )
+    )
+
+    result = tool.run({"operation": "search_pathways", "query": "glycolysis"})
+
+    assert result["status"] == "error"
+    assert "BIOCYC_EMAIL" in result["error"]
