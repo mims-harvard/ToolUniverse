@@ -109,7 +109,9 @@ def test_list_screens_maps_organism_name_to_taxid(monkeypatch):
     )
 
     assert captured["url"].endswith("/screens/")
-    assert captured["params"]["organismID"] == 9606
+    # The shared species table writes taxon ids as text; requests urlencodes
+    # 9606 and "9606" identically.
+    assert str(captured["params"]["organismID"]) == "9606"
     assert result["status"] == "success"
 
 

@@ -9,7 +9,7 @@ from ._shared_client import get_shared_client
 
 
 def BioGRIDORCS_list_screens(
-    organism: Optional[str] = None,
+    organism: Optional[int | str] = None,
     source: Optional[str] = None,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
@@ -23,7 +23,7 @@ def BioGRIDORCS_list_screens(
 
     Parameters
     ----------
-    organism : str
+    organism : int | str
         Organism name (e.g. 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g....
     source : str
         Filter by screen source/dataset label (e.g. 'PUBMED', a curator source). Leav...
