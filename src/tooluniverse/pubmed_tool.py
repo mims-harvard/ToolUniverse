@@ -74,6 +74,38 @@ _DOI_QUERY = re.compile(
     r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s\[\]]+)", re.I
 )
 
+# A PubMed field tag, hyphens and all: [Date - Publication], [Author - First].
+_FIELD_TAG = re.compile(r"\[[^\[\]]*\]")
+
+
+def _space_hyphens_outside_field_tags(query: str) -> str:
+    """Replace hyphens with spaces, except inside a ``[field tag]``.
+
+    Fix-R9C-1 replaces hyphens so that NCBI's term-mapping decomposes a
+    hyphenated compound instead of matching it as one literal phrase, but it
+    was applied to the whole query string -- and the hyphen is part of the
+    name of PubMed's own date and author field tags. Measured live:
+
+        malaria vaccine AND ("2020/01/01"[Date - Publication]
+                             : "2021/12/31"[Date - Publication])   1096
+        ... the same query with "[Date   Publication]"                0
+        malaria vaccine AND ("2020"[Date - Entry] : "2021"[Date - Entry])  1039
+        ... the same query with "[Date   Entry]"                        117
+
+    With the tag spelled wrong PubMed does not fail: it drops the restriction
+    and matches the date strings as free text, and it reports nothing
+    (``errorlist.fieldsnotfound`` came back empty both times). So a caller
+    using PubMed's documented date syntax -- which this tool's description
+    invites -- got no results, or a different result set, with no sign why.
+    """
+    parts = _FIELD_TAG.split(query)
+    tags = _FIELD_TAG.findall(query)
+    out = [parts[0].replace("-", " ")]
+    for tag, text in zip(tags, parts[1:]):
+        out.append(tag)
+        out.append(text.replace("-", " "))
+    return "".join(out)
+
 
 @register_tool("PubMedRESTTool")
 class PubMedRESTTool(BaseRESTTool):
@@ -140,7 +172,7 @@ class PubMedRESTTool(BaseRESTTool):
                 params["term"] = re.sub(
                     r"\bPMID\s+(\d{1,8})\b(?!\s*\[)",
                     r"\1[uid]",
-                    args["query"].replace("-", " "),
+                    _space_hyphens_outside_field_tags(args["query"]),
                     flags=re.I,
                 )
 
