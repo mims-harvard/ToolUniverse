@@ -1,0 +1,19 @@
+# The model half of this provider: upstream rxn-sandbox's own worker/requirements.txt,
+# plus the one package that file omits.
+#
+# `six` is a real omission upstream, not a preference here. worker/simplicity.py
+# imports scscore/standalone_model_numpy.py, which imports six, and tasks.py imports
+# simplicity at module scope -- so a checkout installed from upstream's list alone
+# fails at `from tasks import retro_single_step` with ModuleNotFoundError: six, before
+# any prediction is attempted. Measured on 2026-12-29 against commit d56aad2.
+celery[redis]<5.4.0
+jsonargparse[signatures]
+Levenshtein
+lightning
+numpy
+rdkit
+rxn-chem-utils
+rxn-reaction-preprocessing
+six
+torch
+transformers<5

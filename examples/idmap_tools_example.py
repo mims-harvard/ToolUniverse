@@ -25,12 +25,12 @@ def main():
         },
         {
             "name": "OpenTargets_get_disease_ids_by_efoId",
-            "arguments": {"efoId": "EFO_0000621"},
+            "arguments": {"efoId": "MONDO_0005072"},
             "description": "Get cross-references by EFO ID",
         },
         {
             "name": "OpenTargets_map_any_disease_id_to_all_other_ids",
-            "arguments": {"inputId": "EFO_0000621"},
+            "arguments": {"inputId": "MONDO_0005072"},
             "description": "Map disease ID to all other IDs",
         },
     ]

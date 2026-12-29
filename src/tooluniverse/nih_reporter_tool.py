@@ -51,8 +51,22 @@ _INCLUDE_FIELDS = [
 ]
 
 
-def _summarize(project: Dict[str, Any]) -> Dict[str, Any]:
-    """Condense one RePORTER project record."""
+def _summarize(project: Dict[str, Any], include_text: bool = True) -> Dict[str, Any]:
+    """Condense one RePORTER project record.
+
+    ``include_text`` carries the two long free-text blocks, the scientific
+    ``abstract`` and the Project Narrative ``public_health_relevance``. A
+    single project record is asked for by its number and the text is the
+    record, so ``_get_project`` always passes True. A search is not: measured
+    live 2026-12-28, ``{"query": "base editing", "limit": 25}`` answered
+    119,904 characters, of which ``abstract`` was 68,770 (57.4%) and
+    ``public_health_relevance`` 15,639 (13.0%) -- 70.4% together. Against the
+    hosted service's 50,000-character answer cap that is 9 of the 25 projects
+    reaching the caller; without the two blocks all 25 do. The search
+    description promises project_num and appl_id "for use with
+    NIHReporter_get_project", not abstracts, so search omits them unless
+    ``include_abstract`` asks, as PubMed_search_articles does.
+    """
     org = project.get("organization") or {}
     agency = project.get("agency_ic_admin") or {}
     # RePORTER lists every investigator on a multi-PI award, each with the
@@ -72,7 +86,7 @@ def _summarize(project: Dict[str, Any]) -> Dict[str, Any]:
     officers = [
         po.get("full_name") for po in (project.get("program_officers") or [])
     ]
-    return {
+    row = {
         "project_num": project.get("project_num"),
         # core_project_num groups every fiscal-year slice of one grant
         # (R01AG090773); project_num is this year's application
@@ -123,6 +137,13 @@ def _summarize(project: Dict[str, Any]) -> Dict[str, Any]:
         "public_health_relevance": project.get("phr_text"),
         "project_detail_url": project.get("project_detail_url"),
     }
+    if not include_text:
+        # Both go or neither: dropping only `abstract` still leaves the
+        # Project Narrative, 13.0% of the measured answer, and that 13% is
+        # the difference between 24 and 25 of the 25 projects fitting.
+        del row["abstract"]
+        del row["public_health_relevance"]
+    return row
 
 
 @register_tool("NIHReporterTool")
@@ -229,7 +250,20 @@ class NIHReporterTool(BaseTool):
                 + ".",
             }
 
-        rows = [_summarize(p) for p in results]
+        include_abstract = arguments.get("include_abstract") is True
+        rows = [_summarize(p, include_text=include_abstract) for p in results]
+
+        note = (
+            "project_num or appl_id can be used with get_project for the full record."
+        )
+        if not include_abstract:
+            note += (
+                " abstract and public_health_relevance (the Project Narrative) "
+                "are omitted from these rows -- they were 70% of the answer and "
+                "pushed most projects out of it. Pass include_abstract=true to "
+                "carry both, or fetch one project with "
+                "NIHReporter_get_project, which always returns them."
+            )
 
         return {
             "status": "success",
@@ -240,8 +274,8 @@ class NIHReporterTool(BaseTool):
                 "organization": organization or None,
                 "total_matching": (payload.get("meta") or {}).get("total"),
                 "returned": len(rows),
-                "note": "project_num or appl_id can be used with get_project "
-                "for the full record.",
+                "include_abstract": include_abstract,
+                "note": note,
                 "source": "NIH RePORTER",
             },
         }
@@ -286,7 +320,9 @@ class NIHReporterTool(BaseTool):
 
         return {
             "status": "success",
-            "data": _summarize(results[0]),
+            # One record asked for by its own identifier: the abstract and the
+            # Project Narrative are the record, so they always come back.
+            "data": _summarize(results[0], include_text=True),
             "metadata": {
                 "project_num": project_num or None,
                 "appl_id": appl_id,

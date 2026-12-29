@@ -126,7 +126,7 @@ def test_component_id_is_answered_from_the_component(rcsb):
     comp = {"rcsb_id": "ATP", "chem_comp": {"id": "ATP", "pdbx_formal_charge": 0}}
     answers += [{"data": {"entries": []}}, {"data": {"chem_comps": [comp]}}]
     out = RCSBTool(TOOLS["get_chem_comp_charge_and_ambiguity"]).run({"pdb_id": "ATP"})
-    assert out == {"data": {"chem_comps": [comp]}}
+    assert out == {"data": {"chem_comps": [comp]}, "status": "success"}
     assert 'chem_comps(comp_ids: ["ATP"])' in asked[1]
 
 

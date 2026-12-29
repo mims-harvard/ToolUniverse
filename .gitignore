@@ -252,3 +252,10 @@ tool_relationship_graph.json
 # the Hugging Face cache like the other fifteen; ignored so an older checkout or
 # a reintroduced setting cannot stage it.
 /src/tooluniverse/test/
+
+# pytest --basetemp leaves a tree of per-test scratch directories. One run's
+# .pt6/ was committed, carrying 12.1 MB of it: two 224 kB CA bundles, a
+# playwright shell archive, tool-embedding databases and profile.yaml files.
+# A stray profile.yaml in particular changes what a later run loads.
+/.pt6/
+/.pytest-tmp/

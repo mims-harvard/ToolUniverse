@@ -90,20 +90,22 @@ Work backward from product to starting materials by identifying how key bonds we
 
 ### ML-Based Reaction/Retrosynthesis Prediction (Cross-Check, Not a Replacement)
 
-`RXNChemistry_predict_reaction` (forward prediction: reactants → most likely
-product, IBM RXN for Chemistry ML model) and `RXNChemistry_predict_retrosynthesis`
-(target → candidate synthetic routes) can cross-check a from-first-principles
+`run_rxn_forward_prediction` (forward prediction: reactants → most likely
+product, IBM RXN for Chemistry ML model) and `run_rxn_retrosynthesis`
+(target → candidate precursors for one step) can cross-check a from-first-principles
 answer, especially for reactions outside the named-reaction decision tree above.
 **Reason through the mechanism first per the steps in this skill** — these are a
 sanity check on a proposed product/route, not a substitute for understanding
 *why* it forms.
 
-**Requires `RXN4CHEMISTRY_API_KEY`** — verified live: with no key set, neither
-tool appears in `tu list`/loads at all (the same intentional key-gating pattern
-as Addgene/USPTO elsewhere in ToolUniverse); set the key to enable, don't treat
-their absence as a bug. Both operations are asynchronous (poll via
-`poll_interval`/`max_wait_time` params) since the underlying model runs as a
-queued job, not a synchronous API call.
+**These run on this machine, not on IBM's servers** — IBM's hosted RXN for
+Chemistry service ended on 2026-10-28 and has no hosted successor, so the two
+operations come from the `rxn-sandbox` remote provider, which serves IBM's own
+released checkpoints locally. Until someone sets that provider up
+(`skills/setup-rxn-sandbox-remote-tool`), neither tool appears in `tu list`;
+their absence is a provider that is not installed, not a defect, and no API key
+enables them. Both answer synchronously: a forward prediction takes about a
+second, one retrosynthesis step a few seconds.
 
 ### Product Prediction Strategy (Stepwise)
 

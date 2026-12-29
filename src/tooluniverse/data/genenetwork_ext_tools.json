@@ -22,7 +22,14 @@
     },
     "fields": {
       "endpoint": "https://genenetwork.org/api/v_pre1/trait/{dataset_name}/{trait_name}.json",
-      "return_format": "JSON"
+      "return_format": "JSON",
+      "auth_header": {
+        "env_var": "GENENETWORK_TOKEN",
+        "header": "Authorization",
+        "value_prefix": "Bearer ",
+        "required": true,
+        "register_url": "https://auth.genenetwork.org/"
+      }
     },
     "return_schema": {
       "oneOf": [
@@ -144,7 +151,19 @@
         "dataset_name": "HC_M2_0606_P",
         "trait_name": "1457211_at"
       }
-    ]
+    ],
+    "required_api_keys": [
+      "GENENETWORK_TOKEN"
+    ],
+    "api_key_info": {
+      "GENENETWORK_TOKEN": {
+        "domain": "Genetics & Variants",
+        "type": "secret",
+        "register_url": "https://auth.genenetwork.org/",
+        "purpose": "Read GeneNetwork's species, groups, datasets, traits and sample data. GeneNetwork closed its /api/v_pre1 endpoints behind a bearer token, and every path now answers 401 without one.",
+        "without": "GeneNetwork answers 401 on every endpoint, so none of these tools can read anything."
+      }
+    }
   },
   {
     "name": "GeneNetwork_get_dataset_info",
@@ -164,7 +183,14 @@
     },
     "fields": {
       "endpoint": "https://genenetwork.org/api/v_pre1/dataset/{dataset_name}.json",
-      "return_format": "JSON"
+      "return_format": "JSON",
+      "auth_header": {
+        "env_var": "GENENETWORK_TOKEN",
+        "header": "Authorization",
+        "value_prefix": "Bearer ",
+        "required": true,
+        "register_url": "https://auth.genenetwork.org/"
+      }
     },
     "return_schema": {
       "oneOf": [
@@ -239,6 +265,18 @@
       {
         "dataset_name": "BR_M2_1106_R"
       }
-    ]
+    ],
+    "required_api_keys": [
+      "GENENETWORK_TOKEN"
+    ],
+    "api_key_info": {
+      "GENENETWORK_TOKEN": {
+        "domain": "Genetics & Variants",
+        "type": "secret",
+        "register_url": "https://auth.genenetwork.org/",
+        "purpose": "Read GeneNetwork's species, groups, datasets, traits and sample data. GeneNetwork closed its /api/v_pre1 endpoints behind a bearer token, and every path now answers 401 without one.",
+        "without": "GeneNetwork answers 401 on every endpoint, so none of these tools can read anything."
+      }
+    }
   }
 ]

@@ -1,5 +1,7 @@
 import requests
 import re
+from . import public_url
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from html import unescape
 from .extras import install_hint
@@ -62,11 +64,11 @@ class URLHTMLTagTool(BaseTool):
 
         timeout = arguments.get("timeout", 20)
         try:
-            resp = requests.get(url, timeout=timeout, headers=_BROWSER_HEADERS)
+            resp = public_url.get(url, timeout=timeout, headers=_BROWSER_HEADERS)
         except requests.Timeout:
             return {"status": "error", "error": "Request timed out."}
         except Exception as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
 
         if resp.status_code != 200:
             return {
@@ -97,7 +99,7 @@ class URLHTMLTagTool(BaseTool):
         cleaned = re.sub(r"\s+", " ", raw_content)
         cleaned = unescape(cleaned)
 
-        return {self.return_key: cleaned}
+        return with_success_status({self.return_key: cleaned})
 
 
 @register_tool("URLToPDFTextTool")
@@ -238,7 +240,7 @@ class URLToPDFTextTool(BaseTool):
 
         # First, check if the URL returns HTML or a downloadable file
         try:
-            resp = requests.head(
+            resp = public_url.head(
                 url,
                 timeout=min(10, remaining_seconds()),
                 allow_redirects=True,
@@ -254,7 +256,7 @@ class URLToPDFTextTool(BaseTool):
                         "status": "error",
                         "error": f"Request timed out after {timeout} seconds.",
                     }
-                resp = requests.get(
+                resp = public_url.get(
                     url,
                     timeout=remaining_seconds(),
                     allow_redirects=True,
@@ -268,14 +270,14 @@ class URLToPDFTextTool(BaseTool):
                         "status": "error",
                         "error": "File appears to be empty or binary.",
                     }
-                return {self.return_key: text.strip()}
+                return with_success_status({self.return_key: text.strip()})
         except requests.exceptions.Timeout:
             return {
                 "status": "error",
                 "error": f"Request timed out after {timeout} seconds.",
             }
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Failed to check content type: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to check content type", e)}
 
         # Everything above this point runs on requests alone; Playwright is only
         # needed to render a page requests could not turn into text. Checking
@@ -326,9 +328,9 @@ class URLToPDFTextTool(BaseTool):
 
             nest_asyncio.apply()
 
-            async def async_pdf():
+            async def async_pdf(proxy):
                 async with async_playwright() as p:
-                    browser = await p.chromium.launch(headless=True)
+                    browser = await p.chromium.launch(headless=True, proxy=proxy)
                     page = await browser.new_page()
                     remaining_ms = int((deadline - time.monotonic()) * 1000)
                     if remaining_ms <= 0:
@@ -358,7 +360,8 @@ class URLToPDFTextTool(BaseTool):
                     return pdf_bytes
 
             try:
-                pdf_bytes = loop.run_until_complete(async_pdf())
+                with public_url.browser_proxy(url) as proxy:
+                    pdf_bytes = loop.run_until_complete(async_pdf(proxy))
             except AsyncPlaywrightTimeoutError:
                 return {
                     "status": "error",
@@ -372,8 +375,8 @@ class URLToPDFTextTool(BaseTool):
         else:
             # Use sync Playwright API
             try:
-                with sync_playwright() as p:
-                    browser = p.chromium.launch(headless=True)
+                with public_url.browser_proxy(url) as proxy, sync_playwright() as p:
+                    browser = p.chromium.launch(headless=True, proxy=proxy)
                     page = browser.new_page()
                     remaining_ms = int((deadline - time.monotonic()) * 1000)
                     if remaining_ms <= 0:
@@ -428,6 +431,6 @@ class URLToPDFTextTool(BaseTool):
                     "status": "error",
                     "error": "No text could be extracted from rendered PDF.",
                 }
-            return {self.return_key: text.strip()}
+            return with_success_status({self.return_key: text.strip()})
         except Exception as e:
             return {"status": "error", "error": f"Failed to extract text from PDF: {e}"}

@@ -3,6 +3,7 @@ import requests
 import re
 from tooluniverse.base_tool import BaseTool
 from tooluniverse.generic_drug_name import retry_with_generic_name
+from tooluniverse.http_utils import fda_abuse_detection
 from tooluniverse.tool_registry import register_tool
 
 
@@ -81,6 +82,9 @@ class FDAPharmacogenomicBiomarkersTool(BaseTool):
             return {"status": "success", **payload, "data": payload}
 
         except Exception as e:
+            refused = fda_abuse_detection(e)
+            if refused:
+                return {"status": "error", "error": f"{refused}.", "retriable": True}
             return {
                 "status": "error",
                 "error": f"Failed to retrieve or parse FDA data: {str(e)}",

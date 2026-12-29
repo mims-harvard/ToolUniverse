@@ -5,9 +5,15 @@ Supports Windows, Mac, and Linux platforms.
 
 import requests
 import os
+import shutil
+import stat
 import tempfile
+import time
+from contextlib import suppress
+from datetime import datetime
 from urllib.parse import urlparse
 from typing import Dict, Any
+from . import public_url
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
@@ -21,6 +27,59 @@ _DEFAULT_HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36 ToolUniverse/FileDownload"
     )
 }
+
+
+_FOLDER_PREFIX = "tooluniverse-download-"
+_KEPT_SECONDS = 7 * 24 * 3600
+_next_cleanup = 0.0  # time.monotonic() of the next look at old folders
+
+
+def _remove_old_folders() -> None:
+    """Remove this user's download folders that nobody has changed for a week.
+
+    Only folders that ``download_file`` made itself, never an ``output_path``. The
+    temp folder is listed at most once an hour. Never raises.
+    """
+    global _next_cleanup
+    now = time.monotonic()
+    if now < _next_cleanup:
+        return
+    _next_cleanup = now + 3600
+    uid = os.geteuid() if hasattr(os, "geteuid") else None
+    with suppress(OSError), os.scandir(tempfile.gettempdir()) as entries:
+        for entry in entries:
+            if not entry.name.startswith(_FOLDER_PREFIX):
+                continue
+            with suppress(OSError):  # gone, or not ours to look into
+                info = entry.stat(follow_symlinks=False)
+                if not stat.S_ISDIR(info.st_mode) or uid not in (None, info.st_uid):
+                    continue
+                changed = [info.st_mtime]
+                with os.scandir(entry.path) as files:
+                    changed += [f.stat(follow_symlinks=False).st_mtime for f in files]
+                if max(changed) + _KEPT_SECONDS < time.time():
+                    shutil.rmtree(entry.path, ignore_errors=True)
+
+
+def _save(response, path: str, chunk_size: int) -> int:
+    """Write the body to ``path`` and return its size.
+
+    A download that breaks off leaves no part of the file behind, which somebody
+    could take for the whole.
+    """
+    size = 0
+    with open(path, "wb") as f:
+        try:
+            for chunk in response.iter_content(chunk_size=chunk_size):
+                if chunk:
+                    f.write(chunk)
+                    size += len(chunk)
+            return size
+        except BaseException:
+            f.close()
+            if os.path.isfile(path):  # not a device or pipe
+                os.remove(os.path.realpath(path))
+            raise
 
 
 @register_tool("FileDownloadTool")
@@ -89,15 +148,13 @@ class FileDownloadTool(BaseTool):
                         "error": f"Failed to create directory: {e}",
                     }
         else:
-            temp_dir = tempfile.gettempdir()
             parsed_url = urlparse(url)
             filename = os.path.basename(parsed_url.path) or "downloaded_file"
             filename = filename.split("?")[0]
             if not filename:
                 filename = "downloaded_file"
-            output_path = os.path.join(temp_dir, filename)
         try:
-            response = requests.get(
+            response = public_url.get(
                 url,
                 timeout=timeout,
                 allow_redirects=follow_redirects,
@@ -116,16 +173,29 @@ class FileDownloadTool(BaseTool):
                     "url": url,
                 }
 
-            file_size = 0
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        f.write(chunk)
-                        file_size += len(chunk)
+            kept_until = {}
+            if not output_path:
+                _remove_old_folders()
+                # A folder of its own: under a name that anybody can foresee,
+                # the file could be somebody else's, or an earlier download.
+                folder = tempfile.mkdtemp(prefix=_FOLDER_PREFIX)
+                output_path = os.path.join(folder, filename)
+                try:
+                    file_size = _save(response, output_path, chunk_size)
+                except BaseException:
+                    os.rmdir(folder)
+                    raise
+                ends = datetime.fromtimestamp(time.time() + _KEPT_SECONDS)
+                kept_until["file_kept_until"] = ends.astimezone().isoformat(
+                    timespec="minutes"
+                )
+            else:
+                file_size = _save(response, output_path, chunk_size)
 
             return {
                 "file_path": output_path,
                 "file_size": file_size,
+                **kept_until,
                 "url": url,
                 "content_type": response.headers.get("Content-Type", ""),
                 "status_code": response.status_code,
@@ -141,7 +211,7 @@ class FileDownloadTool(BaseTool):
         except requests.exceptions.ConnectionError as e:
             return {"status": "error", "error": f"Connection error: {e}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Request failed", e)}
         except IOError as e:
             return {"status": "error", "error": f"Failed to write file: {e}"}
         except Exception as e:
@@ -216,17 +286,12 @@ class BinaryDownloadTool(BaseTool):
                 return {"status": "error", "error": f"Failed to create directory: {e}"}
 
         try:
-            response = requests.get(
+            response = public_url.get(
                 url, timeout=timeout, stream=True, headers=_DEFAULT_HEADERS
             )
             response.raise_for_status()
 
-            file_size = 0
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        f.write(chunk)
-                        file_size += len(chunk)
+            file_size = _save(response, output_path, chunk_size)
 
             return {
                 "file_path": output_path,
@@ -238,7 +303,7 @@ class BinaryDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download binary file: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download binary file", e)}
 
 
 @register_tool("TextDownloadTool")
@@ -275,7 +340,7 @@ class TextDownloadTool(BaseTool):
         encoding = arguments.get("encoding", None)  # Auto-detect if None
 
         try:
-            response = requests.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
+            response = public_url.get(url, timeout=timeout, headers=_DEFAULT_HEADERS)
             response.raise_for_status()
 
             if encoding:
@@ -292,4 +357,4 @@ class TextDownloadTool(BaseTool):
             }
 
         except Exception as e:
-            return {"status": "error", "error": f"Failed to download text content: {e}"}
+            return {"status": "error", "error": public_url.failure_text("Failed to download text content", e)}

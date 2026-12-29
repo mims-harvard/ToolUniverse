@@ -10,6 +10,8 @@ from ._shared_client import get_shared_client
 
 def KEGG_get_brite_hierarchy(
     hierarchy_id: str,
+    branch: Optional[str] = None,
+    max_depth: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,6 +24,10 @@ def KEGG_get_brite_hierarchy(
     ----------
     hierarchy_id : str
         KEGG BRITE hierarchy ID. Examples: 'ko01000' (Enzymes), 'ko01001' (Protein ki...
+    branch : str
+        Return only the nodes whose name starts with this text, e.g. '2.7.11' in ko01...
+    max_depth : int
+        Return only this many levels; a node that was cut carries 'hidden_children', ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -36,7 +42,15 @@ def KEGG_get_brite_hierarchy(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"hierarchy_id": hierarchy_id}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {
+            "hierarchy_id": hierarchy_id,
+            "branch": branch,
+            "max_depth": max_depth,
+        }.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "KEGG_get_brite_hierarchy",

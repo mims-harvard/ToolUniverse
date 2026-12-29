@@ -26,6 +26,7 @@ from urllib.parse import unquote
 
 import requests
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import get_user_cache_dir
@@ -872,9 +873,9 @@ class ANMFNeonatalFormularyTool(BaseTool):
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
             if self.operation == "search":
-                return self._search(arguments)
+                return with_success_status(self._search(arguments))
             if self.operation == "get_monograph":
-                return self._get_monograph(arguments)
+                return with_success_status(self._get_monograph(arguments))
             return {"status": "error", "error": f"Unknown operation: {self.operation}"}
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"ANMF request failed: {e}"}

@@ -10,14 +10,18 @@ from __future__ import annotations
 import logging
 import os
 import pickle
+import shlex
 import shutil
 import sqlite3
+import stat
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, Optional, Tuple
+
+from ..utils import open_to_everybody, owned_by_another_user, taken_by_another_user
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +44,53 @@ def _sqlite_temp_folder() -> str:
         if folder and os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK):
             return folder
     return "."
+
+
+class UntrustedCacheFile(PermissionError):
+    """Somebody else could have written the entries, and reading them runs code."""
+
+
+def _trusted_path(path: str) -> str:
+    """``path`` without links; raises if another user can have written the cache there.
+
+    The files beside it count too: sqlite takes over what a log holds. So does the
+    folder: where everybody can replace files, a log can come and go between two
+    looks at it.
+    """
+    if not hasattr(os, "geteuid"):  # Windows has no such owners and modes
+        return path
+    path = os.path.abspath(path)
+    real = os.path.realpath(path)
+    files = [real + ending for ending in ("", "-wal", "-shm", "-journal")]
+    problem = None
+    taken = taken_by_another_user(os.path.dirname(path))
+    above = [taken] if taken else []
+    for name in (*above, os.path.dirname(path), os.path.dirname(real), path, *files):
+        with suppress(FileNotFoundError):
+            if owned_by_another_user(name):
+                problem = (
+                    f"{name} belongs to user {os.stat(name).st_uid}, and this process "
+                    f"runs as user {os.geteuid()}"
+                )
+            elif name in files and os.stat(name).st_mode & stat.S_IWOTH:
+                problem = f"everybody can write to {name}"
+        if problem:
+            break
+    else:
+        folder = open_to_everybody(os.path.dirname(path)) or open_to_everybody(
+            os.path.dirname(real)
+        )
+        if not folder:
+            return real
+        problem = (
+            f"everybody can replace the files in {folder} "
+            f"(`chmod o-w {shlex.quote(folder)}` changes that)"
+        )
+    raise UntrustedCacheFile(
+        f"{problem}. A cache entry can run code when it is read, so nobody else may "
+        "be able to write one. Set TOOLUNIVERSE_CACHE_PATH to a file in a folder of "
+        "your own"
+    )
 
 
 @dataclass
@@ -112,17 +163,29 @@ class PersistentCache:
         return self._open_read_conn
 
     def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(
-            self.path,
+        path = _trusted_path(self.path)
+        with suppress(OSError):  # there already, or sqlite says what is wrong
+            # For this user only, also where the process's umask is open to everybody
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        connection = sqlite3.connect(
+            path,  # the one that was checked: a link in between can change meanwhile
             timeout=BUSY_TIMEOUT,
             check_same_thread=False,
             isolation_level=None,  # autocommit
         )
+        try:
+            # Once more after the files are open: one could have appeared meanwhile
+            connection.execute("PRAGMA schema_version").fetchone()
+            _trusted_path(self.path)
+        except BaseException:
+            connection.close()
+            raise
+        return connection
 
     def _init_storage(self):
         directory = os.path.dirname(self.path)
         if directory:
-            os.makedirs(directory, exist_ok=True)
+            os.makedirs(directory, mode=0o700, exist_ok=True)
         self._open_conn = self._connect()
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA synchronous=NORMAL;")

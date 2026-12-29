@@ -131,6 +131,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -348,6 +352,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -555,6 +563,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -762,6 +774,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -972,6 +988,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1186,6 +1206,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1422,6 +1446,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1585,6 +1613,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1747,6 +1779,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -1982,6 +2018,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2194,6 +2234,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2406,6 +2450,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2621,6 +2669,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -2840,6 +2892,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3081,6 +3137,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3245,6 +3305,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3418,6 +3482,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {
@@ -3593,6 +3661,10 @@
         {
           "type": "object",
           "properties": {
+            "status": {
+              "type": "string",
+              "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+            },
             "results": {
               "type": "array",
               "items": {

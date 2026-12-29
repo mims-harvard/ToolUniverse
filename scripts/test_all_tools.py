@@ -413,6 +413,10 @@ def _format_result_status(result: Dict[str, Any]) -> str:
                 "skipped_llm_provider",
                 "need a working LLM provider (set LLM_PROVIDER_WORKING=1)",
             ),
+            (
+                "skipped_opt_in",
+                "are off unless the operator switches them on",
+            ),
         )
         accounted = 0
         for key, phrase in named:
@@ -658,6 +662,7 @@ _OUTPUT_LABELS: List[Tuple[str, str]] = [
     ("Skipped missing binary:", "skipped_missing_binary"),
     ("Skipped no examples:", "skipped_no_examples"),
     ("Skipped llm provider:", "skipped_llm_provider"),
+    ("Skipped opt in:", "skipped_opt_in"),
 ]
 
 

@@ -2,7 +2,7 @@
   {
     "name": "ZINC_get_compound",
     "type": "ZincTool",
-    "description": "Get the structure and computed properties for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (https://cartblanche22.docking.org/substance/{id}.json). Returns SMILES, molecular formula, molecular weight (mwt), calculated LogP, heavy/hetero atom counts, ring count, InChI, InChIKey, source database (zinc20/zinc22), and the number of vendor catalogs offering it (n_catalogs). Use ZINC_get_purchasable for the full vendor/price list, or ZINC_search_by_smiles to find a ZINC ID from a structure. Replaces the retired zinc15.docking.org service.",
+    "description": "Get the structure and computed properties for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (https://cartblanche22.docking.org/substance/{id}.json). Returns SMILES, molecular formula, molecular weight (mwt), calculated LogP, heavy/hetero atom counts, ring count, InChI, InChIKey, source database (zinc20/zinc22), and the number of vendor catalogs offering it (n_catalogs). Use ZINC_get_purchasable for the full vendor/price list, or ZINC_search_by_smiles to find a ZINC ID from a structure. Replaces the retired zinc15.docking.org service. CartBlanche is usually under a second but goes quiet for stretches (measured 2026-12-28: ten of twelve lookups a minute apart took 0.7 s, one took 29.4 s for the same answer), so this lookup waits up to 120 s before reporting the service as unreachable; a timeout is an outage, never an answer about the compound.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -137,7 +137,7 @@
   {
     "name": "ZINC_get_purchasable",
     "type": "ZincTool",
-    "description": "Get the vendor/catalog purchasability and price list for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (the `catalogs` array of /substance/{id}.json). Returns each catalog's name, supplier code, price, quantity, unit, shipping estimate, purchasable flag, and order URL, plus a total vendor_count. Use this to check commercial availability of a known compound for virtual screening. Find a ZINC ID first with ZINC_search_by_smiles. Replaces the retired zinc15.docking.org service.",
+    "description": "Get the vendor/catalog purchasability and price list for a ZINC22 compound by its ZINC ID, via the CartBlanche22 API (the `catalogs` array of /substance/{id}.json). Returns each catalog's name, supplier code, price, quantity, unit, shipping estimate, purchasable flag, and order URL, plus a total vendor_count. Use this to check commercial availability of a known compound for virtual screening. Find a ZINC ID first with ZINC_search_by_smiles. Replaces the retired zinc15.docking.org service. CartBlanche is usually under a second but goes quiet for stretches (measured 2026-12-28: ten of twelve lookups a minute apart took 0.7 s, one took 29.4 s for the same answer), so this lookup waits up to 120 s before reporting the service as unreachable; a timeout is an outage, never an answer about the compound.",
     "parameter": {
       "type": "object",
       "properties": {

@@ -36,6 +36,7 @@ import requests
 from typing import Dict, Any
 from urllib.parse import parse_qs, urlparse
 from .base_tool import BaseTool
+from .interpro_api import not_found_message
 from .tool_registry import register_tool
 
 
@@ -218,8 +219,8 @@ class InterProMemberDBTool(BaseTool):
         if resp.status_code == 404:
             return None, {
                 "status": "error",
-                "error": "Not found in InterPro (HTTP 404). "
-                "Check the accession / database slug.",
+                "error": not_found_message(resp.url, ""),
+                "retriable": True,
             }
         if resp.status_code == 204:
             if empty_ok:

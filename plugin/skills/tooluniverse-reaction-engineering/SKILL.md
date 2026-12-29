@@ -32,7 +32,7 @@ This skill guides chemical reaction engineering calculations for ideal reactors 
 
 | Reference | Coverage | Use |
 |-----------|----------|-----|
-| RXNChemistry (`RXNChemistry_predict_reaction`) | Forward reaction prediction (ML, IBM RXN) | Predict product SMILES from reactants to identify reacting species |
+| IBM RXN, run locally (`run_rxn_forward_prediction`) | Forward reaction prediction (ML, IBM RXN) | Predict product SMILES from reactants to identify reacting species |
 | PubChem (`PubChem_get_compound_properties_by_CID`, `PubChem_get_CID_by_compound_name`) | Compound properties, identifiers | Resolve reactant/product names to CIDs and properties |
 | ChEMBL (`ChEMBL_get_molecule`, `ChEMBL_search_molecules`) | Molecule records, activities | Cross-validate compound identity |
 | NIST WebBook (conceptual reference) | Thermochemical data | Heat of reaction, heat capacities (reference only; not queried by this skill) |
@@ -57,13 +57,13 @@ Input (reaction, kinetics, target conversion or volume)
 
 | Tool | Input | Output | Use |
 |------|-------|--------|-----|
-| RXNChemistry_predict_reaction | reactant SMILES, reagent SMILES | predicted product SMILES, confidence | Identify product species for the reaction |
+| run_rxn_forward_prediction | reactant SMILES, reagent SMILES | predicted product SMILES, confidence | Identify product species for the reaction |
 | PubChem_get_CID_by_compound_name | compound name | CID, properties | Resolve names to identifiers |
 | PubChem_get_compound_properties_by_CID | CID | molecular weight, formula, etc. | Get species properties for mass balances |
 
 **Workflow:**
 
-1. If reaction is given by name/SMILES, use `RXNChemistry_predict_reaction` to confirm product(s).
+1. If reaction is given by name/SMILES, use `run_rxn_forward_prediction` to confirm product(s).
 2. Resolve each species to a PubChem CID for identity confirmation.
 3. Determine rate law from user-provided data (zero/first/second order) or state assumptions clearly.
 4. Record rate constant `k` at reference temperature `T_ref`.
@@ -148,7 +148,7 @@ Every reaction-engineering report must include:
 
 | Tool | Critical Parameter | Correct Name | Common Mistake |
 |------|-------------------|--------------|----------------|
-| RXNChemistry_predict_reaction | reactants | `reactants` (SMILES string) | passing names instead of SMILES |
+| run_rxn_forward_prediction | reactants | `reactants` (SMILES string) | passing names instead of SMILES |
 | PubChem_get_CID_by_compound_name | compound name | `name` | passing CID instead of name |
 | PubChem_get_compound_properties_by_CID | CID | `cid` | passing name instead of CID |
 
@@ -156,7 +156,7 @@ Every reaction-engineering report must include:
 
 | Primary | Fallback | Default |
 |---------|----------|---------|
-| RXNChemistry product prediction | Manual product specification by user | Cannot proceed; ask user |
+| IBM RXN product prediction | Manual product specification by user | Cannot proceed; ask user |
 | PubChem name→CID | ChEMBL molecule search | Report identity unresolved |
 | Kinetic data from user | State first-order assumption; flag clearly | Calculation marked as assumption-based |
 
@@ -166,7 +166,7 @@ Every reaction-engineering report must include:
 - Constant density assumed unless user provides expansion factor.
 - Isothermal operation assumed; adiabatic/non-isothermal energy balance not included.
 - Catalytic reactions (surface kinetics, deactivation) not covered.
-- RXNChemistry requires `RXN4CHEMISTRY_API_KEY`; without it, product prediction is unavailable.
+- `run_rxn_forward_prediction` runs IBM's RXN model on this machine: IBM's hosted service ended on 2026-10-28, and the tool only appears once the `rxn-sandbox` remote provider is set up (`skills/setup-rxn-sandbox-remote-tool`). Without it, product prediction is unavailable and no API key replaces it.
 - This skill provides design guidance and formulas; it does not execute the calculation automatically unless paired with a script.
 
 ## Summary

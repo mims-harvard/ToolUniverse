@@ -2,7 +2,7 @@
   {
     "name": "GTEx_get_median_gene_expression",
     "type": "GTExV2Tool",
-    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020); set dataset_id='gtex_v11' for the latest release (2026) or 'gtex_v10'; gene IDs are resolved to each dataset's own GENCODE version automatically, and unresolved genes or resolver failures return an error before the expression query instead of an empty success. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene.",
+    "description": "Get median gene expression levels across GTEx tissues. Returns median expression in TPM (Transcripts Per Million) for one or more genes across 54 tissue sites. Filter by specific tissues or get expression across all tissues. Defaults to GTEx V8 (2020); set dataset_id='gtex_v11' for the latest release (2026) or 'gtex_v10'; gene IDs are resolved to each dataset's own GENCODE version automatically, and unresolved genes or resolver failures return an error before the expression query instead of an empty success. Use for: tissue-specific expression profiling, identifying highly expressed genes, comparing expression patterns across tissues. Example: Get brain vs liver expression for TP53 gene. Each row is one tissue: median, tissueSiteDetailId and ontologyId. The dataset, the resolved GENCODE id, the gene symbol and the unit are the same for every tissue, so they are reported once in metadata.same_in_every_row instead of on each of the 54 rows, and metadata.query always records which versioned GENCODE id the gene identifier resolved to.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -70,25 +70,32 @@
             "type": "object",
             "properties": {
               "median": {
-                "type": "number"
+                "type": "number",
+                "description": "Median expression in this tissue, in `unit`."
               },
               "tissueSiteDetailId": {
-                "type": "string"
+                "type": "string",
+                "description": "GTEx tissue id, e.g. 'Adipose_Subcutaneous'."
               },
               "ontologyId": {
-                "type": "string"
+                "type": "string",
+                "description": "UBERON id of that tissue, e.g. 'UBERON:0002190'."
               },
               "datasetId": {
-                "type": "string"
+                "type": "string",
+                "description": "Always reported once in metadata.request_fixed_fields, never on the row: one call asks about one dataset and reports one unit."
               },
               "gencodeId": {
-                "type": "string"
+                "type": "string",
+                "description": "On every row. One call may ask about several genes, so this is not lifted out of the rows even when a single gene was asked for."
               },
               "geneSymbol": {
-                "type": "string"
+                "type": "string",
+                "description": "On every row. One call may ask about several genes, so this is not lifted out of the rows even when a single gene was asked for."
               },
               "unit": {
-                "type": "string"
+                "type": "string",
+                "description": "Always reported once in metadata.request_fixed_fields, never on the row: one call asks about one dataset and reports one unit."
               }
             }
           }

@@ -648,6 +648,11 @@ Builtin Tools
 .. toctree::
    :maxdepth: 1
 
+   TinyFish MCP Loader Tools <tinyfish_mcp_loader_tools>
+
+.. toctree::
+   :maxdepth: 1
+
    Tool Discovery Agents <tool_discovery_agents>
 
 .. toctree::
@@ -1713,13 +1718,14 @@ Tools by Type
 *Local Tools:*
   * list_tools (from :doc:`compact_mode_tools`)
 
-**MCPAutoLoaderTool** (5 tools)
+**MCPAutoLoaderTool** (6 tools)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 *Local Tools:*
   * mcp_auto_loader_boltz (from :doc:`boltz_mcp_loader_tools`)
   * mcp_auto_loader_expert_feedback (from :doc:`expert_feedback_tools`)
   * mcp_auto_loader_server1 (from :doc:`mcp_client_tools_example`)
+  * mcp_auto_loader_tinyfish (from :doc:`tinyfish_mcp_loader_tools`)
   * mcp_auto_loader_txagent (from :doc:`txagent_client_tools`)
   * mcp_auto_loader_uspto_downloader (from :doc:`uspto_downloader_tools`)
 

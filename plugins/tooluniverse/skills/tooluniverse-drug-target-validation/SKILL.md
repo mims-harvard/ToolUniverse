@@ -197,7 +197,7 @@ Assess clinical validation from approved drugs and clinical trials.
 **Key tools**:
 - `FDA_get_mechanism_of_action_by_drug_name` / `FDA_get_indications_by_drug_name`
 - `drugbank_get_targets_by_drug_name_or_drugbank_id` (ALL params required: `query`, `case_sensitive`, `exact_match`, `limit`)
-- `search_clinical_trials` (`query_term` REQUIRED)
+- `search_clinical_trials` (nothing required; `condition` alone works)
 - `OpenTargets_get_drug_warnings_by_chemblId` / `OpenTargets_get_drug_adverse_events_by_chemblId`
 
 ### Phase 5: Safety (0-20 pts)

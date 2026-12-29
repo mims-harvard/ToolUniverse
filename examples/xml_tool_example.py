@@ -31,7 +31,7 @@ test_queries = [
         },
     },
     {
-        "name": "drugbank_get_drug_basic_info_by_drug_name_or_drugbank_id",
+        "name": "drugbank_get_drug_basic_info_by_drug_name_or_id",
         "arguments": {"query": "lovastatin", "limit": 2},
     },
     {
@@ -55,7 +55,7 @@ test_queries = [
         "arguments": {"query": "receptor antagonist", "limit": 1},
     },
     {
-        "name": "drugbank_get_drug_interactions_by_drug_name_or_drugbank_id",
+        "name": "drugbank_get_drug_interactions_by_drug_name_or_id",
         "arguments": {"query": "carbidopa", "limit": 1},
     },
     {
@@ -79,7 +79,7 @@ test_queries = [
         "arguments": {"query": "caffeine", "limit": 1},
     },
     {
-        "name": "drugbank_get_drug_references_by_drug_name_or_drugbank_id",
+        "name": "drugbank_get_drug_references_by_drug_name_or_id",
         "arguments": {"query": "aspirin", "limit": 1},
     },
     {

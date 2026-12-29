@@ -64,7 +64,7 @@ Verified tool signatures, response structures, and troubleshooting.
 | `OpenTargets_get_drug_indications_by_chemblId` | `chemblId: str` | `{data: {drug: {indications: {count, rows: [{maxClinicalStage, disease: {id, name}}]}}}}`; only rows with `maxClinicalStage` `APPROVAL` are approved uses |
 | `OpenTargets_get_associated_diseases_by_drug_chemblId` | `chemblId: str` | `{data: {drug: {indications: {count, rows: [{maxClinicalStage, disease: {id, name}}]}}}}` (same rows as above; no `linkedDiseases` key) |
 | `CTD_get_chemical_diseases` | `input_terms: str` | `{data: [{ChemicalName, DiseaseName, DirectEvidence}]}` |
-| `search_clinical_trials` | `query_term: str` (REQUIRED), `condition: str`, `pageSize: int` | `{studies: [{NCT ID, brief_title, ...}]}` |
+| `search_clinical_trials` | `query_term: str`, `condition: str`, `pageSize: int` (none required) | `{studies: [{NCT ID, brief_title, ...}]}` |
 
 ## Pathway Analysis Tools
 | Tool | Key Parameters | Response Structure |

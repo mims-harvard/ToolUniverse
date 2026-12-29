@@ -161,6 +161,27 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # No workflow ran scripts/check_skill_tool_calls.py. The nearest thing was
+      # one unit test that pointed it at examples/ alone, so skills/ and docs/
+      # -- the two directories the script is named for, and by far the larger
+      # ones -- were never checked at all, and compose_scripts/ was outside the
+      # script's own default scope. That last one is where the rot was: seven
+      # wrong calls, among them an argument the code executor refuses outright,
+      # in Python that runs rather than prose that is merely read.
+      #
+      # The checker reads the schemas out of src/tooluniverse/data/*.json and
+      # parses the sources with ast, importing nothing, so it runs here, before
+      # the apt and uv installs, and a bad reference fails in under a minute
+      # instead of after the full suite.
+      - name: Do the tool calls in skills, examples, docs and compose scripts exist?
+        run: python scripts/check_skill_tool_calls.py
+
+      # Orphaned the same way and guarding the same class of rot: prose that
+      # still names a command or a tool count the code moved on from. Also
+      # import-free, so it belongs beside the step above.
+      - name: Do the docs still use deprecated wording?
+        run: python scripts/validate_documentation.py
+
       # `ubuntu-latest` moved to 26.04 (resolute) and two of these packages
       # stopped existing there, so apt exited 100 and the job died before it
       # could run anything. Checked on Ubuntu's own package index rather than
@@ -250,6 +271,15 @@ jobs:
 
       - name: Validate documentation examples
         run: python docs/validate_examples.py --check-imports
+
+      # The third orphaned static gate. Open Targets renames and drops fields,
+      # and a script that reads the old name with .get() reports "none found"
+      # rather than failing, so this one is checked against the GraphQL queries
+      # in the tool configs. It needs graphql-core, which the install above
+      # provides, so unlike the two gates near the top of this job it cannot run
+      # before the dependencies are in place.
+      - name: Do the documented Open Targets fields exist?
+        run: python scripts/check_open_targets_fields.py
 
       - name: Run core tests (unit + integration)
         # `-n logical` and not `-n auto`: with psutil installed, auto counts

@@ -347,34 +347,26 @@ def _mgnify_downloads_tool():
 
 
 _MGNIFY_DOWNLOADS_FAKE = {
-    "data": [
+    "accession": "MGYA00585482",
+    "pipeline_version": "V5",
+    "downloads": [
         {
-            "id": "ERZ2272727_FASTA_predicted_cds.faa.gz",
-            "attributes": {
-                "alias": "ERZ2272727_FASTA_predicted_cds.faa.gz",
-                "description": {
-                    "label": "Predicted CDS (aa)",
-                    "description": "Predicted coding sequences",
-                },
-                "file-format": {"name": "FASTA", "compression": True},
-                "group-type": "Sequence data",
-            },
-            "links": {
-                "self": "https://www.ebi.ac.uk/metagenomics/api/v1/analyses/MGYA00585482/file/ERZ2272727_FASTA_predicted_cds.faa.gz?format=json"
-            },
+            "file_type": "fasta",
+            "download_type": "Sequence data",
+            "short_description": "Predicted CDS (aa)",
+            "long_description": "Predicted coding sequences",
+            "alias": "ERZ2272727_FASTA_predicted_cds.faa.gz",
+            "url": "https://ftp.ebi.ac.uk/pub/ERZ2272727_FASTA_predicted_cds.faa.gz",
         },
         {
-            "id": "ERZ2272727_FASTA_emapper.annotations.tsv.gz",
-            "attributes": {
-                "alias": "ERZ2272727_FASTA_emapper.annotations.tsv.gz",
-                "description": {"label": "eggNOG annotation", "description": "eggNOG"},
-                "file-format": {"name": "TSV", "compression": True},
-                "group-type": "Functional analysis",
-            },
-            "links": {"self": "https://example/eggnog"},
+            "file_type": "tsv",
+            "download_type": "Functional analysis",
+            "short_description": "eggNOG annotation",
+            "long_description": "eggNOG",
+            "alias": "ERZ2272727_FASTA_emapper.annotations.tsv.gz",
+            "url": "https://example/eggnog",
         },
     ],
-    "meta": {"pagination": {"count": 25}},
 }
 
 
@@ -396,11 +388,9 @@ class TestMGnifyAnalysisDownloads(unittest.TestCase):
         self.assertEqual(first["label"], "Predicted CDS (aa)")
         self.assertEqual(first["file_format"], "FASTA")
         self.assertTrue(first["compression"])
-        self.assertTrue(
-            first["download_url"].endswith("predicted_cds.faa.gz?format=json")
-        )
-        self.assertEqual(result["metadata"]["total_results"], 25)
-        self.assertIn("/analyses/MGYA00585482/downloads", get.call_args[0][0])
+        self.assertTrue(first["download_url"].endswith("predicted_cds.faa.gz"))
+        self.assertEqual(result["metadata"]["total_results"], 2)
+        self.assertIn("/api/v2/analyses/MGYA00585482", get.call_args[0][0])
 
     def test_missing_analysis_id_returns_error(self):
         """A missing analysis_id yields an error envelope."""

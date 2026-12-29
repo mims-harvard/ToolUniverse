@@ -85,24 +85,24 @@
   },
   {
     "name": "BIOCYC_EMAIL",
-    "requirement": "required",
+    "requirement": "optional",
     "type": "secret",
     "domain": "Biological Pathways",
     "register_url": "https://biocyc.org/signup.shtml",
-    "purpose": "BioCyc account email \u2014 unlocks MetaCyc pathway/compound/reaction web services.",
-    "without": "MetaCyc tools are blocked without an account (paired with the password).",
+    "purpose": "BioCyc account email -- optional. BioCyc's web services answer anonymous requests; an account lifts the anonymous rate limits.",
+    "without": "MetaCyc tools still answer anonymously; heavy use may be throttled.",
     "used_by": [
       "metacyc_tools.json"
     ]
   },
   {
     "name": "BIOCYC_PASSWORD",
-    "requirement": "required",
+    "requirement": "optional",
     "type": "secret",
     "domain": "Biological Pathways",
     "register_url": "https://biocyc.org/signup.shtml",
-    "purpose": "BioCyc account password \u2014 authenticates the MetaCyc web-service session.",
-    "without": "Required together with the BioCyc email.",
+    "purpose": "BioCyc account password -- optional, used together with the email to authenticate the web-service session.",
+    "without": "MetaCyc tools still answer anonymously.",
     "used_by": [
       "metacyc_tools.json"
     ]
@@ -118,6 +118,18 @@
     "used_by": [
       "biogrid_tools.json",
       "biogridorcs_tools.json"
+    ]
+  },
+  {
+    "name": "BIOPORTAL_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Clinical & Safety",
+    "register_url": "https://bioportal.bioontology.org/",
+    "purpose": "Your own rate allowance for BioPortal's 900+ biomedical ontologies (search, concept lookup, Annotator, hierarchy).",
+    "without": "The BioPortal tools fall back to a key shared by every ToolUniverse install, whose rate allowance is shared with it.",
+    "used_by": [
+      "bioportal_tools.json"
     ]
   },
   {
@@ -425,6 +437,19 @@
     ]
   },
   {
+    "name": "GENENETWORK_TOKEN",
+    "requirement": "required",
+    "type": "secret",
+    "domain": "Genetics & Variants",
+    "register_url": "https://auth.genenetwork.org/",
+    "purpose": "Read GeneNetwork's species, groups, datasets, traits and sample data. GeneNetwork closed its /api/v_pre1 endpoints behind a bearer token, and every path now answers 401 without one.",
+    "without": "GeneNetwork answers 401 on every endpoint, so none of these tools can read anything.",
+    "used_by": [
+      "genenetwork_ext_tools.json",
+      "genenetwork_tools.json"
+    ]
+  },
+  {
     "name": "GENOMIC_INTELLIGENCE_API_KEY",
     "requirement": "optional",
     "type": "api_key",
@@ -619,7 +644,7 @@
     "domain": "Drugs & Chemistry",
     "register_url": "https://www.oncokb.org/apiAccess",
     "purpose": "Annotate cancer variants with oncogenicity and matched therapy implications.",
-    "without": "Runs in demo mode (BRAF, TP53, ROS1 only) without a token.",
+    "without": "Answers nothing without a token: every endpoint but /info replies HTTP 401.",
     "used_by": [
       "oncokb_tools.json"
     ]
@@ -778,18 +803,6 @@
     "without": "Leave blank unless you run your own RFdiffusion2 server.",
     "used_by": [
       "rfdiffusion2_mcp_loader_tools.json"
-    ]
-  },
-  {
-    "name": "RXN4CHEMISTRY_API_KEY",
-    "requirement": "required",
-    "type": "secret",
-    "domain": "Drugs & Chemistry",
-    "register_url": "https://rxn.app.accelerate.science",
-    "purpose": "IBM RXN for Chemistry API key \u2014 runs ML forward reaction prediction and retrosynthesis.",
-    "without": "RXN tools return a clear missing-key error and cannot run predictions.",
-    "used_by": [
-      "rxn_chemistry_tools.json"
     ]
   },
   {

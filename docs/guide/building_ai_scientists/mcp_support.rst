@@ -86,7 +86,7 @@ Pass with ``--tools-file tools.txt``.
        "summary_style": "concise"
      },
      "FileSaveHook": {
-       "output_dir": "/tmp/tu_outputs",
+       "output_dir": "~/.cache/tooluniverse/outputs",
        "filename_template": "{tool}_{timestamp}.json"
      }
    }

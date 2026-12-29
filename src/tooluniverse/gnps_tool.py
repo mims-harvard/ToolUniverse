@@ -17,7 +17,13 @@ from .base_tool import BaseTool
 from .tool_registry import register_tool
 
 GNPS_USI_BASE_URL = "https://metabolomics-usi.gnps2.org"
+# GNPS2 now names library.gnps2.org as the home of its libraries and says that
+# external.gnps2.org "keeps working for now". The new address answers the same
+# path but leaves out who measured the spectrum, on what instrument, from what
+# source, the CAS number, the PubMed id and the MS level, so the old address is
+# asked first and the new one when the old one does not answer.
 GNPS_SPECTRUM_URL = "https://external.gnps2.org/gnpsspectrum"
+GNPS_LIBRARY_SPECTRUM_URL = "https://library.gnps2.org/gnpsspectrum"
 GNPS_NPCLASSIFIER_URL = "https://npclassifier.gnps2.org/classify"
 
 
@@ -219,14 +225,7 @@ class GNPSTool(BaseTool):
                 "error": "spectrum_id parameter is required (e.g., 'CCMSLIB00005435737')",
             }
 
-        response = requests.get(
-            GNPS_SPECTRUM_URL,
-            params={"SpectrumID": spectrum_id},
-            timeout=self.timeout,
-        )
-        response.raise_for_status()
-        raw = response.json()
-
+        raw = self._fetch_spectrum(spectrum_id)
         annotations = raw.get("annotations") or []
         if not annotations:
             return {
@@ -236,37 +235,69 @@ class GNPSTool(BaseTool):
 
         ann = annotations[0]
         spectrum_info = raw.get("spectruminfo") or {}
-        record = {
-            "spectrum_id": ann.get("SpectrumID") or spectrum_id,
-            "compound_name": ann.get("Compound_Name"),
-            "adduct": ann.get("Adduct"),
-            "smiles": ann.get("Smiles"),
-            "inchi": ann.get("INCHI"),
-            "inchi_key": ann.get("INCHI_AUX"),
-            "ion_source": ann.get("Ion_Source"),
-            "instrument": ann.get("Instrument"),
-            "ion_mode": ann.get("Ion_Mode"),
-            "precursor_mz": ann.get("Precursor_MZ"),
-            "charge": ann.get("Charge"),
-            "compound_source": ann.get("Compound_Source"),
-            "pi": ann.get("PI"),
-            "data_collector": ann.get("Data_Collector"),
-            "cas_number": ann.get("CAS_Number"),
-            "pubmed_id": ann.get("Pubmed_ID"),
-            "library_membership": spectrum_info.get("library_membership"),
-            "ms_level": spectrum_info.get("ms_level"),
-            "annotations": annotations,
-        }
+        record = {"spectrum_id": ann.get("SpectrumID") or spectrum_id}
+        not_provided = []
+        for field, (source, key) in {
+            "compound_name": (ann, "Compound_Name"),
+            "adduct": (ann, "Adduct"),
+            "smiles": (ann, "Smiles"),
+            "inchi": (ann, "INCHI"),
+            "inchi_key": (ann, "INCHI_AUX"),
+            "ion_source": (ann, "Ion_Source"),
+            "instrument": (ann, "Instrument"),
+            "ion_mode": (ann, "Ion_Mode"),
+            "precursor_mz": (ann, "Precursor_MZ"),
+            "charge": (ann, "Charge"),
+            "compound_source": (ann, "Compound_Source"),
+            "pi": (ann, "PI"),
+            "data_collector": (ann, "Data_Collector"),
+            "cas_number": (ann, "CAS_Number"),
+            "pubmed_id": (ann, "Pubmed_ID"),
+            "library_membership": (spectrum_info, "library_membership"),
+            "ms_level": (spectrum_info, "ms_level"),
+        }.items():
+            if key not in source and field == "inchi_key":
+                key = "InChIKey_smiles"  # its name on library.gnps2.org
+            if key not in source and field == "library_membership":
+                source = ann  # where library.gnps2.org has it
+            if key not in source:
+                not_provided.append(field)
+            record[field] = source.get(key)
+        record["annotations"] = annotations
 
-        return {
-            "status": "success",
-            "data": record,
-            "metadata": {
-                "source": "GNPS Library (gnps2)",
-                "query": spectrum_id,
-                "endpoint": "get_library_record",
-            },
+        metadata = {
+            "source": "GNPS Library (gnps2)",
+            "query": spectrum_id,
+            "endpoint": "get_library_record",
         }
+        if not_provided:
+            metadata["fields_not_provided"] = not_provided
+            metadata["note"] = (
+                "These fields are null because the GNPS address that answered does "
+                "not have them, not because the record lacks them. When "
+                "library.gnps2.org answers, names, structures and precursor m/z "
+                "are its cleaned values and can differ from the submitted ones."
+            )
+        return {"status": "success", "data": record, "metadata": metadata}
+
+    def _fetch_spectrum(self, spectrum_id: str) -> Dict[str, Any]:
+        """Read one library spectrum; {} when GNPS says it has no such record."""
+        params = {"SpectrumID": spectrum_id}
+        try:
+            response = requests.get(
+                GNPS_SPECTRUM_URL, params=params, timeout=self.timeout
+            )
+            response.raise_for_status()
+            return response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            pass  # unknown there, or no answer: the new address decides
+        response = requests.get(
+            GNPS_LIBRARY_SPECTRUM_URL, params=params, timeout=self.timeout
+        )
+        if response.status_code == 404 and "not found" in response.text:
+            return {}
+        response.raise_for_status()
+        return response.json()
 
     def _npclassifier(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """NP Classifier: de novo natural-product biosynthetic classification from SMILES."""

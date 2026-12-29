@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .http_utils import request_with_retry, upstream_reason_suffix
 from .tool_registry import register_tool
@@ -202,4 +203,4 @@ class RCSBTool(BaseTool):
             missing = [i for i in ids if i not in answered and i[-4:] not in answered]
             if missing:
                 result["not_found"] = missing
-        return result
+        return with_success_status(result)

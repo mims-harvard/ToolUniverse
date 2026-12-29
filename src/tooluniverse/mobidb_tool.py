@@ -7,16 +7,35 @@ integrating curated data from DisProt, predicted disorder from MobiDB-lite,
 and structural data from PDB to provide a consensus view of intrinsically
 disordered regions, linear interacting peptides (LIPs), and binding modes.
 
-API: https://mobidb.org/api/download
+API: https://mobidb.org/api/v1 (description: https://mobidb.org/api/openapi.json)
 No authentication required.
 """
 
 import requests
 from typing import Dict, Any, Optional
+from urllib.parse import quote
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 
-MOBIDB_BASE_URL = "https://mobidb.org/api/download"
+# MobiDB calls /api/download a compatibility endpoint and asks new integrations
+# to use the v1 resources.
+MOBIDB_BASE_URL = "https://mobidb.org/api/v1"
+
+# Which annotation sets each tool reads. A protein can have well over a thousand
+# sets (one per PDB chain), so only these are asked for.
+_ANNOTATION_FILTERS = {
+    "get_protein": {
+        "feature": "disorder,lip,ptm",
+        "source": "mobidb_lite,disprot,merge,uniprot",
+    },
+    "get_consensus": {
+        "feature": (
+            "disorder,phase_separation,binding_mode_disorder_to_disorder,"
+            "binding_mode_disorder_to_order,binding_mode_context_dependent"
+        ),
+        "evidence": "curated,prediction",
+    },
+}
 
 
 @register_tool("MobiDBTool")
@@ -63,29 +82,56 @@ class MobiDBTool(BaseTool):
             return {"status": "error", "error": f"Unexpected error: {str(e)}"}
 
     def _fetch_protein_json(self, accession: str) -> Optional[Dict[str, Any]]:
-        """GET the MobiDB download endpoint for an accession and parse JSON.
+        """Read one protein and its annotation sets from MobiDB v1.
 
-        Returns None if MobiDB has no data for this accession.
-
-        Fix-R16C-1: for an unrecognized identifier MobiDB returns HTTP 200
-        with a completely empty body (confirmed live, e.g. a UniProt entry
-        name like "SNCA_HUMAN" instead of an accession like "P37840") rather
-        than a 404 -- so raise_for_status() never fires, and the previous
-        code called response.json() directly, letting a raw
-        json.JSONDecodeError ("Expecting value: line 1 column 1") leak
-        through as an opaque "Unexpected error" instead of an actionable
-        not-found message.
+        Returns None if MobiDB has no record for this accession. The result is
+        keyed the way MobiDB names its annotation sets ("curated-lip-merge"),
+        with regions as [start, end] pairs, both 1-based and inclusive.
         """
+        url = f"{MOBIDB_BASE_URL}/protein/{quote(str(accession), safe='')}"
         response = requests.get(
-            MOBIDB_BASE_URL,
-            params={"acc": accession, "format": "json"},
-            allow_redirects=True,
+            url, params={"include_sequence": "true"}, timeout=self.timeout
+        )
+        if response.status_code == 404 and "PROTEIN_NOT_FOUND" in response.text:
+            return None
+        response.raise_for_status()
+        record = response.json()
+
+        response = requests.get(
+            f"{url}/annotation-sets",
+            params=_ANNOTATION_FILTERS[self.endpoint],
             timeout=self.timeout,
         )
         response.raise_for_status()
-        if not response.text.strip():
-            return None
-        return response.json()
+        annotation_sets = response.json()["annotation_sets"]
+
+        protein = record.get("protein") or {}
+        data = {
+            "acc": record["accession"],
+            "gene": protein.get("gene"),
+            "name": protein.get("name"),
+            "reviewed": protein.get("reviewed"),
+            "localization": protein.get("localization") or [],
+            "organism": (record.get("organism") or {}).get("name"),
+            "length": record.get("length"),
+            "sequence": record.get("sequence"),
+        }
+        for entry in annotation_sets:
+            regions = entry.get("regions") or []
+            pairs = [[region["start"], region["end"]] for region in regions]
+            if entry["annotation_id"] == "ptms":
+                data["ptms"] = {
+                    "names": [region.get("label") for region in regions],
+                    "positions": pairs,
+                }
+                continue
+            coverage = entry.get("stored_coverage") or {}
+            data[entry["annotation_id"]] = {
+                "regions": pairs,
+                "content_count": coverage.get("content_count"),
+                "content_fraction": coverage.get("content_fraction"),
+            }
+        return data
 
     @staticmethod
     def _not_found_error(accession: str) -> Dict[str, Any]:

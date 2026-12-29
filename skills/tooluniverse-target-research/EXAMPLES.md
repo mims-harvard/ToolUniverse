@@ -614,7 +614,7 @@ def validate_target(gene_symbol, disease_area='cancer'):
     # 3. FUNCTIONAL EVIDENCE
     # Pathways
     pathways = tu.tools.Reactome_map_uniprot_to_pathways(uniprot_id='P11802')
-    go_terms = tu.tools.GO_get_annotations_for_gene(gene_id='CDK4')  # gene symbol (a UniProtKB: id finds nothing)
+    go_terms = tu.tools.GO_get_annotations_for_gene(gene_id='CDK4')  # gene symbol, UniProt accession ('P11802') or prefixed id ('UniProtKB:P11802')
     validation_results['function'] = {
         'pathways': pathways,
         'go_terms': go_terms

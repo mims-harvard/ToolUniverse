@@ -41,6 +41,7 @@ Use ``get_tool_info`` only for a name that came from ``list_tools`` or
 
 import json
 import re
+from .answer_status import with_success_status
 from .base_tool import BaseTool, null_result_error, undeclared_arguments
 from .tool_record import is_filled, peek
 from .tool_registry import register_tool
@@ -237,7 +238,7 @@ class GrepToolsTool(BaseTool):
                     {"name": name, "missing_api_keys": excluded[name]}
                     for name in gated_matches
                 ]
-        return result
+        return with_success_status(result)
 
 
 @register_tool("ListTools")
@@ -255,6 +256,14 @@ class ListToolsTool(BaseTool):
         self.tooluniverse = tooluniverse
 
     def run(self, arguments):
+        """Every mode's listing, with the ``status`` a caller reads.
+
+        Nine of the eleven returns below build a listing and none carried one,
+        while the same method's refusals all did.
+        """
+        return with_success_status(self._list(arguments))
+
+    def _list(self, arguments):
         """
         List tools with configurable output format via mode parameter.
 
@@ -878,14 +887,16 @@ class GetToolInfoTool(BaseTool):
 
                 # Return single tool directly, or batch format
                 if is_single:
-                    return results[0]
+                    return with_success_status(results[0])
                 else:
                     found_count = sum(1 for r in results if "error" not in r)
-                    return {
-                        "total_requested": len(tool_names),
-                        "total_found": found_count,
-                        "tools": results,
-                    }
+                    return with_success_status(
+                        {
+                            "total_requested": len(tool_names),
+                            "total_found": found_count,
+                            "tools": results,
+                        }
+                    )
 
             else:  # detail_level == "full"
                 # Use existing methods for full definitions
@@ -908,7 +919,7 @@ class GetToolInfoTool(BaseTool):
                             "status": "error",
                             "error": error,
                         }
-                    return _without_server_details(tool_config)
+                    return with_success_status(_without_server_details(tool_config))
                 else:
                     # Batch: use get_tool_specification_by_names
                     tools_definitions = (
@@ -930,11 +941,13 @@ class GetToolInfoTool(BaseTool):
                         _without_server_details(tool) for tool in tools_definitions
                     ] + missing_tools
 
-                    return {
-                        "total_requested": len(tool_names),
-                        "total_found": len(tools_definitions),
-                        "tools": all_tools,
-                    }
+                    return with_success_status(
+                        {
+                            "total_requested": len(tool_names),
+                            "total_found": len(tools_definitions),
+                            "tools": all_tools,
+                        }
+                    )
 
         except Exception as e:
             elapsed = time.time() - start_time

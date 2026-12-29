@@ -1,7 +1,8 @@
 """MAGICapp guideline list with search.
 
 ``GET /api/v1/guidelines`` returns the 15 most recently published public
-guidelines unless ``limit`` and ``offset`` are given: 15 of 464 on 2026-10-22,
+guidelines unless ``limit`` and ``offset`` are given: 15 of the 467 public
+guidelines when last counted (2026-12-28),
 so ``MAGICapp_list_guidelines`` could never show most of the catalogue and an
 agent had no way to find a guideline on its topic. The API has no search
 endpoint (``/guidelines/search`` answers 400), so this tool reads the whole
@@ -56,7 +57,9 @@ ROW_FIELDS = (
     "startDate",
     "lastEdit",
     "versionLabel",
-    # False when publishedId is a superseded published version.
+    # The API reports this false for every public guideline (467 of 467 on
+    # 2026-12-28, none true), so it does not mark a row as superseded. It is
+    # carried because the API answers it, not because it distinguishes rows.
     "isLatestPublished",
     "publishedPicoCount",
     "publishedRecommendationCount",
@@ -187,8 +190,11 @@ class MAGICappGuidelineListTool(BaseRESTTool):
             "MAGICapp_get_sections or MAGICapp_get_guideline (guidelineId is the unpublished draft)",
             "dates": "publishDate is the guideline's own date and can be years "
             "before lastEdit; publishLastSearchDate is when the evidence was "
-            "last searched. isLatestPublished false means publishedId is a "
-            "superseded version.",
+            "last searched.",
+            "isLatestPublished": "The API answers false for every public "
+            "guideline (467 of 467 on 2026-12-28, none true), so false here "
+            "does not mean publishedId is superseded and the field separates "
+            "nothing. It is passed through as the API gave it.",
             "description_characters": DESCRIPTION_CHARACTERS,
         }
         if how == "any word":

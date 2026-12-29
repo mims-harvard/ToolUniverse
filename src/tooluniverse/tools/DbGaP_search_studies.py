@@ -22,7 +22,7 @@ def DbGaP_search_studies(
     Parameters
     ----------
     query : str
-        Study title keyword, e.g. 'diabetes', 'autism'.
+        Text that the study title contains anywhere, case ignored, e.g. 'diabetes', '...
     limit : int
         Max studies to return, 1-100. Default 25.
     stream_callback : Callable, optional

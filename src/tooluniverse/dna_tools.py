@@ -9,6 +9,7 @@ primer design, Gibson assembly design, and Golden Gate assembly design.
 No external API calls required. Pure Python implementation.
 """
 
+import itertools
 import math
 import re
 from typing import Dict, Any, List, Optional
@@ -86,7 +87,23 @@ STANDARD_CODON_TABLE = {
 COMPLEMENT = str.maketrans("ATGCatgc", "TACGtacg")
 
 # Codon frequency tables: species -> amino_acid -> preferred codon
-# Source: Codon Usage Database (highest-frequency codon per amino acid per species)
+#
+# The codon used most often across the whole coding genome of each species, not
+# the codon preferred by its highly expressed genes. Those two answers differ for
+# most amino acids (E. coli genome-wide Ala is GCG; its ribosomal proteins use
+# GCT), so the distinction decides every entry here, and CAI_REFERENCE below is
+# built on the same genome-wide basis. For E. coli and yeast the entries are the
+# top codon counted over the RefSeq reference coding sequences, GCF_000005845.2
+# (4317 CDS, 1,337,701 codons) and GCF_000146045.2 (6027 CDS, 2,935,661 codons);
+# they agree with CodonUsage_get_optimal_codons, which reads the Codon Usage
+# Database live.
+#
+# Three entries are left as they stand because the two codons are measured so
+# close together that the dataset, not biology, decides which wins: human Arg
+# (AGA 0.2147 against AGG 0.2111) and mouse Pro (CCT 0.3060 against CCC 0.3034),
+# both counted from the Codon Usage Database for taxids 9606 and 10090, and
+# yeast Leu (TTA 0.280 against TTG 0.278). Their margins are near 0.003, where
+# the four entries this table had wrong were out by 0.017 to 0.170.
 CODON_FREQ_TABLES = {
     "human": {
         "A": "GCC",
@@ -113,15 +130,15 @@ CODON_FREQ_TABLES = {
     },
     "ecoli": {
         "A": "GCG",
-        "R": "CGT",
+        "R": "CGC",
         "N": "AAC",
         "D": "GAT",
         "C": "TGC",
         "Q": "CAG",
         "E": "GAA",
         "G": "GGC",
-        "H": "CAC",
-        "I": "ATC",
+        "H": "CAT",
+        "I": "ATT",
         "L": "CTG",
         "K": "AAA",
         "M": "ATG",
@@ -169,7 +186,7 @@ CODON_FREQ_TABLES = {
         "H": "CAT",
         "I": "ATT",
         "L": "TTG",
-        "K": "AAG",
+        "K": "AAA",
         "M": "ATG",
         "F": "TTT",
         "P": "CCA",
@@ -253,12 +270,12 @@ CAI_REFERENCE = {
         "GCC": 0.53,
         "GCT": 0.49,
         "GCA": 0.40,
-        "CGT": 1.0,
-        "CGC": 0.97,
-        "CGA": 0.38,
-        "CGG": 0.35,
-        "AGA": 0.10,
-        "AGG": 0.06,
+        "CGC": 1.0,
+        "CGT": 0.96,
+        "CGG": 0.24,
+        "CGA": 0.16,
+        "AGA": 0.09,
+        "AGG": 0.05,
         "AAC": 1.0,
         "AAT": 0.49,
         "GAT": 1.0,
@@ -273,11 +290,11 @@ CAI_REFERENCE = {
         "GGT": 0.75,
         "GGA": 0.28,
         "GGG": 0.24,
-        "CAC": 1.0,
-        "CAT": 0.69,
-        "ATC": 1.0,
-        "ATT": 0.92,
-        "ATA": 0.11,
+        "CAT": 1.0,
+        "CAC": 0.76,
+        "ATT": 1.0,
+        "ATC": 0.83,
+        "ATA": 0.14,
         "CTG": 1.0,
         "TTA": 0.20,
         "TTG": 0.18,
@@ -410,8 +427,8 @@ CAI_REFERENCE = {
         "CTC": 0.07,
         "CTG": 0.06,
         "CTA": 0.06,
-        "AAG": 1.0,
-        "AAA": 0.79,
+        "AAA": 1.0,
+        "AAG": 0.71,
         "ATG": 1.0,
         "TTT": 1.0,
         "TTC": 0.80,
@@ -1602,9 +1619,13 @@ class DNATool(BaseTool):
             # the CAI of the original sequence using an external tool (e.g., the
             # OPTIMIZER web server or CAI2 Python package).
             "cai_note": (
-                "CAI = 1.0 is expected: this tool selects the highest-frequency "
-                f"codon for each amino acid in {species}. To assess how much "
-                "your original sequence differed, compute its CAI independently."
+                "CAI = 1.0 is expected: this tool selects the highest-frequency codon "
+                f"for each amino acid in {species}, counted across the whole coding "
+                "genome rather than among highly expressed genes, so the result carries "
+                "the maximum reference weight by construction. The same choice is read "
+                "live from the Codon Usage Database by CodonUsage_get_optimal_codons. "
+                "To assess how much your original sequence differed, compute its CAI "
+                "independently."
             )
             if cai is not None
             else None,
@@ -2757,12 +2778,18 @@ class DNATool(BaseTool):
             "ATTC",
             "ATTG",
         ]
+
+        def hamming_dist(a: str, b: str) -> int:
+            return sum(c1 != c2 for c1, c2 in zip(a, b))
+
         # Filter to non-palindromic, non-RC-complement overhangs.
         # Two conditions must hold for safe Golden Gate assembly:
         #   (1) oh != rev_comp(oh)  — palindromic overhangs self-ligate
         #   (2) no two selected overhangs are RC complements of each other
         #       — if oh_A == rev_comp(oh_B), junction A can mis-ligate to
         #         junction B, producing incorrect assembly products
+        # Prefer a subset where every pair (including reverse complements) also
+        # differs by at least 2 bases to reduce single-mismatch mis-ligation.
         rc_free_overhangs: List[str] = []
         used_set: set = set()
         for oh in candidate_overhangs:
@@ -2792,7 +2819,51 @@ class DNATool(BaseTool):
                 ),
             }
 
-        overhangs = rc_free_overhangs[: n_parts + 1]
+        well_spaced_overhangs: List[str] = []
+        for oh in rc_free_overhangs:
+            if any(
+                hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                for prev in well_spaced_overhangs
+            ):
+                continue
+            well_spaced_overhangs.append(oh)
+
+        # Every overhang written out above begins with A, so the first base
+        # never separates two of them and the screened set runs out at 11, i.e.
+        # 10 parts. That is a property of the list, not of the >= 2 bp rule: the
+        # same rule reaches 25 overhangs over all 4-bp sequences, which is 24
+        # parts. Keep going there rather than drop to 1-bp-apart overhangs,
+        # which mis-ligate. The sequences above are tried first and in order, so
+        # an assembly the list already covered picks exactly what it picked
+        # before.
+        if len(well_spaced_overhangs) < n_parts + 1:
+            blocked = {
+                form for oh in well_spaced_overhangs for form in (oh, rev_comp(oh))
+            }
+            for oh in map("".join, itertools.product("ACGT", repeat=4)):
+                if len(well_spaced_overhangs) >= n_parts + 1:
+                    break
+                if oh in blocked or oh == rev_comp(oh):
+                    continue
+                if any(
+                    hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                    for prev in well_spaced_overhangs
+                ):
+                    continue
+                well_spaced_overhangs.append(oh)
+                blocked.add(oh)
+                blocked.add(rev_comp(oh))
+
+        min_distance_met = len(well_spaced_overhangs) >= n_parts + 1
+        if min_distance_met:
+            overhangs = well_spaced_overhangs[: n_parts + 1]
+        else:
+            overhangs = list(well_spaced_overhangs)
+            for oh in rc_free_overhangs:
+                if len(overhangs) >= n_parts + 1:
+                    break
+                if oh not in overhangs:
+                    overhangs.append(oh)
 
         if enzyme == "BSAI":
             # BsaI site: GGTCTCN where N is 1 bp spacer before the overhang
@@ -2891,13 +2962,22 @@ class DNATool(BaseTool):
             f"Final: 50°C 5 min, 80°C 10 min. "
             f"Overhangs are 4 bp non-palindromic sequences ensuring directional assembly."
         )
+        if not min_distance_met:
+            protocol_note += (
+                " Note: 24 parts is the most that 4-bp overhangs can carry while every "
+                "pair, each against the others and their reverse complements, differs "
+                "by at least 2 bp. This set is larger than that and so contains pairs "
+                "differing by 1 bp, which are the ones that mis-ligate. Assemble in two "
+                "steps instead, or move to longer overhangs."
+            )
 
+        data: Dict[str, Any] = {
+            "parts_with_overhangs": parts_with_overhangs,
+            "overhangs": overhangs,
+            "enzyme": enzyme_display,
+            "protocol_note": protocol_note,
+        }
         return {
             "status": "success",
-            "data": {
-                "parts_with_overhangs": parts_with_overhangs,
-                "overhangs": overhangs,
-                "enzyme": enzyme_display,
-                "protocol_note": protocol_note,
-            },
+            "data": data,
         }

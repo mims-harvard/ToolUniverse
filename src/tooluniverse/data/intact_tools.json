@@ -838,7 +838,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://www.ebi.ac.uk/ebisearch/ws/rest/intact",
+      "endpoint": "https://www.ebi.ac.uk/ebisearch/ws/rest/intact-interactions",
       "return_format": "JSON"
     },
     "return_schema": {

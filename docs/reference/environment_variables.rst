@@ -76,7 +76,7 @@ Control ToolUniverse's two-tier caching system (in-memory LRU + SQLite persisten
    export TOOLUNIVERSE_CACHE_ENABLED=false
    
    # Custom cache location with 1-hour expiration
-   export TOOLUNIVERSE_CACHE_PATH=/tmp/my_cache.sqlite
+   export TOOLUNIVERSE_CACHE_PATH=~/.cache/tooluniverse/results.sqlite
    export TOOLUNIVERSE_CACHE_DEFAULT_TTL=3600
    
    # Large-scale batch processing (5M entries in memory)
@@ -150,6 +150,9 @@ Optimize startup time and memory usage by controlling how tools are loaded.
    * - ``TOOLUNIVERSE_DISABLE_CATALOG_FILE``
      - ``false``
      - The first start writes the parsed configs of the packaged tools (about 10 MB) to the ``discovery`` folder of the user cache directory (``~/.cache/tooluniverse`` on Linux), and later starts read that file instead of the JSON files. Set to ``1`` to neither read nor write it.
+   * - ``TOOLUNIVERSE_ALLOW_PRIVATE_URLS``
+     - ``false``
+     - Tools that open a given address (web pages, downloads, papers, guidelines) open public internet addresses only. Set to ``1`` to also allow addresses on your own machine or network. Needed too when a VPN answers names with addresses of its own (``198.18.x.x``, for example the fake-IP mode of Clash).
 
 **Examples**::
 

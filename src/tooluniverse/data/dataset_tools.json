@@ -60,6 +60,10 @@
       "type": "object",
       "description": "Search results with matched drug records and search metadata",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string",
           "description": "The original search query string"
@@ -214,6 +218,10 @@
       "type": "object",
       "description": "Filter results with matched drug records and filter metadata",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "total_matches": {
           "type": "integer",
           "description": "Total number of records matching the filter criteria"
@@ -355,6 +363,10 @@
       "type": "object",
       "description": "Search results plus metadata.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string"
         },
@@ -564,6 +576,10 @@
       "type": "object",
       "description": "Search results plus metadata.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string"
         },
@@ -817,6 +833,10 @@
       "type": "object",
       "description": "Search results plus metadata.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string"
         },
@@ -969,6 +989,10 @@
       "type": "object",
       "description": "Search results plus metadata.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string"
         },
@@ -1103,6 +1127,10 @@
       "type": "object",
       "description": "Search results plus metadata.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "query": {
           "type": "string"
         },

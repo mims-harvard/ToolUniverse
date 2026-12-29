@@ -81,7 +81,7 @@ Phase 4: Literature & Report
 
 ```python
 # Look up an Arabidopsis gene
-ensembl_lookup_gene(gene_symbol="CHS", species="arabidopsis_thaliana")
+ensembl_lookup_gene(gene_id="CHS", species="arabidopsis_thaliana")  # gene_id takes an Ensembl ID or a gene symbol
 # Get protein function
 UniProt_search(query="CHS AND taxonomy_id:3702 AND reviewed:true")
 ```

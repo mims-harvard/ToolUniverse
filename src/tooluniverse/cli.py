@@ -2209,6 +2209,16 @@ class _PlatformHTTPError(RuntimeError):
         self.retry_after = retry_after
 
 
+class _PlatformUnreachable(RuntimeError):
+    """The platform could not be reached: a timeout, a refused connection, no DNS.
+
+    A subclass of RuntimeError so that every caller which already handles
+    RuntimeError keeps working unchanged. The device polling loop catches this
+    one by name, because a request that never arrived says nothing about whether
+    the person has approved the sign-in yet.
+    """
+
+
 class _DeviceAuthorizationExpired(RuntimeError):
     """Internal signal used to replace one expired browser request."""
 
@@ -2368,6 +2378,7 @@ def _device_authorization_attempt(service: str, *, no_browser: bool = False) -> 
 
     deadline = time.monotonic() + expires_in
     poll_interval = interval
+    last_transient: Exception | None = None
     while time.monotonic() < deadline:
         time.sleep(poll_interval)
         try:
@@ -2376,11 +2387,26 @@ def _device_authorization_attempt(service: str, *, no_browser: bool = False) -> 
                 "/auth/device/token",
                 payload={"device_code": device_code},
             )
+        except _PlatformUnreachable as exc:
+            # One check that did not arrive is not an answer about the sign-in.
+            # The person may already have clicked Allow; ending here would throw
+            # that click away and ask for another one with a new code. Keep
+            # asking until the code's own deadline.
+            last_transient = exc
+            continue
         except _PlatformHTTPError as exc:
             if exc.error_code == "authorization_pending":
+                last_transient = None
                 continue
             if exc.error_code == "slow_down":
                 poll_interval = min(30, max(poll_interval + 5, exc.retry_after or 0))
+                last_transient = None
+                continue
+            if exc.status == 429 or exc.status >= 500:
+                # The server is busy or briefly down; it has not said that the
+                # sign-in failed. Wait as asked, or a little longer, and ask again.
+                poll_interval = min(30, max(poll_interval, exc.retry_after or 0))
+                last_transient = exc
                 continue
             if exc.error_code == "access_denied":
                 raise RuntimeError("browser authorization was denied") from exc
@@ -2399,6 +2425,13 @@ def _device_authorization_attempt(service: str, *, no_browser: bool = False) -> 
             raise RuntimeError("platform returned an invalid computer-only connection")
         _validate_remote_connection_key(service, key)
         return key
+    if last_transient is not None:
+        # The whole wait went by without the platform answering once. A new code
+        # would not help, so say what actually stopped the sign-in.
+        raise RuntimeError(
+            f"browser authorization timed out: the platform never answered "
+            f"({last_transient})"
+        ) from last_transient
     raise _DeviceAuthorizationExpired("browser authorization expired")
 
 
@@ -2575,6 +2608,11 @@ def _start_remote_tool_server(args: argparse.Namespace) -> None:
         _start_server_for_port,
         collect_tools_for_serve,
     )
+
+    # Calls run in worker threads, where matplotlib's window backends end the whole process on
+    # macOS and fail with Tk. A shared tool has no window to show; a tool that sets its own
+    # backend still can.
+    os.environ.setdefault("MPLBACKEND", "Agg")
 
     for raw_path in args.files:
         path = Path(raw_path).expanduser().resolve()
@@ -3809,7 +3847,7 @@ def _platform_request(
             retry_after=retry_after,
         ) from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError(
+        raise _PlatformUnreachable(
             _unreachable_message(base_url, getattr(exc, "reason", exc))
         ) from exc
 

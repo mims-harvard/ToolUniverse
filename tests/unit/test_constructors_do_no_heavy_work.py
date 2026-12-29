@@ -159,6 +159,7 @@ def test_a_suffix_is_cut_only_from_an_unknown_name(name_list, name, generic):
             {
                 "openfda.generic_name": "DOCUSATE AND X",
                 "openfda.brand_name": "Senna-X",
+                "status": "success",
             },
         ),
         ([], None),

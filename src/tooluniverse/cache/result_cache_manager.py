@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 from .memory_cache import LRUCache, SingleFlight
-from .sqlite_backend import CacheEntry, PersistentCache
+from .sqlite_backend import CacheEntry, PersistentCache, UntrustedCacheFile
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +133,8 @@ class ResultCacheManager:
                 persistence_path = os.path.join(cache_dir, "tooluniverse_cache.sqlite")
         self.persistent = None
         if persistence_enabled and persistence_path:
+            # No shell expands "~" in the JSON settings of an MCP client
+            persistence_path = os.path.expanduser(persistence_path)
             try:
                 if persistent_bytes is None:
                     persistent_bytes = _max_bytes_from_env()
@@ -140,7 +142,8 @@ class ResultCacheManager:
                     persistence_path, enable=True, max_bytes=persistent_bytes
                 )
             except Exception as exc:
-                log = logger.warning if warn_on_persistence_error else logger.debug
+                warn = warn_on_persistence_error or isinstance(exc, UntrustedCacheFile)
+                log = logger.warning if warn else logger.debug
                 log("Failed to initialize persistent cache; using memory only: %s", exc)
                 self.persistent = None
 

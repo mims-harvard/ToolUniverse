@@ -16,7 +16,7 @@
         },
         "constraints": {
           "type": "object",
-          "description": "Constraints (python version, license, etc.)"
+          "description": "Constraints (python version, license, etc.). Not applied by the tool: every candidate carries requires_python and license to compare."
         }
       },
       "required": [
@@ -35,7 +35,15 @@
               "type": "array"
             },
             "recommendation": {
-              "type": "null"
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "The candidate with the highest packaging score."
+            },
+            "not_evaluated": {
+              "type": "array",
+              "description": "Candidates for which PyPI gave no answer, each with the reason."
             },
             "message": {
               "type": "string"
