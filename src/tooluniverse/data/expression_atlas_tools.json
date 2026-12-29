@@ -106,34 +106,41 @@
                       "integer",
                       "null"
                     ],
-                    "description": "Null when the experiment list could not be read in time"
+                    "description": "Assays in the experiment. Null when the experiment catalogue could not be read in time (see design_note), never 'none'."
                   },
                   "last_update": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "description": "Null when the experiment list could not be read in time"
+                    "description": "When Expression Atlas last updated the experiment, e.g. '24-01-2025'. Null when the catalogue could not be read in time."
                   },
                   "experimental_factors": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage -- which is how a caller picks among a species' baseline experiments. 7,159 factor values came back across one listing and the rows carried none."
+                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage, compound. [] means the experiment records none; null means the catalogue could not be read in time (see design_note)."
                   },
                   "technology_type": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform"
+                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform. [] means none recorded; null means the catalogue could not be read in time."
                   },
                   "kingdom": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "e.g. 'animals', 'plants'. Null when the catalogue could not be read in time."
                   }
                 }
               }
@@ -171,6 +178,13 @@
                 "null"
               ],
               "description": "Present ONLY when this page does not reach the end of the list, e.g. 'Showing 1-50 of 123. Re-run with offset=50 for the next page, or raise limit (max 500).' Its ABSENCE is the signal that the page is complete, so a caller that ignores it silently reports the first 50 of 123 experiments as if they were all of them."
+            },
+            "design_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present only when Expression Atlas's experiment catalogue did not arrive in time, which is what makes num_assays, last_update, experimental_factors, technology_type and kingdom null on every row of that answer. Absent means the design fields were read."
             }
           },
           "required": [
@@ -296,7 +310,8 @@
                     "type": [
                       "integer",
                       "null"
-                    ]
+                    ],
+                    "description": "Assays in the experiment. Null when the experiment catalogue could not be read in time (see design_note), never 'none'."
                   },
                   "gene_mentioned": {
                     "type": [
@@ -312,24 +327,31 @@
                     }
                   },
                   "experimental_factors": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage -- which is how a caller picks among a species' baseline experiments. 7,159 factor values came back across one listing and the rows carried none."
+                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage, compound. [] means the experiment records none; null means the catalogue could not be read in time (see design_note)."
                   },
                   "technology_type": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform"
+                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform. [] means none recorded; null means the catalogue could not be read in time."
                   },
                   "kingdom": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "e.g. 'animals', 'plants'. Null when the catalogue could not be read in time."
                   },
                   "comparisons": {
                     "type": "array",
@@ -395,6 +417,13 @@
                         }
                       }
                     }
+                  },
+                  "last_update": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When Expression Atlas last updated the experiment, e.g. '24-01-2025'. Null when the catalogue could not be read in time."
                   }
                 }
               }
@@ -443,6 +472,13 @@
             "contrast_count": {
               "type": "integer",
               "description": "Contrasts over all experiments, when a gene was given"
+            },
+            "design_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present only when Expression Atlas's experiment catalogue did not arrive in time, which is what makes num_assays, last_update, experimental_factors, technology_type and kingdom null on every row of that answer. Absent means the design fields were read."
             }
           },
           "required": [
@@ -564,7 +600,8 @@
                     "type": [
                       "integer",
                       "null"
-                    ]
+                    ],
+                    "description": "Assays in the experiment. Null when the experiment catalogue could not be read in time (see design_note), never 'none'."
                   },
                   "gene_mentioned": {
                     "type": [
@@ -574,24 +611,31 @@
                     "description": "True: the experiment holds results for the gene. Null without a gene."
                   },
                   "experimental_factors": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage -- which is how a caller picks among a species' baseline experiments. 7,159 factor values came back across one listing and the rows carried none."
+                    "description": "Which variables the experiment measured across -- organism part, cell type, developmental stage, compound. [] means the experiment records none; null means the catalogue could not be read in time (see design_note)."
                   },
                   "technology_type": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
-                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform"
+                    "description": "e.g. 'RNA-Seq mRNA' against a microarray platform. [] means none recorded; null means the catalogue could not be read in time."
                   },
                   "kingdom": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "e.g. 'animals', 'plants'. Null when the catalogue could not be read in time."
                   },
                   "gene_data": {
                     "type": "string",
@@ -600,6 +644,13 @@
                       "differential"
                     ],
                     "description": "Kind of result the experiment holds for the gene"
+                  },
+                  "last_update": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When Expression Atlas last updated the experiment, e.g. '24-01-2025'. Null when the catalogue could not be read in time."
                   }
                 }
               }
@@ -651,6 +702,13 @@
                 "null"
               ],
               "description": "Which contrasts are listed: only those passing the Atlas cutoff (adjusted p < 0.05 and at least 2-fold change), so an absent experiment is no evidence that the gene was unchanged. An answer without any result says what that can mean. Starts with INCOMPLETE when one of the two searches failed."
+            },
+            "design_note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present only when Expression Atlas's experiment catalogue did not arrive in time, which is what makes num_assays, last_update, experimental_factors, technology_type and kingdom null on every row of that answer. Absent means the design fields were read."
             }
           },
           "required": [

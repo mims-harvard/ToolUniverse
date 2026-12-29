@@ -173,9 +173,14 @@ def test_differential_results_are_grouped_and_strongest_first(atlas):
     changes = [c["log2_fold_change"] for c in data["experiments"][1]["comparisons"]]
     assert changes == [2.0, 1.2]
     assert data["contrast_count"] == 3
-    assert json.loads(atlas.asked[0][1]["conditionQuery"]) == [
-        {"value": "breast cancer"}
-    ]
+    # The catalogue download is started first and carries no params, so find
+    # the gene search itself rather than taking the first request.
+    search = next(
+        params
+        for path, params in atlas.asked
+        if path == "search/differential_results" and params
+    )
+    assert json.loads(search["conditionQuery"]) == [{"value": "breast cancer"}]
 
 
 def test_a_gene_synonym_is_found(atlas):

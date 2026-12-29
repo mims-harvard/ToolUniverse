@@ -75,6 +75,27 @@ _DIFFERENTIAL_CUTOFF = (
     "does not show that the gene was unchanged or not measured there."
 )
 
+# The design of an experiment -- how many assays it ran, on which platform,
+# across which variables -- is served only by the experiment catalogue
+# (/gxa/json/experiments), not by the per-gene searches. These are the five
+# catalogue fields the rows carry.
+_DESIGN_FIELDS = (
+    "num_assays",
+    "last_update",
+    "experimental_factors",
+    "technology_type",
+    "kingdom",
+)
+
+_DESIGN_UNAVAILABLE = (
+    "Expression Atlas's experiment catalogue did not arrive in time for this "
+    "call, so "
+    + ", ".join(_DESIGN_FIELDS)
+    + " are null on every experiment here rather than measured: null means "
+    "'not read', not 'none'. The download continues in the background, so the "
+    "same call a minute later usually carries them."
+)
+
 # EBI's edge returns HTTP 403 to the default python-requests User-Agent.
 # A browser-like User-Agent is required for programmatic JSON access.
 _HEADERS = {
@@ -139,6 +160,17 @@ class _Catalogue:
         if done.wait(wait) and self._error and wait > CATALOGUE_EXTRA_WAIT:
             raise self._error
         return self._experiments
+
+    def prefetch(self) -> None:
+        """Start the download and do not wait for it.
+
+        The gene searches take 15 to 50 s and then want the catalogue for three
+        lines of experiment design. Asked for only after the search returns, it
+        got the 3 s of grace left over and almost never made it -- the first
+        call of a process reported a null design every time. Started here, it
+        downloads while the search runs and is ready when the rows are.
+        """
+        self.get(wait=0)
 
     def _download(self, done: threading.Event) -> None:
         try:
@@ -362,6 +394,54 @@ class ExpressionAtlasTool(BaseTool):
             "result_set_complete": offset == 0 and not has_more,
         }
 
+    @staticmethod
+    def _catalogue_index(wait: float) -> Tuple[Dict[str, Dict[str, Any]], bool]:
+        """The catalogue keyed by accession, and whether it was there at all.
+
+        The boolean is what tells an empty design apart from an unread one: a
+        missing catalogue and an experiment with no recorded factors both left
+        ``experimental_factors: []`` behind, and the two mean opposite things.
+        """
+        catalogue = _CATALOGUE.get(wait=wait)
+        if not catalogue:
+            return {}, False
+        return {e.get("experimentAccession"): e for e in catalogue}, True
+
+    @staticmethod
+    def _design(exp: Optional[Dict[str, Any]], have_catalogue: bool) -> Dict[str, Any]:
+        """The five catalogue fields of one experiment, or nulls that say so."""
+        if not have_catalogue:
+            return dict.fromkeys(_DESIGN_FIELDS)
+        exp = exp or {}
+        return {
+            "num_assays": exp.get("numberOfAssays"),
+            "last_update": exp.get("lastUpdate"),
+            "experimental_factors": exp.get("experimentalFactors") or [],
+            "technology_type": exp.get("technologyType") or [],
+            "kingdom": exp.get("kingdom"),
+        }
+
+    def _add_design(
+        self, experiments: List[Dict[str, Any]], wait: float
+    ) -> Optional[str]:
+        """Fill each row's design from the catalogue, in place.
+
+        The per-gene searches answer with the accession and the measurement and
+        nothing about the experiment that produced it. The catalogue holds the
+        rest for every accession they return -- measured: 50 of 50 experiments
+        from a TP53 search, and 12 of 12 from a differential search, were in it
+        -- so the rows were reporting ``num_assays: null`` and omitting the
+        three fields the schema declares while the answer was one lookup away.
+
+        Returns:
+            Optional[str]: a note to put on the answer when the catalogue was
+            not there, so a null design is not read as an empty one.
+        """
+        known, have = self._catalogue_index(wait)
+        for row in experiments:
+            row.update(self._design(known.get(row.get("experiment_accession")), have))
+        return None if have or not experiments else _DESIGN_UNAVAILABLE
+
     def _get_baseline_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Baseline expression of a gene per tissue, in every experiment that has it."""
         gene = str(arguments.get("gene") or "").strip()
@@ -369,6 +449,9 @@ class ExpressionAtlasTool(BaseTool):
         if not gene:
             return {"status": "error", "error": "gene parameter is required"}
 
+        # The design of each experiment is wanted once the rows are in; start
+        # its download now so it arrives alongside them.
+        _CATALOGUE.prefetch()
         try:
             rows = self._remembered(
                 self._baseline_rows, {"gene": gene, "species": species}
@@ -385,8 +468,7 @@ class ExpressionAtlasTool(BaseTool):
 
         # The gene search leaves out the design of the experiments. Add it when
         # the catalogue is at hand; the expression values do not wait for it.
-        catalogue = _CATALOGUE.get(wait=CATALOGUE_EXTRA_WAIT) or []
-        known = {e.get("experimentAccession"): e for e in catalogue}
+        known, have_catalogue = self._catalogue_index(CATALOGUE_EXTRA_WAIT)
         results = []
         for row in rows:
             # A series is listed as "E-MTAB-4840 - Carnegie Stage 13".
@@ -402,11 +484,7 @@ class ExpressionAtlasTool(BaseTool):
                     "species": exp.get("species") or species,
                     "expression_unit": row.get("expressionUnit"),
                     "expression": row["values"],
-                    "num_assays": exp.get("numberOfAssays"),
-                    "last_update": exp.get("lastUpdate"),
-                    "experimental_factors": exp.get("experimentalFactors") or [],
-                    "technology_type": exp.get("technologyType") or [],
-                    "kingdom": exp.get("kingdom"),
+                    **self._design(exp, have_catalogue),
                 }
             )
         results.sort(key=lambda x: -len(x["expression"]))
@@ -422,6 +500,7 @@ class ExpressionAtlasTool(BaseTool):
                 "offset": offset,
                 **self._page_fields(results, page, offset, arguments),
                 **({"page_note": note} if note else {}),
+                **({} if have_catalogue else {"design_note": _DESIGN_UNAVAILABLE}),
             },
             "note": (
                 f"'expression' holds the measured level of {gene} per tissue or cell "
@@ -445,6 +524,8 @@ class ExpressionAtlasTool(BaseTool):
                 "error": "Either gene or condition parameter is required",
             }
 
+        if gene:
+            _CATALOGUE.prefetch()
         try:
             if gene:
                 rows = self._remembered(
@@ -470,6 +551,7 @@ class ExpressionAtlasTool(BaseTool):
             return self._failure(e)
 
         page, offset, note = self._page(experiments, arguments)
+        design_note = self._add_design(page, CATALOGUE_EXTRA_WAIT)
         data = {
             "gene": gene,
             "condition": condition,
@@ -480,6 +562,7 @@ class ExpressionAtlasTool(BaseTool):
             "offset": offset,
             **self._page_fields(experiments, page, offset, arguments),
             **({"page_note": note} if note else {}),
+            **({"design_note": design_note} if design_note else {}),
         }
         if gene:
             data["contrast_count"] = len(rows)
@@ -508,6 +591,8 @@ class ExpressionAtlasTool(BaseTool):
             }
 
         warning = None
+        if gene:
+            _CATALOGUE.prefetch()
         try:
             if gene:
                 # The gene searches answer for one species at a time.
@@ -531,6 +616,7 @@ class ExpressionAtlasTool(BaseTool):
             return self._failure(e)
 
         page, offset, note = self._page(experiments, arguments)
+        design_note = self._add_design(page, CATALOGUE_EXTRA_WAIT)
         return {
             "status": "success",
             "data": {
@@ -544,6 +630,7 @@ class ExpressionAtlasTool(BaseTool):
                 **self._page_fields(experiments, page, offset, arguments),
                 "gene_specific_count": len(experiments) if gene else 0,
                 **({"page_note": note} if note else {}),
+                **({"design_note": design_note} if design_note else {}),
                 **({"warning": warning} if warning else {}),
             },
             "source": "EBI Expression Atlas",
