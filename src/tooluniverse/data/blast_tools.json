@@ -2,51 +2,161 @@
   {
     "type": "NCBIBlastTool",
     "name": "BLAST_nucleotide_search",
-    "description": "Search nucleotide sequences using NCBI BLAST blastn against nucleotide databases. Requires Biopython (pip install biopython). IMPORTANT: This tool uses NCBI's remote BLAST service which is inherently SLOW - expect 5-30 minutes per query depending on server load. This is normal NCBI behavior, not a bug. For faster results, use smaller databases like 'refseq_select_rna' instead of 'nt'.",
+    "description": "Search nucleotide sequences using NCBI BLAST blastn against nucleotide databases. Requires Biopython (pip install biopython). IMPORTANT: NCBI's remote BLAST service is a job queue and is inherently SLOW - a query commonly takes minutes. The wait is bounded by max_wait_seconds (default 300s); if the search has not finished by then the tool returns an error carrying request_id and result_url so the job can be collected later, rather than holding the call open. A hit list as long as hitlist_size is reported with hit_list_truncated=true. For faster results, use smaller databases like 'refseq_select_rna' instead of 'nt'.",
     "parameter": {
       "type": "object",
       "properties": {
-        "sequence": {"type": "string", "description": "DNA sequence to search (minimum 10 nucleotides)"},
-        "database": {"type": "string", "default": "nt", "description": "Database to search. Options: 'nt' (comprehensive but slow), 'refseq_select_rna' (curated, faster), 'refseq_representative_genomes' (representative genomes)"},
-        "expect": {"type": "number", "default": 10.0, "description": "E-value threshold for reporting hits"},
-        "hitlist_size": {"type": "integer", "default": 50, "description": "Maximum number of hits to return"}
+        "sequence": {
+          "type": "string",
+          "description": "DNA sequence to search (minimum 10 nucleotides)"
+        },
+        "database": {
+          "type": "string",
+          "default": "nt",
+          "description": "Database to search. Options: 'nt' (comprehensive but slow), 'refseq_select_rna' (curated, faster), 'refseq_representative_genomes' (representative genomes)"
+        },
+        "expect": {
+          "type": "number",
+          "default": 10.0,
+          "description": "E-value threshold for reporting hits"
+        },
+        "hitlist_size": {
+          "type": "integer",
+          "default": 50,
+          "description": "Maximum number of hits to return"
+        },
+        "max_wait_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 1800,
+          "default": 300,
+          "description": "How long to wait for NCBI to finish the search, in seconds (default 300, maximum 1800). When the limit passes the tool returns an error that carries request_id and result_url, so the running job can be collected later; it never holds the call open indefinitely."
+        }
       },
-      "required": ["sequence"]
+      "required": [
+        "sequence"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "query_id": {"type": ["string", "null"]},
-        "query_length": {"type": ["integer", "null"]},
-        "database": {"type": ["string", "null"]},
-        "algorithm": {"type": ["string", "null"]},
+        "query_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query_length": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "database": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "algorithm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "alignments": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "hit_id": {"type": "string"},
-              "hit_def": {"type": "string"},
-              "hit_length": {"type": "integer"},
+              "hit_id": {
+                "type": "string"
+              },
+              "hit_def": {
+                "type": "string"
+              },
+              "hit_length": {
+                "type": "integer"
+              },
               "hsps": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "score": {"type": "number"},
-                    "bits": {"type": "number"},
-                    "expect": {"type": "number"},
-                    "identities": {"type": "integer"},
-                    "positives": {"type": ["integer", "null"]},
-                    "gaps": {"type": "integer"},
-                    "align_length": {"type": "integer"},
-                    "query_start": {"type": "integer"},
-                    "query_end": {"type": "integer"},
-                    "hit_start": {"type": "integer"},
-                    "hit_end": {"type": "integer"},
-                    "query": {"type": "string"},
-                    "match": {"type": "string"},
-                    "sbjct": {"type": "string"}
+                    "score": {
+                      "type": "number"
+                    },
+                    "bits": {
+                      "type": "number"
+                    },
+                    "expect": {
+                      "type": "number"
+                    },
+                    "identities": {
+                      "type": "integer"
+                    },
+                    "positives": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gaps": {
+                      "type": "integer"
+                    },
+                    "align_length": {
+                      "type": "integer"
+                    },
+                    "query_start": {
+                      "type": "integer"
+                    },
+                    "query_end": {
+                      "type": "integer"
+                    },
+                    "hit_start": {
+                      "type": "integer"
+                    },
+                    "hit_end": {
+                      "type": "integer"
+                    },
+                    "query_frame": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Reading frame / strand of the alignment on the query (1 or -1 for nucleotide queries; +-1..+-3 for translated searches)."
+                    },
+                    "hit_frame": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Reading frame / strand of the alignment on the subject. Negative means the hit is on the reverse strand; BLAST reports hit_start/hit_end in increasing order either way."
+                    },
+                    "hit_strand": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "plus",
+                        "minus",
+                        null
+                      ],
+                      "description": "'plus' or 'minus', derived from hit_frame."
+                    },
+                    "query": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "type": "string"
+                    },
+                    "sbjct": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -56,58 +166,173 @@
       }
     },
     "test_examples": [
-      {"sequence": "ATGCGATCGATCGATCGATCGATCGATCGATCG", "database": "refseq_select_rna", "hitlist_size": 5}
+      {
+        "sequence": "ATGCGATCGATCGATCGATCGATCGATCGATCG",
+        "database": "refseq_select_rna",
+        "hitlist_size": 5,
+        "max_wait_seconds": 300
+      }
     ],
     "test_timeout": 600
   },
   {
     "type": "NCBIBlastTool",
     "name": "BLAST_protein_search",
-    "description": "Search protein sequences using NCBI BLAST blastp against protein databases. Requires Biopython (pip install biopython). IMPORTANT: This tool uses NCBI's remote BLAST service which is inherently SLOW - expect 5-30 minutes per query depending on server load. This is normal NCBI behavior, not a bug. For faster results, use 'swissprot' or 'pdb' databases instead of 'nr'.",
+    "description": "Search protein sequences using NCBI BLAST blastp against protein databases. Requires Biopython (pip install biopython). IMPORTANT: NCBI's remote BLAST service is a job queue and is inherently SLOW - a query commonly takes minutes. The wait is bounded by max_wait_seconds (default 300s); if the search has not finished by then the tool returns an error carrying request_id and result_url so the job can be collected later, rather than holding the call open. A hit list as long as hitlist_size is reported with hit_list_truncated=true. For faster results, use 'swissprot' or 'pdb' databases instead of 'nr'.",
     "parameter": {
       "type": "object",
       "properties": {
-        "sequence": {"type": "string", "description": "Protein sequence to search (minimum 10 amino acids)"},
-        "database": {"type": "string", "default": "nr", "description": "Database to search. Options: 'nr' (comprehensive but slow), 'swissprot' (curated, faster), 'pdb' (protein structures only)"},
-        "expect": {"type": "number", "default": 10.0, "description": "E-value threshold for reporting hits"},
-        "hitlist_size": {"type": "integer", "default": 50, "description": "Maximum number of hits to return"}
+        "sequence": {
+          "type": "string",
+          "description": "Protein sequence to search (minimum 10 amino acids)"
+        },
+        "database": {
+          "type": "string",
+          "default": "nr",
+          "description": "Database to search. Options: 'nr' (comprehensive but slow), 'swissprot' (curated, faster), 'pdb' (protein structures only)"
+        },
+        "expect": {
+          "type": "number",
+          "default": 10.0,
+          "description": "E-value threshold for reporting hits"
+        },
+        "hitlist_size": {
+          "type": "integer",
+          "default": 50,
+          "description": "Maximum number of hits to return"
+        },
+        "max_wait_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 1800,
+          "default": 300,
+          "description": "How long to wait for NCBI to finish the search, in seconds (default 300, maximum 1800). When the limit passes the tool returns an error that carries request_id and result_url, so the running job can be collected later; it never holds the call open indefinitely."
+        }
       },
-      "required": ["sequence"]
+      "required": [
+        "sequence"
+      ]
     },
     "return_schema": {
       "type": "object",
       "properties": {
-        "query_id": {"type": ["string", "null"]},
-        "query_length": {"type": ["integer", "null"]},
-        "database": {"type": ["string", "null"]},
-        "algorithm": {"type": ["string", "null"]},
+        "query_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query_length": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "database": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "algorithm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "alignments": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "hit_id": {"type": "string"},
-              "hit_def": {"type": "string"},
-              "hit_length": {"type": "integer"},
+              "hit_id": {
+                "type": "string"
+              },
+              "hit_def": {
+                "type": "string"
+              },
+              "hit_length": {
+                "type": "integer"
+              },
               "hsps": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "score": {"type": "number"},
-                    "bits": {"type": "number"},
-                    "expect": {"type": "number"},
-                    "identities": {"type": "integer"},
-                    "positives": {"type": ["integer", "null"]},
-                    "gaps": {"type": "integer"},
-                    "align_length": {"type": "integer"},
-                    "query_start": {"type": "integer"},
-                    "query_end": {"type": "integer"},
-                    "hit_start": {"type": "integer"},
-                    "hit_end": {"type": "integer"},
-                    "query": {"type": "string"},
-                    "match": {"type": "string"},
-                    "sbjct": {"type": "string"}
+                    "score": {
+                      "type": "number"
+                    },
+                    "bits": {
+                      "type": "number"
+                    },
+                    "expect": {
+                      "type": "number"
+                    },
+                    "identities": {
+                      "type": "integer"
+                    },
+                    "positives": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gaps": {
+                      "type": "integer"
+                    },
+                    "align_length": {
+                      "type": "integer"
+                    },
+                    "query_start": {
+                      "type": "integer"
+                    },
+                    "query_end": {
+                      "type": "integer"
+                    },
+                    "hit_start": {
+                      "type": "integer"
+                    },
+                    "hit_end": {
+                      "type": "integer"
+                    },
+                    "query_frame": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Reading frame / strand of the alignment on the query (1 or -1 for nucleotide queries; +-1..+-3 for translated searches)."
+                    },
+                    "hit_frame": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Reading frame / strand of the alignment on the subject. Negative means the hit is on the reverse strand; BLAST reports hit_start/hit_end in increasing order either way."
+                    },
+                    "hit_strand": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "plus",
+                        "minus",
+                        null
+                      ],
+                      "description": "'plus' or 'minus', derived from hit_frame."
+                    },
+                    "query": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "type": "string"
+                    },
+                    "sbjct": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -117,7 +342,12 @@
       }
     },
     "test_examples": [
-      {"sequence": "MKLLILTCLVAVALARPKHPIKHQGLPQEVLNENLLRFFVAPFPEVFGKEKVNEL", "database": "swissprot", "hitlist_size": 5}
+      {
+        "sequence": "MKLLILTCLVAVALARPKHPIKHQGLPQEVLNENLLRFFVAPFPEVFGKEKVNEL",
+        "database": "swissprot",
+        "hitlist_size": 5,
+        "max_wait_seconds": 300
+      }
     ],
     "test_timeout": 600
   }
