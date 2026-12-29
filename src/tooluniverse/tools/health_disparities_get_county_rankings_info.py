@@ -1,7 +1,7 @@
 """
 health_disparities_get_county_rankings_info
 
-Get information about County Health Rankings data. County Health Rankings provides county-level h...
+Get the County Health Rankings & Roadmaps (CHR&R) national analytic data file for a release year....
 """
 
 from typing import Any, Optional, Callable
@@ -17,14 +17,14 @@ def health_disparities_get_county_rankings_info(
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get information about County Health Rankings data. County Health Rankings provides county-level h...
+    Get the County Health Rankings & Roadmaps (CHR&R) national analytic data file for a release year....
 
     Parameters
     ----------
     year : int
-        Optional year for County Health Rankings data
+        CHR&R release year, 2019 to 2025. Omit to get every release. This is the year...
     state : str
-        Optional state abbreviation (e.g., 'CA', 'NY') to filter by state
+        Optional two-letter state abbreviation, e.g. 'CA', 'NY'. It is NOT a server-s...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

@@ -282,6 +282,7 @@ STATIC_LAZY_REGISTRY = {
     "EuropePMCRESTTool": "europe_pmc_tool",
     "EuropePMCStructuredFullTextTool": "europe_pmc_tool",
     "EuropePMCTool": "europe_pmc_tool",
+    "EurostatTool": "eurostat_tool",
     "Evo2VariantEffectTool": "evo2_variant_effect_tool",
     "ExecuteTool": "tool_discovery_tools",
     "ExecuteToolTool": "tool_discovery_tools",

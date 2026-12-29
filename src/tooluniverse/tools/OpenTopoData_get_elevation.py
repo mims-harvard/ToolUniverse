@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def OpenTopoData_get_elevation(
     locations: str,
-    dataset: Optional[str] = None,
+    dataset: Optional[str] = "srtm30m",
     interpolation: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -25,7 +25,7 @@ def OpenTopoData_get_elevation(
     locations : str
         One or more lat,lng coordinate pairs separated by | (pipe). Examples: '36.455...
     dataset : str
-        Elevation dataset to use. Values: 'srtm30m' (global 30m), 'srtm90m' (global 9...
+        DEM dataset to query, which is the last segment of the request path. Values t...
     interpolation : str
         Interpolation method. Values: 'nearest', 'bilinear', 'cubic'. Default: bilinear
     stream_callback : Callable, optional

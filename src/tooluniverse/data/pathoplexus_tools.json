@@ -14,14 +14,14 @@
                         "string",
                         "null"
                     ],
-                    "description": "Filter by country (geoLocCountry), e.g. 'USA'."
+                    "description": "Filter by country (geoLocCountry), e.g. 'USA'. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "lineage": {
                     "type": [
                         "string",
                         "null"
                     ],
-                    "description": "Filter by lineage."
+                    "description": "Filter by lineage. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "group_by": {
                     "type": [
@@ -107,14 +107,14 @@
                         "string",
                         "null"
                     ],
-                    "description": "Filter by country (geoLocCountry)."
+                    "description": "Filter by country (geoLocCountry). Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "lineage": {
                     "type": [
                         "string",
                         "null"
                     ],
-                    "description": "Filter by lineage."
+                    "description": "Filter by lineage. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "min_proportion": {
                     "type": [
@@ -278,14 +278,14 @@
                         "string",
                         "null"
                     ],
-                    "description": "Filter by country (geoLocCountry), e.g. 'USA'."
+                    "description": "Filter by country (geoLocCountry), e.g. 'USA'. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "lineage": {
                     "type": [
                         "string",
                         "null"
                     ],
-                    "description": "Filter by lineage."
+                    "description": "Filter by lineage. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "fields": {
                     "type": [
@@ -400,14 +400,14 @@
                         "string",
                         "null"
                     ],
-                    "description": "Filter by country (geoLocCountry), e.g. 'USA'."
+                    "description": "Filter by country (geoLocCountry), e.g. 'USA'. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "lineage": {
                     "type": [
                         "string",
                         "null"
                     ],
-                    "description": "Filter by lineage."
+                    "description": "Filter by lineage. Case and accents are corrected against the values this organism holds; a value it does not hold is reported as an error rather than a zero count."
                 },
                 "sequence_type": {
                     "type": [

@@ -29,9 +29,9 @@ def Pathoplexus_get_mutations(
     organism : str
         Pathoplexus organism slug, e.g. 'west-nile', 'mpox'.
     country : str
-        Filter by country (geoLocCountry).
+        Filter by country (geoLocCountry). Case and accents are corrected against the...
     lineage : str
-        Filter by lineage.
+        Filter by lineage. Case and accents are corrected against the values this org...
     min_proportion : float
         Minimum proportion of sequences carrying the mutation (0 to 1; default 0.8). ...
     mutation_type : str
