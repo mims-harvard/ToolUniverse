@@ -139,6 +139,13 @@
                         "is_intronic": {
                           "type": "boolean",
                           "description": "True when either offset is set, i.e. `start`/`end` alone do not name the position"
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                         }
                       }
                     }
@@ -148,6 +155,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "coordinate_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                   }
                 }
               },
@@ -318,6 +332,13 @@
                         "is_intronic": {
                           "type": "boolean",
                           "description": "True when either offset is set, i.e. `start`/`end` alone do not name the position"
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                         }
                       }
                     }
@@ -365,6 +386,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "coordinate_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                   }
                 }
               }
@@ -372,6 +400,111 @@
             "transcript_alleles_truncated": {
               "type": "boolean",
               "description": "True when transcript_allele_count exceeds the cap"
+            },
+            "amino_acid_alleles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hgvs": {},
+                  "gene_symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gene_ncbi_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "coordinates": {
+                    "type": "array"
+                  },
+                  "coordinate_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reference_sequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "matching_registered_transcripts": {
+                    "type": "array",
+                    "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "allele_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The nucleotide allele's CA id."
+                        },
+                        "allele_url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hgvs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                        }
+                      }
+                    }
+                  },
+                  "matching_registered_transcript_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "description": "Present when the registry answered a protein-level query."
+            },
+            "amino_acid_note": {
+              "type": "string",
+              "description": "Present when the registry answered a PROTEIN-level query: it says that genomic_alleles and transcript_alleles are empty because an amino-acid allele has no such representation, not because the registry holds none, and names the nucleotide alleles the change maps to."
+            },
+            "matching_registered_transcripts": {
+              "type": "array",
+              "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "allele_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The nucleotide allele's CA id."
+                  },
+                  "allele_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hgvs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                  }
+                }
+              }
             }
           },
           "not": {
@@ -597,6 +730,13 @@
                         "is_intronic": {
                           "type": "boolean",
                           "description": "True when either offset is set, i.e. `start`/`end` alone do not name the position"
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                         }
                       }
                     }
@@ -644,6 +784,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "coordinate_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                   }
                 }
               }
@@ -651,6 +798,111 @@
             "transcript_alleles_truncated": {
               "type": "boolean",
               "description": "True when transcript_allele_count exceeds the cap"
+            },
+            "amino_acid_alleles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hgvs": {},
+                  "gene_symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gene_ncbi_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "coordinates": {
+                    "type": "array"
+                  },
+                  "coordinate_system": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reference_sequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "matching_registered_transcripts": {
+                    "type": "array",
+                    "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "allele_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The nucleotide allele's CA id."
+                        },
+                        "allele_url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hgvs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                        }
+                      }
+                    }
+                  },
+                  "matching_registered_transcript_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "description": "Present when the registry answered a protein-level query."
+            },
+            "amino_acid_note": {
+              "type": "string",
+              "description": "Present when the registry answered a PROTEIN-level query: it says that genomic_alleles and transcript_alleles are empty because an amino-acid allele has no such representation, not because the registry holds none, and names the nucleotide alleles the change maps to."
+            },
+            "matching_registered_transcripts": {
+              "type": "array",
+              "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "allele_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The nucleotide allele's CA id."
+                  },
+                  "allele_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hgvs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                  }
+                }
+              }
             }
           },
           "not": {
@@ -842,6 +1094,13 @@
                               "is_intronic": {
                                 "type": "boolean",
                                 "description": "True when either offset is set, i.e. `start`/`end` alone do not name the position"
+                              },
+                              "coordinate_system": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                               }
                             }
                           }
@@ -851,6 +1110,13 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                         }
                       }
                     }
@@ -1013,6 +1279,13 @@
                               "is_intronic": {
                                 "type": "boolean",
                                 "description": "True when either offset is set, i.e. `start`/`end` alone do not name the position"
+                              },
+                              "coordinate_system": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                               }
                             }
                           }
@@ -1060,6 +1333,13 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The coordinate convention start/end are counted in: 0-based interbase (half-open), so the 1-based genomic position an HGVS names is start+1."
                         }
                       }
                     }
@@ -1067,6 +1347,111 @@
                   "transcript_alleles_truncated": {
                     "type": "boolean",
                     "description": "True when transcript_allele_count exceeds the cap"
+                  },
+                  "amino_acid_alleles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "hgvs": {},
+                        "gene_symbol": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "gene_ncbi_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "coordinates": {
+                          "type": "array"
+                        },
+                        "coordinate_system": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "reference_sequence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "matching_registered_transcripts": {
+                          "type": "array",
+                          "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "allele_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The nucleotide allele's CA id."
+                              },
+                              "allele_url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hgvs": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                              }
+                            }
+                          }
+                        },
+                        "matching_registered_transcript_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "description": "Present when the registry answered a protein-level query."
+                  },
+                  "amino_acid_note": {
+                    "type": "string",
+                    "description": "Present when the registry answered a PROTEIN-level query: it says that genomic_alleles and transcript_alleles are empty because an amino-acid allele has no such representation, not because the registry holds none, and names the nucleotide alleles the change maps to."
+                  },
+                  "matching_registered_transcripts": {
+                    "type": "array",
+                    "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "allele_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The nucleotide allele's CA id."
+                        },
+                        "allele_url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hgvs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                        }
+                      }
+                    }
                   }
                 }
               }
