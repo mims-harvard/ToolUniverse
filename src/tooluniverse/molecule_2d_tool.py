@@ -8,7 +8,6 @@ Supports SMILES, InChI, molecule names, and various output formats.
 
 import base64
 import requests
-import io
 import warnings
 from typing import Any, Dict, Optional
 from .visualization_tool import VisualizationTool
@@ -29,8 +28,8 @@ class Molecule2DTool(VisualizationTool):
                     "ignore", category=RuntimeWarning, module="importlib._bootstrap"
                 )
                 from rdkit import Chem
-                from rdkit.Chem import Draw
                 from rdkit.Chem import rdDepictor
+                from rdkit.Chem.Draw import rdMolDraw2D
 
             # Extract parameters
             smiles = arguments.get("smiles")
@@ -39,8 +38,10 @@ class Molecule2DTool(VisualizationTool):
             width = arguments.get("width", 400)
             height = arguments.get("height", 400)
             output_format = arguments.get("output_format", "png")
-            show_atom_numbers = arguments.get("show_atom_numbers", False)
-            show_bond_numbers = arguments.get("show_bond_numbers", False)
+            show_atom_numbers = bool(arguments.get("show_atom_numbers", False))
+            show_bond_numbers = bool(arguments.get("show_bond_numbers", False))
+            include_stereo = arguments.get("include_stereo", True)
+            include_stereo = True if include_stereo is None else bool(include_stereo)
 
             # Create molecule object
             mol = None
@@ -86,20 +87,32 @@ class Molecule2DTool(VisualizationTool):
             # Generate 2D coordinates
             rdDepictor.Compute2DCoords(mol)
 
-            # Generate image
-            if output_format.lower() == "svg":
-                img_data = Draw.MolToSVG(mol, size=(width, height))
+            # show_atom_numbers, show_bond_numbers and include_stereo are drawing
+            # options, so they have to reach the drawer. Draw.MolToSVG /
+            # Draw.MolToImage take none of them: the picture came back identical
+            # whatever the caller asked for, while the metadata echoed the
+            # request back as though it had been honoured.
+            draw_mol = Chem.Mol(mol)
+            if not include_stereo:
+                Chem.RemoveStereochemistry(draw_mol)
+            is_svg = output_format.lower() == "svg"
+            drawer = (
+                rdMolDraw2D.MolDraw2DSVG(width, height)
+                if is_svg
+                else rdMolDraw2D.MolDraw2DCairo(width, height)
+            )
+            options = drawer.drawOptions()
+            options.addAtomIndices = show_atom_numbers
+            options.addBondIndices = show_bond_numbers
+            options.addStereoAnnotation = include_stereo
+            rdMolDraw2D.PrepareAndDrawMolecule(drawer, draw_mol)
+            drawer.FinishDrawing()
+            img_data = drawer.GetDrawingText()
+            if is_svg:
                 static_image = base64.b64encode(img_data.encode("utf-8")).decode(
                     "utf-8"
                 )
             else:
-                # Generate PNG
-                img = Draw.MolToImage(mol, size=(width, height))
-
-                # Convert to base64
-                buffer = io.BytesIO()
-                img.save(buffer, format="PNG")
-                img_data = buffer.getvalue()
                 static_image = self.convert_to_base64_image(img_data, "PNG")
 
             # Calculate molecular properties
@@ -122,6 +135,7 @@ class Molecule2DTool(VisualizationTool):
                 "input_type": input_type,
                 "show_atom_numbers": show_atom_numbers,
                 "show_bond_numbers": show_bond_numbers,
+                "include_stereo": include_stereo,
                 "molecular_properties": mol_props,
             }
 
