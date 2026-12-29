@@ -123,9 +123,20 @@ class ToolFinderLLM(BaseTool):
         }
         try:
             self.agentic_tool = AgenticTool(agentic_config)
-            print(
-                f"✅ Successfully initialized {self.name} with LLM model: {self.model_id}"
-            )
+            # AgenticTool records an unavailable backend rather than raising, so
+            # this said "Successfully initialized ... with LLM model gpt-4o-1120"
+            # on a machine with no LLM credential at all, three lines under its
+            # own warnings that every provider had failed.
+            if getattr(self.agentic_tool, "is_available", lambda: True)():
+                print(
+                    f"✅ Successfully initialized {self.name} with LLM model: {self.model_id}"
+                )
+            else:
+                print(
+                    f"⚠️  {self.name} has no usable LLM backend "
+                    f"({getattr(self.agentic_tool, '_initialization_error', 'no model available')}); "
+                    "searches will report that instead of returning no tools"
+                )
         except Exception as e:
             print(f"❌ Failed to initialize AgenticTool for {self.name}: {str(e)}")
             raise
@@ -498,12 +509,26 @@ Requirements:
             )
 
             if not result["success"]:
-                # Return empty results on failure
-                if return_list_only:
-                    return []  # Return empty list for tool specifications
-                elif return_call_result:
-                    return "", []
-                return ""
+                # A failed search is not an empty catalogue. This returned `[]`,
+                # `""` or `("", [])` -- and the shipped Tool_Finder_LLM sets
+                # `return_list_only`, so a caller with no LLM credential, a
+                # rate-limited model or a reply that was not JSON was told
+                # "no tool does that" about a catalogue of 2940 tools, with
+                # the reason discarded. Hand back the error instead; the
+                # caller can then fall back to Tool_Finder_Keyword, which
+                # needs no model.
+                return {
+                    "status": "error",
+                    "error": result.get("error")
+                    or "LLM tool selection failed for an unstated reason",
+                    "error_type": "ToolFinderLLMUnavailable",
+                    "query": message,
+                    "tools": [],
+                    "next_steps": [
+                        "Retry with Tool_Finder_Keyword, which needs no model",
+                        "Check that an LLM API key is configured (`tu status`)",
+                    ],
+                }
 
             picked_tool_names = result["selected_tools"]
 
@@ -690,6 +715,12 @@ Requirements:
             categories=categories,
             return_list_only=return_list_only,
         )
+
+        # An error from find_tools is already the answer, whatever shape the
+        # caller asked for: wrapping it in the "found these tools" envelope
+        # below would turn it back into "no tools found".
+        if isinstance(result, dict) and result.get("status") == "error":
+            return result
 
         # If return_list_only is True, return the list directly
         if return_list_only or (return_list_only is None and self.return_list_only):

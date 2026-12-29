@@ -42,9 +42,87 @@ Use ``get_tool_info`` only for a name that came from ``list_tools`` or
 import json
 import re
 from .answer_status import with_success_status
-from .base_tool import BaseTool, null_result_error, undeclared_arguments
+from .base_tool import BaseTool, null_result_error, with_undeclared_warning
 from .tool_record import is_filled, peek
 from .tool_registry import register_tool
+
+
+def _pagination_fault(limit, offset):
+    """Refuse a negative ``limit`` or ``offset``, which read as "give me more".
+
+    The page is cut with ``rows[offset : offset + limit]``, so ``limit=-5``
+    asked Python for everything *except* the last five: ``grep_tools`` answered
+    a request for five rows with 284, and ``list_tools`` answered one for three
+    with 2943. A negative ``offset`` walks backwards from the end and reports a
+    negative ``next_offset`` that cannot be paged with. Neither is a page, so
+    neither is silently reinterpreted: the schemas declare ``minimum: 0`` and
+    the three entry points refuse the same value.
+    """
+    for name, value in (("limit", limit), ("offset", offset)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            continue
+        if value < 0:
+            return {
+                "status": "error",
+                "error": (
+                    f"{name} must be 0 or greater, got {value}. A negative "
+                    f"{name} is not a smaller page: it would return every row "
+                    f"but the last {abs(value)}."
+                ),
+            }
+    return None
+
+
+def _unknown_categories(categories, tooluniverse):
+    """The requested category names no loaded tool carries, with a suggestion.
+
+    A filter on a name that does not exist answered `{"total_matches": 0,
+    "status": "success"}` and said nothing else, which reads as "no such tool"
+    rather than "no such category": `categories=["UniProt"]` found nothing
+    where `["uniprot"]` finds 40, and the caller had no way to see the
+    difference. The names are case-sensitive and `list_tools(mode="categories")`
+    is the only place they are written down.
+    """
+    if not categories or not isinstance(categories, (list, tuple, set)):
+        return [], {}
+    known = set(getattr(tooluniverse, "tool_category_dicts", None) or {})
+    for name, tool in (getattr(tooluniverse, "all_tool_dict", None) or {}).items():
+        category = tool.get("category") if isinstance(tool, dict) else None
+        if category:
+            known.add(category)
+    folded = {name.casefold(): name for name in known}
+    unknown = [
+        name for name in categories if isinstance(name, str) and name not in known
+    ]
+    hints = {
+        name: folded[name.casefold()] for name in unknown if name.casefold() in folded
+    }
+    return unknown, hints
+
+
+def _category_note(categories, tooluniverse):
+    """A sentence naming the categories that do not exist, or None."""
+    unknown, hints = _unknown_categories(categories, tooluniverse)
+    if not unknown:
+        return None
+    note = (
+        f"No loaded tool is in the categor{'y' if len(unknown) == 1 else 'ies'} "
+        f"{', '.join(repr(name) for name in unknown)}"
+        + (
+            ", so that filter removed everything"
+            if len(unknown) == len(categories)
+            else ", so part of that filter matched nothing"
+        )
+        + ". Category names are case-sensitive; "
+        "list_tools(mode='categories') lists them."
+    )
+    if hints:
+        note += (
+            " Did you mean "
+            + ", ".join(f"{wrong!r} -> {right!r}" for wrong, right in hints.items())
+            + "?"
+        )
+    return note
 
 
 def _get_tool_category(tool, tool_name, tooluniverse):
@@ -120,6 +198,12 @@ class GrepToolsTool(BaseTool):
 
         if not pattern:
             return {"status": "error", "error": "pattern parameter is required"}
+
+        fault = _pagination_fault(limit, offset)
+        if fault:
+            return fault
+
+        category_note = _category_note(categories, self.tooluniverse)
 
         matching_tools = []
         for tool_name, tool in self.tooluniverse.all_tool_dict.items():
@@ -238,6 +322,8 @@ class GrepToolsTool(BaseTool):
                     {"name": name, "missing_api_keys": excluded[name]}
                     for name in gated_matches
                 ]
+        if category_note:
+            result["categories_not_found"] = category_note
         return with_success_status(result)
 
 
@@ -259,9 +345,16 @@ class ListToolsTool(BaseTool):
         """Every mode's listing, with the ``status`` a caller reads.
 
         Nine of the eleven returns below build a listing and none carried one,
-        while the same method's refusals all did.
+        while the same method's refusals all did. A category the catalogue does
+        not hold is named here for the same reason: every mode cut everything
+        away and said only "0".
         """
-        return with_success_status(self._list(arguments))
+        listing = with_success_status(self._list(arguments))
+        if isinstance(listing, dict) and listing.get("status") != "error":
+            note = _category_note(arguments.get("categories"), self.tooluniverse)
+            if note:
+                listing["categories_not_found"] = note
+        return listing
 
     def _list(self, arguments):
         """
@@ -318,6 +411,10 @@ class ListToolsTool(BaseTool):
         brief = arguments.get("brief", False)
         limit = arguments.get("limit")
         offset = arguments.get("offset", 0)
+
+        fault = _pagination_fault(limit, offset)
+        if fault:
+            return fault
 
         # Get all tools and filter by categories if provided
         tools = list(self.tooluniverse.all_tool_dict.items())  # Get (name, tool) pairs
@@ -1101,28 +1198,13 @@ class ExecuteToolTool(BaseTool):
         service, but most tools ran without the input: a mistyped filter gave
         unfiltered data marked as a success. A warning and not a refusal,
         because some tools do read inputs that their schema leaves out.
+
+        ``run_one_function`` now adds the same sentence, so an SDK caller sees
+        it too -- but the hosted service replaces ``run_one_function`` with its
+        own, which would not, so this stays. The helper is idempotent, so the
+        warning appears once whichever of the two put it there.
         """
-        if result.get("status") == "error" or (
-            "status" not in result and result.get("error")
-        ):
-            return result
         resolve = getattr(self.tooluniverse, "_resolve_tool_name", None)
         name = resolve(tool_name) if callable(resolve) else tool_name
         config = (getattr(self.tooluniverse, "all_tool_dict", None) or {}).get(name)
-        unknown = undeclared_arguments(config, arguments)
-        if not unknown:
-            return result
-        accepted = ", ".join(config["parameter"].get("properties") or {})
-        warning = (
-            f"{tool_name} does not declare the input(s) {', '.join(unknown)}, so they "
-            "were probably not applied and the answer may be broader than asked. "
-            f"It takes: {accepted}."
-        )
-        earlier = result.get("warnings")
-        if earlier is not None and not isinstance(earlier, list):
-            earlier = [earlier]
-        # First, so that it survives a cut-off answer.
-        return {
-            "warnings": [warning, *(earlier or [])],
-            **{key: value for key, value in result.items() if key != "warnings"},
-        }
+        return with_undeclared_warning(config, arguments, result, tool_name)

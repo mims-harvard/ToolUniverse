@@ -125,6 +125,23 @@ _CONFIG_PATTERNS = (
     (r"\b401\b|\bunauthorized\b", "the service refused the credential offered"),
 )
 
+# What only our own argument check says, so nothing upstream can produce it and
+# nothing went out. Checked before every other family, the way
+# ``_OURS_DEFINITIVE`` is: "'token' is a required property" was placed as a
+# missing credential for the three ReactomeAnalysis tools, whose required
+# parameter happens to be called `token` -- an analysis-session id, not a key --
+# and sent the caller to configure a credential Reactome does not have.
+_CALLER_DEFINITIVE = (
+    (
+        r"is a required property",
+        "a required parameter was not supplied",
+    ),
+    (
+        r"parameter validation failed|unrecognized parameter",
+        "the arguments were rejected before any call went out",
+    ),
+)
+
 _CALLER_PATTERNS = (
     (r"missing required parameter", "a required parameter was not supplied"),
     # The two shapes the framework itself produces for a missing argument:
@@ -138,6 +155,19 @@ _CALLER_PATTERNS = (
     (
         r"parameter validation failed",
         "the arguments were rejected before any call went out",
+    ),
+    # The other half of what base_tool.validate_parameters emits. A name the
+    # tool does not declare is the single commonest way a call is refused --
+    # `ChEMBL_search_drugs {"drug_name": ...}` is answered with
+    # "Unrecognized parameter(s): 'drug_name'. This tool accepts: query, ..."
+    # -- and with no rule for it the verdict stayed `unknown`, which withholds
+    # the report body. That is exactly backwards: a caller who used the name
+    # the description led them to means the description is ours to fix. The
+    # same wording covers the warning `execute_tool` attaches to a *successful*
+    # answer whose filter was never applied.
+    (
+        r"unrecognized parameter|unknown parameter|does not declare the input",
+        "the tool does not declare an argument that was passed",
     ),
     (
         r"unknown (operation|topic|mode|action)",
@@ -247,14 +277,80 @@ _OURS_DEFINITIVE = (
 )
 
 
+# Keys whose value is the tool's own declaration rather than anything that
+# happened. A ToolValidationError echoes the whole parameter schema back under
+# ``error_details.details.schema``, and the tables below were matching inside
+# it: a ``"maximum": 500`` was read as "the service returned a server-side
+# error" and a parameter described as "No API key required" as a missing
+# credential. Measured over the shipped catalogue, 143 of the 2111 tools that
+# declare a required parameter answered "you forgot an argument" with the
+# verdict of an outage or a missing key -- FAERS_count_reactions_by_drug_event
+# among them, which needs no key at all.
+_DECLARATION_KEYS = frozenset(
+    {
+        "schema",
+        "parameter",
+        "parameters",
+        "properties",
+        "return_schema",
+        "test_examples",
+        "valid_parameters",
+    }
+)
+
+
+def _without_declarations(node: Any) -> Any:
+    """``node`` with every echoed declaration left out."""
+    if isinstance(node, dict):
+        return {
+            key: _without_declarations(value)
+            for key, value in node.items()
+            if key not in _DECLARATION_KEYS
+        }
+    if isinstance(node, list):
+        return [_without_declarations(item) for item in node]
+    return node
+
+
+def _succeeded(failure: Any) -> bool:
+    """True when the payload says, at its own top level, that the call worked.
+
+    Same three guards as ``answer_status.with_success_status``: a ``status`` of
+    success, no top-level ``error`` and no ``success: False``.
+    """
+    if not isinstance(failure, dict):
+        return False
+    status = failure.get("status")
+    if not isinstance(status, str) or status.strip().lower() not in {"success", "ok"}:
+        return False
+    return not failure.get("error") and failure.get("success") is not False
+
+
 def _text_of(failure: Any) -> str:
-    """Every string in a failure payload, flattened, for pattern matching."""
+    """The text in a failure payload that says what happened, flattened.
+
+    What the tool *declared* is left out, and so is the data of an answer that
+    reports itself a success: an answer's own rows are not evidence of a cause.
+    ``grep_tools`` returning a tool whose description mentions a Cloudflare
+    challenge, or any record carrying the number 500, was classified as an
+    outage -- on a report whose whole point was that a *successful* answer is
+    wrong. The caller's own words are the only evidence there, which is what
+    ``ProblemReportTool`` already promotes an unplaced wrong_result on.
+    A success's own ``warnings`` are kept: those are ToolUniverse speaking
+    about the call, not data.
+    """
     if failure is None:
         return ""
     if isinstance(failure, str):
         return failure
+    if _succeeded(failure):
+        failure = {
+            key: failure[key] for key in ("warning", "warnings") if key in failure
+        }
+        if not failure:
+            return ""
     try:
-        return json.dumps(failure, default=str)
+        return json.dumps(_without_declarations(failure), default=str)
     except (TypeError, ValueError):
         return str(failure)
 
@@ -293,6 +389,10 @@ def classify(failure: Any, *, tool_name: str | None = None) -> Dict[str, Any]:
     why = _first_match(text, _OURS_DEFINITIVE)
     if why:
         return {"verdict": VERDICT_OURS, "why": why, "worth_reporting": True}
+
+    why = _first_match(text, _CALLER_DEFINITIVE)
+    if why:
+        return {"verdict": VERDICT_CALLER, "why": why, "worth_reporting": True}
 
     for table, verdict in (
         (_UPSTREAM_HARD, VERDICT_UPSTREAM),

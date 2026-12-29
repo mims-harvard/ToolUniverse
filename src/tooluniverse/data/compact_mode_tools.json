@@ -58,10 +58,12 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 0,
           "description": "Maximum number of tools to return (optional, for pagination)"
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "default": 0,
           "description": "Number of tools to skip (optional, for pagination, default: 0)"
         }
@@ -103,6 +105,10 @@
         "categories": {
           "type": "object",
           "description": "Category statistics (when mode='categories')"
+        },
+        "categories_not_found": {
+          "type": "string",
+          "description": "Present when a requested category name matches no loaded tool. Without it the filter leaves an unexplained zero that reads as 'no such tool'."
         }
       }
     },
@@ -179,11 +185,13 @@
         },
         "limit": {
           "type": "integer",
+          "minimum": 0,
           "default": 100,
           "description": "Maximum number of tools to return (default: 100)"
         },
         "offset": {
           "type": "integer",
+          "minimum": 0,
           "default": 0,
           "description": "Number of tools to skip (optional, for pagination, default: 0)"
         },
@@ -254,6 +262,10 @@
               }
             }
           }
+        },
+        "categories_not_found": {
+          "type": "string",
+          "description": "Present when a requested category name matches no loaded tool. Without it the filter leaves an unexplained zero that reads as 'no such tool'."
         }
       }
     },
