@@ -7,18 +7,11 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": [
-            "string",
-            "integer",
-            "null"
-          ],
+          "type": ["string", "integer", "null"],
           "description": "Organism name (e.g. 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g. '9606'). Leave empty for all organisms. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292."
         },
         "source": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Filter by screen source/dataset label (e.g. 'PUBMED', a curator source). Leave empty for all sources."
         },
         "limit": {
@@ -37,71 +30,42 @@
       },
       "required": []
     },
-    "required_api_keys": [
-      "BIOGRID_ACCESS_KEY"
-    ],
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "success"
-            },
+            "status": {"const": "success"},
             "data": {
               "type": "object",
               "description": "Screens keyed by screen id; each value is a screen-metadata object (SCREEN_ID, ORGANISM_ID, ORGANISM_OFFICIAL, SOURCE, AUTHOR, PUBMED_ID, CELL_LINE, LIBRARY, THROUGHPUT, SCORE.* labels, etc.).",
-              "additionalProperties": {
-                "type": "object"
-              }
+              "additionalProperties": {"type": "object"}
             },
-            "metadata": {
-              "type": "object"
-            }
+            "metadata": {"type": "object"}
           },
-          "required": [
-            "status",
-            "data"
-          ]
+          "required": ["status", "data"]
         },
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "error"
-            },
-            "error": {
-              "type": "string"
-            }
+            "status": {"const": "error"},
+            "error": {"type": "string"}
           },
-          "required": [
-            "status",
-            "error"
-          ]
+          "required": ["status", "error"]
         }
       ]
     },
-    "fields": {
-      "operation": "list_screens"
-    },
+    "fields": {"operation": "list_screens"},
     "implementation": {
       "language": "python",
-      "dependencies": [
-        "requests"
-      ],
+      "dependencies": ["requests"],
       "source_file": "biogridorcs_tool.py",
       "class_name": "BioGRIDORCSTool"
     },
     "test_examples": [
-      {
-        "organism": "9606",
-        "limit": 10
-      },
-      {
-        "organism": "Mus musculus",
-        "limit": 5,
-        "offset": 0
-      }
+      {"organism": "9606", "limit": 10},
+      {"organism": "Mus musculus", "limit": 5, "offset": 0}
     ]
   },
   {
@@ -112,10 +76,7 @@
       "type": "object",
       "properties": {
         "screen_id": {
-          "type": [
-            "integer",
-            "string"
-          ],
+          "type": ["integer", "string"],
           "description": "Numeric BioGRID-ORCS screen id (e.g. 1). Obtain from BioGRIDORCS_list_screens."
         },
         "limit": {
@@ -132,75 +93,44 @@
           "default": 0
         }
       },
-      "required": [
-        "screen_id"
-      ]
+      "required": ["screen_id"]
     },
-    "required_api_keys": [
-      "BIOGRID_ACCESS_KEY"
-    ],
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "success"
-            },
+            "status": {"const": "success"},
             "data": {
               "type": "object",
               "description": "Gene-level screen results keyed by record id; each value carries OFFICIAL_SYMBOL, IDENTIFIER_ID (Entrez), ORGANISM_ID, SCORE.* numeric columns and HIT (yes/no).",
-              "additionalProperties": {
-                "type": "object"
-              }
+              "additionalProperties": {"type": "object"}
             },
-            "metadata": {
-              "type": "object"
-            }
+            "metadata": {"type": "object"}
           },
-          "required": [
-            "status",
-            "data"
-          ]
+          "required": ["status", "data"]
         },
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "error"
-            },
-            "error": {
-              "type": "string"
-            }
+            "status": {"const": "error"},
+            "error": {"type": "string"}
           },
-          "required": [
-            "status",
-            "error"
-          ]
+          "required": ["status", "error"]
         }
       ]
     },
-    "fields": {
-      "operation": "get_screen"
-    },
+    "fields": {"operation": "get_screen"},
     "implementation": {
       "language": "python",
-      "dependencies": [
-        "requests"
-      ],
+      "dependencies": ["requests"],
       "source_file": "biogridorcs_tool.py",
       "class_name": "BioGRIDORCSTool"
     },
     "test_examples": [
-      {
-        "screen_id": 1,
-        "limit": 20
-      },
-      {
-        "screen_id": 2,
-        "limit": 10,
-        "offset": 0
-      }
+      {"screen_id": 1, "limit": 20},
+      {"screen_id": 2, "limit": 10, "offset": 0}
     ]
   },
   {
@@ -211,10 +141,7 @@
       "type": "object",
       "properties": {
         "gene_id": {
-          "type": [
-            "integer",
-            "string"
-          ],
+          "type": ["integer", "string"],
           "description": "NCBI Entrez Gene ID (e.g. 7157 for TP53, 1017 for CDK2). Not a gene symbol."
         },
         "hits_only": {
@@ -223,11 +150,7 @@
           "default": true
         },
         "organism": {
-          "type": [
-            "string",
-            "integer",
-            "null"
-          ],
+          "type": ["string", "integer", "null"],
           "description": "Optional organism filter: name (e.g. 'Homo sapiens') or NCBI taxonomy ID (e.g. '9606'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292."
         },
         "limit": {
@@ -244,76 +167,44 @@
           "default": 0
         }
       },
-      "required": [
-        "gene_id"
-      ]
+      "required": ["gene_id"]
     },
-    "required_api_keys": [
-      "BIOGRID_ACCESS_KEY"
-    ],
+    "required_api_keys": ["BIOGRID_ACCESS_KEY"],
     "return_schema": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "success"
-            },
+            "status": {"const": "success"},
             "data": {
               "type": "object",
               "description": "Per-screen records for the gene keyed by record id; each carries SCREEN_ID, OFFICIAL_SYMBOL, ORGANISM_ID, SCORE.* numeric columns and HIT (yes/no).",
-              "additionalProperties": {
-                "type": "object"
-              }
+              "additionalProperties": {"type": "object"}
             },
-            "metadata": {
-              "type": "object"
-            }
+            "metadata": {"type": "object"}
           },
-          "required": [
-            "status",
-            "data"
-          ]
+          "required": ["status", "data"]
         },
         {
           "type": "object",
           "properties": {
-            "status": {
-              "const": "error"
-            },
-            "error": {
-              "type": "string"
-            }
+            "status": {"const": "error"},
+            "error": {"type": "string"}
           },
-          "required": [
-            "status",
-            "error"
-          ]
+          "required": ["status", "error"]
         }
       ]
     },
-    "fields": {
-      "operation": "get_gene_screens"
-    },
+    "fields": {"operation": "get_gene_screens"},
     "implementation": {
       "language": "python",
-      "dependencies": [
-        "requests"
-      ],
+      "dependencies": ["requests"],
       "source_file": "biogridorcs_tool.py",
       "class_name": "BioGRIDORCSTool"
     },
     "test_examples": [
-      {
-        "gene_id": 7157,
-        "hits_only": true,
-        "limit": 20
-      },
-      {
-        "gene_id": 1017,
-        "hits_only": false,
-        "limit": 10
-      }
+      {"gene_id": 7157, "hits_only": true, "limit": 20},
+      {"gene_id": 1017, "hits_only": false, "limit": 10}
     ]
   }
 ]
