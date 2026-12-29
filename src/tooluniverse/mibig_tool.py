@@ -1,9 +1,12 @@
 """MIBiG biosynthetic gene cluster repository.
 
-The repository endpoint answers with its whole catalogue (3,234 clusters,
-about 880 kB) and takes no query parameters, so every filter and page has to
-be applied here. `MIBiG_list_clusters` declared a `search_term` and never used
-it: the same 880 kB came back whatever was asked for.
+The repository endpoint answers with its whole catalogue (about 880 kB; 3,234
+clusters when measured on 2026-12-28, and it grows with every release) and
+takes no query parameters, so every filter and page has to be applied here.
+The size is reported per call as metadata.total_in_repository rather than
+written into the tool's description, where it would go stale.
+`MIBiG_list_clusters` declared a `search_term` and never used it: the same
+880 kB came back whatever was asked for.
 """
 
 from typing import Any, Dict, List

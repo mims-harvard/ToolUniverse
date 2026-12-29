@@ -1,7 +1,7 @@
 [
   {
     "name": "MIBiG_list_clusters",
-    "description": "List biosynthetic gene clusters (BGCs) from the MIBiG repository, the standard collection of experimentally characterized clusters producing natural products such as antibiotics, antifungals and anticancer compounds. Each entry has its accession, products, biosynthetic classes (PKS, NRPS, Terpene...), source organism, quality and completeness. `search_term` matches literal text in the accession, product names, classes and organism, e.g. 'erythromycin', 'Streptomyces' or 'NRPS'. MIBiG serves its whole catalogue (3,234 clusters) in one response, so the filter and the page are applied here: metadata.total_results is the number of matches and metadata.total_in_repository the size of the catalogue.",
+    "description": "List biosynthetic gene clusters (BGCs) from the MIBiG repository, the standard collection of experimentally characterized clusters producing natural products such as antibiotics, antifungals and anticancer compounds. Each entry has its accession, products, biosynthetic classes (PKS, NRPS, Terpene...), source organism, quality and completeness. `search_term` matches literal text in the accession, product names, classes and organism, e.g. 'erythromycin', 'Streptomyces' or 'NRPS'. MIBiG serves its whole catalogue in one response, so the filter and the page are applied here: metadata.total_results is the number of matches and metadata.total_in_repository the size of the catalogue as MIBiG served it on this call.",
     "parameter": {
       "type": "object",
       "properties": {
