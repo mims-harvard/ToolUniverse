@@ -243,6 +243,17 @@ def test_too_many_pictures_are_left_out_and_it_says_so(plots):
     assert plots.opened == []
 
 
+def test_an_image_wider_than_ai_apps_take_is_made_smaller():
+    """Only the figure path was covered: a wide image is few bytes, so no budget shrinks it."""
+    image = pytest.importorskip("PIL.Image")
+
+    said, [(data, _)] = take_pictures(image.new("RGB", (MAX_SIDE + 1, 10)))
+
+    with image.open(io.BytesIO(data)) as shown:
+        assert max(shown.size) == MAX_SIDE
+    assert f"{MAX_SIDE}x10 dots instead of {MAX_SIDE + 1}x10" in said
+
+
 def test_all_pictures_together_fit_in_one_answer():
     np = pytest.importorskip("numpy")
     image = pytest.importorskip("PIL.Image")
