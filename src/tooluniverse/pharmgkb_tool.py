@@ -18,6 +18,10 @@ from .http_utils import request_with_retry
 # Base URL for PharmGKB/ClinPGx REST API
 PHARMGKB_BASE_URL = "https://api.clinpgx.org/v1"
 
+# The regulatory agencies whose drug labels PharmGKB/ClinPGx annotates. Measured
+# on 2026-12-29: FDA 542 annotations, HCSC 403, EMA 342, PMDA 52.
+LABEL_SOURCES = ("FDA", "EMA", "HCSC", "PMDA")
+
 # The projection each entity search asks for. ClinPGx offers exactly three
 # fixed views -- min, base and max -- and refuses a field list outright
 # (`&fields=locations,relatedGenes` -> HTTP 400), so there is no way to ask for
@@ -642,13 +646,6 @@ class PharmGKBTool(BaseTool):
             result = api_response.get("data", api_response)
             return {"status": "success", "data": result}
 
-        source = (arguments.get("source") or "FDA").upper()
-        valid_sources = {"FDA", "EMA", "HCSC", "PMDA"}
-        if source not in valid_sources:
-            return self._error(
-                f"Invalid source '{source}'. Use one of: {', '.join(sorted(valid_sources))}."
-            )
-
         # Fix-Round3-004: listing mode had no way to filter by drug —
         # a caller who wanted "the FDA label for imatinib" had to page
         # through up to 500 unlabeled {id, name} entries by hand. The API
@@ -658,28 +655,48 @@ class PharmGKBTool(BaseTool):
         # FDA Label for imatinib and ABL1, BCR") is free — no extra request.
         drug_name = arguments.get("drug_name") or arguments.get("drug")
 
-        status_code, api_response, error = self._request_json(
-            f"{PHARMGKB_BASE_URL}/data/label",
-            {"source": source, "view": "min"},
-        )
-        if self._is_no_results(status_code):
-            return {
-                "status": "success",
-                "data": [],
-                "note": f"No drug-label annotations found for source '{source}'.",
-            }
-        if error:
-            return self._error(error)
+        asked_source = arguments.get("source")
+        # A drug question is about the drug, not about one agency. Asking for
+        # warfarin returned the 2 FDA annotations and reported total_results 2,
+        # while PharmGKB also holds 2 HCSC ones; clopidogrel came back as 1 FDA
+        # annotation with a PMDA one unmentioned. Without an explicit source a
+        # drug_name listing now covers all four agencies, and the source the
+        # answer covers is named in the metadata either way.
+        source = str(asked_source or ("ALL" if drug_name else "FDA")).upper()
+        if source not in LABEL_SOURCES and source != "ALL":
+            return self._error(
+                f"Invalid source '{source}'. Use one of: "
+                f"{', '.join(LABEL_SOURCES)}, or ALL for every agency."
+            )
+        sources = list(LABEL_SOURCES) if source == "ALL" else [source]
 
-        results = api_response.get("data", [])
-        if not isinstance(results, list):
-            results = [results]
-
-        if drug_name:
-            needle = str(drug_name).lower()
-            results = [r for r in results if needle in str(r.get("name", "")).lower()]
+        results: list = []
+        per_source: Dict[str, Any] = {}
+        for one in sources:
+            status_code, api_response, error = self._request_json(
+                f"{PHARMGKB_BASE_URL}/data/label",
+                {"source": one, "view": "min"},
+            )
+            if self._is_no_results(status_code):
+                per_source[one] = 0
+                continue
+            if error:
+                # One agency failing must not pass the rest off as the whole
+                # answer, so the whole call fails rather than under-reporting.
+                return self._error(error)
+            found = api_response.get("data", [])
+            if not isinstance(found, list):
+                found = [found]
+            if drug_name:
+                needle = str(drug_name).lower()
+                found = [r for r in found if needle in str(r.get("name", "")).lower()]
+            per_source[one] = len(found)
+            results.extend(found)
 
         page, metadata = self._page(results, arguments)
+        metadata["source"] = source
+        metadata["sources_searched"] = sources
+        metadata["matches_per_source"] = per_source
         total = metadata["total_results"]
         has_more = metadata["has_more"]
         out: Dict[str, Any] = {

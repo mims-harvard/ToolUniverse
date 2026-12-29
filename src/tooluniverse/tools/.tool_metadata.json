@@ -1809,7 +1809,7 @@
   "PharmGKB_get_clinical_annotations": "4224fc53fe4869cc796f29247658aa05",
   "PharmGKB_get_dosing_guidelines": "104c50b8d1146f730e565b8d19bffd2c",
   "PharmGKB_get_drug_details": "2f96d7449a7ab4cf4dc52c1c84893fff",
-  "PharmGKB_get_drug_label_annotations": "d3501f0055bd1cf34e5d9c03606dbc70",
+  "PharmGKB_get_drug_label_annotations": "394c55286195961180cc9742ad36a8fc",
   "PharmGKB_get_gene_details": "abfb2b8b815f149c8ece00cb25d0fbf4",
   "PharmGKB_get_pathway": "3d08f79bd008318ccbf96f9048d4b532",
   "PharmGKB_get_variant_annotations": "b5e05d1b43d2924460ab402f9cdabf44",

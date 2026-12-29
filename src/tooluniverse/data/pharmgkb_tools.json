@@ -1284,12 +1284,13 @@
         },
         "source": {
           "type": "string",
-          "description": "Regulatory agency for the listing mode. One of FDA, EMA, HCSC, PMDA. Defaults to FDA. Ignored when label_id is given.",
+          "description": "Regulatory agency for the listing mode: FDA, EMA, HCSC (Health Canada), PMDA (Japan), or ALL for every agency. With drug_name and no source the default is ALL, because one drug is usually annotated in several jurisdictions (warfarin: 2 FDA + 2 HCSC; clopidogrel: 1 in each of the four). Without drug_name the default is FDA, since each agency's full listing is hundreds of records. The agency the answer covers is named in metadata.source, with per-agency counts in metadata.matches_per_source. Ignored when label_id is given.",
           "enum": [
             "FDA",
             "EMA",
             "HCSC",
-            "PMDA"
+            "PMDA",
+            "ALL"
           ]
         },
         "drug_name": {
