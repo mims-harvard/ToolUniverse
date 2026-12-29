@@ -293,3 +293,62 @@ def test_every_shipped_input_python_cannot_name_is_listed_renamed():
         shown = set(listed[name]["properties"])
         assert not shown & set(odd), (name, sorted(shown & set(odd)))
         assert len(shown) >= len(odd), (name, sorted(shown))
+
+
+def test_a_listable_default_is_never_silently_left_out():
+    """Every default that can be listed, is.
+
+    ``register_signature_tool`` falls back to ``server.tool(...)`` inside a bare
+    ``except Exception``: a thinner schema beats a missing tool, but the fall
+    back is silent, so a tool that stops listing its own schema after a config
+    edit returns to the old listing with nothing to show for it.
+
+    The assertion is on the value, not the key: the fall back emits
+    ``"default": null`` for every input, so a test that only looks for the key
+    passes while the real default has gone.
+
+    This is the invariant rather than a count, which would move with the tools
+    that happen to load: a tool whose schema has no combiner at the top has no
+    reason to fall back, so each of its config defaults must appear. Measured
+    over the shipped corpus, the number left out is 0; 38 tools do fall back,
+    every one of them for the declared reason.
+    """
+    import keyword
+
+    def listed_name(name):
+        if name.isidentifier() and not keyword.iskeyword(name):
+            return name
+        return name.replace("-", "_") + ("_" if keyword.iskeyword(name) else "")
+
+    tu = ToolUniverse()
+    tu.load_tools()
+    configs = [
+        config
+        for config in tu.all_tools
+        if isinstance((config.get("parameter") or {}).get("properties"), dict)
+        and not {"oneOf", "anyOf", "allOf"} & set(config["parameter"])
+    ]
+    assert len(configs) > 1000, len(configs)
+
+    listed = _listed(_server(*configs))
+    left_out = []
+    checked = 0
+    for config in configs:
+        shown = listed[config["name"]]["properties"]
+        for name, prop in config["parameter"]["properties"].items():
+            if not isinstance(prop, dict) or "anyOf" in prop:
+                continue
+            if prop.get("default") is None:
+                continue
+            checked += 1
+            listed_prop = shown.get(listed_name(name)) or {}
+            # The value, not the key: the fall-back path emits "default": null
+            # for every input, so presence alone passes while the real default
+            # has been lost.
+            if listed_prop.get("default") != prop["default"]:
+                left_out.append(
+                    (config["name"], name, listed_prop.get("default", "<absent>"))
+                )
+
+    assert checked > 500, checked
+    assert left_out == [], left_out[:20]

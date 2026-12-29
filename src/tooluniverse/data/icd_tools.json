@@ -38,10 +38,6 @@
       },
       "required": [
         "query"
-      ],
-      "required_api_keys": [
-        "ICD_CLIENT_ID",
-        "ICD_CLIENT_SECRET"
       ]
     },
     "fields": {
@@ -228,10 +224,6 @@
       },
       "required": [
         "entity_id"
-      ],
-      "required_api_keys": [
-        "ICD_CLIENT_ID",
-        "ICD_CLIENT_SECRET"
       ]
     },
     "fields": {
@@ -382,10 +374,6 @@
       },
       "required": [
         "entity_id"
-      ],
-      "required_api_keys": [
-        "ICD_CLIENT_ID",
-        "ICD_CLIENT_SECRET"
       ]
     },
     "fields": {
