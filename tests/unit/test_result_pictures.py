@@ -346,17 +346,24 @@ def test_everything_else_is_left_as_it_was(value):
     assert take_pictures(value) == (value, [])
 
 
-def test_a_served_file_does_not_open_windows(monkeypatch, tmp_path):
-    """matplotlib's macOS and Tk backends end or fail the process when a worker thread draws."""
+@pytest.mark.parametrize("already, expected", [(None, "Agg"), ("pdf", "pdf")])
+def test_a_served_file_does_not_open_windows(monkeypatch, tmp_path, already, expected):
+    """matplotlib's macOS and Tk backends end or fail the process when a worker thread draws.
+
+    A backend the owner chose is left alone: they may be writing PDFs.
+    """
     import argparse
     import os
 
     from tooluniverse import cli
 
     monkeypatch.setenv("MPLBACKEND", "x")
-    monkeypatch.delenv("MPLBACKEND")
+    if already is None:
+        monkeypatch.delenv("MPLBACKEND")
+    else:
+        monkeypatch.setenv("MPLBACKEND", already)
     tool = tmp_path / "tool.py"
-    tool.write_text("import os\nassert os.environ['MPLBACKEND'] == 'Agg'\n")
+    tool.write_text(f"import os\nassert os.environ['MPLBACKEND'] == {expected!r}\n")
 
     with pytest.raises(ValueError, match="no remote tools found"):
         cli._start_remote_tool_server(
@@ -369,4 +376,4 @@ def test_a_served_file_does_not_open_windows(monkeypatch, tmp_path):
                 share=False,
             )
         )
-    assert os.environ["MPLBACKEND"] == "Agg"
+    assert os.environ["MPLBACKEND"] == expected
