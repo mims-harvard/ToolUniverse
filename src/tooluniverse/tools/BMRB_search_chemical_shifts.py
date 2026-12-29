@@ -11,8 +11,8 @@ from ._shared_client import get_shared_client
 def BMRB_search_chemical_shifts(
     comp_id: str,
     atom_id: str,
-    shift_low: Optional[float] = None,
-    shift_high: Optional[float] = None,
+    shift: Optional[float] = None,
+    threshold: Optional[float] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,10 +27,10 @@ def BMRB_search_chemical_shifts(
         Residue/compound 3-letter code (e.g. 'HIS', 'ALA', 'GLY'). Nucleotides use 'A...
     atom_id : str
         Atom name within the residue (e.g. 'CA', 'CB', 'N', 'HA', 'H').
-    shift_low : float
-        Optional lower bound (ppm) on the chemical-shift value to filter results.
-    shift_high : float
-        Optional upper bound (ppm) on the chemical-shift value to filter results.
+    shift : float
+        Optional chemical-shift value (ppm) to centre the search on. Rows are returne...
+    threshold : float
+        Optional half-width (ppm) of the window around 'shift'. The API's own default...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -50,8 +50,8 @@ def BMRB_search_chemical_shifts(
         for k, v in {
             "comp_id": comp_id,
             "atom_id": atom_id,
-            "shift_low": shift_low,
-            "shift_high": shift_high,
+            "shift": shift,
+            "threshold": threshold,
         }.items()
         if v is not None
     }
