@@ -343,6 +343,11 @@ class INaturalistTool(BaseTool):
             )
 
         return {
+            # Its three sibling operations all mark the answer "success", and
+            # so does the declared return schema. Without the marker a caller
+            # that reads result["status"] cannot tell this answer from a
+            # failure, although the record arrived whole.
+            "status": "success",
             "data": {
                 "id": r.get("id"),
                 "name": r.get("name", ""),
@@ -353,9 +358,7 @@ class INaturalistTool(BaseTool):
                 "conservation_status": cs.get("status") if cs else None,
                 "conservation_status_detail": _conservation_status(cs),
                 "conservation_statuses": _conservation_statuses(r),
-                "conservation_status_count": len(
-                    r.get("conservation_statuses") or []
-                ),
+                "conservation_status_count": len(r.get("conservation_statuses") or []),
                 "extinct": r.get("extinct"),
                 "iconic_taxon_name": r.get("iconic_taxon_name"),
                 "iconic_taxon_id": r.get("iconic_taxon_id"),

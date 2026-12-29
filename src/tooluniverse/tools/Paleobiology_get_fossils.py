@@ -1,7 +1,7 @@
 """
 Paleobiology_get_fossils
 
-Get fossil records from Paleobiology Database
+Fossil occurrence records from the Paleobiology Database (PBDB) for one taxon and everything belo...
 """
 
 from typing import Any, Optional, Callable
@@ -11,20 +11,23 @@ from ._shared_client import get_shared_client
 def Paleobiology_get_fossils(
     taxon: str,
     limit: Optional[int] = 20,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get fossil records from Paleobiology Database
+    Fossil occurrence records from the Paleobiology Database (PBDB) for one taxon and everything belo...
 
     Parameters
     ----------
     taxon : str
         Taxon name
     limit : int
-        Number of results
+        Occurrences per page (1-1000, default 20). Continue with metadata.next_offset.
+    offset : int
+        Zero-based first occurrence of the page. Continue with metadata.next_offset.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -39,7 +42,11 @@ def Paleobiology_get_fossils(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"taxon": taxon, "limit": limit}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"taxon": taxon, "limit": limit, "offset": offset}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "Paleobiology_get_fossils",

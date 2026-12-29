@@ -2,7 +2,7 @@
   {
     "type": "PaleobiologyRESTTool",
     "name": "Paleobiology_get_fossils",
-    "description": "Get fossil records from Paleobiology Database",
+    "description": "Fossil occurrence records from the Paleobiology Database (PBDB) for one taxon and everything below it. Results are paginated: metadata.total_results is PBDB's own exact count of matching occurrences, and metadata.has_more / metadata.next_offset say whether the page is the whole answer. A taxon name PBDB does not hold answers with no records and metadata.upstream_warnings saying the name did not match the taxonomy, which is not the same as a taxon with no fossil record.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -13,7 +13,15 @@
         "limit": {
           "type": "integer",
           "default": 20,
-          "description": "Number of results"
+          "description": "Occurrences per page (1-1000, default 20). Continue with metadata.next_offset.",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based first occurrence of the page. Continue with metadata.next_offset."
         }
       },
       "required": [
@@ -21,7 +29,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://paleobiodb.org/data1.2/occs/list.json?taxon_name={taxon}&limit={limit}&show=class,coords,loc,strat,lith,env",
+      "endpoint": "https://paleobiodb.org/data1.2/occs/list.json?taxon_name={taxon}&limit={limit}&offset={offset}&rowcount&show=class,coords,loc,strat,lith,env",
       "return_format": "JSON"
     },
     "return_schema": {
@@ -224,18 +232,43 @@
             }
           }
         },
-        "count": {
-          "type": "integer"
-        },
-        "status": {
-          "type": "string"
-        },
         "elapsed_time": {
           "type": [
             "number",
             "null"
           ],
           "description": "Seconds the PBDB query took, e.g. 0.00383."
+        },
+        "record_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Zero-based index of the first occurrence on this page; absent when offset is 0."
+        },
+        "records_found": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "PBDB's own exact count of occurrences matching the taxon, independent of the page size."
+        },
+        "records_returned": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Occurrences on this page. Fewer than records_found means the page is not the whole answer."
+        },
+        "status": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "PBDB's own warnings, e.g. that the taxon name matched nothing in its taxonomy. Repeated in metadata.upstream_warnings."
         }
       }
     },

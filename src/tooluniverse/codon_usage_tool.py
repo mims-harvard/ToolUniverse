@@ -80,9 +80,26 @@ class CodonUsageTool(BaseTool):
         self.timeout = tool_config.get("timeout", 45)
         self.operation = tool_config.get("fields", {}).get("operation", "get_table")
 
-    @species_params(taxid=TAXID(ecoli="83333"))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """Execute the codon usage lookup."""
+        """Execute the codon usage lookup, remembering what was asked for.
+
+        ``species_params`` rewrites taxid 562 (Escherichia coli) to 83333
+        (E. coli K-12) because Kazusa holds no table for the species -- a
+        necessary substitution, but the answer used to report only 83333, so a
+        caller who asked about 562 could not see that a different taxon's table
+        had been read. The caller's own value is captured here, before the
+        rewrite, and reported beside it.
+        """
+        self._requested_taxid = (
+            str((arguments or {}).get("taxid")).strip()
+            if (arguments or {}).get("taxid") is not None
+            else None
+        )
+        return self._run(arguments)
+
+    @species_params(taxid=TAXID(ecoli="83333"))
+    def _run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """The lookup itself, with taxid already in the service's own form."""
         try:
             if self.operation == "get_table":
                 return self._get_table(arguments)
@@ -114,6 +131,10 @@ class CodonUsageTool(BaseTool):
                 "error": f"Error querying codon usage: {str(e)}",
             }
 
+    # The species layer is declared on ``_run``, but callers and the static
+    # checks read it from ``run``, which is the tool's entry point.
+    run.species_forms = _run.species_forms
+
     def _fetch(self, taxid: str) -> Dict[str, Any]:
         """Fetch and parse one species table, or return an error dict."""
         response = requests.get(
@@ -138,6 +159,21 @@ class CodonUsageTool(BaseTool):
         return {
             "rows": rows,
             "species": species.group(1).strip() if species else None,
+        }
+
+    def _substitution(self, taxid: str) -> Dict[str, Any]:
+        """What the caller asked for, when it is not what was read."""
+        requested = getattr(self, "_requested_taxid", None)
+        # A common or scientific name resolving to its taxon id is not a
+        # substitution; only one taxon id standing in for another is.
+        if not requested or requested == str(taxid) or not requested.isdigit():
+            return {}
+        return {
+            "requested_taxid": requested,
+            "taxid_substituted": (
+                f"Kazusa holds no codon table for taxid {requested}, so the "
+                f"table for {taxid} was read instead."
+            ),
         }
 
     @staticmethod
@@ -183,6 +219,7 @@ class CodonUsageTool(BaseTool):
             "data": rows,
             "metadata": {
                 "taxid": taxid,
+                **self._substitution(taxid),
                 "species": fetched["species"],
                 "codons_returned": len(rows),
                 "total_codons_counted": total_codons,
@@ -231,8 +268,14 @@ class CodonUsageTool(BaseTool):
             "data": rows,
             "metadata": {
                 "taxid": taxid,
+                **self._substitution(taxid),
                 "species": fetched["species"],
                 "amino_acids": len(rows),
+                # Kazusa's tables differ by three orders of magnitude in how
+                # much sequence they rest on -- 40.7 million codons for human
+                # against 5,122 for E. coli K-12 -- and the preferred codon of
+                # a small table is a weaker claim. Only get_table used to say.
+                "total_codons_counted": sum(r["count"] for r in fetched["rows"]),
                 "note": "Highest-usage codon per amino acid. Optimizing every "
                 "position to these codons maximizes codon adaptation but can "
                 "deplete tRNA pools and disrupt folding; sampling in proportion "
