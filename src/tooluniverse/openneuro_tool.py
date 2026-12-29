@@ -111,7 +111,8 @@ class OpenNeuroTool(GraphQLTool):
             arguments["modality"] = _MODALITIES.get(modality, modality)
         result = super().run(arguments)
         if (
-            self.tool_config.get("name") == "OpenNeuro_search_by_modality"
+            self.tool_config.get("name")
+            in ("OpenNeuro_search_by_modality", "OpenNeuro_list_datasets")
             and result.get("status") == "success"
         ):
             connection = result.get("data", {}).get("datasets", {})
