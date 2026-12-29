@@ -2,7 +2,7 @@
   {
     "type": "PMCTool",
     "name": "PMC_search_papers",
-    "description": "Search full-text biomedical literature in PMC by relevance. Uses limit (default 10; retmax is an alias) and zero-based offset. The historical return type remains a paper list; every returned paper includes the identical search_pagination envelope with PMC's exact total_results, has_more, and next_offset.",
+    "description": "Search full-text biomedical literature in PMC by relevance. Uses limit (default 10; retmax is an alias) and zero-based offset. The historical return type remains a paper list; every returned paper includes the identical search_pagination envelope with PMC's exact total_results, has_more, and next_offset, plus search_pagination.query_disclosure whenever NCBI reports that it dropped a term and answered a broader query than the one submitted. date_from/date_to filter on publication date and either may be given alone. article_type is not supported by PMC's index and is refused: use PubMed_search_articles with '[pt]' for that.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -40,7 +40,7 @@
         },
         "article_type": {
           "type": "string",
-          "description": "Article type filter (e.g., 'research-article', 'review', 'case-report'). Optional parameter to limit search to specific article types."
+          "description": "Not supported by this database: NCBI's `pmc` index has no publication-type field, so any value here would be matched as free text against the whole article rather than restricting the type. Passing it returns an error. Filter by type with PubMed_search_articles instead, e.g. query='<topic> AND review[pt]'."
         },
         "include_abstract": {
           "type": "boolean",
@@ -199,8 +199,32 @@
                   },
                   "retrieval_limit_note": {
                     "type": "string"
+                  },
+                  "query_disclosure": {
+                    "type": "object",
+                    "description": "Present only when NCBI reported that it did not run the query as submitted: which terms, quoted phrases or field tags it dropped, the query it actually executed (executed_query) and a plain warning. Absent means NCBI ran the query as given."
                   }
                 }
+              },
+              "data_quality": {
+                "type": "object",
+                "description": "Per-row flags for which fields PMC esummary actually supplied (has_authors, has_abstract, has_year, has_pmid, has_doi, has_url, has_venue)."
+              },
+              "abstract_note": {
+                "type": "string",
+                "description": "Present with include_abstract=true when no abstract could be fetched for any row."
+              },
+              "error": {
+                "type": "string",
+                "description": "Present instead of a paper when the request itself was refused or failed; title is then 'Error'."
+              },
+              "parameter": {
+                "type": "string",
+                "description": "With 'error', the argument that caused the refusal."
+              },
+              "retryable": {
+                "type": "boolean",
+                "description": "With 'error', whether repeating the same request could succeed."
               }
             }
           }

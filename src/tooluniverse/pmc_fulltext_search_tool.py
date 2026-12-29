@@ -77,9 +77,17 @@ EUROPEPMC_FULLTEXT_URL = (
     "https://www.ebi.ac.uk/europepmc/webservices/rest/%s/fullTextXML"
 )
 FILTER_OPEN_ACCESS = '"open access"[filter]'
+# NCBI's `pmc` database has no publication-type field (einfo lists 45 fields
+# for db=pmc and PT is not one of them), so esearch rewrites `review[pt]` to
+# `"review"[All Fields]` without saying so: the [pt] form of this clause
+# matched 8,225,917 PMC records -- nearly the whole archive -- and narrowed
+# "vancomycin[tiab] AND neonate[tiab]" from 66 hits to 52, i.e. it kept every
+# article that merely says "review" somewhere in its text. Restricting on the
+# title field, which db=pmc does index, is a restriction that holds: 520,762
+# records, and 5 of those same 66.
 FILTER_REVIEW = (
-    '(review[pt] OR guideline[pt] OR "practice guideline"[pt] OR '
-    '"systematic review"[pt])'
+    '(review[ti] OR guideline[ti] OR "practice guideline"[ti] OR '
+    '"systematic review"[ti] OR meta-analysis[ti] OR consensus[ti])'
 )
 REVIEW_TYPES = (
     "Review",

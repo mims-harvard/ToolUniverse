@@ -2,7 +2,7 @@
   {
     "type": "BioRxivTool",
     "name": "MedRxiv_get_preprint",
-    "description": "Get full metadata for a specific medRxiv preprint by its DOI. Returns comprehensive metadata including title, authors, abstract, publication date, version, category, and URLs. Response time: <1 second. Use when you have a medRxiv DOI (format: 10.1101/YYYY.MM.DD.XXXXXXX). To SEARCH for medRxiv preprints by keywords, use EuropePMC_search_articles with 'SRC:PPR' filter (fast, relevance-ranked), or web_search with 'site:medrxiv.org'. medRxiv API does not support text search.",
+    "description": "Get full metadata for a specific medRxiv preprint by its DOI. Returns comprehensive metadata including title, authors, abstract, posting date, version, category, and URLs. Response time: <1 second. Use when you have a medRxiv DOI (format: 10.1101/YYYY.MM.DD.XXXXXXX). To SEARCH for medRxiv preprints by keywords, use EuropePMC_search_articles with 'SRC:PPR' filter (fast, relevance-ranked), or web_search with 'site:medrxiv.org'. medRxiv API does not support text search. A preprint with several posted versions is answered with its NEWEST version; version_count, first_posted and all_versions list the others.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -55,11 +55,36 @@
         },
         "date": {
           "type": "string",
-          "description": "Publication date (YYYY-MM-DD format)"
+          "description": "Date the returned (newest) version was posted (YYYY-MM-DD). See first_posted for version 1."
         },
         "version": {
           "type": "string",
-          "description": "Version number of the preprint"
+          "description": "Version number of the returned version, which is the newest posted."
+        },
+        "version_count": {
+          "type": "integer",
+          "description": "How many versions of this preprint have been posted. The fields above describe the newest of them."
+        },
+        "first_posted": {
+          "type": ["string", "null"],
+          "description": "Date version 1 was posted (YYYY-MM-DD). Equals `date` for a preprint with a single version."
+        },
+        "all_versions": {
+          "type": "array",
+          "description": "Every posted version, oldest first.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": ["string", "null"],
+                "description": "Version number"
+              },
+              "date": {
+                "type": ["string", "null"],
+                "description": "Date this version was posted (YYYY-MM-DD)"
+              }
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -75,7 +100,7 @@
         },
         "published": {
           "type": ["string", "null"],
-          "description": "Published DOI if the preprint has been published in a journal"
+          "description": "DOI of the journal article this preprint became, or null when it has not been published. The API's own 'NA' placeholder is returned as null."
         },
         "url": {
           "type": ["string", "null"],

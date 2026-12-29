@@ -92,14 +92,38 @@ class BioRxivTool(BaseTool):
             collection = data.get("collection", [])
 
             if not collection:
+                # The API answers HTTP 200 with
+                # {"messages":[{"status":"no posts found"}],"collection":[]}
+                # both for a DOI that does not exist and for a real preprint
+                # asked of the other server -- measured live for
+                # 10.1101/2020.03.30.015008 against medrxiv. "No data returned"
+                # read like an outage; name both causes instead.
+                other = "medrxiv" if server == "biorxiv" else "biorxiv"
                 return {
                     "status": "error",
-                    "error": "No data returned from bioRxiv API",
+                    "error": (
+                        f"{server} has no preprint with DOI {doi}. Either the "
+                        f"DOI is wrong, or the preprint is on {other} -- the "
+                        f"two servers share the 10.1101 prefix but not the "
+                        f"index, so retry with server='{other}'."
+                    ),
                     "data": None,
                 }
 
-            # Get first (and only) result
-            item = collection[0]
+            # /details/ returns one entry per posted version, oldest first.
+            # collection[0] is therefore v1: for 10.1101/622803, which has four
+            # versions, it reports version 1 dated 2019-04-29 while the current
+            # version is 4, dated 2020-12-15 -- and `url` (which carries no
+            # version) resolves to that newest one, so row and link disagreed.
+            # Answer with the newest version and list the rest.
+            def _version_number(entry):
+                try:
+                    return int(str(entry.get("version") or "0").strip())
+                except (TypeError, ValueError):
+                    return 0
+
+            versions = sorted(collection, key=_version_number)
+            item = versions[-1]
 
             # Parse authors string into list
             authors_str = item.get("authors", "")
@@ -110,6 +134,13 @@ class BioRxivTool(BaseTool):
 
             # Build response with comprehensive metadata
             doi_val = item.get("doi")
+            # bioRxiv writes the string "NA" where a preprint has no journal
+            # publication -- 10 of the 30 records in the 2024-06-01..03 batch.
+            # Passed through, it reads as the published DOI itself.
+            published = item.get("published")
+            published = (
+                published if published and str(published).strip() != "NA" else None
+            )
             result = {
                 "doi": doi_val,
                 "title": item.get("title"),
@@ -121,10 +152,16 @@ class BioRxivTool(BaseTool):
                 "abstract": item.get("abstract"),
                 "date": item.get("date"),
                 "version": item.get("version"),
+                "version_count": len(versions),
+                "first_posted": versions[0].get("date"),
+                "all_versions": [
+                    {"version": v.get("version"), "date": v.get("date")}
+                    for v in versions
+                ],
                 "type": item.get("type"),
                 "license": item.get("license"),
                 "category": item.get("category"),
-                "published": item.get("published") or None,
+                "published": published,
                 "url": f"https://www.{server}.org/content/{doi_val}"
                 if doi_val
                 else None,
