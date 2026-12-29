@@ -420,6 +420,16 @@ class PubMedRESTTool(BaseRESTTool):
             # names every author's institution for each of its authors.
             authors = []
             affiliations = []
+            # MEDLINE truncated long author lists for older records and marks
+            # those with AuthorList CompleteYN="N". Disclose it the same way the
+            # esummary path discloses its own cut (`authors_truncated`), so a
+            # caller can tell "the paper has this many authors" apart from "the
+            # record stops here" -- verified live for PMID 9566217, whose 25
+            # listed names are not all of them.
+            author_list_el = art.find("AuthorList")
+            authors_truncated = (
+                author_list_el is not None and author_list_el.get("CompleteYN") == "N"
+            )
             for au in art.findall("AuthorList/Author") or []:
                 last, fore = au.findtext("LastName", ""), au.findtext("ForeName", "")
                 collective = au.findtext("CollectiveName", "")
@@ -487,6 +497,7 @@ class PubMedRESTTool(BaseRESTTool):
                 "abstract": abstract or None,
                 "authors": authors,
                 "author_count": len(authors),
+                "authors_truncated": authors_truncated,
                 "affiliations": [
                     {"number": number, "name": name}
                     for number, name in enumerate(affiliations, 1)

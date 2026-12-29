@@ -201,7 +201,7 @@
   {
     "type": "PubMedRESTTool",
     "name": "PubMed_get_article",
-    "description": "Get complete metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns comprehensive article information including title, full abstract, complete author list with affiliations, journal details (name, volume, issue, pages), publication dates, DOI, MeSH terms, article type, grant information, and references. Essential for accessing full abstracts, detailed metadata, and citation information. Find PMIDs using PubMed_search_articles (format: integer like 12345678).",
+    "description": "Get full metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns the title, the full abstract, every author the record lists (consortium names included), the journal name, publication date, DOI, MeSH terms and publication types. Affiliations are not repeated on each author: they are listed once each in `affiliations`, and each author's `affiliation_numbers` say which are theirs -- join the two to read who is where. It does not return journal volume, issue or pages, grant information or the reference list. Essential for accessing full abstracts and the complete author list. Find PMIDs using PubMed_search_articles (format: integer like 12345678).",
     "optional_api_keys": [
       "NCBI_API_KEY"
     ],
@@ -293,7 +293,7 @@
               },
               "affiliation_numbers": {
                 "type": "array",
-                "description": "Which entries of the article's `affiliations` are this author's.",
+                "description": "Which entries of the article's `affiliations` are this author's. Absent when the record gives this author no affiliation, which is usual for consortium entries and for older records that affiliate only the first author -- an absent key means unknown, never the affiliation of the author before them.",
                 "items": {
                   "type": "integer",
                   "description": "The `number` of one affiliation."
@@ -304,7 +304,7 @@
         },
         "affiliations": {
           "type": "array",
-          "description": "Every affiliation of the article's authors, once each.",
+          "description": "Every affiliation of the article's authors, once each. Some journals record one block naming every institution on each of their authors; listed once here, that block is a single entry every author points at, not evidence that they share one address.",
           "items": {
             "type": "object",
             "description": "One affiliation.",
@@ -326,7 +326,11 @@
             "string",
             "null"
           ],
-          "description": "How many authors the article has. Compare with the length of `authors` -- the list can be capped while the count is not."
+          "description": "How many authors `authors` holds. This tool returns every author the PubMed record lists, so it is the article's own author count unless `authors_truncated` is true."
+        },
+        "authors_truncated": {
+          "type": "boolean",
+          "description": "True when the PubMed record itself stops short of the article's full author list (MEDLINE did this for older records), so `author_count` is a floor rather than the article's author count. False means the record is complete."
         },
         "doi": {
           "type": [

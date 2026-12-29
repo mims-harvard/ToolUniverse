@@ -1,7 +1,7 @@
 """
 PubMed_get_article
 
-Get complete metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns...
+Get full metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns the...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PubMed_get_article(
     validate: bool = True,
 ) -> Any:
     """
-    Get complete metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns...
+    Get full metadata for a specific PubMed article by its PMID (PubMed ID) using efetch. Returns the...
 
     Parameters
     ----------
