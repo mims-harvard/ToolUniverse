@@ -24,7 +24,7 @@ def CEDA_search_datasets(
     Parameters
     ----------
     q : str
-        Case-insensitive substring applied to search_field. Omit to list all observat...
+        Case-insensitive substring of search_field, e.g. 'rainfall' or 'sea surface t...
     search_field : str
         Single CEDA field searched by q; the API cannot OR across these fields.
     limit : int
