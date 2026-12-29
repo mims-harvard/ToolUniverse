@@ -10,6 +10,8 @@ from tooluniverse.mgnify_expanded_tool import MGnifyExpandedTool
 
 pytestmark = pytest.mark.unit
 _ROOT = Path(__file__).parents[2]
+
+
 def _config(name):
     path = _ROOT / "src/tooluniverse/data/mgnify_expanded_tools.json"
     return next(item for item in json.loads(path.read_text()) if item["name"] == name)

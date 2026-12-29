@@ -136,6 +136,7 @@ _STUDY_FIELDS = {
     "public_release_date": "when the study became public",
 }
 
+
 class TestMGnifyDetailFieldsNotDropped(unittest.TestCase):
     def test_genome_detail_surfaces_full_attribute_set(self):
         tool = _tool("genome", "detail")
