@@ -135,13 +135,29 @@ class EnrichrExtTool(BaseTool):
                 for c in data.get("categories", [])
                 if isinstance(c, dict)
             }
+            total = len(libraries)
+            # The parameter is named `category`, every row reports a
+            # `category_name`, and the filter looked only at the library's
+            # name -- so asking for a category Enrichr itself publishes found
+            # nothing: "Diseases/Drugs" returned 0 of its 52 libraries,
+            # "Cell Types" 0 of 28, "Ontologies" 0 of 13, and "Pathways" the 9
+            # whose name happens to contain the word, not the 33 filed under
+            # it. The category name is matched as well as the library name.
+            by_name = by_category = 0
             if category:
                 cat_lower = category.lower()
-                libraries = [
-                    lib
-                    for lib in libraries
-                    if cat_lower in lib.get("libraryName", "").lower()
-                ]
+                kept = []
+                for lib in libraries:
+                    in_name = cat_lower in (lib.get("libraryName") or "").lower()
+                    in_category = (
+                        cat_lower
+                        in (category_names.get(lib.get("categoryId")) or "").lower()
+                    )
+                    if in_name or in_category:
+                        kept.append(lib)
+                        by_name += bool(in_name)
+                        by_category += bool(in_category)
+                libraries = kept
             result = []
             for lib in libraries:
                 result.append(
@@ -157,7 +173,34 @@ class EnrichrExtTool(BaseTool):
                         "source_url": lib.get("link") or None,
                     }
                 )
-            return {"status": "success", "data": result}
+            counts: Dict[str, int] = {}
+            for lib in data.get("statistics", []):
+                name = category_names.get(lib.get("categoryId"))
+                if name:
+                    counts[name] = counts.get(name, 0) + 1
+            metadata: Dict[str, Any] = {
+                # Without the total, a filtered answer of 9 libraries reads
+                # as the whole of Enrichr.
+                "total_libraries": total,
+                "returned": len(result),
+                "categories": [
+                    {"category_name": name, "library_count": counts[name]}
+                    for name in sorted(counts)
+                ],
+            }
+            if category:
+                metadata["filter"] = {
+                    "category": category,
+                    "matched_by_library_name": by_name,
+                    "matched_by_category_name": by_category,
+                    "note": (
+                        "The text is matched against both the library name and "
+                        "the category name Enrichr files it under; "
+                        "'categories' lists every category name and how many "
+                        "libraries each holds."
+                    ),
+                }
+            return {"status": "success", "data": result, "metadata": metadata}
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Request failed: {str(e)}"}
 
