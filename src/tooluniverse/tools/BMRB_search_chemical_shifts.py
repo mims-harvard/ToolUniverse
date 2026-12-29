@@ -1,7 +1,7 @@
 """
 BMRB_search_chemical_shifts
 
-Query the distribution of assigned NMR chemical-shift values for a given residue/atom across ALL ...
+Distribution of the assigned NMR chemical-shift values of one residue atom over ALL BMRB entries ...
 """
 
 from typing import Any, Optional, Callable
@@ -13,13 +13,17 @@ def BMRB_search_chemical_shifts(
     atom_id: str,
     shift: Optional[float] = None,
     threshold: Optional[float] = None,
+    shift_low: Optional[float] = None,
+    shift_high: Optional[float] = None,
+    limit: Optional[int] = 100,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Query the distribution of assigned NMR chemical-shift values for a given residue/atom across ALL ...
+    Distribution of the assigned NMR chemical-shift values of one residue atom over ALL BMRB entries ...
 
     Parameters
     ----------
@@ -28,9 +32,17 @@ def BMRB_search_chemical_shifts(
     atom_id : str
         Atom name within the residue (e.g. 'CA', 'CB', 'N', 'HA', 'H').
     shift : float
-        Optional chemical-shift value (ppm) to centre the search on. Rows are returne...
+        Optional chemical-shift value (ppm) to centre the search on. Sent to BMRB, wh...
     threshold : float
         Optional half-width (ppm) of the window around 'shift'. The API's own default...
+    shift_low : float
+        Optional lower bound (ppm) on the chemical-shift value, applied here to every...
+    shift_high : float
+        Optional upper bound (ppm) on the chemical-shift value, applied here to every...
+    limit : int
+        Rows to return (default 100). All rows of a common atom are about 2 MB.
+    offset : int
+        First row to return; continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +64,10 @@ def BMRB_search_chemical_shifts(
             "atom_id": atom_id,
             "shift": shift,
             "threshold": threshold,
+            "shift_low": shift_low,
+            "shift_high": shift_high,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }
