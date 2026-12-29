@@ -37,7 +37,7 @@ assignment or an import) and it is not a method of ``ToolUniverse`` or of the
 MCP server. ``NAME (...)`` with a space before the bracket is running text.
 
 Usage:
-    python scripts/check_skill_tool_calls.py            # skills, examples and docs
+    python scripts/check_skill_tool_calls.py            # everything shipped
     python scripts/check_skill_tool_calls.py skills/tooluniverse-toxicology
 Exit status is 1 when any problem is found.
 """
@@ -62,7 +62,20 @@ API_FILES = (
     ROOT / "src" / "tooluniverse" / "smcp.py",
     ROOT / "src" / "tooluniverse" / "__init__.py",
 )
-DEFAULT_PATHS = ("skills", "examples", "docs")
+# Everywhere a shipped tool call can be written. compose_scripts is executable
+# code, not prose: a wrong argument there is rejected at run time rather than
+# merely read, and check_open_targets_fields.py already scans it for the same
+# class of defect. plugin/ and plugins/ carry the synced copies of skills/ that
+# the marketplace serves, so a sync that drops behind ships the stale call.
+DEFAULT_PATHS = (
+    "skills",
+    "examples",
+    "docs",
+    "src/tooluniverse/compose_scripts",
+    "plugin",
+    "plugins",
+    "README.md",
+)
 # Generated from the tool configs.
 SKIP_DIRS = {"_build", "node_modules"}
 

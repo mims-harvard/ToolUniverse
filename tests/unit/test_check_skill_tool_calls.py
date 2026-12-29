@@ -427,3 +427,36 @@ def test_no_example_shows_a_tool_call_the_schemas_reject(capsys):
     """
     status = checker.main([str(Path(checker.ROOT) / "examples")])
     assert status == 0, capsys.readouterr().out
+
+
+def test_the_pull_request_workflow_runs_the_checker():
+    """A checker nothing runs is the same as no checker.
+
+    This script shipped with the skills and no workflow ever invoked it; the
+    only thing aiming it at the repository was the test above, over examples/
+    alone, which left skills/, docs/ and the compose scripts unguarded. Assert
+    the wiring, not just the logic, so the gate cannot go back to being an
+    orphan.
+    """
+    workflow = (Path(checker.ROOT) / ".github/workflows/tests.yml").read_text()
+
+    assert "on:\n  push:" in workflow and "pull_request:" in workflow
+    for script in (
+        "scripts/check_skill_tool_calls.py",
+        "scripts/validate_documentation.py",
+        "scripts/check_open_targets_fields.py",
+    ):
+        assert f"python {script}" in workflow, script
+
+
+def test_the_default_scope_covers_every_place_a_call_ships():
+    """The gate runs the checker with no arguments, so its default scope is the
+    gate's scope: a directory missing here is a directory nothing checks."""
+    assert set(checker.DEFAULT_PATHS) >= {
+        "skills",
+        "examples",
+        "docs",
+        "src/tooluniverse/compose_scripts",
+    }
+    for given in checker.DEFAULT_PATHS:
+        assert (Path(checker.ROOT) / given).exists(), given
