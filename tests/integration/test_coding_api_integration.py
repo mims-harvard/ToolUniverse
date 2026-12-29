@@ -187,23 +187,41 @@ class TestSDKIntegration(unittest.TestCase):
         generate_tools(output_dir=Path(self.temp_dir))
         
         # Invalidate import caches to ensure newly generated modules are loaded
-        # Remove all tooluniverse.tools modules from cache
-        modules_to_remove = [
-            mod for mod in list(sys.modules.keys())
-            if mod.startswith('tooluniverse.tools')
-        ]
-        for mod in modules_to_remove:
-            del sys.modules[mod]
+        # Remove all tooluniverse.tools modules from cache, keeping each one so
+        # tearDown can put it back. Dropping them permanently is what made this
+        # class poison whatever ran after it in the same process: a test module
+        # that had already imported a wrapper kept the old function object,
+        # while its own `patch("tooluniverse.tools.X.get_shared_client")`
+        # imported X afresh and patched a different module -- so the patch
+        # applied to nothing the test called. Reproduced with exactly these two
+        # files: this one, then tests/unit/test_dailymed_search_spls_limit_alias.py,
+        # whose wrapper test then failed with call_args None.
+        self._evicted_tool_modules = {
+            mod: sys.modules.pop(mod)
+            for mod in list(sys.modules)
+            if mod == 'tooluniverse.tools' or mod.startswith('tooluniverse.tools.')
+        }
         importlib.invalidate_caches()
-        
+
         # Add to Python path
         sys.path.insert(0, self.temp_dir)
-    
+
     def tearDown(self):
         """Clean up test fixtures."""
         self.tu.close()
         if self.temp_dir in sys.path:
             sys.path.remove(self.temp_dir)
+        # Drop whatever was imported from the temporary SDK and restore the
+        # installed package's own modules, so later tests see the objects they
+        # imported rather than a second copy read out of a directory that no
+        # longer exists.
+        for mod in [
+            mod for mod in list(sys.modules)
+            if mod == 'tooluniverse.tools' or mod.startswith('tooluniverse.tools.')
+        ]:
+            del sys.modules[mod]
+        sys.modules.update(self._evicted_tool_modules)
+        importlib.invalidate_caches()
         shutil.rmtree(self.temp_dir)
     
     def test_sdk_import_integration(self):
