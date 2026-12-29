@@ -1,5 +1,7 @@
 # hpa_tool.py
 
+import csv
+import io
 import re
 import statistics
 import requests
@@ -2822,16 +2824,86 @@ class HPAGetGeneXMLTool(HPASearchApiTool):
     Legacy tool - Get gene TSV format data (alternative to XML).
     """
 
+    #: The cell lines this tool has always meant to report, with the HPA
+    #: download-column group each belongs to.
+    #:
+    #: It used to ask for ``cell_RNA_a549,cell_RNA_hela``. HPA has no
+    #: per-cell-line column code -- the catalogue at the top of this file says
+    #: so -- and it drops an unrecognised code without an error, so both were
+    #: dropped from every request ever sent and the TSV came back with five
+    #: columns where seven were asked for, with nothing saying two were
+    #: missing. Measured live on 2026-12-29 for ENSG00000141510:
+    #: ``columns=g,gs,up,upbp,rnatsm,cell_RNA_a549,cell_RNA_hela`` returns the
+    #: header ``Gene, Gene synonym, Uniprot, Biological process, RNA tissue
+    #: specific nTPM`` and no cell-line value at all, while
+    #: ``cell_RNA_lung_cancer`` / ``cell_RNA_cervical_cancer`` return
+    #: ``Cell line RNA - A-549 [nTPM] = 88.5`` and
+    #: ``Cell line RNA - HeLa [nTPM] = 72.3``.
+    CELL_LINE_COLUMNS = (
+        ("A-549", "lung_cancer"),
+        ("HeLa", "cervical_cancer"),
+    )
+
+    #: HPA's own column codes for the gene-identity fields, unchanged.
+    GENE_COLUMNS = ("g", "gs", "up", "upbp", "rnatsm")
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         ensembl_id = without_ensembl_version(arguments.get("ensembl_id"))
         if not ensembl_id:
             return {"status": "error", "error": "Parameter 'ensembl_id' is required"}
 
-        # Use TSV format to get detailed data
-        columns = "g,gs,up,upbp,rnatsm,cell_RNA_a549,cell_RNA_hela"
+        wanted_cell_lines = [name for name, _ in self.CELL_LINE_COLUMNS]
+        groups = sorted({group for _, group in self.CELL_LINE_COLUMNS})
+        columns = ",".join(
+            [*self.GENE_COLUMNS, *(f"cell_RNA_{group}" for group in groups)]
+        )
         result = self._make_api_request(ensembl_id, columns, format_type="tsv")
 
         if "error" in result:
             return result
 
-        return {"tsv_data": result.get("tsv_data", "")}
+        # A group column expands to every cell line of that cancer type (the
+        # lung group alone is over 200), so narrow the table back to the two
+        # lines this tool names rather than returning hundreds of columns.
+        narrowed = self._narrow_tsv(
+            result.get("tsv_data", ""),
+            [f"Cell line RNA - {name} [nTPM]" for name in wanted_cell_lines],
+        )
+        return {
+            "tsv_data": narrowed["tsv_data"],
+            "columns": narrowed["columns"],
+            "columns_not_served": narrowed["columns_not_served"],
+            "expression_unit": "nTPM (normalized Transcripts Per Million)",
+        }
+
+    def _narrow_tsv(self, tsv_data: str, cell_line_labels: List[str]) -> Dict[str, Any]:
+        """Keep the gene columns plus ``cell_line_labels``; say what is absent.
+
+        Returns the narrowed TSV, its header labels, and the labels HPA did
+        not serve -- never an empty column passed off as a measured one.
+        """
+        rows = list(csv.reader(io.StringIO(tsv_data), delimiter="\t"))
+        if not rows:
+            return {
+                "tsv_data": tsv_data,
+                "columns": [],
+                "columns_not_served": list(cell_line_labels),
+            }
+        header = rows[0]
+        keep = [
+            index
+            for index, label in enumerate(header)
+            if not label.startswith("Cell line RNA - ") or label in cell_line_labels
+        ]
+        kept_labels = [header[index] for index in keep]
+        missing = [label for label in cell_line_labels if label not in kept_labels]
+
+        out = io.StringIO()
+        writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+        for row in rows:
+            writer.writerow([row[index] if index < len(row) else "" for index in keep])
+        return {
+            "tsv_data": out.getvalue(),
+            "columns": kept_labels,
+            "columns_not_served": missing,
+        }

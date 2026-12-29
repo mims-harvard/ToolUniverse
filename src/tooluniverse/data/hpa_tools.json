@@ -1550,7 +1550,7 @@
   {
     "type": "HPAGetGeneXMLTool",
     "name": "HPA_get_gene_tsv_data_by_ensembl_id",
-    "description": "Get detailed gene data in TSV format from Human Protein Atlas using Ensembl Gene ID (backward compatibility tool).",
+    "description": "Get one gene's Human Protein Atlas record as a TSV table, by Ensembl gene ID (backward-compatibility tool). Columns: Gene, Gene synonym, Uniprot, Biological process, RNA tissue specific nTPM, and cell-line RNA in nTPM for A-549 and HeLa. 'columns' lists the header labels actually served and 'columns_not_served' names any that HPA did not return, since HPA drops a column it does not recognise without an error. For the full ~50-tissue nTPM panel use HPA_get_rna_expression_by_source, and for another cell line HPA_get_comparative_expression_by_gene_and_cellline.",
     "fields": {
       "endpoint": "https://www.proteinatlas.org/api/search_download.php",
       "timeout": 30,
@@ -1579,7 +1579,37 @@
       "type": "object",
       "properties": {
         "tsv_data": {
-          "type": "string"
+          "type": "string",
+          "description": "Tab-separated header row plus one row per matching gene."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The header labels in tsv_data, in order."
+        },
+        "columns_not_served": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Requested cell-line columns Human Protein Atlas did not return; empty when all were served."
+        },
+        "expression_unit": {
+          "type": "string",
+          "description": "The unit of the cell-line RNA columns."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "error"
+          ],
+          "description": "Present only when the request failed."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the request failed."
         }
       }
     }
