@@ -681,7 +681,9 @@ def _topic_search_detail(
             ]
         if language_codes:
             shaped = [
-                s for s in shaped if _match_language(s.get("language", []), language_codes)
+                s
+                for s in shaped
+                if _match_language(s.get("language", []), language_codes)
             ]
         return shaped
 

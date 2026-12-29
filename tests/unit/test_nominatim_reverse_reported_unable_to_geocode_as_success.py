@@ -21,8 +21,7 @@ from tooluniverse.base_rest_tool import BaseRESTTool
 
 DATA_DIR = Path(tooluniverse.__file__).parent / "data"
 CONFIGS = {
-    c["name"]: c
-    for c in json.loads((DATA_DIR / "nominatim_tools.json").read_text())
+    c["name"]: c for c in json.loads((DATA_DIR / "nominatim_tools.json").read_text())
 }
 
 

@@ -49,9 +49,7 @@ def _tool():
     )
 
 
-URL = (
-    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_yearrr.geojson"
-)
+URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_yearrr.geojson"
 
 
 def test_a_404_text_body_under_http_200_is_an_error():

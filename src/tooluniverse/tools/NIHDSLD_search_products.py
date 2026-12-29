@@ -11,6 +11,7 @@ from ._shared_client import get_shared_client
 def NIHDSLD_search_products(
     query: str,
     limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,7 +25,9 @@ def NIHDSLD_search_products(
     query : str
         Product name, brand, or ingredient, e.g. 'vitamin d', 'turmeric', 'Nature Made'.
     limit : int
-        Max products to return, 1-100. Default 25.
+        Max products to return per page, 1-100. Default 25.
+    offset : int
+        Zero-based offset into the match set, for paging. Default 0. Pass metadata.ne...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -39,7 +42,11 @@ def NIHDSLD_search_products(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"query": query, "limit": limit}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"query": query, "limit": limit, "offset": offset}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "NIHDSLD_search_products",

@@ -273,9 +273,7 @@ class GrameneTool(BaseTool):
         else:
             matches = [record for record in data if isinstance(record, dict)]
 
-        return self._page(
-            matches[start : start + rows], rows, start, len(matches)
-        )
+        return self._page(matches[start : start + rows], rows, start, len(matches))
 
     @staticmethod
     def _species_matches(record: Dict[str, Any], query: str) -> bool:
@@ -296,9 +294,7 @@ class GrameneTool(BaseTool):
         rows = self._rows(arguments)
         start = self._start(arguments)
 
-        names = self._get(
-            "pathways", {"rows": 10000, "fl": "_id,name,type"}
-        )
+        names = self._get("pathways", {"rows": 10000, "fl": "_id,name,type"})
         if isinstance(names, dict) and names.get("status") == "error":
             return names
         if not isinstance(names, list):
@@ -310,15 +306,20 @@ class GrameneTool(BaseTool):
         matches = [
             record
             for record in names
-            if isinstance(record, dict) and query in str(record.get("name") or "").lower()
+            if isinstance(record, dict)
+            and query in str(record.get("name") or "").lower()
         ]
         page = matches[start : start + rows]
-        ids = [str(record.get("_id")) for record in page if record.get("_id") is not None]
+        ids = [
+            str(record.get("_id")) for record in page if record.get("_id") is not None
+        ]
         records = page
         if ids:
             full = self._get("pathways", {"idList": ",".join(ids)})
             if isinstance(full, list) and full:
-                by_id = {str(rec.get("_id")): rec for rec in full if isinstance(rec, dict)}
+                by_id = {
+                    str(rec.get("_id")): rec for rec in full if isinstance(rec, dict)
+                }
                 records = [by_id.get(i) or rec for i, rec in zip(ids, page)]
         return self._page(records, rows, start, len(matches))
 

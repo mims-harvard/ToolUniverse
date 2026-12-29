@@ -42,9 +42,7 @@ def sent(monkeypatch):
         calls.append(data)
         return _Response()
 
-    monkeypatch.setattr(
-        "tooluniverse.ncbi_pathogen_amr_tool.requests.post", fake_post
-    )
+    monkeypatch.setattr("tooluniverse.ncbi_pathogen_amr_tool.requests.post", fake_post)
     return calls
 
 
