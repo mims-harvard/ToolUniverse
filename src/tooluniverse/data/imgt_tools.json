@@ -104,20 +104,18 @@
               "type": "string"
             },
             "record_count": {
-              "type": "integer"
+              "type": "integer",
+              "description": "How many FASTA records `fasta` holds, e.g. 687 for human IGHV. The FASTA is the complete GENElect answer; it is not truncated."
             },
             "first_records": {
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "The first few FASTA header lines, as a preview of `fasta`. `first_records_shown` says how many are here; `record_count` says how many records `fasta` holds."
             },
-            "total_first_records": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "description": "How many sequence records IMGT returned before the tool kept one per gene, e.g. 687. The gap between this and the number of returned sequences is how many allele records were collapsed away."
+            "first_records_shown": {
+              "type": "integer"
             }
           },
           "required": [

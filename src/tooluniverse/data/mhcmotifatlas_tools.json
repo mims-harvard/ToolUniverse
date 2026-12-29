@@ -2,13 +2,13 @@
   {
     "name": "MHCMotifAtlas_get_allele_ligands",
     "type": "MHCMotifAtlasTool",
-    "description": "Retrieve the complete exact match set of naturally presented ligands for an MHC Motif Atlas allele with recoverable local pagination. Class II records include predicted binding cores. metadata.total_matches is exact; continue with next_offset while has_more is true. Optional sequence retrieval reports sequence_found/sequence_error instead of silently returning null on a partial failure.",
+    "description": "Retrieve the complete exact match set of naturally presented ligands for an MHC Motif Atlas allele with recoverable local pagination. Covers human (HLA), mouse (H2), cattle (BoLA) and chicken (Gaga) alleles. The allele may be given in standard nomenclature ('HLA-A*02:01', 'HLA-DRB1*01:01', 'H-2Kb') or in the atlas's own code ('A0201', 'DRB1_01_01', 'H2-Kb'); metadata.resolved_allele reports which atlas allele answered. Class II records include predicted binding cores. metadata.total_matches is exact; continue with next_offset while has_more is true. Optional sequence retrieval returns one row per MHC chain in data.sequence_chains and reports sequence_found/sequence_error instead of silently returning null on a partial failure.",
     "parameter": {
       "type": "object",
       "properties": {
         "allele": {
           "type": "string",
-          "description": "MHC allele in MHC Motif Atlas format. Class I example: 'A0101' (HLA-A*01:01), 'B0702'. Class II example: 'DRB1_01_01'."
+          "description": "MHC allele, in standard nomenclature or in MHC Motif Atlas format, matched case-insensitively. Class I: 'HLA-A*02:01' or 'A0201'; mouse 'H-2Kb' or 'H2-Kb'. Class II: 'HLA-DRB1*01:01' or 'DRB1_01_01'; a DP/DQ heterodimer is one code built from both chains, 'DPA1_01_03__DPB1_04_01'; cattle 'BoLA_DRB3_001_01'; chicken 'Gaga_BLB1_002_01'; mouse 'H2_Aa_b__H2_Ab_b'."
         },
         "mhc_class": {
           "type": "string",
@@ -17,7 +17,7 @@
         },
         "include_sequence": {
           "type": "boolean",
-          "description": "If true, also fetch the per-allele MHC protein sequence (from MHC_I_sequences.txt / MHC_II_sequences.txt). Default false.",
+          "description": "If true, also fetch the MHC protein sequence of each chain of the allele (from MHC_I_sequences.txt / MHC_II_sequences.txt) into data.sequence_chains. data.sequence carries the sequence only when the allele has a single chain. Default false.",
           "default": false
         },
         "limit": {
@@ -67,7 +67,26 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "description": "The MHC protein sequence when the allele has one chain; null for a class II heterodimer, whose chains are in sequence_chains."
+            },
+            "sequence_chains": {
+              "type": "array",
+              "description": "One entry per MHC chain of the allele, when include_sequence is true.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "allele": {
+                    "type": "string"
+                  },
+                  "sequence": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
             }
           },
           "required": [
@@ -95,9 +114,20 @@
         "offset": 0
       },
       {
+        "allele": "HLA-A*02:01",
+        "mhc_class": "I",
+        "limit": 5
+      },
+      {
+        "allele": "H2-Kb",
+        "mhc_class": "I",
+        "limit": 5
+      },
+      {
         "allele": "DRB1_01_01",
         "mhc_class": "II",
-        "limit": 10
+        "limit": 10,
+        "include_sequence": true
       }
     ]
   }

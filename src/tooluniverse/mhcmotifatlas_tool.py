@@ -18,13 +18,24 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
 from .tool_registry import register_tool
+
+# Standard MHC nomenclature, e.g. "HLA-A*02:01", "A*02:01:01:01",
+# "DRB1*01:01", "BoLA-DRB3*001:01". Only the first two fields identify the
+# allele the atlas tabulates, so anything after them is dropped.
+_STANDARD_ALLELE = re.compile(
+    r"^(?P<locus>[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)"
+    r"\*(?P<field1>\d+):(?P<field2>\d+)(?::[\d:A-Za-z]+)?$"
+)
+# Mouse class I, written "H2-Kb" in the atlas and "H-2Kb"/"H2Kb" elsewhere.
+_MOUSE_CLASS_I = re.compile(r"^H-?2-?(?P<haplotype>[A-Za-z0-9]+)$")
 
 _BASE_URL = "http://mhcmotifatlas.org/data"
 _REQUEST_TIMEOUT = 30
@@ -45,12 +56,15 @@ class MHCMotifAtlasTool(BaseTool):
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         try:
-            # Atlas allele codes are conventionally uppercase (e.g. "A0101",
-            # "DRB1_01_01") and matched by exact string equality below, so a
-            # case-different but otherwise well-formed input (e.g. "a0201")
-            # previously matched nothing -- confirmed live. Normalize case
-            # here, matching the existing mhc_class normalization pattern.
-            allele = (arguments.get("allele") or "").strip().upper()
+            # The caller's spelling is kept as written and resolved against the
+            # atlas's own Allele column further down, case ignored. Upper-casing
+            # it here instead made every non-human allele in the atlas
+            # unreachable, because the atlas writes those in mixed case:
+            # "H2-Kb" became "H2-KB" and its 8,098 mouse ligands were reported
+            # as "No ligands found", as were cattle (BoLA_DRB3_*) and chicken
+            # (Gaga_BLB*) -- 28 of the 237 alleles and 99,441 of the 1,087,972
+            # peptide rows (measured 2026-12-29).
+            allele = (arguments.get("allele") or "").strip()
             if not allele:
                 return {
                     "status": "error",
@@ -108,6 +122,91 @@ class MHCMotifAtlasTool(BaseTool):
             return "II"
         return s
 
+    @staticmethod
+    def _atlas_candidates(allele: str, mhc_class: str) -> List[str]:
+        """Spellings of one allele to try against the atlas's Allele column.
+
+        The atlas codes an allele as "A0201" (class I) or "DRB1_01_01" (class
+        II), while every sibling HLA tool in ToolUniverse answers in standard
+        nomenclature -- VDJdb returns ``mhc.a: "HLA-A*02:01"`` and IEDB
+        ``mhc_restriction: "HLA-A*02:01"``. Passing either straight through
+        matched nothing, so "HLA-A*02:01" was reported as no ligands for the
+        atlas's best-covered allele (22,475 peptides under "A0201").
+        """
+        candidates: List[str] = []
+
+        def add(value: str) -> None:
+            if value and value not in candidates:
+                candidates.append(value)
+
+        add(allele)
+        core = allele[4:].strip() if allele[:4].upper() == "HLA-" else allele
+        add(core)
+
+        mouse = _MOUSE_CLASS_I.match(core)
+        if mouse and mhc_class == "I":
+            add(f"H2-{mouse.group('haplotype')}")
+
+        # A class II heterodimer is one code built from both chains, e.g.
+        # "DPA1_01_03__DPB1_04_01"; accept the usual separators between them.
+        chains = [part for part in re.split(r"__|/|\+", core) if part.strip()]
+        coded = []
+        for chain in chains:
+            match = _STANDARD_ALLELE.match(chain.strip())
+            if not match:
+                coded = []
+                break
+            locus = match.group("locus")
+            field1, field2 = match.group("field1"), match.group("field2")
+            if mhc_class == "II":
+                coded.append(f"{locus.replace('-', '_')}_{field1}_{field2}")
+            else:
+                coded.append(f"{locus}{field1}{field2}")
+        if coded:
+            add("__".join(coded) if mhc_class == "II" else coded[0])
+        return candidates
+
+    @staticmethod
+    def _sequence_keys(atlas_allele: str, mhc_class: str) -> List[str]:
+        """Allele keys to look up in the per-class MHC sequence table.
+
+        The atlas's two class II tables do not agree with each other: the
+        peptide table keys on "DRB1_01_01" while MHC_II_sequences.txt keys on
+        "DRB1*01:01", so looking the peptide-table code up in the sequence
+        table never matched and every class II sequence request answered "No
+        MHC protein sequence found" for an allele whose sequence is on file.
+        Mouse rows are the exception -- they are spelled "H2_Aa_b" in both.
+        """
+        if mhc_class != "II":
+            return [atlas_allele]
+        keys = []
+        for chain in atlas_allele.split("__"):
+            chain = chain.strip()
+            if not chain or chain.lower() == "reverse":
+                continue
+            if chain[:3].upper() == "H2_":
+                keys.append(chain)
+                continue
+            parts = chain.split("_")
+            if len(parts) >= 3:
+                locus = "-".join(parts[:-2])
+                keys.append(f"{locus}*{parts[-2]}:{parts[-1]}")
+            else:
+                keys.append(chain)
+        return keys
+
+    @staticmethod
+    def _index_first_column(lines: List[str]) -> Dict[str, str]:
+        """Map the upper-cased first column of a TSV to its own spelling."""
+        index: Dict[str, str] = {}
+        for line in lines[1:]:
+            if not line:
+                continue
+            key = line.split("\t", 1)[0]
+            if key:
+                index.setdefault(key.upper(), key)
+        return index
+
     def _fetch_text(self, url: str) -> Dict[str, Any]:
         try:
             resp = request_with_retry(requests, "GET", url, timeout=_REQUEST_TIMEOUT)
@@ -139,6 +238,30 @@ class MHCMotifAtlasTool(BaseTool):
         header = lines[0].split("\t")
         has_core = len(header) >= 3 and header[2].lower() == "core"
 
+        index = self._index_first_column(lines)
+        resolved = None
+        for candidate in self._atlas_candidates(allele, mhc_class):
+            resolved = index.get(candidate.upper())
+            if resolved:
+                break
+
+        if resolved is None:
+            return {
+                "status": "error",
+                "error": (
+                    f"No allele matching '{allele}' is tabulated in MHC class "
+                    f"{mhc_class} of the MHC Motif Atlas. Standard "
+                    "nomenclature is accepted ('HLA-A*02:01', 'DRB1*01:01') "
+                    "as well as the atlas's own codes ('A0201', 'H2-Kb', "
+                    "'DRB1_01_01', 'DPA1_01_03__DPB1_04_01'). Check the class: "
+                    "an HLA-DR/DP/DQ or H2-A/E allele is class II, an "
+                    "HLA-A/B/C or H2-K/D/L allele class I."
+                ),
+                "requested_allele": allele,
+                "tried": self._atlas_candidates(allele, mhc_class),
+                "mhc_class": mhc_class,
+            }
+
         matches: List[Dict[str, str]] = []
         for line in lines[1:]:
             if not line:
@@ -146,31 +269,28 @@ class MHCMotifAtlasTool(BaseTool):
             cols = line.split("\t")
             if len(cols) < 2:
                 continue
-            if cols[0] != allele:
+            if cols[0] != resolved:
                 continue
             rec = {"peptide": cols[1]}
             if has_core and len(cols) >= 3:
                 rec["core"] = cols[2]
             matches.append(rec)
 
-        if not matches:
-            return {
-                "status": "error",
-                "error": (
-                    f"No ligands found for allele '{allele}' in MHC class {mhc_class}. "
-                    "Use the atlas allele format (e.g. 'A0101', 'B0702' for class I; "
-                    "'DRB1_01_01' for class II)."
-                ),
-            }
-
+        requested_allele = allele
+        allele = resolved
         peptides = matches[offset : offset + limit]
         next_offset = offset + len(peptides)
         has_more = next_offset < len(matches)
 
+        chains: List[Dict[str, Any]] = []
         sequence = None
         sequence_error = None
         if include_sequence:
-            sequence, sequence_error = self._fetch_sequence(allele, mhc_class)
+            chains, sequence_error = self._fetch_sequence(allele, mhc_class)
+            found = [c for c in chains if c.get("sequence")]
+            # A class II heterodimer has two chains, so there is no single
+            # sequence for it; `sequence_chains` names each one.
+            sequence = found[0]["sequence"] if len(found) == 1 else None
 
         return {
             "status": "success",
@@ -179,9 +299,12 @@ class MHCMotifAtlasTool(BaseTool):
                 "mhc_class": mhc_class,
                 "peptides": peptides,
                 "sequence": sequence,
+                "sequence_chains": chains,
             },
             "metadata": {
                 "source": "MHC Motif Atlas (mhcmotifatlas.org)",
+                "requested_allele": requested_allele,
+                "resolved_allele": allele,
                 "total_matches": len(matches),
                 "total_matches_is_exact": True,
                 "returned": len(peptides),
@@ -193,24 +316,45 @@ class MHCMotifAtlasTool(BaseTool):
                 "result_set_complete": offset == 0 and len(peptides) == len(matches),
                 "has_core_column": has_core,
                 "sequence_requested": include_sequence,
-                "sequence_found": sequence is not None,
+                "sequence_found": bool(chains)
+                and all(c.get("sequence") for c in chains),
                 "sequence_error": sequence_error,
                 "requested_scope_complete": not include_sequence
-                or sequence is not None,
+                or (bool(chains) and all(c.get("sequence") for c in chains)),
             },
         }
 
-    def _fetch_sequence(self, allele: str, mhc_class: str):
+    def _fetch_sequence(
+        self, allele: str, mhc_class: str
+    ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+        """One row per MHC chain of this allele, with its protein sequence."""
         url = _SEQUENCE_URLS.get(mhc_class)
         if not url:
-            return None, f"No sequence table is configured for MHC class {mhc_class}"
+            return [], f"No sequence table is configured for MHC class {mhc_class}"
         result = self._fetch_text(url)
         if result.get("status") == "error":
-            return None, result.get("error")
-        for line in result["text"].splitlines()[1:]:
+            return [], result.get("error")
+
+        lines = result["text"].splitlines()
+        sequences: Dict[str, str] = {}
+        for line in lines[1:]:
             if not line:
                 continue
             cols = line.split("\t")
-            if len(cols) >= 2 and cols[0] == allele:
-                return cols[1], None
-        return None, f"No MHC protein sequence found for allele '{allele}'"
+            if len(cols) >= 2 and cols[0]:
+                sequences.setdefault(cols[0].upper(), cols[1])
+
+        chains: List[Dict[str, Any]] = []
+        missing: List[str] = []
+        for key in self._sequence_keys(allele, mhc_class):
+            sequence = sequences.get(key.upper())
+            chains.append({"allele": key, "sequence": sequence})
+            if sequence is None:
+                missing.append(key)
+
+        if missing:
+            return chains, (
+                "No MHC protein sequence on file for "
+                f"{', '.join(repr(name) for name in missing)}"
+            )
+        return chains, None

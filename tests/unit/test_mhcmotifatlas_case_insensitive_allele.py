@@ -82,4 +82,4 @@ def test_genuinely_unknown_allele_still_errors():
         result = tool.run({"allele": "Z9999", "mhc_class": "I", "limit": 10})
 
     assert result["status"] == "error"
-    assert "No ligands found" in result["error"]
+    assert "No allele matching 'Z9999' is tabulated" in result["error"]

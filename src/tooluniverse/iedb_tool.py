@@ -23,6 +23,40 @@ class IEDBTool(BaseTool):
 
     QUERY_API_URL = "https://query-api.iedb.org"
 
+    # PostgREST only counts the full result set when it is asked to. Without
+    # this header every response carries ``Content-Range: 0-9/*`` and the
+    # wrapper could report nothing but the length of the page it was handed:
+    # ten T-cell assays for GILGFVFTL read as ten assays when IEDB holds 671,
+    # and ten epitopes read as ten when /epitope_search holds 2,935,378
+    # (measured live 2026-12-29). With it the service answers
+    # ``Content-Range: 0-9/671`` in about a third of a second.
+    _COUNT_HEADER = {"Prefer": "count=exact"}
+
+    @staticmethod
+    def _parse_content_range(value: Any):
+        """Read PostgREST's ``Content-Range: <first>-<last>/<total>``.
+
+        Returns the total, or None when the service did not count (``/*``) or
+        the header is missing or malformed.
+        """
+        if not isinstance(value, str) or "/" not in value:
+            return None
+        total = value.rsplit("/", 1)[1].strip()
+        try:
+            return int(total)
+        except ValueError:
+            return None
+
+    def _default_limit(self) -> Any:
+        """The ``limit`` default this tool's own schema declares.
+
+        An omitted ``limit`` used to send no limit at all, so PostgREST applied
+        its own ceiling instead: an unfiltered /epitope_search returned 10,000
+        rows (``Content-Range: 0-9999/*``) where the schema promises 10.
+        """
+        properties = (self.tool_config.get("parameter") or {}).get("properties") or {}
+        return (properties.get("limit") or {}).get("default")
+
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         fields = self.tool_config.get("fields") or {}
         endpoint = fields.get("endpoint")
@@ -46,6 +80,10 @@ class IEDBTool(BaseTool):
         # Common paging / projection knobs (PostgREST)
         if arguments.get("limit") is not None:
             params["limit"] = arguments.get("limit")
+        else:
+            default_limit = self._default_limit()
+            if default_limit is not None:
+                params["limit"] = default_limit
         if arguments.get("offset") is not None:
             params["offset"] = arguments.get("offset")
         if arguments.get("order"):
@@ -97,6 +135,7 @@ class IEDBTool(BaseTool):
                 url,
                 params=params,
                 timeout=timeout_s,
+                headers=dict(self._COUNT_HEADER),
             )
 
             if not (200 <= resp.status_code < 300):
@@ -124,7 +163,28 @@ class IEDBTool(BaseTool):
                 "data": data,
             }
             if isinstance(data, list):
+                offset = params.get("offset") or 0
+                try:
+                    offset = max(0, int(offset))
+                except (TypeError, ValueError):
+                    offset = 0
+                total = self._parse_content_range(
+                    (getattr(resp, "headers", None) or {}).get("Content-Range")
+                )
                 out["count"] = len(data)
+                out["offset"] = offset
+                out["limit"] = params.get("limit")
+                out["total_matches"] = total
+                out["total_matches_is_exact"] = total is not None
+                if total is None:
+                    out["has_more"] = None
+                    out["next_offset"] = None
+                    out["result_set_complete"] = None
+                else:
+                    next_offset = offset + len(data)
+                    out["has_more"] = next_offset < total
+                    out["next_offset"] = next_offset if next_offset < total else None
+                    out["result_set_complete"] = offset == 0 and len(data) == total
             return out
 
         except Exception as e:

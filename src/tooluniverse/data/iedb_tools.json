@@ -2,7 +2,7 @@
   {
     "name": "iedb_search_epitopes",
     "type": "IEDBTool",
-    "description": "Search immune epitopes (IEDB Query API). Use this to discover epitope `structure_id` values, then use the epitope linking tools (e.g., `iedb_get_epitope_references`) to retrieve related references, MHC, antigens, etc.\n\nTips:\n- Use `select` to request only a few fields (smaller + faster responses).\n- For advanced filtering, pass `filters` with values like `eq.123` or `ilike.*KVF*`.",
+    "description": "Search immune epitopes (IEDB Query API). Use this to discover epitope `structure_id` values, then use the epitope linking tools (e.g., `iedb_get_epitope_references`) to retrieve related references, MHC, antigens, etc.\n\nTips:\n- Use `select` to request only a few fields (smaller + faster responses).\n- For advanced filtering, pass `filters` with values like `eq.123` or `ilike.*KVF*`. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -122,7 +122,7 @@
   {
     "name": "iedb_search_antigens",
     "type": "IEDBTool",
-    "description": "Search antigen-related rows (IEDB Query API). This is mainly useful for discovering antigen IRIs/IDs to use in other filters.\n\nTip: use `select` to request only a few fields (smaller + faster responses).",
+    "description": "Search antigen-related rows (IEDB Query API). This is mainly useful for discovering antigen IRIs/IDs to use in other filters.\n\nTip: use `select` to request only a few fields (smaller + faster responses). Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -215,7 +215,7 @@
   {
     "name": "iedb_search_mhc",
     "type": "IEDBTool",
-    "description": "Search MHC-related assay rows (IEDB Query API). Use this to discover epitope `structure_id` values involved in MHC restriction.\n\nTip: use `select` to request only a few fields (smaller + faster responses).",
+    "description": "Search MHC-related assay rows (IEDB Query API). Use this to discover epitope `structure_id` values involved in MHC restriction.\n\nTip: use `select` to request only a few fields (smaller + faster responses). Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -319,7 +319,7 @@
   {
     "name": "iedb_search_bcell",
     "type": "IEDBTool",
-    "description": "Search B-cell assay rows (IEDB Query API). Use this to discover `bcell_id` values and related epitope `structure_id` values.\n\nTip: use `select` to request only a few fields (smaller + faster responses).",
+    "description": "Search B-cell assay rows (IEDB Query API). Use this to discover `bcell_id` values and related epitope `structure_id` values.\n\nTip: use `select` to request only a few fields (smaller + faster responses). Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -416,7 +416,7 @@
   {
     "name": "iedb_search_references",
     "type": "IEDBTool",
-    "description": "Search references/citations (IEDB Query API). Use this to discover `reference_id` values, PubMed IDs, and paper titles.\n\nTip: use `select` to request only a few fields (smaller + faster responses).",
+    "description": "Search references/citations (IEDB Query API). Use this to discover `reference_id` values, PubMed IDs, and paper titles.\n\nTip: use `select` to request only a few fields (smaller + faster responses). Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -513,7 +513,7 @@
   {
     "name": "iedb_get_epitope_antigens",
     "type": "IEDBTool",
-    "description": "Given an epitope `structure_id`, get linked antigens (IEDB Query API). Returned rows contain `parent_source_antigen_iri` (an antigen identifier) that you can use in other filters/searches.",
+    "description": "Given an epitope `structure_id`, get linked antigens (IEDB Query API). Returned rows contain `parent_source_antigen_iri` (an antigen identifier) that you can use in other filters/searches. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -609,7 +609,7 @@
   {
     "name": "iedb_get_epitope_mhc",
     "type": "IEDBTool",
-    "description": "Given an epitope `structure_id`, get linked MHC restriction association rows (IEDB Query API). Returned rows include `elution_id` for the association.",
+    "description": "Given an epitope `structure_id`, get linked MHC restriction association rows (IEDB Query API). Returned rows include `elution_id` for the association. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -705,7 +705,7 @@
   {
     "name": "iedb_get_epitope_references",
     "type": "IEDBTool",
-    "description": "Given an epitope `structure_id`, get linked references (IEDB Query API). Returned rows include `reference_id`; use `iedb_search_references` to retrieve titles and PubMed IDs for those reference IDs.",
+    "description": "Given an epitope `structure_id`, get linked references (IEDB Query API). Returned rows include `reference_id`; use `iedb_search_references` to retrieve titles and PubMed IDs for those reference IDs. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
     "parameter": {
       "type": "object",
       "properties": {

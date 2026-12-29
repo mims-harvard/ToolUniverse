@@ -1,7 +1,7 @@
 [
   {
     "name": "ImmPort_search_studies",
-    "description": "Search ImmPort studies by keyword with optional species and client-side substring filters. Results use the official raw-hit fromRecord pagination: pass metadata.next_from_record as from_record while metadata.has_more is true. This is especially important with client-side filters, because a window may contain fewer filtered studies than limit.",
+    "description": "Search ImmPort studies by keyword, with disease, assay-method, research-focus and species filters that ImmPort itself applies, so metadata.total_matches counts the filtered studies. Each filter value is matched as a substring of ImmPort's own vocabulary for the query and every matching value is sent; a value that matches none of them is reported as an error naming the values that exist, not as zero studies. Page with metadata.next_from_record while metadata.has_more is true.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -11,15 +11,15 @@
         },
         "condition_or_disease": {
           "type": "string",
-          "description": "Filter by disease/condition (e.g., 'influenza', 'malaria', 'HIV', 'dengue', 'tuberculosis'). Client-side substring match."
+          "description": "Filter by disease/condition (e.g., 'influenza', 'malaria', 'HIV', 'dengue', 'tuberculosis'). Matched as a substring of ImmPort's disease vocabulary and applied by the service."
         },
         "assay_method": {
           "type": "string",
-          "description": "Filter by assay method (e.g., 'Flow Cytometry', 'ELISPOT', 'RNA sequencing', 'ELISA', 'CyTOF', 'Luminex xMAP'). Client-side substring match."
+          "description": "Filter by assay method (e.g., 'Flow Cytometry', 'ELISPOT', 'RNA sequencing', 'ELISA', 'CyTOF', 'Luminex xMAP'). Matched as a substring of ImmPort's assay vocabulary and applied by the service."
         },
         "research_focus": {
           "type": "string",
-          "description": "Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Immune Response', 'Transplantation', 'Autoimmune'). Client-side substring match."
+          "description": "Filter by research focus (e.g., 'Vaccine Response', 'Infection Response', 'Immune Response', 'Transplantation', 'Autoimmune'). Matched as a substring of ImmPort's research-focus vocabulary and applied by the service."
         },
         "species": {
           "type": [
