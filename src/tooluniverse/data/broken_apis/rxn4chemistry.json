@@ -1,0 +1,19 @@
+{
+  "api_name": "IBM RXN for Chemistry (rxn4chemistry hosted API)",
+  "base_url": "https://rxn.app.accelerate.science/rxn/api/api/v1, https://rxn.res.ibm.com/rxn/api/api/v1",
+  "failure_mode": "No connection: both host names fail to resolve (curl exit 6, HTTP code 000). The service reached end of service on 2026-10-28 and the hosted platform and programmatic APIs were taken offline.",
+  "root_cause": "Retirement, not an outage or a block. IBM ended the hosted RXN for Chemistry service on 2026-10-28; there is no hosted successor and no replacement endpoint. Registration for RXN4CHEMISTRY_API_KEY is gone with the platform, so the key-gated tools could not be made to work by any caller.",
+  "confirmed_broken_date": "2026-12-29",
+  "last_retry_date": "2026-12-29",
+  "retry_count": 3,
+  "github_issues": [],
+  "retry_after": "never",
+  "retry_notes": "Do not re-probe the hosts. IBM's own successor is a self-hosted release, not a service: github.com/rxn4chemistry/rxn-sandbox, OpenMDW-1.1, with the Pistachio 2025Q2 checkpoints included. The Python wrapper rxn4chemistry on PyPI still exists but speaks only to the retired API.",
+  "workaround": "The capability was kept, not dropped: the same two predictions now run locally through the rxn-sandbox remote provider, src/tooluniverse/remote/rxn_sandbox, as run_rxn_forward_prediction (forward product prediction) and run_rxn_retrosynthesis (one retrosynthetic step). Verified 2026-12-29 on commit d56aad2: aspirin's forward synthesis at confidence 0.9932 and five accepted precursor sets for aspirin led by acetic anhydride plus salicylic acid plus sulfuric acid at 0.9166, both over the live MCP endpoint. It needs a checkout and about 0.7 GB of resident memory, so it is an opt-in local provider rather than a hosted tool; see skills/setup-rxn-sandbox-remote-tool. For reactions that were measured rather than predicted, the ORD_* tools read the Open Reaction Database and the Rhea/MetaCyc tools cover enzymatic reactions.",
+  "investigation_notes": "rxn_chemistry_tool.py documented the exact REST shape it spoke, verified against the official wrapper's route definitions; it is removed rather than left returning an error, because a tool whose service and whose registration page are both gone cannot be fixed by a caller, and a working local replacement now carries the same capability under its own names.",
+  "tool_file": "rxn_chemistry_tools.json:src/tooluniverse/rxn_chemistry_tool.py",
+  "affected_tools": [
+    "RXNChemistry_predict_reaction",
+    "RXNChemistry_predict_retrosynthesis"
+  ]
+}
