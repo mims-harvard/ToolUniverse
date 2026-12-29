@@ -91,6 +91,33 @@ class OpenCellTool(BaseTool):
         # Always HTTP 200; is_valid_gene_name / exact_match_found flag the outcome.
         return {"status": "success", "data": data}
 
+    @staticmethod
+    def _line_path_id(cell_line_id: Any) -> Any:
+        """The id as OpenCell's /lines/ path wants it: a plain integer.
+
+        ``search_target`` hands back ``published_cell_line_id`` as a float
+        whenever the hit list contains nulls -- 447.0 for RABGAP1 -- because
+        the service serialises that column with pandas. Interpolating it gave
+        ``/lines/447.0``, which answers 404, so the follow-up call the tool's
+        own description tells the caller to make ("use the cell_line_id in
+        get_cell_line / get_interactors") was answered "No OpenCell cell line
+        found" and "no interaction data" for a line that exists and has
+        pulldown 3094.
+        """
+        if isinstance(cell_line_id, bool):
+            return cell_line_id
+        if isinstance(cell_line_id, float) and cell_line_id.is_integer():
+            return int(cell_line_id)
+        if isinstance(cell_line_id, str):
+            text = cell_line_id.strip()
+            try:
+                as_float = float(text)
+            except ValueError:
+                return cell_line_id
+            if as_float.is_integer():
+                return int(as_float)
+        return cell_line_id
+
     def _get_cell_line(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         cell_line_id = arguments.get("cell_line_id")
         if cell_line_id is None:
@@ -98,6 +125,7 @@ class OpenCellTool(BaseTool):
                 "status": "error",
                 "error": "Missing required parameter: cell_line_id (integer, e.g. 765).",
             }
+        cell_line_id = self._line_path_id(cell_line_id)
         resp = self._get(f"/lines/{cell_line_id}")
         if resp.status_code in (404, 500):
             return {
@@ -112,7 +140,7 @@ class OpenCellTool(BaseTool):
         return {"status": "success", "data": resp.json()}
 
     def _resolve_pulldown_id(self, cell_line_id: Any) -> Optional[int]:
-        resp = self._get(f"/lines/{cell_line_id}")
+        resp = self._get(f"/lines/{self._line_path_id(cell_line_id)}")
         if resp.status_code in (404, 500):
             return None
         resp.raise_for_status()
