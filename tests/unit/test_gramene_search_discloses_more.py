@@ -1,11 +1,12 @@
 """Guard: Gramene searches must disclose whether more results exist.
 
-The Gramene collection endpoints (genes, taxonomy, pathways) return a bare list
-of matched docs with no total count. The wrapper returned {status, count, data}
-where count was just len(the page), so a caller who asked for `rows` records and
-got exactly `rows` could not tell a complete result set from a silent
-truncation. A look-ahead row (request rows+1, trim it off) sets has_more /
-next_start without any numFound from upstream.
+A page a caller cannot tell from a complete answer is the defect this guards.
+It used to be guarded with a look-ahead row, because the MongoDB collection
+endpoints return a bare list with no total. On the current release (v70) the
+gene search goes to the Solr core at /search, which reports an exact
+`numFound`, and the species and pathway searches match over the release's own
+lists, whose length is the exact total -- so every answer now carries `total`
+and derives has_more from it.
 """
 
 import sys
@@ -29,16 +30,23 @@ def test_more_results_are_disclosed(monkeypatch):
     captured = {}
 
     def fake_get(collection, params):
-        captured["params"] = params
-        # Upstream has more than the page: return rows+1 docs.
-        return [{"_id": f"g{i}"} for i in range(params["rows"])]
+        captured.setdefault(collection, params)
+        if collection == "search":
+            return {
+                "response": {
+                    "numFound": 818568,
+                    "docs": [{"id": f"g{i}"} for i in range(params["rows"])],
+                }
+            }
+        return []
 
     monkeypatch.setattr(tool, "_get", fake_get)
     r = tool._search_genes({"query": "kinase", "rows": 3, "start": 0})
 
-    # The wrapper must look one row past the page it hands back.
-    assert captured["params"]["rows"] == 4
+    # The page asked for is the page requested: no sentinel row needed.
+    assert captured["search"]["rows"] == 3
     assert r["count"] == 3 and len(r["data"]) == 3
+    assert r["total"] == 818568
     assert r["has_more"] is True
     assert r["truncated"] is True
     assert r["next_start"] == 3
@@ -48,55 +56,67 @@ def test_complete_result_set_says_so(monkeypatch):
     tool = _tool("search_pathways")
 
     def fake_get(collection, params):
-        # Only 2 docs exist though 11 (rows+1) were requested.
-        return [{"_id": "p0"}, {"_id": "p1"}]
+        return [
+            {"_id": "p0", "name": "Cytosolic glycolysis"},
+            {"_id": "p1", "name": "glycolysis II"},
+        ]
 
     monkeypatch.setattr(tool, "_get", fake_get)
     r = tool._search_pathways({"query": "glycolysis", "rows": 10})
 
     assert r["count"] == 2
+    assert r["total"] == 2
     assert r["has_more"] is False
     assert r["next_start"] is None
 
 
-def test_lookahead_never_exceeds_the_200_cap(monkeypatch):
-    """At/above the 200-row cap the effective request stays 200 (no 201).
-
-    Gramene enforces a 200-row page; the look-ahead must not send 201, so at
-    the cap has_more is derived from a full page rather than a sentinel row.
-    """
+def test_a_page_at_the_wrapper_cap_still_reports_the_real_total(monkeypatch):
+    """500 rows is served; the old 200-row "cap" was never Gramene's."""
     tool = _tool("search_genes")
     captured = {}
 
     def fake_get(collection, params):
-        captured["rows"] = params["rows"]
-        return [{"_id": f"g{i}"} for i in range(params["rows"])]  # full page
+        if collection == "search":
+            captured["rows"] = params["rows"]
+            return {
+                "response": {
+                    "numFound": 1200,
+                    "docs": [{"id": f"g{i}"} for i in range(params["rows"])],
+                }
+            }
+        return []
 
     monkeypatch.setattr(tool, "_get", fake_get)
     r = tool._search_genes({"query": "kinase", "rows": 99999})
 
-    assert captured["rows"] == 200  # never 201
-    assert r["rows"] == 200 and r["count"] == 200
-    assert r["has_more"] is True  # full page => possible truncation
-    assert r["next_start"] == 200
+    assert captured["rows"] == 500
+    assert r["rows"] == 500 and r["count"] == 500
+    assert r["total"] == 1200
+    assert r["has_more"] is True
+    assert r["next_start"] == 500
 
 
-def test_cap_page_shorter_than_200_is_complete(monkeypatch):
+def test_the_last_page_of_a_long_result_set_is_complete(monkeypatch):
     tool = _tool("search_genes")
 
     def fake_get(collection, params):
-        return [{"_id": f"g{i}"} for i in range(150)]  # fewer than the cap
+        if collection == "search":
+            return {
+                "response": {
+                    "numFound": 150,
+                    "docs": [{"id": f"g{i}"} for i in range(50)],
+                }
+            }
+        return []
 
     monkeypatch.setattr(tool, "_get", fake_get)
-    r = tool._search_genes({"query": "kinase", "rows": 200})
+    r = tool._search_genes({"query": "kinase", "rows": 50, "start": 100})
     assert r["has_more"] is False
     assert r["next_start"] is None
 
 
 def test_error_from_upstream_is_passed_through(monkeypatch):
     tool = _tool("search_species")
-    monkeypatch.setattr(
-        tool, "_get", lambda c, p: {"status": "error", "error": "boom"}
-    )
+    monkeypatch.setattr(tool, "_get", lambda c, p: {"status": "error", "error": "boom"})
     r = tool._search_species({"query": "Oryza", "rows": 5})
     assert r["status"] == "error" and r["error"] == "boom"

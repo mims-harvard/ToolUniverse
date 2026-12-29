@@ -55,9 +55,11 @@ def test_search_builds_ngram_clause_and_returns_records():
     sent = post.call_args.kwargs["data"]
     assert sent["collection"] == "amr"
     assert sent["limit"] == 2
-    # Field filters use the field==["value"] DSL; class is upper-cased.
-    assert 'element_symbol==["blaNDM-1"]' in sent["q"]
-    assert 'taxgroup_name==["Klebsiella pneumoniae"]' in sent["q"]
+    # Field filters use the field==["value"] DSL; class is upper-cased, and the
+    # symbol and organism go to the backend's case-insensitive twin fields,
+    # because the case-sensitive ones answer a mis-cased value with zero rows.
+    assert 'element_symbol_nocase==["blandm-1"]' in sent["q"]
+    assert 'taxgroup_name_nocase==["klebsiella pneumoniae"]' in sent["q"]
     assert 'class==["BETA-LACTAM"]' in sent["q"]
     assert "from(amr)" in sent["q"]
     assert result["status"] == "success"
@@ -115,7 +117,7 @@ def test_user_quotes_are_stripped_from_dsl():
         '"'
         not in sent["q"]
         .split("matching(")[1]
-        .replace('element_symbol==["', "")
+        .replace('element_symbol_nocase==["', "")
         .split('"]')[0]
     )
     assert "injected" in sent["q"]  # sanitized content still present, quotes removed
