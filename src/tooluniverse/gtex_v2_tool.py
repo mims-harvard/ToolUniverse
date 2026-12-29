@@ -110,6 +110,24 @@ def _gene_resolution_note(dataset_id: str, substitutions: Dict[str, str]) -> str
     )
 
 
+def _with_gene_resolution(
+    answer: Dict[str, Any], dataset_id: str, substitution: Dict[str, str]
+) -> Dict[str, Any]:
+    """Say on the answer that the gene id asked about was not the one sent.
+
+    The three single-gene endpoints re-resolve the identifier the caller gave
+    and then answer about the resolved one. Without this the caller reads the
+    answer as being about the id they typed. Added only when something was
+    substituted, so its presence carries the information by itself.
+    """
+    if substitution:
+        asked, used = next(iter(substitution.items()))
+        answer["gene_id_requested"] = asked
+        answer["gene_id_used"] = used
+        answer["gene_id_resolution"] = _gene_resolution_note(dataset_id, substitution)
+    return answer
+
+
 def _resolve_gencode_id(
     gene_input: str, dataset_id: str = "gtex_v8", timeout: int = 30
 ) -> str:
@@ -568,8 +586,12 @@ class GTExV2Tool(BaseTool):
         """Get multi-tissue eQTL Metasoft results."""
         gencode_id = arguments.get("gencode_id")
         dataset_id = arguments.get("dataset_id", "gtex_v8")
+        gene_id_asked = gencode_id
         if gencode_id:
             gencode_id = _resolve_gencode_id(gencode_id, dataset_id)
+        gene_substitution = (
+            {gene_id_asked: gencode_id} if gencode_id != gene_id_asked else {}
+        )
         variant_id = arguments.get("variant_id")
 
         if not gencode_id:
@@ -593,12 +615,16 @@ class GTExV2Tool(BaseTool):
 
         if response.status_code == 200:
             data = response.json()
-            return {
-                "status": "success",
-                "data": data.get("data", []),
-                "paging_info": data.get("paging_info", {}),
-                "num_results": len(data.get("data", [])),
-            }
+            return _with_gene_resolution(
+                {
+                    "status": "success",
+                    "data": data.get("data", []),
+                    "paging_info": data.get("paging_info", {}),
+                    "num_results": len(data.get("data", [])),
+                },
+                dataset_id,
+                gene_substitution,
+            )
         else:
             return {
                 "status": "error",
@@ -610,8 +636,12 @@ class GTExV2Tool(BaseTool):
         """Calculate dynamic eQTL for gene-variant pair."""
         gencode_id = arguments.get("gencode_id")
         dataset_id = arguments.get("dataset_id", "gtex_v8")
+        gene_id_asked = gencode_id
         if gencode_id:
             gencode_id = _resolve_gencode_id(gencode_id, dataset_id)
+        gene_substitution = (
+            {gene_id_asked: gencode_id} if gencode_id != gene_id_asked else {}
+        )
         variant_id = arguments.get("variant_id")
         tissue_id = arguments.get("tissue_site_detail_id")
 
@@ -633,7 +663,11 @@ class GTExV2Tool(BaseTool):
 
         if response.status_code == 200:
             api_data = response.json()
-            return {"status": "success", "data": api_data}
+            return _with_gene_resolution(
+                {"status": "success", "data": api_data},
+                dataset_id,
+                gene_substitution,
+            )
         elif response.status_code == 400:
             return {
                 "status": "error",
@@ -929,7 +963,11 @@ class GTExV2Tool(BaseTool):
         if isinstance(gencode_id, list):
             gencode_id = gencode_id[0] if gencode_id else None
         dataset_id = arguments.get("dataset_id", "gtex_v8")
+        gene_id_asked = gencode_id
         gencode_id = _resolve_gencode_id(gencode_id, dataset_id)
+        gene_substitution = (
+            {gene_id_asked: gencode_id} if gencode_id != gene_id_asked else {}
+        )
 
         tissue_ids = arguments.get("tissue_site_detail_id") or []
         if isinstance(tissue_ids, str):
@@ -954,12 +992,16 @@ class GTExV2Tool(BaseTool):
         if response.status_code == 200:
             data = response.json()
             results = data.get("data", [])
-            return {
-                "status": "success",
-                "data": results,
-                "paging_info": data.get("paging_info", {}),
-                "num_results": len(results),
-            }
+            return _with_gene_resolution(
+                {
+                    "status": "success",
+                    "data": results,
+                    "paging_info": data.get("paging_info", {}),
+                    "num_results": len(results),
+                },
+                dataset_id,
+                gene_substitution,
+            )
         else:
             return {
                 "status": "error",
