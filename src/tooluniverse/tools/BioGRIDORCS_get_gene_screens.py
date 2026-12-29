@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def BioGRIDORCS_get_gene_screens(
     gene_id: int | str,
     hits_only: Optional[bool] = True,
-    organism: Optional[str] = None,
+    organism: Optional[int | str] = None,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
     *,
@@ -28,7 +28,7 @@ def BioGRIDORCS_get_gene_screens(
         NCBI Entrez Gene ID (e.g. 7157 for TP53, 1017 for CDK2). Not a gene symbol.
     hits_only : bool
         If true (default), return only screens where the gene was called a hit. If fa...
-    organism : str
+    organism : int | str
         Optional organism filter: name (e.g. 'Homo sapiens') or NCBI taxonomy ID (e.g...
     limit : int
         Maximum records to return on this page (default 100, max 10000).

@@ -7,8 +7,8 @@
       "type": "object",
       "properties": {
         "organism": {
-          "type": ["string", "null"],
-          "description": "Organism name (e.g. 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g. '9606'). Leave empty for all organisms."
+          "type": ["string", "integer", "null"],
+          "description": "Organism name (e.g. 'Homo sapiens', 'Mus musculus') or NCBI taxonomy ID (e.g. '9606'). Leave empty for all organisms. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292."
         },
         "source": {
           "type": ["string", "null"],
@@ -150,8 +150,8 @@
           "default": true
         },
         "organism": {
-          "type": ["string", "null"],
-          "description": "Optional organism filter: name (e.g. 'Homo sapiens') or NCBI taxonomy ID (e.g. '9606')."
+          "type": ["string", "integer", "null"],
+          "description": "Optional organism filter: name (e.g. 'Homo sapiens') or NCBI taxonomy ID (e.g. '9606'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606); budding yeast is sent as BioGRID's strain id 559292."
         },
         "limit": {
           "type": "integer",

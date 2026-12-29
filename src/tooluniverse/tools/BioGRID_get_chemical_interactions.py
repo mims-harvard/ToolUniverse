@@ -11,7 +11,7 @@ from ._shared_client import get_shared_client
 def BioGRID_get_chemical_interactions(
     gene_names: Optional[list[str]] = None,
     chemical_names: Optional[list[str]] = None,
-    organism: Optional[str] = "9606",
+    organism: Optional[int | str] = "9606",
     interaction_action: Optional[str] = None,
     limit: Optional[int] = 100,
     offset: Optional[int] = 0,
@@ -30,8 +30,8 @@ def BioGRID_get_chemical_interactions(
         List of gene names to query for chemical interactions (e.g., ['TP53', 'EGFR',...
     chemical_names : list[str]
         List of chemical compound names (e.g., ['Aspirin', 'Metformin', 'Imatinib'])....
-    organism : str
-        NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606
+    organism : int | str
+        NCBI taxonomy ID (e.g., '9606' for human, '10090' for mouse). Default: 9606. ...
     interaction_action : str
         Filter by interaction action type (e.g., 'inhibitor', 'activator', 'antagonis...
     limit : int

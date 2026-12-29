@@ -42,7 +42,7 @@ def intact_get_interaction_network(
     gene_name : str
         Alias for identifier: gene name.
     depth : int
-        Network depth: 1 for direct interactions only, 2 for 2-hop network, etc. (def...
+        Network depth. Only depth=1 is supported: the index behind this tool holds on...
     limit : int
         Maximum number of interactions to return (default: 50, max: 200). Alias: size.
     size : int

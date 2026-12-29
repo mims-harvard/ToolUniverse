@@ -12,21 +12,17 @@ import requests
 
 from .base_tool import BaseTool
 from .http_utils import redact_url_secrets
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 ORCS_BASE_URL = "https://orcsws.thebiogrid.org"
 _UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) ToolUniverse BioGRID-ORCS"}
 
-# Common organism-name -> NCBI taxonomy ID shortcuts (mirrors biogrid_tool.py).
-_ORGANISM_MAP = {
-    "homo sapiens": 9606,
-    "human": 9606,
-    "mus musculus": 10090,
-    "mouse": 10090,
-    "saccharomyces cerevisiae": 559292,
-    "yeast": 559292,
-    "drosophila melanogaster": 7227,
-}
+# BioGRID files budding yeast under a strain's taxon id, not the species'.
+# Before this, a hand-written table of seven names resolved those seven and sent
+# every other organism to BioGRID-ORCS verbatim as organismID, so 'rat' and
+# 'Caenorhabditis elegans' -- both covered by ORCS -- went out as words.
+_ORCS_TAXID = TAXID(yeast="559292")
 
 
 @register_tool("BioGRIDORCSTool")
@@ -87,7 +83,9 @@ class BioGRIDORCSTool(BaseTool):
         except requests.exceptions.Timeout:
             return {"__error__": "BioGRID-ORCS request timed out after 30s"}
         except requests.exceptions.RequestException as exc:
-            return {"__error__": f"BioGRID-ORCS request failed: {redact_url_secrets(str(exc))}"}
+            return {
+                "__error__": f"BioGRID-ORCS request failed: {redact_url_secrets(str(exc))}"
+            }
 
         if resp.status_code != 200:
             message = f"HTTP {resp.status_code}"
@@ -133,8 +131,8 @@ class BioGRIDORCSTool(BaseTool):
         params = {"start": start, "max": max_}
         organism = arguments.get("organism")
         if organism not in (None, ""):
-            organism = str(organism)
-            params["organismID"] = _ORGANISM_MAP.get(organism.lower(), organism)
+            # @species_params has already rewritten a name as a taxon id.
+            params["organismID"] = organism
         source = arguments.get("source")
         if source not in (None, ""):
             params["source"] = source
@@ -169,14 +167,15 @@ class BioGRIDORCSTool(BaseTool):
         params["hit"] = "yes" if hits_only else "all"
         organism = arguments.get("organism")
         if organism not in (None, ""):
-            organism = str(organism)
-            params["organismID"] = _ORGANISM_MAP.get(organism.lower(), organism)
+            # @species_params has already rewritten a name as a taxon id.
+            params["organismID"] = organism
         result = self._request(f"/gene/{gene_id}/", params)
         return self._wrap(
             result, start, max_, {"gene_id": str(gene_id), "hits_only": bool(hits_only)}
         )
 
     # ---------------------------------------------------------------------- run
+    @species_params(organism=_ORCS_TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         operation = arguments.get("operation") or self.operation
         if not operation:

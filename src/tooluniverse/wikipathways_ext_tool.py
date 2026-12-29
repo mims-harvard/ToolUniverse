@@ -84,6 +84,28 @@ def _validated_int(arguments, name, default, minimum=0, maximum=None):
     return value, None
 
 
+def _pathway_exists(pathway_id: str, timeout: int = 30) -> bool:
+    """Whether the SPARQL store holds a pathway with this WPID."""
+    identifier_uri = f"https://identifiers.org/wikipathways/{pathway_id}"
+    ask = (
+        "PREFIX dc: <http://purl.org/dc/elements/1.1/>\n"
+        f"ASK {{ ?pathway dc:identifier <{identifier_uri}> }}"
+    )
+    return bool(_sparql(ask, timeout=timeout).get("boolean"))
+
+
+def _unknown_pathway_error(pathway_id: str, what: str) -> Dict[str, Any]:
+    return {
+        "status": "error",
+        "error": (
+            f"WikiPathways has no pathway '{pathway_id}': the SPARQL dataset holds no "
+            f"pathway with that identifier, so this is a wrong or retired WPID rather "
+            f"than a pathway with no {what}. Find the identifier with "
+            "WikiPathways_search or WikiPathways_find_pathways_by_gene."
+        ),
+    }
+
+
 def _wpid_from_uri(uri: str) -> str:
     tail = uri.rstrip("/").rsplit("/", 1)[-1]
     return tail.split("_", 1)[0]
@@ -199,6 +221,15 @@ SELECT DISTINCT ?gene ?gene_label ?id ?src WHERE {{
             if not xref["source"]:
                 xref["source"] = _val(binding, "src")
 
+        # An unknown WPID matches nothing and used to be reported as a curated
+        # pathway with "gene_count": 0 -- indistinguishable from a real pathway
+        # whose gene products are all filtered out by `code`, and from a
+        # metabolite-only pathway. The sibling WikiPathways_get_pathway errors
+        # on an identifier the store does not hold; this one did not. One extra
+        # ASK query settles it, and only when the answer is empty.
+        if not labels_by_gene and not _pathway_exists(pathway_id, self.timeout):
+            return _unknown_pathway_error(pathway_id, "gene products")
+
         symbols = sorted({lbl for labels in labels_by_gene.values() for lbl in labels})
         gene_products = [
             {
@@ -305,6 +336,12 @@ SELECT DISTINCT ?metabolite ?label ?identifier ?source WHERE {{
             )
 
         metabolites.sort(key=lambda e: (e["label"] or "").lower())
+
+        # Same as get_pathway_genes: a wrong WPID matched nothing and came back
+        # as a pathway with "metabolite_count": 0, which is also what a real
+        # gene-only pathway returns.
+        if not metabolites and not _pathway_exists(pathway_id, self.timeout):
+            return _unknown_pathway_error(pathway_id, "metabolites")
 
         return {
             "status": "success",

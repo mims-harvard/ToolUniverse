@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def BioGRID_search_by_pubmed(
     pubmed_ids: list[str],
-    organism: Optional[str] = None,
+    organism: Optional[int | str] = None,
     interaction_type: Optional[str] = "both",
     include_evidence: Optional[bool] = True,
     limit: Optional[int] = 1000,
@@ -27,7 +27,7 @@ def BioGRID_search_by_pubmed(
     ----------
     pubmed_ids : list[str]
         List of PubMed IDs to query (e.g., ['12345678', '87654321']). Can be numeric ...
-    organism : str
+    organism : int | str
         NCBI taxonomy ID to filter interactions by organism (e.g., '9606' for human, ...
     interaction_type : str
         Type of interaction: 'physical', 'genetic', 'both'. Default: 'both'
