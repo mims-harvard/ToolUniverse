@@ -240,7 +240,9 @@ def _fit_michaelis_menten(substrate: List[float], velocity: List[float]):
     # Hanes-Woolf (S/v vs S): slope = 1/Vmax, intercept = Km/Vmax. Least biased
     # of the linearizations, so it is the first start.
     try:
-        slope, intercept, _ = _linreg(list(substrate), [s / v for s, v in zip(substrate, velocity)])
+        slope, intercept, _ = _linreg(
+            list(substrate), [s / v for s, v in zip(substrate, velocity)]
+        )
         if slope > 0:
             starts.append((1.0 / slope, intercept / slope))
     except (ValueError, ZeroDivisionError):
@@ -274,6 +276,102 @@ def _fit_michaelis_menten(substrate: List[float], velocity: List[float]):
         vmax0, km0 = v_max_obs * 1.2, max(s_mid, 1e-12)
         best = (vmax0, km0, _mm_sse(substrate, velocity, vmax0, km0))
     return best
+
+
+def _hill_sse(substrate, velocity, vmax, k05, nH):
+    """Residual sum of squares of v = Vmax*S^n/(K^n+S^n)."""
+    total = 0.0
+    for s, v in zip(substrate, velocity):
+        try:
+            frac = (s**nH) / (k05**nH + s**nH)
+        except (OverflowError, ZeroDivisionError):
+            return float("inf")
+        total += (v - vmax * frac) ** 2
+    return total
+
+
+def _hill_best_vmax(substrate, velocity, k05, nH):
+    """The Vmax that minimises the error for a given K0.5 and nH.
+
+    Vmax enters the Hill equation linearly, so for fixed shape parameters it
+    has a closed form and need not be searched over or guessed.
+    """
+    num = 0.0
+    den = 0.0
+    for s, v in zip(substrate, velocity):
+        try:
+            frac = (s**nH) / (k05**nH + s**nH)
+        except (OverflowError, ZeroDivisionError):
+            return None
+        num += v * frac
+        den += frac * frac
+    if den <= 0:
+        return None
+    return num / den
+
+
+def _fit_hill(substrate: List[float], velocity: List[float]):
+    """Fit Vmax, K0.5 and nH by least squares; returns (Vmax, K0.5, nH, SSE).
+
+    A coarse grid over K0.5 (log-spaced across and beyond the measured range)
+    and nH, with Vmax solved exactly at each node, then a coordinate descent
+    that halves its step. No parameter is fixed or guessed in advance, which is
+    what a Hill plot built on an assumed Vmax did.
+    """
+    s_min = max(min(substrate), 1e-12)
+    s_max = max(substrate)
+    best = None
+    k_lo, k_hi = math.log10(s_min) - 1.0, math.log10(s_max) + 1.0
+    steps = 60
+    for i in range(steps + 1):
+        k05 = 10 ** (k_lo + (k_hi - k_lo) * i / steps)
+        for j in range(1, 161):
+            nH = j * 0.05  # 0.05 .. 8.0
+            vmax = _hill_best_vmax(substrate, velocity, k05, nH)
+            if vmax is None or vmax <= 0:
+                continue
+            sse = _hill_sse(substrate, velocity, vmax, k05, nH)
+            if best is None or sse < best[3]:
+                best = (vmax, k05, nH, sse)
+    if best is None:
+        vmax = max(velocity)
+        k05 = sorted(substrate)[len(substrate) // 2]
+        return (vmax, k05, 1.0, _hill_sse(substrate, velocity, vmax, k05, 1.0))
+
+    vmax, k05, nH, sse = best
+    log_step, n_step = (k_hi - k_lo) / steps, 0.05
+    for _ in range(80):
+        improved = False
+        directions = (
+            (log_step, 0.0),
+            (-log_step, 0.0),
+            (0.0, n_step),
+            (0.0, -n_step),
+            # K0.5 and nH trade off along a narrow valley, so a search that
+            # only moves one at a time stalls short of the minimum.
+            (log_step, n_step),
+            (log_step, -n_step),
+            (-log_step, n_step),
+            (-log_step, -n_step),
+        )
+        for dk, dn in directions:
+            cand_k = 10 ** (math.log10(k05) + dk)
+            cand_n = nH + dn
+            if cand_n <= 0 or cand_k <= 0:
+                continue
+            cand_v = _hill_best_vmax(substrate, velocity, cand_k, cand_n)
+            if cand_v is None or cand_v <= 0:
+                continue
+            cand_sse = _hill_sse(substrate, velocity, cand_v, cand_k, cand_n)
+            if cand_sse < sse:
+                vmax, k05, nH, sse = cand_v, cand_k, cand_n, cand_sse
+                improved = True
+        if not improved:
+            log_step /= 2.0
+            n_step /= 2.0
+            if log_step < 1e-9 and n_step < 1e-9:
+                break
+    return (vmax, k05, nH, sse)
 
 
 def _linreg(xs: List[float], ys: List[float]):
@@ -578,7 +676,10 @@ class ScientificCalculatorTool(BaseTool):
         try:
             atoms = _parse_formula(formula)
         except FormulaError as exc:
-            return {"status": "error", "error": f"Could not read formula '{formula}': {exc}"}
+            return {
+                "status": "error",
+                "error": f"Could not read formula '{formula}': {exc}",
+            }
         if not atoms:
             return {"status": "error", "error": f"Could not parse formula '{formula}'."}
 
@@ -892,34 +993,24 @@ class ScientificCalculatorTool(BaseTool):
         if len(substrate) < 3:
             return {"status": "error", "error": "Need at least 3 data points."}
 
-        vmax_est = max(velocity) * 1.1
-
-        log_s, log_y = [], []
-        for s, v in zip(substrate, velocity):
-            if 0.1 * vmax_est < v < 0.9 * vmax_est:
-                y = v / (vmax_est - v)
-                if y > 0:
-                    log_s.append(math.log10(s))
-                    log_y.append(math.log10(y))
-
-        if len(log_s) < 2:
-            vmax_est = max(velocity) * 1.3
-            for s, v in zip(substrate, velocity):
-                if 0.05 * vmax_est < v < 0.95 * vmax_est:
-                    y = v / (vmax_est - v)
-                    if y > 0:
-                        log_s.append(math.log10(s))
-                        log_y.append(math.log10(y))
-
-        if len(log_s) < 2:
+        if any(s <= 0 for s in substrate):
             return {
                 "status": "error",
-                "error": "Insufficient data in the 10-90% saturation range for Hill analysis.",
+                "error": "substrate_concs must all be greater than zero.",
             }
 
-        slope, intercept, r2 = _linreg(log_s, log_y)
-        nH = slope
-        k05 = 10 ** (-intercept / nH) if abs(nH) > 1e-10 else float("inf")
+        # Vmax, K0.5 and nH are fitted together to v = Vmax*S^n/(K^n+S^n).
+        # Vmax used to be guessed as 1.1 * max(velocity) and the other two read
+        # off a Hill plot built on that guess, using only the points between
+        # 10% and 90% of it. On noiseless data with nH = 2 that reported nH
+        # 1.53 and K0.5 11.9 for a true 2 and 10, from 4 of 7 points, with
+        # R2 = 0.98 beside it; at nH = 4 it reported 2.83 from 2 points with
+        # R2 = 1.0, because a line through two points always fits.
+        vmax, k05, nH, sse = _fit_hill(substrate, velocity)
+
+        v_mean = sum(velocity) / len(velocity)
+        ss_tot = sum((v - v_mean) ** 2 for v in velocity)
+        r2 = 1.0 - sse / ss_tot if ss_tot > 0 else 0.0
 
         if nH > 1.05:
             interp = f"nH = {nH:.2f} > 1: POSITIVE cooperativity"
@@ -928,19 +1019,35 @@ class ScientificCalculatorTool(BaseTool):
         else:
             interp = f"nH = {nH:.2f} ~ 1: NO cooperativity (independent sites)"
 
-        predicted = [
-            _sig(vmax_est * (s**nH) / (k05**nH + s**nH)) for s in substrate
-        ]
+        predicted = [_sig(vmax * (s**nH) / (k05**nH + s**nH)) for s in substrate]
 
+        notes = []
+        if k05 > max(substrate):
+            notes.append(
+                "K0.5 is above the largest concentration tested, so the curve "
+                "never reaches half saturation in this data: Vmax and nH rest "
+                "on extrapolation. Measure above K0.5 to resolve them."
+            )
+        if k05 < min(substrate):
+            notes.append(
+                "K0.5 is below the smallest concentration tested, so the rising "
+                "part of the curve was not measured and nH rests on "
+                "extrapolation. Measure below K0.5 to resolve it."
+            )
         return {
             "status": "success",
             "calculation_type": "hill",
             "hill_coefficient": round(nH, 4),
             "K05": _sig(k05),
-            "Vmax_estimated": _sig(vmax_est),
-            "R2_hill_plot": round(r2, 6),
+            "Vmax": _sig(vmax),
+            # Kept under its old name too: Vmax is now fitted, not estimated.
+            "Vmax_estimated": _sig(vmax),
+            "R2": round(r2, 6),
+            "SSE": _sig(sse),
             "interpretation": interp,
-            "data_points_used": len(log_s),
+            "fit": "least squares on v = Vmax*S^nH/(K0.5^nH + S^nH)",
+            "data_points_used": len(substrate),
+            "notes": notes or None,
             "predicted_velocities": predicted,
         }
 
@@ -1516,6 +1623,26 @@ class ScientificCalculatorTool(BaseTool):
                 "status": "error",
                 "error": f"Units must be one of {sorted(known)} (got from_unit={from_unit!r}, to_unit={to_unit!r}).",
             }
+        # A conversion inside one family does not cross between amount and
+        # mass, so it needs no molar mass. Routing every conversion through
+        # g/L made the whole molar family (M, mM, uM, nM) -- the commonest
+        # bench conversion there is -- refuse without a molar_mass, for a
+        # reason that is not true of it.
+        if from_unit in self._MOLAR_UNITS and to_unit in self._MOLAR_UNITS:
+            mol_per_l = value * self._MOLAR_UNITS[from_unit]
+            result = mol_per_l / self._MOLAR_UNITS[to_unit]
+            answer = {
+                "status": "success",
+                "value": value,
+                "from_unit": from_unit,
+                "to_unit": to_unit,
+                "result": _sig(result, 8),
+                "mol_per_l": _sig(mol_per_l, 8),
+                "note": "Both units are amount-per-volume, so no molar mass is needed.",
+            }
+            if mw:
+                answer["g_per_l"] = _sig(mol_per_l * mw, 8)
+            return answer
         try:
             g_per_l = to_g_per_l(value, from_unit)
             result = from_g_per_l(g_per_l, to_unit)

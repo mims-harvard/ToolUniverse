@@ -380,7 +380,7 @@
   {
     "name": "EnzymeKinetics_calculate",
     "type": "ScientificCalculatorTool",
-    "description": "Calculate enzyme kinetic parameters from experimental data. Supports: (1) Michaelis-Menten Km/Vmax determination via Lineweaver-Burk linearization and nonlinear grid-search fitting, (2) Hill coefficient analysis for cooperative binding, (3) Ki determination from inhibition data (competitive, uncompetitive, noncompetitive). No external dependencies. Use for: enzyme characterization, inhibitor Ki determination, cooperativity analysis.",
+    "description": "Calculate enzyme kinetic parameters from experimental data. Supports: (1) Michaelis-Menten Km/Vmax determination via Lineweaver-Burk linearization and nonlinear least-squares fitting, (2) Hill analysis for cooperative binding -- Vmax, K0.5 and the Hill coefficient are fitted together by least squares on every supplied point, and notes say when K0.5 falls outside the concentrations measured so the fit rests on extrapolation, (3) Ki determination from inhibition data (competitive, uncompetitive, noncompetitive). No external dependencies. Use for: enzyme characterization, inhibitor Ki determination, cooperativity analysis.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -505,6 +505,69 @@
                 "null"
               ],
               "description": "Observed minus predicted velocity at each input point, e.g. -0.032258. Parallel to predicted_velocities; a residual pattern that is not scattered about zero means Michaelis-Menten is the wrong model, which R2 alone will not show."
+            },
+            "hill_coefficient": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "nH from the joint least-squares fit of v = Vmax*S^nH/(K0.5^nH + S^nH), e.g. 2.0. Above 1 is positive cooperativity, below 1 negative."
+            },
+            "K05": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The concentration at half of the fitted Vmax, in the units of substrate_concs. Compare it with the range measured: see notes."
+            },
+            "R2": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Coefficient of determination of the fitted curve against the supplied velocities. For the Hill fit this is computed on every point, not on the subset a Hill plot would keep."
+            },
+            "SSE": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Residual sum of squares of the fit."
+            },
+            "fit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The model and method the parameters come from."
+            },
+            "data_points_used": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "How many of the supplied points the fit used. The Hill fit uses them all."
+            },
+            "notes": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "Warnings about what the data cannot determine, e.g. that K0.5 lies outside the concentrations measured. Null when there are none."
+            },
+            "interpretation": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "One line reading of the Hill coefficient."
+            },
+            "Vmax_estimated": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The same value as Vmax, kept under the name earlier answers used."
             }
           },
           "required": [
