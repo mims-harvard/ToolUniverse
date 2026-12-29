@@ -3231,7 +3231,7 @@
   },
   {
     "name": "OpenFDA_search_device_recalls",
-    "description": "Search the FDA medical-device recall database via openFDA. Returns device recalls with product description, recalling firm, recall status, FDA-determined cause, classification, associated 510(k)/PMA numbers, product code, and key dates (initiated/posted/terminated). Use for device safety research and tracking corrective actions. Distinct from device enforcement reports.",
+    "description": "Search the FDA medical-device recall database via openFDA. Returns device recalls with product description, recalling firm, recall status, FDA-determined cause, associated 510(k)/PMA numbers, product code, and key dates (initiated/posted/terminated). This endpoint does not return recall classification (Class I/II/III): look it up in OpenFDA_search_device_enforcement by searching recall_number with the quoted product_res_number (if no enforcement row exists, the recall class is unknown). openfda.device_class is the device's regulatory class, not the recall class. Use for device safety research and tracking corrective actions. Distinct from device enforcement reports.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -3394,7 +3394,7 @@
                     "description": "FDA establishment identifier of the recalling firm."
                   },
                   "openfda": {
-                    "description": "openFDA's resolved identifiers for the device: k_number, registration_number, fei_number, device_name, medical_specialty_description and regulation_number. The join to the 510(k), classification and adverse-event endpoints."
+                    "description": "openFDA's resolved identifiers for the device: k_number, registration_number, fei_number, device_name, device_class (the device's regulatory class, not the recall class), medical_specialty_description and regulation_number. The join to the 510(k), classification and adverse-event endpoints."
                   },
                   "postal_code": {
                     "type": [
