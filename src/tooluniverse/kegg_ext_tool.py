@@ -150,6 +150,7 @@ def _brite_to_depth(node: Dict[str, Any], depth: int) -> tuple:
         cut += n
     return {**rest, "children": kept}, cut
 
+
 # With compact=true, a record above this many characters has its long sections cut.
 _RECORD_CHARACTERS = 60_000
 _SECTION_LINES = 100

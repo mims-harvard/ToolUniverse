@@ -74,7 +74,9 @@ class DynamicPackageDiscovery(BaseTool):
             reason = ""
             if isinstance(result, dict):
                 reason = str(result.get("error") or result.get("message") or "")
-            return [], "the web search reported a failure" + (f": {reason}" if reason else "")
+            return [], "the web search reported a failure" + (
+                f": {reason}" if reason else ""
+            )
 
         data = result.get("data") if isinstance(result.get("data"), dict) else {}
         if data.get("all_providers_failed") or result.get("warning"):
