@@ -294,7 +294,7 @@
   {
     "type": "NCBINucleotideSearchTool",
     "name": "NCBI_get_sequence",
-    "description": "Retrieve DNA/RNA sequence data from NCBI by accession number. Returns sequences in specified format (fasta, gb, embl). Works with both EMBL/GenBank accessions (U00096, M15390) and RefSeq accessions (NC_045512, NM_000546). Use this to get actual sequence data after finding accessions with NCBI_search_nucleotide. Returns full sequence with annotations depending on format.",
+    "description": "Retrieve DNA/RNA sequence data from NCBI by accession number. Returns FASTA ('fasta') or a GenBank flat file ('gb'). Works with both EMBL/GenBank accessions (U00096, M15390) and RefSeq accessions (NC_045512, NM_000546). Use this to get actual sequence data after finding accessions with NCBI_search_nucleotide. 'length'/'sequence_length' count the bases or residues in the record; 'record_characters' is the size of the downloaded text. Give start/stop (1-based, inclusive) to fetch a region and strand='minus' for the reverse complement. For an EMBL flat file use ena_get_sequence_embl.",
     "parameter": {
       "type": "object",
       "required": [
@@ -342,11 +342,9 @@
           "type": "string",
           "enum": [
             "fasta",
-            "gb",
-            "embl",
-            "gp"
+            "gb"
           ],
-          "description": "Sequence format: 'fasta' for FASTA, 'gb' for GenBank, 'embl' for EMBL, 'gp' for GenPept protein. Default: fasta",
+          "description": "Sequence format: 'fasta' for FASTA or 'gb' for a GenBank flat file. Default: fasta. NCBI's nucleotide efetch honours no other value -- it answers an unrecognised rettype with a GenBank record rather than refusing it -- so 'embl' and 'gp' are rejected here instead of being answered with GenBank under the wrong label. Use ena_get_sequence_embl for an EMBL flat file.",
           "default": "fasta"
         }
       }

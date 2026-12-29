@@ -1,7 +1,7 @@
 """
 NCBI_get_sequence
 
-Retrieve DNA/RNA sequence data from NCBI by accession number. Returns sequences in specified form...
+Retrieve DNA/RNA sequence data from NCBI by accession number. Returns FASTA ('fasta') or a GenBan...
 """
 
 from typing import Any, Optional, Callable
@@ -21,7 +21,7 @@ def NCBI_get_sequence(
     validate: bool = True,
 ) -> str | dict[str, Any]:
     """
-    Retrieve DNA/RNA sequence data from NCBI by accession number. Returns sequences in specified form...
+    Retrieve DNA/RNA sequence data from NCBI by accession number. Returns FASTA ('fasta') or a GenBan...
 
     Parameters
     ----------
@@ -36,7 +36,7 @@ def NCBI_get_sequence(
     strand : str
         'minus' returns the reverse complement. Default: plus.
     format : str
-        Sequence format: 'fasta' for FASTA, 'gb' for GenBank, 'embl' for EMBL, 'gp' f...
+        Sequence format: 'fasta' for FASTA or 'gb' for a GenBank flat file. Default: ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
