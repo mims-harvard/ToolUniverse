@@ -237,7 +237,11 @@ def test_ctis_filtered_builds_criteria_and_parses(monkeypatch):
 
 
 def test_ctis_filtered_country_aliases_to_msc(monkeypatch):
-    """The country argument is an alias for the CTIS msc filter."""
+    """The country argument is an alias for the CTIS msc filter.
+
+    CTIS takes a Member State Concerned only as an ISO 3166-1 numeric code and
+    answers "DE" with zero trials, so the two-letter code is resolved to 276.
+    """
     cfg = _load_tool_config("ctis_tools.json", "CTIS_search_trials_filtered")
     tool = CTISSearchTrialsTool(cfg)
     captured = {}
@@ -250,7 +254,7 @@ def test_ctis_filtered_country_aliases_to_msc(monkeypatch):
     tool.run({"query": "cancer", "country": "DE"})
     criteria = captured["body"]["searchCriteria"]
     assert criteria["containAll"] == "cancer"
-    assert criteria["msc"] == ["DE"]
+    assert criteria["msc"] == ["276"]
 
 
 def test_ctis_filtered_requires_a_filter():
