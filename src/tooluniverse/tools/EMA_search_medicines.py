@@ -16,6 +16,7 @@ def EMA_search_medicines(
     medicine_status: Optional[str] = None,
     orphan_only: Optional[bool] = None,
     limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -39,7 +40,9 @@ def EMA_search_medicines(
     orphan_only : bool
         If true, restrict results to EU-designated orphan medicines.
     limit : int
-        Maximum number of matching medicines to return (1-50, default 10).
+        Matching medicines to return per page, 1-50 (default 10). Use offset for the ...
+    offset : int
+        How many matches to skip, for paging (default 0). Continue with metadata.next...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -64,6 +67,7 @@ def EMA_search_medicines(
             "medicine_status": medicine_status,
             "orphan_only": orphan_only,
             "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

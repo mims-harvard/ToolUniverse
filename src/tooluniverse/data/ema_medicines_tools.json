@@ -2,7 +2,7 @@
   {
     "name": "EMA_search_medicines",
     "type": "EMAMedicinesTool",
-    "description": "Search European Medicines Agency (EMA) centrally authorised medicines by drug name, active substance (INN), therapeutic indication, or ATC code. Returns EU regulatory status, approved indications, pharmacotherapeutic group, safety flags, and EPAR URLs. Example: query='apixaban', category='Human'.",
+    "description": "Search European Medicines Agency (EMA) centrally authorised medicines by drug name, active substance (INN), therapeutic indication, or ATC code. Each record carries the EU regulatory status and opinion status, the marketing authorisation holder, the approved indication, pharmacotherapeutic group, ATC code, every regulatory flag EMA publishes (orphan, conditional, exceptional circumstances, accelerated assessment, advanced therapy, PRIME, additional monitoring, patient safety, biosimilar, generic), the authorisation, Commission decision, opinion, refusal, suspension and withdrawal dates, and the EPAR URL. Paged with limit (1-50) and offset over the exact total_matches: metadata reports has_more and next_offset, so a filter that matches more than one page says so rather than cutting the list silently. Example: query='apixaban', category='Human'.",
     "parameter": {
       "type": "object",
       "required": [],
@@ -35,7 +35,12 @@
         },
         "limit": {
           "type": ["integer", "null"],
-          "description": "Maximum number of matching medicines to return (1-50, default 10)."
+          "description": "Matching medicines to return per page, 1-50 (default 10). Use offset for the rest; metadata.total_matches is the exact number that matched."
+        },
+        "offset": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "How many matches to skip, for paging (default 0). Continue with metadata.next_offset while metadata.has_more is true; the same filters and limit give a stable order."
         }
       }
     },
@@ -78,7 +83,7 @@
   {
     "name": "EMA_get_medicine_details",
     "type": "EMAMedicinesTool",
-    "description": "Get the complete European Medicines Agency (EMA) EPAR regulatory record for a centrally authorised medicine by EMA product number (e.g., 'EMEA/H/C/002148') or medicine/substance name (e.g., 'Eliquis', 'Tryngolza'). Returns full approved therapeutic indication, ATC code, and safety metadata.",
+    "description": "Get the complete European Medicines Agency (EMA) EPAR regulatory record for a centrally authorised medicine by EMA product number (e.g., 'EMEA/H/C/002148') or medicine/substance name (e.g., 'Eliquis', 'Tryngolza'). Returns full approved therapeutic indication, ATC code, marketing authorisation holder, and every regulatory date and flag. metadata.matched_by and metadata.is_exact_match say whether the record is the one asked for: a name that matches no record exactly falls back to the first record merely containing it, and metadata then lists the other candidates instead of presenting one of many as the answer.",
     "parameter": {
       "type": "object",
       "required": [],
