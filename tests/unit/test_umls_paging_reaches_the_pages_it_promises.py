@@ -1,16 +1,22 @@
-"""UMLS /search has no pagination any more, and the tools no longer claim it.
+"""UMLS paging: what the service does, not what its documentation says.
 
-NLM's own documentation for /search says "Each search request returns a single
-page of up to 200 results; pagination is no longer supported". Its parameter
-table has no pageNumber row at all, and lists pageSize with valid value 200,
-default 200, "Fixed value; pagination is not supported".
-/content/current/CUI/{cui} returns one concept and documents apiKey alone.
+NLM's documentation for /search says "Each search request returns a single page
+of up to 200 results; pagination is no longer supported", and its parameter
+table has no pageNumber row. The live service still paginates. Measured
+2026-12-28, string=diabetes, pageSize=25, recCount 3859:
 
-These tools used to offer pageNumber on all five, send it, and echo it back in
-metadata.query as though UMLS had turned a page; pageSize was capped at 25,
-an eighth of the page the service serves by default. No UMLS key is available
-here, so the request is recorded rather than sent and the reply is a recorded
-one -- the parameter table above is the evidence for what the service takes.
+    pageNumber 1  -> C0011849 Diabetes Mellitus
+    pageNumber 2  -> C0271641 Malnutrition related diabetes mellitus
+    pageNumber 3  -> C0856885 Diabetes reactivated
+    pageNumber 40 -> C6108994 type 2 diabetes mellitus, domestic cat
+    pageNumber 200 -> an empty page
+
+and pageSize=200 answered with 200 records. So the tools send both: dropping
+the page number would leave a caller on page one with no way past it, and
+silently, because a parameter the service ignores still answers page one. What
+WAS wrong: pageSize was capped at 25, an eighth of the page the service serves
+by default, and /content/current/CUI/{cui} -- one concept, no paging in its
+table -- was sent both parameters.
 """
 
 import json
@@ -73,18 +79,16 @@ def _tool(name, reply):
     return tool, response
 
 
-def test_search_never_sends_pagenumber_and_says_it_was_dropped():
+def test_search_asks_for_the_page_the_caller_asked_for():
     tool, response = _tool("umls_search_concepts", SEARCH_REPLY)
     with patch("tooluniverse.umls_tool.requests.get", return_value=response) as get:
         result = tool.run({"query": "diabetes", "pageNumber": 3})
 
     sent = get.call_args.kwargs["params"]
-    assert "pageNumber" not in sent
+    assert sent["pageNumber"] == 3, "page 3 was not asked for, so page 1 came back"
     assert result["status"] == "success"
-    # Never echo a parameter that was not applied.
-    assert "pageNumber" not in result["metadata"]["query"]
-    assert result["metadata"]["ignored_arguments"] == ["pageNumber"]
-    assert "does not support it" in result["metadata"]["ignored_note"]
+    assert result["metadata"]["query"]["pageNumber"] == 3
+    assert "ignored_arguments" not in result["metadata"]
     assert "recCount" in result["metadata"]["pagination"]
 
 
@@ -107,34 +111,52 @@ def test_concept_details_sends_no_paging_at_all():
     assert "pageNumber" not in sent
     assert "pageSize" not in sent
     assert sorted(result["metadata"]["ignored_arguments"]) == ["pageNumber", "pageSize"]
+    assert "documents no paging" in result["metadata"]["ignored_note"]
     # A single-concept endpoint has no page to describe.
     assert "pagination" not in result["metadata"]
 
 
-def test_the_sibling_search_tools_dropped_pagenumber_too():
+def test_the_sibling_search_tools_page_too():
     for name in ("icd_search_codes", "snomed_search_concepts", "loinc_search_codes"):
         tool, response = _tool(name, SEARCH_REPLY)
         with patch("tooluniverse.umls_tool.requests.get", return_value=response) as get:
             result = tool.run({"query": "diabetes", "pageNumber": 2})
-        assert "pageNumber" not in get.call_args.kwargs["params"], name
-        assert result["metadata"]["ignored_arguments"] == ["pageNumber"], name
+        assert get.call_args.kwargs["params"]["pageNumber"] == 2, name
+        assert "ignored_arguments" not in result["metadata"], name
 
 
-def test_no_umls_tool_still_advertises_pagenumber():
+def test_only_the_search_tools_advertise_paging():
     for tool in _CONFIGS:
         properties = tool["parameter"]["properties"]
-        assert "pageNumber" not in properties, tool["name"]
-        if not tool["fields"]["endpoint"].startswith("/search"):
+        if tool["fields"]["endpoint"].startswith("/search"):
+            assert properties["pageSize"]["maximum"] == 200, tool["name"]
+            assert properties["pageNumber"]["minimum"] == 1, tool["name"]
+        else:
             assert "pageSize" not in properties, tool["name"]
-        for example in tool.get("test_examples") or []:
-            assert "pageNumber" not in example, tool["name"]
+            assert "pageNumber" not in properties, tool["name"]
 
 
-def test_page_size_above_the_documented_maximum_is_clamped_not_silently_cut():
+def test_a_page_size_past_the_maximum_is_refused_rather_than_quietly_lowered():
+    """The schema caps pageSize at 200, so a larger number is a mistake.
+
+    Lowering it in silence is what this file exists to stop: the caller would
+    be told nothing and would read 200 of the records they asked 5000 for.
+    """
     tool, response = _tool("umls_search_concepts", SEARCH_REPLY)
     with patch("tooluniverse.umls_tool.requests.get", return_value=response) as get:
-        tool.run({"query": "diabetes", "pageSize": 5000})
-    assert get.call_args.kwargs["params"]["pageSize"] == 200
+        result = tool.run({"query": "diabetes", "pageSize": 5000})
+    get.assert_not_called()
+    assert result["status"] == "error"
+    assert "1 to 200" in result["error"]
+
+
+def test_page_number_zero_is_refused_the_same_way():
+    tool, response = _tool("umls_search_concepts", SEARCH_REPLY)
+    with patch("tooluniverse.umls_tool.requests.get", return_value=response) as get:
+        result = tool.run({"query": "diabetes", "pageNumber": 0})
+    get.assert_not_called()
+    assert result["status"] == "error"
+    assert result["parameter"] == "pageNumber"
 
 
 def test_a_page_size_that_is_not_a_number_is_refused_without_a_request():

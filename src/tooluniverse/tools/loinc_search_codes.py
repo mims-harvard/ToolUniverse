@@ -11,6 +11,7 @@ from ._shared_client import get_shared_client
 def loinc_search_codes(
     query: str,
     pageSize: Optional[int] = None,
+    pageNumber: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,7 +25,9 @@ def loinc_search_codes(
     query : str
         Search query (test name, component, or LOINC code)
     pageSize : int
-        How many results to ask for, 1-200. UMLS /search answers with one page and no...
+        How many results per page, 1-200, default 200. NLM's documentation calls this...
+    pageNumber : int
+        Which page of results to read, from 1. NLM's documentation no longer lists th...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +43,13 @@ def loinc_search_codes(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"query": query, "pageSize": pageSize}.items() if v is not None
+        k: v
+        for k, v in {
+            "query": query,
+            "pageSize": pageSize,
+            "pageNumber": pageNumber,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

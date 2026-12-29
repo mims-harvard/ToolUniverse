@@ -12,6 +12,7 @@ def icd_search_codes(
     query: str,
     version: Optional[str] = "ICD10CM",
     pageSize: Optional[int] = None,
+    pageNumber: Optional[int] = 1,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,7 +28,9 @@ def icd_search_codes(
     version : str
         ICD version to search (ICD10CM for US clinical modification, ICD10 for intern...
     pageSize : int
-        How many results to ask for, 1-200. UMLS /search answers with one page and no...
+        How many results per page, 1-200, default 200. NLM's documentation calls this...
+    pageNumber : int
+        Which page of results to read, from 1. NLM's documentation no longer lists th...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,7 +47,12 @@ def icd_search_codes(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"query": query, "version": version, "pageSize": pageSize}.items()
+        for k, v in {
+            "query": query,
+            "version": version,
+            "pageSize": pageSize,
+            "pageNumber": pageNumber,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

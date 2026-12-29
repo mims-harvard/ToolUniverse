@@ -1,7 +1,7 @@
 [
   {
     "name": "umls_search_concepts",
-    "description": "Search for concepts in UMLS (Unified Medical Language System) using concept names or terms. UMLS provides access to multiple medical terminologies including SNOMED CT, ICD-10, ICD-11, LOINC, RxNorm, and more. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
+    "description": "Search for concepts in UMLS (Unified Medical Language System) using concept names or terms. UMLS provides access to multiple medical terminologies including SNOMED CT, ICD-10, ICD-11, LOINC, RxNorm, and more. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results; data.result.recCount says how many records matched in all. NLM's documentation says /search no longer paginates, but pageNumber still reached a different page of the same search when last measured.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -16,9 +16,15 @@
         },
         "pageSize": {
           "type": "integer",
-          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "description": "How many results per page, 1-200, default 200. NLM's documentation calls this a fixed 200 and says /search no longer paginates; measured on 2026-12-28 both this and pageNumber still work. data.result.recCount reports how many records matched in all.",
           "minimum": 1,
           "maximum": 200
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Which page of results to read, from 1. NLM's documentation no longer lists this parameter, but the service still answers a different page for each value (measured 2026-12-28: pages 1, 2, 3 and 40 of 3,859 matches for 'diabetes' all differed, and a page past the end came back empty). Should NLM ever switch it off, a request would answer with the first page again, so compare the records before relying on it.",
+          "minimum": 1,
+          "default": 1
         }
       },
       "required": [
@@ -308,7 +314,7 @@
   },
   {
     "name": "icd_search_codes",
-    "description": "Search for ICD-10 or ICD-11 codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
+    "description": "Search for ICD-10 or ICD-11 codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results; data.result.recCount says how many records matched in all. NLM's documentation says /search no longer paginates, but pageNumber still reached a different page of the same search when last measured.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -329,9 +335,15 @@
         },
         "pageSize": {
           "type": "integer",
-          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "description": "How many results per page, 1-200, default 200. NLM's documentation calls this a fixed 200 and says /search no longer paginates; measured on 2026-12-28 both this and pageNumber still work. data.result.recCount reports how many records matched in all.",
           "minimum": 1,
           "maximum": 200
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Which page of results to read, from 1. NLM's documentation no longer lists this parameter, but the service still answers a different page for each value (measured 2026-12-28: pages 1, 2, 3 and 40 of 3,859 matches for 'diabetes' all differed, and a page past the end came back empty). Should NLM ever switch it off, a request would answer with the first page again, so compare the records before relying on it.",
+          "minimum": 1,
+          "default": 1
         }
       },
       "required": [
@@ -422,7 +434,7 @@
   },
   {
     "name": "snomed_search_concepts",
-    "description": "Search for SNOMED CT concepts using UMLS. Returns matching concepts with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
+    "description": "Search for SNOMED CT concepts using UMLS. Returns matching concepts with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results; data.result.recCount says how many records matched in all. NLM's documentation says /search no longer paginates, but pageNumber still reached a different page of the same search when last measured.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -433,9 +445,15 @@
         },
         "pageSize": {
           "type": "integer",
-          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "description": "How many results per page, 1-200, default 200. NLM's documentation calls this a fixed 200 and says /search no longer paginates; measured on 2026-12-28 both this and pageNumber still work. data.result.recCount reports how many records matched in all.",
           "minimum": 1,
           "maximum": 200
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Which page of results to read, from 1. NLM's documentation no longer lists this parameter, but the service still answers a different page for each value (measured 2026-12-28: pages 1, 2, 3 and 40 of 3,859 matches for 'diabetes' all differed, and a page past the end came back empty). Should NLM ever switch it off, a request would answer with the first page again, so compare the records before relying on it.",
+          "minimum": 1,
+          "default": 1
         }
       },
       "required": [
@@ -525,7 +543,7 @@
   },
   {
     "name": "loinc_search_codes",
-    "description": "Search for LOINC (Logical Observation Identifiers Names and Codes) codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results -- NLM removed pagination from /search, so there is no second page to fetch; data.result.recCount says how many records matched in all, and a narrower query (sabs, a more specific term) is the way to reach the rest.",
+    "description": "Search for LOINC (Logical Observation Identifiers Names and Codes) codes using UMLS. Returns matching codes with descriptions. Requires free UMLS API key (register at https://uts.nlm.nih.gov/uts/). Set UMLS_API_KEY environment variable. Returns one page of at most 200 results; data.result.recCount says how many records matched in all. NLM's documentation says /search no longer paginates, but pageNumber still reached a different page of the same search when last measured.",
     "type": "UMLSRESTTool",
     "parameter": {
       "type": "object",
@@ -536,9 +554,15 @@
         },
         "pageSize": {
           "type": "integer",
-          "description": "How many results to ask for, 1-200. UMLS /search answers with one page and no more: its documented pageSize is a fixed 200 and pagination is not supported, so this only lowers the page, it cannot reach a second one. Leave it out for the service's own 200. data.result.recCount reports how many records matched in all.",
+          "description": "How many results per page, 1-200, default 200. NLM's documentation calls this a fixed 200 and says /search no longer paginates; measured on 2026-12-28 both this and pageNumber still work. data.result.recCount reports how many records matched in all.",
           "minimum": 1,
           "maximum": 200
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Which page of results to read, from 1. NLM's documentation no longer lists this parameter, but the service still answers a different page for each value (measured 2026-12-28: pages 1, 2, 3 and 40 of 3,859 matches for 'diabetes' all differed, and a page past the end came back empty). Should NLM ever switch it off, a request would answer with the first page again, so compare the records before relying on it.",
+          "minimum": 1,
+          "default": 1
         }
       },
       "required": [

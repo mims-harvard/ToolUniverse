@@ -77,29 +77,40 @@ class UMLSRESTTool(BaseTool):
         elif self.default_sabs:
             params["sabs"] = self.default_sabs
 
-        # Paging. NLM's own documentation for /search says "Each search
-        # request returns a single page of up to 200 results; pagination is no
-        # longer supported", and its parameter table has no pageNumber row:
-        # pageSize is listed with valid value 200, default 200, "Fixed value;
-        # pagination is not supported". /content/current/CUI/{cui} returns one
-        # concept and documents no paging parameter at all. So pageNumber is
-        # not sent on either endpoint any more, and pageSize only where it is
-        # documented. It used to be capped at 25, which asked the service for
-        # an eighth of the page it serves by default.
+        # Paging. NLM's documentation for /search says "Each search request
+        # returns a single page of up to 200 results; pagination is no longer
+        # supported", and its parameter table has no pageNumber row. The live
+        # service disagrees: measured 2026-12-28 for string=diabetes with
+        # pageSize=25, pageNumber 1, 2, 3 and 40 each answered with a different
+        # page of 25 (first CUI C0011849, C0271641, C0856885, C6108994) out of
+        # recCount 3859, and pageNumber=200 answered with an empty page. So the
+        # page number is still sent -- dropping it would leave a caller with
+        # the first page and no way past it, and silently, since the service
+        # answers page one for a parameter it ignores. pageSize is sent where
+        # it is documented, and no longer capped at 25, an eighth of the page
+        # the service serves by default. /content/current/CUI/{cui} returns one
+        # concept and documents neither parameter.
         ignored = []
-        if arguments.get("pageNumber") is not None:
-            ignored.append("pageNumber")
-        if self._supports_page_size():
-            if arguments.get("pageSize") is not None:
-                try:
-                    params["pageSize"] = max(1, min(int(arguments["pageSize"]), 200))
-                except (TypeError, ValueError):
-                    return {
-                        "status": "error",
-                        "error": "pageSize must be a whole number from 1 to 200",
-                    }
-        elif arguments.get("pageSize") is not None:
-            ignored.append("pageSize")
+        for name, highest in (("pageSize", 200), ("pageNumber", None)):
+            value = arguments.get(name)
+            if value is None:
+                continue
+            if not self._supports_page_size():
+                ignored.append(name)
+                continue
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                number = 0
+            if number < 1 or (highest is not None and number > highest):
+                return {
+                    "status": "error",
+                    "error": f"{name} must be a whole number from 1"
+                    + (f" to {highest}" if highest else "")
+                    + ".",
+                    "parameter": name,
+                }
+            params[name] = number
 
         try:
             resp = requests.get(url, params=params, timeout=30)
@@ -119,17 +130,19 @@ class UMLSRESTTool(BaseTool):
             }
             if self._supports_page_size():
                 metadata["pagination"] = (
-                    "UMLS /search answers with a single page of at most 200 "
-                    "results and supports no pagination, so there is no "
-                    "further page to fetch. data.result.recCount is how many "
-                    "records the query matched in all; narrow the query (sabs, "
-                    "a more specific string) to see matches beyond the page."
+                    "data.result.recCount is how many records the query matched "
+                    "in all. A page holds at most 200; pageNumber walks the "
+                    "pages and still worked when last measured, although NLM's "
+                    "documentation says /search no longer paginates, so a "
+                    "caller who needs every record should also narrow the "
+                    "query (sabs, a more specific string)."
                 )
             if ignored:
                 metadata["ignored_arguments"] = ignored
                 metadata["ignored_note"] = (
                     f"{', '.join(ignored)} was not sent: this UMLS endpoint "
-                    "does not support it, so no paging was applied."
+                    "answers with one concept and documents no paging, so no "
+                    "paging was applied."
                 )
             return {
                 "status": "success",
