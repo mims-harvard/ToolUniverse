@@ -10,6 +10,7 @@ from ._shared_client import get_shared_client
 
 def ARCHS4_get_gene_correlations(
     gene: str,
+    species: Optional[str | int] = "human",
     count: Optional[int] = 20,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -23,6 +24,8 @@ def ARCHS4_get_gene_correlations(
     ----------
     gene : str
         Gene symbol (e.g., TP53, BRCA1, EGFR, MYC)
+    species : str | int
+        Species. Human only: ARCHS4's co-expression endpoint holds the human gene-gen...
     count : int
         Number of top correlated genes to return (default: 20, max: 200)
     stream_callback : Callable, optional
@@ -39,7 +42,11 @@ def ARCHS4_get_gene_correlations(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"gene": gene, "count": count}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {"gene": gene, "species": species, "count": count}.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "ARCHS4_get_gene_correlations",

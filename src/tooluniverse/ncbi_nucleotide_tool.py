@@ -6,7 +6,8 @@ using E-utilities (esearch + efetch). Allows searching by organism name, gene na
 and retrieving accession numbers.
 """
 
-from typing import Dict, Any
+import re
+from typing import Dict, Any, Optional
 from .ncbi_eutils_tool import NCBIEUtilsTool, esearch_query_disclosure
 from .species_forms import ENTREZ, species_params
 from .tool_registry import register_tool
@@ -14,6 +15,88 @@ from .tool_registry import register_tool
 
 # Friendly sort names -> NCBI nuccore sort schemas (verified against esearch).
 _NCBI_SORT = {"pub_date": "Date Released", "length": "Sequence Length"}
+
+# Residue letters in a sequence line. Position numbers, which flat-file
+# formats put at the start (GenBank) or the end (EMBL) of every sequence
+# line, are digits and are therefore excluded.
+_RESIDUE_RE = re.compile(r"[A-Za-z*-]")
+
+# Where the sequence block starts in each flat-file format, and where it ends.
+_FLAT_FILE_SEQUENCE_START = {"gb": "ORIGIN", "gp": "ORIGIN", "embl": "SQ"}
+
+# The rettype values efetch honours for db=nucleotide. Anything else -- 'embl',
+# 'gp', or a typo -- is not refused: efetch answers HTTP 200 with the default
+# GenBank flat file, which the wrapper then labelled with the format that was
+# asked for. A caller who asked for EMBL got a GenBank record called EMBL.
+# Verified live: rettype=embl, rettype=gp and rettype=notarealformat all
+# return the same 'LOCUS NM_000546 ...' GenBank text.
+_SUPPORTED_SEQUENCE_FORMATS = ("fasta", "gb")
+
+
+def _unsupported_format_message(seq_format: str) -> str:
+    """Say that NCBI will not honour this format, and where to get it."""
+    message = (
+        f"NCBI E-utilities does not serve '{seq_format}' for the nucleotide "
+        "database: it answers such a request with a GenBank flat file instead "
+        "of refusing it. Supported here: "
+        f"{', '.join(_SUPPORTED_SEQUENCE_FORMATS)}."
+    )
+    if seq_format == "embl":
+        message += (
+            " For an EMBL flat file use ena_get_sequence_embl or "
+            "ena_get_entry; they serve the ENA copy, which is held under the "
+            "EMBL/GenBank accession (U00096) rather than the RefSeq one "
+            "(NC_000913)."
+        )
+    elif seq_format == "gp":
+        message += (
+            " GenPept is a protein format; this tool reads the nucleotide "
+            "database. Use NCBIProtein_get_summary or "
+            "UniProt_get_entry_by_accession for a protein record."
+        )
+    return message
+
+
+def record_sequence_length(text: str, seq_format: str) -> Optional[int]:
+    """How many bases or residues the fetched record actually holds.
+
+    ``len(record_text)`` is the size of the downloaded file, not the length
+    of the sequence in it: a ten-base GenBank fetch of NM_000546 is 11,993
+    characters of annotation around ten letters of sequence. Reported beside
+    the sequence under the name ``length`` that was a number about nothing
+    the caller had asked for. Returns None when the format is not one whose
+    sequence block this can read.
+    """
+    if not text:
+        return 0
+    fmt = (seq_format or "fasta").lower()
+    if fmt == "fasta":
+        total = 0
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith(">"):
+                continue
+            total += len(_RESIDUE_RE.findall(stripped))
+        return total
+
+    start_marker = _FLAT_FILE_SEQUENCE_START.get(fmt)
+    if start_marker is None:
+        return None
+
+    total = 0
+    in_block = False
+    saw_block = False
+    for line in text.splitlines():
+        if not in_block:
+            if line.startswith(start_marker):
+                in_block = True
+                saw_block = True
+            continue
+        if line.startswith("//"):
+            in_block = False
+            continue
+        total += len(_RESIDUE_RE.findall(line))
+    return total if saw_block else None
 
 
 @register_tool("NCBINucleotideSearchTool")
@@ -281,7 +364,12 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
                 }
 
             # Get format (default to fasta)
-            seq_format = arguments.get("format", "fasta")
+            seq_format = (arguments.get("format") or "fasta").lower()
+            if seq_format not in _SUPPORTED_SEQUENCE_FORMATS:
+                return {
+                    "status": "error",
+                    "error": _unsupported_format_message(seq_format),
+                }
 
             # Build efetch parameters
             params = {
@@ -332,13 +420,21 @@ class NCBINucleotideSearchTool(NCBIEUtilsTool):
             # Return sequence data
             data = result.get("data", "")
 
+            sequence_length = record_sequence_length(data, seq_format)
             return {
                 **({"region": region} if region else {}),
                 "status": "success",
                 "data": data,
                 "accession": accession,
                 "format": seq_format,
-                "length": len(data),
+                # `length` used to be len(data), the size of the downloaded
+                # record text, which for every format but bare FASTA is
+                # mostly annotation: a 10-base GenBank fetch reported
+                # length 11993. It now counts the sequence itself, and the
+                # size of the text is reported under its own name.
+                "length": sequence_length,
+                "sequence_length": sequence_length,
+                "record_characters": len(data),
                 "url": result.get("url"),
             }
 

@@ -13,6 +13,7 @@ def BLAST_nucleotide_search(
     database: Optional[str] = "nt",
     expect: Optional[float] = 10.0,
     hitlist_size: Optional[int] = 50,
+    max_wait_seconds: Optional[int] = 300,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -31,6 +32,8 @@ def BLAST_nucleotide_search(
         E-value threshold for reporting hits
     hitlist_size : int
         Maximum number of hits to return
+    max_wait_seconds : int
+        How long to wait for NCBI to finish the search, in seconds (default 300, maxi...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def BLAST_nucleotide_search(
             "database": database,
             "expect": expect,
             "hitlist_size": hitlist_size,
+            "max_wait_seconds": max_wait_seconds,
         }.items()
         if v is not None
     }

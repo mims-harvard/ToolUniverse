@@ -99,13 +99,22 @@
   {
     "name": "ARCHS4_get_gene_correlations",
     "type": "ARCHS4Tool",
-    "description": "Get genes most co-expressed with a query gene from ARCHS4, based on Pearson correlation computed across 300K+ uniformly processed RNA-seq samples. Returns the top N most correlated genes with their Pearson correlation coefficients. Useful for identifying functionally related genes, predicting gene function, and building co-expression networks.",
+    "description": "Get genes most co-expressed with a query gene from ARCHS4, based on Pearson correlation computed across 300K+ uniformly processed HUMAN RNA-seq samples. Human only: unlike ARCHS4_get_gene_expression, the co-expression endpoint behind this tool holds no mouse matrix, so a mouse symbol is refused rather than answered with the human gene of the same name. Returns the top N most correlated genes with their Pearson correlation coefficients, plus the symbol ARCHS4 was actually queried for. Useful for identifying functionally related genes, predicting gene function, and building co-expression networks.",
     "parameter": {
       "type": "object",
       "properties": {
         "gene": {
           "type": "string",
           "description": "Gene symbol (e.g., TP53, BRCA1, EGFR, MYC)"
+        },
+        "species": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ],
+          "default": "human",
+          "description": "Species. Human only: ARCHS4's co-expression endpoint holds the human gene-gene correlation matrix alone and ignores a species argument, so any other value is refused here rather than answered with the human gene of the same name. Use ARCHS4_get_gene_expression for mouse."
         },
         "count": {
           "type": [

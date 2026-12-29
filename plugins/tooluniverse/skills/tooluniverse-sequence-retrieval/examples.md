@@ -129,10 +129,10 @@ genbank = tu.tools.NCBI_get_sequence(
     format="gb"
 )
 
-# EMBL format
-embl = tu.tools.NCBI_get_sequence(
-    operation="fetch_sequence",
-    accession=accession,
-    format="embl"
+# EMBL format comes from ENA, not from NCBI: NCBI's nucleotide efetch has no
+# EMBL rettype and answers one with a GenBank record instead. ENA holds the
+# EMBL/GenBank accession (U00096.3), not the RefSeq one (NC_000913.3).
+embl = tu.tools.ena_get_sequence_embl(
+    accession="U00096.3"
 )
 ```
