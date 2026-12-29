@@ -1,7 +1,7 @@
 """
 ImmPort_search_studies
 
-Search ImmPort studies by keyword with optional species and client-side substring filters. Result...
+Search ImmPort studies by keyword, with disease, assay-method, research-focus and species filters...
 """
 
 from typing import Any, Optional, Callable
@@ -22,7 +22,7 @@ def ImmPort_search_studies(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search ImmPort studies by keyword with optional species and client-side substring filters. Result...
+    Search ImmPort studies by keyword, with disease, assay-method, research-focus and species filters...
 
     Parameters
     ----------

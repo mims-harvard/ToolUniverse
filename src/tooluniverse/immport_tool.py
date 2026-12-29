@@ -18,6 +18,25 @@ from .tool_registry import register_tool
 
 IMMPORT_SEARCH_URL = "https://www.immport.org/data/query/api/search/study"
 
+# ImmPort's search API filters on disease, assay and research focus itself --
+# the query parameters are camelCase, while the Elasticsearch aggregations that
+# list the allowed values are snake_case. Measured live on 2026-12-29 for
+# term=influenza: no filter 507 studies, researchFocus="Vaccine Response" 227,
+# conditionOrDisease=influenza 345, assayMethod=ELISPOT 46, and the filters
+# combine (conditionOrDisease=influenza + assayMethod=ELISPOT -> 30).
+#
+# These three used to be applied here instead, over the first `limit * 3` raw
+# hits, which left `total_matches` describing the unfiltered keyword search:
+# assay_method="ELISPOT" answered "total_matches": 507 beside 3 studies when
+# ImmPort's own answer is 46.
+#
+# Mapping: tool argument -> (query parameter, aggregation name).
+_SERVICE_FILTERS = {
+    "condition_or_disease": ("conditionOrDisease", "condition_or_disease"),
+    "assay_method": ("assayMethod", "assay_method"),
+    "research_focus": ("researchFocus", "research_focus"),
+}
+
 
 def _drop_all_null(record: dict) -> dict:
     """A list ImmPort filled with nothing but nulls, read as an empty list.
@@ -81,6 +100,56 @@ class ImmPortTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": str(e)}
 
+    def _resolve_filter_values(
+        self, base_params: dict[str, Any], requested: dict[str, str]
+    ):
+        """Turn each substring filter into the ImmPort values it matches.
+
+        ImmPort's filter parameters match a facet value exactly (case
+        ignored): ``conditionOrDisease=Influ`` answers 0 where
+        ``conditionOrDisease=influenza`` answers 345. The documented behaviour
+        of these arguments is a substring match, so the substring is resolved
+        against the facet list the search response carries -- which is complete
+        for this query (``sum_other_doc_count`` is 0 on every one of the three)
+        -- and every matching value is sent. Repeating the parameter is an OR:
+        influenza + "swine influenza" answers 360 against 345 and 26.
+
+        Returns ``(resolved, None)``, or ``({}, answer)`` when a filter value
+        matches nothing in ImmPort's vocabulary, so "no such assay" is not
+        reported as "no studies".
+        """
+        if not requested:
+            return {}, None
+
+        resp = requests.get(
+            IMMPORT_SEARCH_URL,
+            params={**base_params, "pageSize": 0, "fromRecord": 0},
+            headers={"Accept": "application/json"},
+            timeout=self.timeout,
+        )
+        resp.raise_for_status()
+        aggregations = resp.json().get("aggregations") or {}
+
+        resolved: dict[str, list[str]] = {}
+        for name, value in requested.items():
+            param, agg_name = _SERVICE_FILTERS[name]
+            buckets = (aggregations.get(agg_name) or {}).get("buckets") or []
+            known = [b.get("key") for b in buckets if b.get("key")]
+            matches = [key for key in known if value.lower() in key.lower()]
+            if not matches:
+                return {}, {
+                    "status": "error",
+                    "error": (
+                        f"{name}={value!r} matches none of the "
+                        f"{len(known)} values ImmPort records for studies "
+                        f"matching this query."
+                    ),
+                    "parameter": name,
+                    "available_values": sorted(known),
+                }
+            resolved[param] = matches
+        return resolved, None
+
     def _search_studies(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Search ImmPort studies by keyword with optional filters."""
         query = arguments.get("query") or arguments.get("term", "")
@@ -93,17 +162,27 @@ class ImmPortTool(BaseTool):
         # hyphens into spaces (e.g. "PD-1" -> "PD 1").
         query = query.replace("-", " ")
 
-        condition = arguments.get("condition_or_disease")
-        assay = arguments.get("assay_method")
-        focus = arguments.get("research_focus")
         species = arguments.get("species")
         limit = max(1, min(int(arguments.get("limit") or 10), 100))
         from_record = max(0, int(arguments.get("from_record") or 0))
 
-        pageSize = limit * 3 if (condition or assay or focus) else limit
-        params = {"term": query, "pageSize": pageSize, "fromRecord": from_record}
+        base_params: dict[str, Any] = {"term": query}
         if species:
-            params["species"] = species
+            base_params["species"] = species
+
+        requested = {
+            name: str(arguments.get(name)).strip()
+            for name in _SERVICE_FILTERS
+            if arguments.get(name)
+        }
+        resolved, unmatched = self._resolve_filter_values(base_params, requested)
+        if unmatched is not None:
+            return unmatched
+
+        params = dict(base_params)
+        params.update({"pageSize": limit, "fromRecord": from_record})
+        for param, values in resolved.items():
+            params[param] = values
 
         resp = requests.get(
             IMMPORT_SEARCH_URL,
@@ -121,24 +200,7 @@ class ImmPortTool(BaseTool):
         if next_from_record >= total or not raw_hits:
             next_from_record = None
 
-        filtered = []
-        for hit in raw_hits:
-            src = hit.get("_source", {})
-            if condition:
-                conds = [c.lower() for c in (src.get("condition_or_disease") or [])]
-                if not any(condition.lower() in c for c in conds):
-                    continue
-            if assay:
-                assays = [a.lower() for a in (src.get("assay_method") or [])]
-                if not any(assay.lower() in a for a in assays):
-                    continue
-            if focus:
-                focuses = [f.lower() for f in (src.get("research_focus") or [])]
-                if not any(focus.lower() in f for f in focuses):
-                    continue
-            filtered.append(src)
-            if len(filtered) >= limit:
-                break
+        filtered = [hit.get("_source", {}) for hit in raw_hits]
 
         studies = [
             {
@@ -189,9 +251,7 @@ class ImmPortTool(BaseTool):
                 # grant id (e.g. an NIH award number), the provenance of a
                 # NIAID-funded resource.
                 "contract_grant_names": src.get("contract_grant_name"),
-                "contract_grant_external_ids": src.get(
-                    "contract_grant_external_id"
-                ),
+                "contract_grant_external_ids": src.get("contract_grant_external_id"),
                 "study_pi": src.get("study_pi"),
                 "clinical_trial": src.get("clinical_trial"),
                 "latest_data_release_date": src.get("latest_data_release_date"),
@@ -212,15 +272,14 @@ class ImmPortTool(BaseTool):
                 "next_from_record": next_from_record,
                 "query": query,
                 "filters_applied": {
-                    k: v
-                    for k, v in {
-                        "condition_or_disease": condition,
-                        "assay_method": assay,
-                        "research_focus": focus,
-                        "species": species,
-                    }.items()
-                    if v
+                    k: v for k, v in {**requested, "species": species}.items() if v
                 },
+                # What each substring filter resolved to in ImmPort's own
+                # vocabulary, and which query parameter carried it. Everything
+                # here was applied by the service, so total_matches counts the
+                # filtered set rather than the keyword search behind it.
+                "filters_sent_to_service": resolved,
+                "filter_scope": "service_side",
                 "source": "ImmPort (www.immport.org)",
             },
         }

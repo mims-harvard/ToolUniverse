@@ -257,11 +257,22 @@ class HCATool(BaseTool):
                         }
                     )
 
+            # Pagination applies to hits (bundles), but we extract files, so
+            # slice again to be safe.
+            page = files[:limit]
+            # The manifest reported total_files beside a page of it and said
+            # nothing about the cut: a project with 75 files answered
+            # "total_files": 75 with ten file rows. Azul hands back a `next`
+            # cursor URL for the rest, the way search_projects already reports.
+            pagination = data.get("pagination") or {}
+            total = pagination.get("total", 0)
             return {
-                "total_files": data.get("pagination", {}).get("total", 0),
-                "files": files[
-                    :limit
-                ],  # Pagination applies to hits (bundles), but we extract files, so slice again to be safe
+                "total_files": total,
+                "returned": len(page),
+                "has_more": bool(pagination.get("next")),
+                "next": pagination.get("next"),
+                "result_set_complete": len(page) == total,
+                "files": page,
             }
         except Exception as e:
             return {"status": "error", "error": str(e)}

@@ -21,6 +21,10 @@ from .tool_registry import register_tool
 IMGT_BASE_URL = "https://www.imgt.org"
 EBI_DBFETCH_URL = "https://www.ebi.ac.uk/Tools/dbfetch/dbfetch"
 
+# How many FASTA header lines `first_records` previews. The FASTA itself is
+# never cut.
+_FASTA_PREVIEW_RECORDS = 5
+
 
 @register_tool("IMGTTool")
 class IMGTTool(BaseTool):
@@ -158,6 +162,11 @@ class IMGTTool(BaseTool):
                 }
 
             headers = re.findall(r"^>.*$", fasta_text, re.MULTILINE)
+            # `fasta` is the complete GENElect answer; only `first_records` is
+            # a preview of it. record_count therefore counts the FASTA, not
+            # the preview -- it reported 5 for every gene type, so the 61 mouse
+            # TRBV and 687 human IGHV reference alleles both read as 5.
+            preview = headers[:_FASTA_PREVIEW_RECORDS]
 
             return {
                 "status": "success",
@@ -166,9 +175,9 @@ class IMGTTool(BaseTool):
                     "species": species,
                     "query": query_value,
                     "fasta": fasta_text,
-                    "record_count": len(headers[:5]),
-                    "total_first_records": len(headers),
-                    "first_records": headers[:5],
+                    "record_count": len(headers),
+                    "first_records": preview,
+                    "first_records_shown": len(preview),
                 },
                 "metadata": {
                     "source": "IMGT/GENE-DB (GENElect)",

@@ -2,7 +2,7 @@
     {
         "name": "iedb_search_tcell_assays",
         "type": "IEDBTool",
-        "description": "Search T-cell assay data from the IEDB. Returns T-cell response assays with epitope sequences, MHC restriction, source organism, and assay results.\n\nUseful for finding T-cell epitopes for vaccine design, immunotherapy, and understanding cellular immunity. Filter by peptide sequence, MHC class, organism, or qualitative result.\n\nTip: use `select` to request only key fields for faster responses.",
+        "description": "Search T-cell assay data from the IEDB. Returns T-cell response assays with epitope sequences, MHC restriction, source organism, and assay results.\n\nUseful for finding T-cell epitopes for vaccine design, immunotherapy, and understanding cellular immunity. Filter by peptide sequence, MHC class, organism, or qualitative result.\n\nTip: use `select` to request only key fields for faster responses. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -171,7 +171,7 @@
     {
         "name": "iedb_search_tcr_sequences",
         "type": "IEDBTool",
-        "description": "Search T-cell receptor (TCR) sequence data from the IEDB. Returns TCR sequences paired with their cognate epitopes and MHC restriction.\n\nUseful for TCR engineering, adoptive cell therapy design, and understanding antigen-specific T-cell responses.",
+        "description": "Search T-cell receptor (TCR) sequence data from the IEDB. Returns TCR sequences paired with their cognate epitopes and MHC restriction.\n\nUseful for TCR engineering, adoptive cell therapy design, and understanding antigen-specific T-cell responses. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -257,7 +257,7 @@
     {
         "name": "iedb_search_bcr_sequences",
         "type": "IEDBTool",
-        "description": "Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody sequences with heavy/light chain CDR3 sequences and cognate epitope information.\n\nUseful for antibody discovery, therapeutic antibody engineering, and studying humoral immune responses.",
+        "description": "Search B-cell receptor (BCR) / antibody sequence data from the IEDB. Returns antibody records with heavy-chain (chain 1) and light-chain (chain 2) CDR3 sequences and cognate epitope information.\n\nUseful for antibody discovery, therapeutic antibody engineering, and studying humoral immune responses. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -287,7 +287,7 @@
                 },
                 "filters": {
                     "type": "object",
-                    "description": "PostgREST filters. Key columns: receptor_group_id, receptor_type, receptor_name, chain_type, v_gene, j_gene.",
+                    "description": "PostgREST filters, e.g. {\"chain1_cdr3_seq\": \"eq.ARGLDS\"}. Key columns: receptor_group_id, receptor_type (e.g. heavylight), receptor_name, receptor_names, chain1_cdr3_seq (heavy-chain CDR3), chain2_cdr3_seq (light-chain CDR3), receptor_chain1_types (heavy), receptor_chain2_types (kappa_light / lambda_light), receptor_chain1_full_seqs, receptor_chain2_full_seqs, receptor_species_names, antibody_isotypes, pubmed_ids. Chain 1 is the heavy chain and chain 2 the light chain. There are no chain_type, v_gene or j_gene columns; filtering on one is rejected with HTTP 400.",
                     "additionalProperties": {
                         "type": "string"
                     }
@@ -343,7 +343,7 @@
     {
         "name": "iedb_get_epitope_tcell_assays",
         "type": "IEDBTool",
-        "description": "Get T-cell assay data linked to a specific epitope structure ID. Given an epitope_id (from iedb_search_epitopes), returns all T-cell assays that tested this epitope.\n\nUseful for understanding the T-cell immunogenicity of a known epitope.",
+        "description": "Get T-cell assay data linked to a specific epitope structure ID. Given an epitope_id (from iedb_search_epitopes), returns all T-cell assays that tested this epitope.\n\nUseful for understanding the T-cell immunogenicity of a known epitope. Paging: the response reports total_matches (IEDB's exact count of the whole result set), has_more and next_offset; pass next_offset as offset to continue. An omitted limit uses this tool's declared default.",
         "parameter": {
             "type": "object",
             "properties": {

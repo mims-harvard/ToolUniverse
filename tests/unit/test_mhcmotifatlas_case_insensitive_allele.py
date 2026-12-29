@@ -20,7 +20,9 @@ from tooluniverse.mhcmotifatlas_tool import MHCMotifAtlasTool
 
 pytestmark = pytest.mark.unit
 
-_CLASS_I_TSV = "Allele\tPeptide\nA0201\tALFTKVLENV\nA0201\tGILGFVFTL\nB0702\tRANDOMPEP\n"
+_CLASS_I_TSV = (
+    "Allele\tPeptide\nA0201\tALFTKVLENV\nA0201\tGILGFVFTL\nB0702\tRANDOMPEP\n"
+)
 _CLASS_II_TSV = "Allele\tPeptide\tCore\nDRB1_01_01\tAAAAAKAAKYGLVPGVGVAPG\tYGLVPGVGV\n"
 
 
@@ -82,4 +84,4 @@ def test_genuinely_unknown_allele_still_errors():
         result = tool.run({"allele": "Z9999", "mhc_class": "I", "limit": 10})
 
     assert result["status"] == "error"
-    assert "No ligands found" in result["error"]
+    assert "No allele matching 'Z9999' is tabulated" in result["error"]

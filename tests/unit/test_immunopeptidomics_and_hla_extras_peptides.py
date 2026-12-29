@@ -270,7 +270,10 @@ def test_mhc_allele_not_found_error():
     ):
         out = tool.run({"allele": "Z9999", "mhc_class": "I"})
     assert out["status"] == "error"
-    assert "No ligands found" in out["error"]
+    # The error names the allele asked for, and says the atlas does not hold
+    # it -- not a reshaped spelling, and not an empty success.
+    assert "Z9999" in out["error"]
+    assert "not tabulated" in out["error"] or "is tabulated" in out["error"]
 
 
 def test_mhc_http_error_path():
