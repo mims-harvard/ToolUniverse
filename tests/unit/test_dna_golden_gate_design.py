@@ -2,7 +2,7 @@
 
 import pytest
 
-from tooluniverse.dna_tools import DNATools
+from tooluniverse.dna_tools import DNATool
 
 
 def _rev_comp(seq: str) -> str:
@@ -15,7 +15,7 @@ def _hamming(a: str, b: str) -> int:
 
 @pytest.mark.unit
 def test_golden_gate_design_avoids_single_base_overhang_pairs():
-    tool = DNATools.__new__(DNATools)
+    tool = DNATool.__new__(DNATool)
     parts = [
         "ATGGCTAGCAAAGGAGAAGAACTTTTCACT",
         "GGTGGCGGATCCGGTGGCGGATCC",
@@ -35,7 +35,7 @@ def test_golden_gate_design_avoids_single_base_overhang_pairs():
 
 @pytest.mark.unit
 def test_golden_gate_design_warns_when_exceeding_well_spaced_subset():
-    tool = DNATools.__new__(DNATools)
+    tool = DNATool.__new__(DNATool)
     # 12 parts requires 13 overhangs, above the 11-overhang >=2-bp subset.
     parts = ["ATGCAATCGTTAGCTAGGCA"] * 12
     res = tool._golden_gate_design({"parts": parts, "enzyme": "BsaI"})
