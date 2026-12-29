@@ -11,8 +11,7 @@ from ._shared_client import get_shared_client
 def icd_search_codes(
     query: str,
     version: Optional[str] = "ICD10CM",
-    pageNumber: Optional[int] = 1,
-    pageSize: Optional[int] = 25,
+    pageSize: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,10 +26,8 @@ def icd_search_codes(
         Search query (disease name, condition, or ICD code)
     version : str
         ICD version to search (ICD10CM for US clinical modification, ICD10 for intern...
-    pageNumber : int
-        Page number for pagination (default: 1)
     pageSize : int
-        Number of results per page (default: 25, max: 25)
+        How many results to ask for, 1-200. UMLS /search answers with one page and no...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -47,12 +44,7 @@ def icd_search_codes(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {
-            "query": query,
-            "version": version,
-            "pageNumber": pageNumber,
-            "pageSize": pageSize,
-        }.items()
+        for k, v in {"query": query, "version": version, "pageSize": pageSize}.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

@@ -121,6 +121,18 @@
     ]
   },
   {
+    "name": "BIOPORTAL_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Clinical & Safety",
+    "register_url": "https://bioportal.bioontology.org/",
+    "purpose": "Your own rate allowance for BioPortal's 900+ biomedical ontologies (search, concept lookup, Annotator, hierarchy).",
+    "without": "The BioPortal tools fall back to a key shared by every ToolUniverse install, whose rate allowance is shared with it.",
+    "used_by": [
+      "bioportal_tools.json"
+    ]
+  },
+  {
     "name": "BOLTZ_API_KEY",
     "requirement": "required",
     "type": "api_key",

@@ -10,8 +10,7 @@ from ._shared_client import get_shared_client
 
 def snomed_search_concepts(
     query: str,
-    pageNumber: Optional[int] = 1,
-    pageSize: Optional[int] = 25,
+    pageSize: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -24,10 +23,8 @@ def snomed_search_concepts(
     ----------
     query : str
         Search query (concept name or SNOMED CT code)
-    pageNumber : int
-        Page number for pagination (default: 1)
     pageSize : int
-        Number of results per page (default: 25, max: 25)
+        How many results to ask for, 1-200. UMLS /search answers with one page and no...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -43,13 +40,7 @@ def snomed_search_concepts(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v
-        for k, v in {
-            "query": query,
-            "pageNumber": pageNumber,
-            "pageSize": pageSize,
-        }.items()
-        if v is not None
+        k: v for k, v in {"query": query, "pageSize": pageSize}.items() if v is not None
     }
     return get_shared_client().run_one_function(
         {

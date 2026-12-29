@@ -11,8 +11,7 @@ from ._shared_client import get_shared_client
 def umls_search_concepts(
     query: str,
     sabs: Optional[str] = None,
-    pageNumber: Optional[int] = 1,
-    pageSize: Optional[int] = 25,
+    pageSize: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,10 +26,8 @@ def umls_search_concepts(
         Search query (concept name or term)
     sabs : str
         Source abbreviation(s) to filter by (e.g., 'SNOMEDCT_US', 'ICD10CM', 'LOINC',...
-    pageNumber : int
-        Page number for pagination (default: 1)
     pageSize : int
-        Number of results per page (default: 25, max: 25)
+        How many results to ask for, 1-200. UMLS /search answers with one page and no...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -47,12 +44,7 @@ def umls_search_concepts(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {
-            "query": query,
-            "sabs": sabs,
-            "pageNumber": pageNumber,
-            "pageSize": pageSize,
-        }.items()
+        for k, v in {"query": query, "sabs": sabs, "pageSize": pageSize}.items()
         if v is not None
     }
     return get_shared_client().run_one_function(
