@@ -253,7 +253,7 @@
       "properties": {
         "result": {
           "type": "object",
-          "description": "Dataset information from GEO",
+          "description": "The dataset records, keyed by GEO UID, plus a `uids` key listing which keys are records. The record fields are declared below; the UID keys are data, so the declared-fields audit reports them and that is expected rather than a gap - removing these properties would satisfy the audit by declaring less",
           "properties": {
             "uid": {
               "type": "string",
