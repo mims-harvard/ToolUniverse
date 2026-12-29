@@ -5,8 +5,29 @@ from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import lift_query_fixed_fields
 
 _EFO_ID_RE = re.compile(r"^[A-Z]+[_:]\d+")
+
+# Properties of the study, not of any one association in it. Every association
+# the Catalog returns for a study carries them, so a 38-association answer said
+# "GCST000392", "Barrett JC", "19430480" and the full EFO trait object 38 times
+# over: 11,628 of its 35,936 characters of rows, with the result set already
+# complete (totalElements 38, size 50) so no pagination explains it.
+_STUDY_LEVEL_FIELDS = (
+    "accession_id",
+    "pubmed_id",
+    "first_author",
+    "reported_trait",
+    "efo_traits",
+    "bg_efo_traits",
+)
+
+# `beta`, `range`, `risk_frequency`, `pvalue_description`, `multi_snp_haplotype`
+# and `snp_interaction` are often the same throughout a study, and they stay on
+# the rows anyway. Nothing about the request fixes them: a caller reading
+# row["beta"] would work on one study and raise KeyError on the next, with
+# nothing on either side marking why. Only what the request fixed is lifted.
 
 # Fix-R31-1: the GWAS Catalog REST API v2 has NO server-side p-value filter.
 # Verified against the published OpenAPI document
@@ -1373,6 +1394,41 @@ class GWASSNPsForGene(GWASRESTTool):
         return result
 
 
+def _lift_what_every_association_repeats(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Move the study's own fields out of its associations and into `metadata`.
+
+    This tool is given a study accession, so every association it returns
+    belongs to that one study: `accession_id`, `pubmed_id`, `first_author`,
+    `reported_trait`, `efo_traits` and `bg_efo_traits` are constant by
+    construction, on every answer to this call, including an answer with a
+    single association. They are reported once under ``metadata.study`` and the
+    rows keep everything that can differ between associations.
+
+    Nothing is decided from the rows. A field that merely happens to be uniform
+    in one answer -- `beta`, `risk_frequency` and the rest -- stays on the rows,
+    because lifting it would make the row shape depend on the data.
+    """
+    rows = result.get("data")
+    if not isinstance(rows, list):
+        return result
+    rows, study = lift_query_fixed_fields(rows, _STUDY_LEVEL_FIELDS)
+    if not study:
+        return result
+    result["data"] = rows
+    metadata = result.setdefault("metadata", {})
+    if not isinstance(metadata, dict):
+        metadata = {}
+        result["metadata"] = metadata
+    metadata["study"] = study
+    metadata["fields_reported_once"] = (
+        "This call names one study, so these fields are the same for every "
+        "association it returns and are reported once in metadata.study "
+        "instead of on each row: " + ", ".join(sorted(study)) + ". Every field "
+        "that can differ between associations is still on the row."
+    )
+    return result
+
+
 @register_tool("GWASAssociationsForStudy")
 class GWASAssociationsForStudy(GWASRESTTool):
     """Get all associations for a specific study."""
@@ -1395,4 +1451,6 @@ class GWASAssociationsForStudy(GWASRESTTool):
         }
 
         data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "associations")
+        return _lift_what_every_association_repeats(
+            self._extract_embedded_data(data, "associations")
+        )

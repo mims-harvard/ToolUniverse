@@ -16,9 +16,10 @@ References:
 - Torkamani et al. (2018): "The personal and clinical utility of polygenic risk scores"
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Union, Tuple
 import math
+import re
 from tooluniverse.tools import (
     gwas_get_associations_for_trait,
     gwas_get_snp_by_id,
@@ -36,9 +37,12 @@ class SNPWeight:
         rs_id: dbSNP rs identifier (e.g., 'rs7903146')
         chromosome: Chromosome number (1-22, X, Y)
         position: Genomic position (bp)
-        effect_allele: Allele associated with increased trait value
+        effect_allele: Allele the effect is counted per copy of
         other_allele: Alternative allele
-        effect_size: Effect size (beta coefficient or log-odds ratio)
+        effect_size: Effect per copy of effect_allele, signed, on `scale`
+        scale: What effect_size is measured in: LOG_ODDS, or the unit of a
+            continuous trait as the GWAS Catalog spells it. Two effects may be
+            added together only when their scales are the same string.
         p_value: Association p-value
         effect_allele_freq: Frequency of effect allele in population
         gene: Nearest or causal gene(s)
@@ -51,6 +55,7 @@ class SNPWeight:
     other_allele: str
     effect_size: float
     p_value: float
+    scale: str = "log odds ratio"
     effect_allele_freq: Optional[float] = None
     gene: Optional[str] = None
     study: Optional[str] = None
@@ -81,6 +86,21 @@ class PRSResult:
     metadata: Optional[Dict] = None
 
 
+# A beta as the GWAS Catalog prints it: magnitude, unit, direction.
+BETA_PATTERN = re.compile(
+    r"^\s*(-?[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?)\s*(.*?)\s*(increase|decrease)\s*$",
+    re.IGNORECASE,
+)
+
+# The scale of an odds ratio, once logged.
+LOG_ODDS = "log odds ratio"
+
+# The scale of a beta whose unit the Catalog does not name. It is not a scale:
+# two effects that carry it are not thereby on one.
+UNNAMED_SCALE = "an unnamed unit"
+UNNAMED_UNITS = {"", "unit", "units", "nr", "n/a", "-"}
+
+
 def convert_or_to_beta(odds_ratio: float) -> float:
     """
     Convert odds ratio to beta coefficient (log-odds).
@@ -100,33 +120,53 @@ def convert_or_to_beta(odds_ratio: float) -> float:
     return math.log(odds_ratio)
 
 
-def parse_effect_size(beta_str: Optional[str], or_str: Optional[str] = None) -> Optional[float]:
+def parse_effect_size(
+    beta_str: Optional[str], or_str: Optional[str] = None
+) -> Tuple[Optional[float], Optional[str]]:
     """
-    Parse effect size from GWAS data, handling both beta and OR formats.
+    Parse one GWAS Catalog effect size, with the scale it is measured in.
+
+    The Catalog writes a beta as magnitude, unit and direction -- "0.28 mmol/L
+    decrease", "0.059 increase" -- so a bare ``float()`` of it fails and the
+    direction word is where the sign lives. Where the paper named no unit the
+    Catalog writes the word "unit" itself, which says nothing about the scale:
+    log odds, a standard deviation and mg/dl all come back as "0.28 unit
+    decrease". Such an effect gets scale ``UNNAMED_SCALE``, and effects on
+    different scales must not be added into one score.
 
     Args:
-        beta_str: Beta coefficient as string
-        or_str: Odds ratio as string
+        beta_str: The Catalog's ``beta``, e.g. "0.28 mmol/L decrease"
+        or_str: The Catalog's ``or_value``
 
     Returns:
-        Effect size as float (beta coefficient)
+        (effect per copy of the effect allele, the scale it is on), or
+        (None, None) when neither field holds an effect size.
     """
-    # Try beta first
-    if beta_str:
+    match = BETA_PATTERN.match(str(beta_str or ""))
+    if match:
+        sign = -1 if match.group(3).lower() == "decrease" else 1
+        unit = " ".join(match.group(2).split()).lower()
         try:
-            return float(beta_str)
+            magnitude = abs(float(match.group(1)))
+        except (ValueError, TypeError):
+            return None, None
+        return sign * magnitude, (UNNAMED_SCALE if unit in UNNAMED_UNITS else unit)
+
+    if beta_str is not None and str(beta_str).strip():
+        # A bare number, as a caller's own summary statistics give it. It says
+        # nothing about its scale either, so it is named as such.
+        try:
+            return float(beta_str), UNNAMED_SCALE
         except (ValueError, TypeError):
             pass
 
-    # Try OR conversion
     if or_str:
         try:
-            or_val = float(or_str)
-            return convert_or_to_beta(or_val)
+            return convert_or_to_beta(float(or_str)), LOG_ODDS
         except (ValueError, TypeError):
             pass
 
-    return None
+    return None, None
 
 
 def build_polygenic_risk_score(
@@ -170,6 +210,7 @@ def build_polygenic_risk_score(
     print(f"MAF filter: {min_maf}")
 
     snp_weights = []
+    left_out: Dict[str, str] = {}
 
     # Query GWAS associations
     print("\\nQuerying GWAS Catalog...")
@@ -215,9 +256,29 @@ def build_polygenic_risk_score(
         if not rs_id:
             continue
 
+        # A haplotype or an interaction is an effect of several variants
+        # together, so no one variant of it carries a weight.
+        if assoc.get('multi_snp_haplotype') or assoc.get('snp_interaction'):
+            left_out[rs_id] = "the Catalog marks it a haplotype or an interaction"
+            continue
+
+        # A score counts copies of the effect allele, so a SNP without one
+        # cannot enter it. The Catalog writes "?" when the paper did not say.
+        if not re.fullmatch(r"[ACGT]+", str(effect_allele or "").strip().upper()):
+            left_out[rs_id] = "the study did not name an effect allele"
+            continue
+        effect_allele = str(effect_allele).strip().upper()
+
         # Parse effect size
-        beta = parse_effect_size(assoc.get('beta'), assoc.get('or_value'))
+        beta, scale = parse_effect_size(assoc.get('beta'), assoc.get('or_value'))
         if beta is None:
+            left_out[rs_id] = "no effect size"
+            continue
+        if scale == UNNAMED_SCALE:
+            left_out[rs_id] = (
+                'effect given per "unit", a scale the Catalog does not name, so it '
+                "cannot be added to another SNP's"
+            )
             continue
 
         # Get location info
@@ -253,16 +314,35 @@ def build_polygenic_risk_score(
             rs_id=rs_id,
             chromosome=chromosome or "?",
             position=position or 0,
-            effect_allele=effect_allele or "?",
+            effect_allele=effect_allele,
             other_allele="?",  # Would need separate query to determine
             effect_size=beta,
             p_value=p_value,
+            scale=scale,
             effect_allele_freq=eaf,
             gene=gene,
             study=assoc.get('accession_id')
         )
 
         snp_weights.append(snp_weight)
+
+    # A score adds its SNPs' effects, so they must all be the same quantity: a
+    # log odds ratio and a change in mmol/L cannot go into one sum. The scale
+    # most of the SNPs are on is kept and the rest are reported, not mixed in.
+    scales = {}
+    for weight in snp_weights:
+        scales.setdefault(weight.scale, []).append(weight)
+    model_scale = None
+    if scales:
+        model_scale = max(scales, key=lambda s: (len(scales[s]), s == LOG_ODDS))
+        for scale_name, dropped in scales.items():
+            if scale_name == model_scale:
+                continue
+            for weight in dropped:
+                left_out[weight.rs_id] = (
+                    f"effect given in {scale_name}, and this score is in {model_scale}"
+                )
+        snp_weights = scales[model_scale]
 
     # Sort by p-value (strongest associations first)
     snp_weights.sort(key=lambda x: x.p_value)
@@ -283,6 +363,10 @@ def build_polygenic_risk_score(
             'p_threshold': p_threshold,
             'min_maf': min_maf,
             'query_date': 'dynamic',
+            # Every weight is in this unit, and the score is too.
+            'scale': model_scale,
+            # rs_id -> why that association is not in the score.
+            'left_out': left_out,
         }
     )
 
@@ -329,6 +413,22 @@ def calculate_personal_prs(
     print(f"PRS model: {prs_weights.trait} ({prs_weights.snp_count} SNPs)")
     print(f"Genotypes provided: {len(genotypes)}")
 
+    # The sum is in one unit or it means nothing. Weights are checked rather
+    # than trusted, because a model may have been assembled by hand.
+    model_scale = {weight.scale for weight in prs_weights.snp_weights}
+    if len(model_scale) > 1:
+        raise ValueError(
+            "these weights are on more than one scale ("
+            + ", ".join(sorted(model_scale))
+            + "), and effects on different scales cannot be added into one "
+            "score; build the score from one scale"
+        )
+    if UNNAMED_SCALE in model_scale:
+        raise ValueError(
+            'these weights are per "unit", a scale the GWAS Catalog does not '
+            "name, so what their sum would measure is not known"
+        )
+
     prs_sum = 0.0
     snps_used = 0
 
@@ -343,6 +443,10 @@ def calculate_personal_prs(
 
         # Count effect alleles (dosage: 0, 1, or 2)
         effect_allele = weight.effect_allele
+        # A SNP whose effect allele is unknown used to be counted as used with
+        # a contribution of nothing, which reads as "carries no risk".
+        if not re.fullmatch(r"[ACGT]+", str(effect_allele or "").strip().upper()):
+            continue
         dosage = 0
         if allele1 == effect_allele:
             dosage += 1

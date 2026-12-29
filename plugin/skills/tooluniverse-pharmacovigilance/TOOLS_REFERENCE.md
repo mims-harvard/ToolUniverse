@@ -484,8 +484,8 @@ mapping = tu.tools.AdverseEventICDMapper(
 |------|-------|---------|
 | `FAERS_count_reactions_by_drug_event` | `drug="metformin"` / `drug_name="metformin"` | `medicinalproduct="metformin"` |
 | `DailyMed_search_spls` | `name="aspirin"` | `drug_name="aspirin"` |
-| `PharmGKB_search_drugs` | `drug="warfarin"` | `query="warfarin"` |
-| `OpenFDA_search_drug_events` | `drug_name="X"` | `search="patient.drug.medicinalproduct:X"` |
+| `PharmGKB_search_drugs` | - | `query="warfarin"`; `drug`, `drug_name` and `name` are declared aliases and work too |
+| `OpenFDA_search_drug_events` | - | `drug_name="X"`, or `search="patient.drug.medicinalproduct:X"` for a raw openFDA query; both are declared |
 
 ---
 

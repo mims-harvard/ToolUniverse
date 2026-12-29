@@ -142,6 +142,23 @@ class PharosTool(BaseTool):
             "retriable": True,
         }
 
+    @staticmethod
+    def _fill_empty_pubs(activities) -> None:
+        """Read an activity's missing publication list as an empty one.
+
+        Pharos answers ``pubs: null`` for a bioactivity it has no citation
+        for -- the 28th activity of CHEMBL35 and the 1st of EGFR's second
+        ligand, measured live -- while the schema promises an array. An agent
+        that loops over ``pubs`` to collect PMIDs gets None instead of a list,
+        and "no citation" and "field absent" are the same thing here, so the
+        empty list says it without breaking the loop.
+        """
+        if not isinstance(activities, list):
+            return
+        for activity in activities:
+            if isinstance(activity, dict) and activity.get("pubs") is None:
+                activity["pubs"] = []
+
     def _execute_graphql(
         self, query: str, variables: Optional[Dict] = None
     ) -> Dict[str, Any]:
@@ -562,6 +579,9 @@ class PharosTool(BaseTool):
             ),
             None,
         )
+        for ligand in target["ligands"]:
+            if isinstance(ligand, dict):
+                self._fill_empty_pubs(ligand.get("activities"))
         result = {"status": "success", "data": target}
         self._add_offset_metadata(
             result, len(target["ligands"]), ligand_total, skip, top
@@ -618,6 +638,7 @@ class PharosTool(BaseTool):
             }
         if ligand.get("activities") is None:
             return self._no_answer("the activities")
+        self._fill_empty_pubs(ligand["activities"])
         return {"status": "success", "data": ligand}
 
     def _get_target_expression(self, arguments: Dict[str, Any]) -> Dict[str, Any]:

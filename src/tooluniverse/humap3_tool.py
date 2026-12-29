@@ -29,16 +29,17 @@ import requests
 
 from .base_tool import BaseTool
 from .bulk_table import BulkTable
+from .http_utils import DEFAULT_USER_AGENT
 from .tool_registry import register_tool
 
 _DOWNLOAD_URL = (
     "https://humap3.proteincomplexes.org/static/downloads/humap3/"
     "hu.MAP3.0_complexes_wConfidenceScores_total15326_wGenenames_20240922.csv"
 )
-_BROWSER_UA = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-)
+# The download server does not filter on User-Agent: the house string, a
+# made-up one and no User-Agent header at all all answer 200/206 with the real
+# CSV header (measured 2026-12-28), so there is nothing to pretend to be.
+_USER_AGENT = DEFAULT_USER_AGENT
 
 
 def _members(column: str):
@@ -57,7 +58,7 @@ _TABLE = BulkTable(
     },
     max_age=30 * 86400,  # the address names one dated release
     timeout=30,
-    headers={"User-Agent": _BROWSER_UA},
+    headers={"User-Agent": _USER_AGENT},
     indexed=("complex_id",),
 )
 

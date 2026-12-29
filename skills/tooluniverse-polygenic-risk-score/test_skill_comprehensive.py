@@ -338,8 +338,8 @@ def test_7_edge_cases():
             print("✓ Invalid OR rejected")
 
         # Test 4: None effect sizes
-        beta = parse_effect_size(None, None)
-        assert beta is None
+        beta, scale = parse_effect_size(None, None)
+        assert beta is None and scale is None
         print("✓ None effect sizes handled")
 
         return "PASS"
@@ -425,14 +425,21 @@ def test_9_or_vs_beta_conversion():
         print("✓ All OR conversions correct")
 
         # Test parse_effect_size with both formats
-        beta1 = parse_effect_size("0.389", None)
-        assert beta1 == 0.389
+        beta1, scale1 = parse_effect_size("0.389", None)
+        assert beta1 == 0.389 and scale1 == "an unnamed unit"
 
-        beta2 = parse_effect_size(None, "1.5")
-        assert abs(beta2 - math.log(1.5)) < 0.001
+        beta2, scale2 = parse_effect_size(None, "1.5")
+        assert abs(beta2 - math.log(1.5)) < 0.001 and scale2 == "log odds ratio"
 
-        beta3 = parse_effect_size("0.5", "1.5")  # Beta takes precedence
+        beta3, _ = parse_effect_size("0.5", "1.5")  # Beta takes precedence
         assert beta3 == 0.5
+
+        # The shape the Catalog really sends: magnitude, unit, direction.
+        beta4, scale4 = parse_effect_size("0.28 mmol/L decrease", None)
+        assert beta4 == -0.28 and scale4 == "mmol/l"
+
+        beta5, scale5 = parse_effect_size("0.28 unit decrease", None)
+        assert beta5 == -0.28 and scale5 == "an unnamed unit"
 
         print("✓ Effect size parsing correct")
 

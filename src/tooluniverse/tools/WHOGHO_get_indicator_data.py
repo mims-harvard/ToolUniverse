@@ -14,6 +14,7 @@ def WHOGHO_get_indicator_data(
     top: Optional[int] = 100,
     orderby: Optional[str] = None,
     skip: Optional[int] = 0,
+    select: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -34,6 +35,8 @@ def WHOGHO_get_indicator_data(
         OData $orderby clause controlling row order, which also determines which rows...
     skip : int
         Zero-based OData offset. Continue with metadata.next_skip.
+    select : str
+        OData $select clause naming the columns each row carries. Default: "SpatialDi...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +59,7 @@ def WHOGHO_get_indicator_data(
             "top": top,
             "orderby": orderby,
             "skip": skip,
+            "select": select,
         }.items()
         if v is not None
     }

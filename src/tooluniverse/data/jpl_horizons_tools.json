@@ -49,7 +49,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "SPK ID for use in ephemeris queries (e.g., '499' for Mars, '-77' for Cassini). A numbered small body needs a trailing semicolon as a COMMAND value: Ceres is '1;', because a bare '1' is the Mercury barycenter."
+                    "description": "SPK ID for use in ephemeris queries (e.g., '499' for Mars, '2000001' for Ceres, '-77' for Cassini). Pass it to JPLHorizons_get_body_data as COMMAND unchanged: a small body's SPK ID is 7 digits or more and is never confused with a planet's. A numbered small body may also be written with a trailing semicolon ('1;' for Ceres), because a bare '1' is the Mercury barycenter."
                   },
                   "name": {
                     "type": "string",
@@ -143,7 +143,7 @@
         "COMMAND": "699"
       },
       {
-        "COMMAND": "1"
+        "COMMAND": "1;"
       }
     ],
     "return_schema": {

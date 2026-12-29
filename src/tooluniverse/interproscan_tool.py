@@ -11,6 +11,7 @@ InterProScan runs actual sequence analysis for novel/uncharacterized proteins.
 API Documentation: https://www.ebi.ac.uk/Tools/services/rest/iprscan5/
 """
 
+import re
 import requests
 import time
 from typing import Dict, Any, Optional
@@ -112,10 +113,18 @@ class InterProScanTool(BaseTool):
             job_id = response.text.strip()
 
             # Poll for results
+            unreadable = ""
             for attempt in range(self.MAX_POLL_ATTEMPTS):
-                status_url = f"{INTERPROSCAN_BASE_URL}/status/{job_id}"
-                status_response = requests.get(status_url, timeout=self.timeout)
-                status = status_response.text.strip()
+                try:
+                    status = self._fetch_job_status(job_id)
+                except (ValueError, requests.exceptions.HTTPError) as e:
+                    # Not "still running": the service is not answering with a
+                    # status at all. Keep polling in case it comes back, but
+                    # remember that this round said nothing.
+                    unreadable = str(e)
+                    time.sleep(self.POLL_INTERVAL)
+                    continue
+                unreadable = ""
 
                 if status == "FINISHED":
                     # Get results
@@ -137,6 +146,22 @@ class InterProScanTool(BaseTool):
                 else:
                     # Unknown status
                     time.sleep(self.POLL_INTERVAL)
+
+            if unreadable:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"InterProScan job {job_id} was submitted, but its status "
+                        f"could never be read: {unreadable} Whether the job is "
+                        "running is not known. Try get_job_results with this "
+                        "job_id once the service answers again."
+                    ),
+                    "error_details": {
+                        "type": "StatusUnavailable",
+                        "job_id": job_id,
+                        "retriable": True,
+                    },
+                }
 
             # Timeout - return job_id for later retrieval
             return {
@@ -246,6 +271,35 @@ class InterProScanTool(BaseTool):
         except Exception as e:
             return {"status": "error", "error": f"Failed to fetch results: {str(e)}"}
 
+    def _fetch_job_status(self, job_id: str) -> str:
+        """The job's status word, as EBI's job dispatcher gives it.
+
+        The status endpoint answers one word in plain text. It was read with
+        ``response.text.strip()`` and no check of the HTTP code, so a service
+        that answered HTTP 500 with its error page made that page the job's
+        status: the answer then said "Job is not finished yet. Status:
+        <html>..." with status success, and a caller would poll a job that the
+        service never heard of. ``raise_for_status`` is the first check; the
+        second is that the body looks like a status word at all, because an EBI
+        maintenance page can arrive with HTTP 200.
+
+        Raises:
+            requests.exceptions.HTTPError: the service answered an error code.
+            ValueError: the body is not a status word.
+        """
+        status_url = f"{INTERPROSCAN_BASE_URL}/status/{job_id}"
+        response = requests.get(status_url, timeout=self.timeout)
+        response.raise_for_status()
+        job_status = response.text.strip()
+        if not re.fullmatch(r"[A-Za-z_]{1,32}", job_status):
+            raise ValueError(
+                f"InterProScan answered the status of {job_id} with "
+                f"{job_status[:80]!r}, which is not a job status. The service is "
+                "answering with something other than its API, so nothing is known "
+                "about the job."
+            )
+        return job_status.upper()
+
     def _get_job_status(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
         Check the status of an InterProScan job.
@@ -258,10 +312,7 @@ class InterProScanTool(BaseTool):
             return {"status": "error", "error": "job_id parameter is required"}
 
         try:
-            status_url = f"{INTERPROSCAN_BASE_URL}/status/{job_id}"
-            response = requests.get(status_url, timeout=self.timeout)
-            job_status = response.text.strip()
-
+            job_status = self._fetch_job_status(job_id)
             return {
                 "status": "success",
                 "data": {
@@ -271,6 +322,8 @@ class InterProScanTool(BaseTool):
                     "has_error": job_status in ["FAILURE", "ERROR", "NOT_FOUND"],
                 },
             }
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Failed to get job status: {str(e)}"}
 
@@ -287,9 +340,26 @@ class InterProScanTool(BaseTool):
 
         try:
             # Check status first
-            status_url = f"{INTERPROSCAN_BASE_URL}/status/{job_id}"
-            response = requests.get(status_url, timeout=self.timeout)
-            job_status = response.text.strip()
+            job_status = self._fetch_job_status(job_id)
+
+            # FAILURE, ERROR and NOT_FOUND are not "not finished yet": the job
+            # will never finish, and a caller told to wait waits for ever.
+            if job_status in ("FAILURE", "ERROR", "NOT_FOUND"):
+                return {
+                    "status": "error",
+                    "error": (
+                        f"InterProScan job {job_id} will not produce results: its "
+                        f"status is {job_status}. NOT_FOUND also covers a job whose "
+                        "results have expired -- they are kept for 7 days. Submit "
+                        "the sequence again."
+                    ),
+                    "error_details": {
+                        "type": "JobFailed",
+                        "job_id": job_id,
+                        "job_status": job_status,
+                        "retriable": False,
+                    },
+                }
 
             if job_status != "FINISHED":
                 return {
@@ -302,5 +372,7 @@ class InterProScanTool(BaseTool):
                 }
 
             return self._fetch_results(job_id)
+        except ValueError as e:
+            return {"status": "error", "error": str(e)}
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Failed to get job results: {str(e)}"}

@@ -261,7 +261,7 @@ Detailed tool chains, fallback strategies, and examples for comprehensive scient
 
 ### Example 3: "Research Alzheimer's disease"
 
-1. **Disambiguate**: EFO_0000249
+1. **Disambiguate**: MONDO_0004975
 2. **Get ontology**: Disease subtypes, synonyms
 3. **Get targets**: Top 50 associated genes
 4. **For top targets**: Get evidence details

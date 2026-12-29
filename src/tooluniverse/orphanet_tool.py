@@ -33,6 +33,19 @@ _MAX_SUBTYPES = 20
 _GENE_SYMBOL = re.compile(r"^(?:[A-Z][A-Z0-9-]*|C(?:\d+|X|Y)orf\d+)$")
 
 
+def _text(value):
+    """What a field holds, with an upstream ``null`` read as "not reported".
+
+    Orphadata sends a field it has no value for in two ways: it leaves the key
+    out, and it sends the key with an explicit ``null``. ``get(key, "")`` only
+    covers the first, so the second reached the caller as ``None`` where the
+    schema promises a string -- measured on ``ValMoy`` (mean_value), which is
+    null on 1 of the 59 prevalence records of ORPHA:558. Both forms mean the
+    same thing here, so both read as "".
+    """
+    return "" if value is None else value
+
+
 def get_rdcode_headers():
     """Get headers for RDcode API requests."""
     return {
@@ -300,7 +313,7 @@ class OrphanetTool(BaseTool):
             name_data = name_response.json()
             if isinstance(name_data, dict):
                 result_data["Preferred term"] = name_data.get(
-                    "Preferred term", name_data.get("Name", "")
+                    "Preferred term", _text(name_data.get("Name"))
                 )
             else:
                 result_data["Preferred term"] = str(name_data) if name_data else ""
@@ -320,7 +333,7 @@ class OrphanetTool(BaseTool):
         if failed:
             failed_parts.append("Definition")
         elif isinstance(def_data, dict):
-            result_data["Definition"] = def_data.get("Definition", "")
+            result_data["Definition"] = _text(def_data.get("Definition"))
         elif def_data is not None:
             result_data["Definition"] = str(def_data)
 
@@ -433,13 +446,13 @@ class OrphanetTool(BaseTool):
             gene_info = assoc.get("Gene", {})
             genes.append(
                 {
-                    "Symbol": gene_info.get("Symbol", ""),
-                    "Name": gene_info.get("name", ""),
-                    "GeneType": gene_info.get("GeneType", ""),
+                    "Symbol": _text(gene_info.get("Symbol")),
+                    "Name": _text(gene_info.get("name")),
+                    "GeneType": _text(gene_info.get("GeneType")),
                     "Locus": gene_info.get("Locus", []),
-                    "AssociationType": assoc.get("DisorderGeneAssociationType", ""),
-                    "AssociationStatus": assoc.get("DisorderGeneAssociationStatus", ""),
-                    "SourceOfValidation": assoc.get("SourceOfValidation", ""),
+                    "AssociationType": _text(assoc.get("DisorderGeneAssociationType")),
+                    "AssociationStatus": _text(assoc.get("DisorderGeneAssociationStatus")),
+                    "SourceOfValidation": _text(assoc.get("SourceOfValidation")),
                     # The gene's other names. A disease-to-gene answer is
                     # looked up against other datasets by symbol, and a symbol
                     # that has been renamed matches nothing -- Orphadata lists
@@ -527,9 +540,9 @@ class OrphanetTool(BaseTool):
                     entry
                     for entry in all_entries
                     if _name_contains_disease(
-                        entry.get("Preferred term", ""), disease_name
+                        _text(entry.get("Preferred term")), disease_name
                     )
-                    and str(entry.get("ORPHAcode", "")) != str(exclude_code)
+                    and str(_text(entry.get("ORPHAcode"))) != str(exclude_code)
                 ],
                 False,
             )
@@ -588,7 +601,7 @@ class OrphanetTool(BaseTool):
                     name_data = name_response.json()
                     if isinstance(name_data, dict):
                         disease_name = name_data.get(
-                            "Preferred term", name_data.get("Name", "")
+                            "Preferred term", _text(name_data.get("Name"))
                         )
                 except ValueError:
                     name_failed = True
@@ -644,7 +657,7 @@ class OrphanetTool(BaseTool):
                     subtype_sources.append(
                         {
                             "orpha_code": str(entry.get("ORPHAcode")),
-                            "name": entry.get("Preferred term", ""),
+                            "name": _text(entry.get("Preferred term")),
                         }
                     )
                     for g in sub_genes:
@@ -952,9 +965,9 @@ class OrphanetTool(BaseTool):
                 hpo = assoc.get("HPO", {})
                 phenotypes.append(
                     {
-                        "hpo_id": hpo.get("HPOId", ""),
-                        "hpo_term": hpo.get("HPOTerm", ""),
-                        "frequency": assoc.get("HPOFrequency", ""),
+                        "hpo_id": _text(hpo.get("HPOId")),
+                        "hpo_term": _text(hpo.get("HPOTerm")),
+                        "frequency": _text(assoc.get("HPOFrequency")),
                         "diagnostic_criteria": assoc.get("DiagnosticCriteria"),
                     }
                 )
@@ -963,7 +976,7 @@ class OrphanetTool(BaseTool):
                 "status": "success",
                 "data": {
                     "orpha_code": orpha_code,
-                    "preferred_term": disorder.get("Preferred term", ""),
+                    "preferred_term": _text(disorder.get("Preferred term")),
                     "phenotypes": phenotypes,
                     "phenotype_count": len(phenotypes),
                 },
@@ -1059,13 +1072,13 @@ class OrphanetTool(BaseTool):
             for p in prevalence_data:
                 prevalences.append(
                     {
-                        "type": p.get("PrevalenceType", ""),
-                        "class": p.get("PrevalenceClass", ""),
-                        "geographic": p.get("PrevalenceGeographic", ""),
-                        "qualification": p.get("PrevalenceQualification", ""),
-                        "mean_value": p.get("ValMoy", ""),
-                        "source": p.get("Source", ""),
-                        "validation_status": p.get("PrevalenceValidationStatus", ""),
+                        "type": _text(p.get("PrevalenceType")),
+                        "class": _text(p.get("PrevalenceClass")),
+                        "geographic": _text(p.get("PrevalenceGeographic")),
+                        "qualification": _text(p.get("PrevalenceQualification")),
+                        "mean_value": _text(p.get("ValMoy")),
+                        "source": _text(p.get("Source")),
+                        "validation_status": _text(p.get("PrevalenceValidationStatus")),
                     }
                 )
 
@@ -1073,7 +1086,7 @@ class OrphanetTool(BaseTool):
                 "status": "success",
                 "data": {
                     "orpha_code": orpha_code,
-                    "preferred_term": results.get("Preferred term", ""),
+                    "preferred_term": _text(results.get("Preferred term")),
                     "prevalences": prevalences,
                     "prevalence_count": len(prevalences),
                 },
@@ -1143,11 +1156,11 @@ class OrphanetTool(BaseTool):
                 "status": "success",
                 "data": {
                     "orpha_code": orpha_code,
-                    "preferred_term": results.get("Preferred term", ""),
+                    "preferred_term": _text(results.get("Preferred term")),
                     "average_age_of_onset": results.get("AverageAgeOfOnset", []),
                     "type_of_inheritance": results.get("TypeOfInheritance", []),
-                    "disorder_group": results.get("DisorderGroup", ""),
-                    "typology": results.get("Typology", ""),
+                    "disorder_group": _text(results.get("DisorderGroup")),
+                    "typology": _text(results.get("Typology")),
                 },
                 "metadata": {
                     "source": "Orphanet Orphadata API",
@@ -1262,21 +1275,21 @@ class OrphanetTool(BaseTool):
             diseases = []
             for result in results:
                 disease_entry = {
-                    "orpha_code": result.get("ORPHAcode", ""),
-                    "preferred_term": result.get("Preferred term", ""),
-                    "disorder_group": result.get("DisorderGroup", ""),
-                    "typology": result.get("Typology", ""),
+                    "orpha_code": _text(result.get("ORPHAcode")),
+                    "preferred_term": _text(result.get("Preferred term")),
+                    "disorder_group": _text(result.get("DisorderGroup")),
+                    "typology": _text(result.get("Typology")),
                     "genes": [],
                 }
                 for assoc in result.get("DisorderGeneAssociation", []):
                     gene_info = assoc.get("Gene", {})
                     disease_entry["genes"].append(
                         {
-                            "symbol": gene_info.get("Symbol", ""),
-                            "name": gene_info.get("name", ""),
-                            "gene_type": gene_info.get("GeneType", ""),
+                            "symbol": _text(gene_info.get("Symbol")),
+                            "name": _text(gene_info.get("name")),
+                            "gene_type": _text(gene_info.get("GeneType")),
                             "locus": [
-                                loc.get("GeneLocus", "")
+                                _text(loc.get("GeneLocus"))
                                 for loc in gene_info.get("Locus", [])
                             ],
                             "association_type": assoc.get(

@@ -509,14 +509,14 @@ If you get "tool not found" errors with shortened names:
 
 1. Ensure ``enable_name_shortening=True`` was passed during initialization
 2. The tool was loaded (``tu.load_tools()`` called)
-3. The shortened name was generated via ``get_exposed_name()``
+3. The shortened name was generated via ``shorten_tool_name()``
 
 Names Still Too Long
 --------------------
 
 If shortened names still exceed your limit:
 
-1. Adjust ``max_length`` parameter in ``get_exposed_name()``
+1. Adjust the ``max_length`` parameter of ``shorten_tool_name()``
 2. Consider using a shorter server name in MCP configuration
 3. Check if collision handling added a suffix
 

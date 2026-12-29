@@ -64,7 +64,7 @@ For resistance workup: query `civic_search_evidence_items` with the drug name + 
 | Tool | WRONG | CORRECT |
 |------|-------|---------|
 | `civic_get_variant` | `variant_name` | `variant_id` (numeric, e.g., 4170) |
-| `civic_get_evidence_item` | `variant_id` | `id` (numeric) |
+| `civic_get_evidence_item` | `variant_id`, `id` | `evidence_id` (numeric) |
 | `OpenTargets_*` | `ensemblID` | `ensemblId` (camelCase) |
 | `search_clinical_trials` | `disease` | `condition` |
 

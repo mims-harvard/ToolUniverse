@@ -143,7 +143,11 @@
                       "type": "string"
                     },
                     "organization": {
-                      "type": "string"
+                      "type": "array",
+                      "description": "The bodies that publish the linked page. Usually one, but MedlinePlus names co-publishers for some pages, so this is always a list.",
+                      "items": {
+                        "type": "string"
+                      }
                     },
                     "categories": {
                       "type": "array",

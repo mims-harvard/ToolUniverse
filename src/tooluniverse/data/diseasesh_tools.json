@@ -1,7 +1,7 @@
 [
   {
     "name": "DiseaseSh_get_global_stats",
-    "description": "Get global COVID-19 statistics from the Disease.sh API. Returns worldwide totals for confirmed cases, deaths, recovered, active cases, critical cases, tests performed, and per-million rates. Data is aggregated from multiple sources including Johns Hopkins University, Worldometers, and government health agencies. Updated multiple times per day. Useful for epidemiology research, public health monitoring, and global pandemic tracking.",
+    "description": "Get global COVID-19 statistics from the Disease.sh API. Returns worldwide totals for confirmed cases, deaths, recovered, active cases, critical cases, tests performed, and per-million rates. Data is aggregated from multiple sources including Johns Hopkins University, Worldometers, and government health agencies. Useful for retrospective epidemiology research and pandemic-era comparisons. IMPORTANT currency limit: the upstream JHU CSSE case series ended 2023-03-09, so the case, death and recovery counts are frozen at that date and todayCases/todayDeaths are permanently 0. The `updated` field is the API's own refresh timestamp -- it carries today's date for data that stops on 2023-03-09 -- not the date of the newest data. Do not read it as current surveillance.",
     "parameter": {
       "type": "object",
       "properties": {},
@@ -130,7 +130,7 @@
   },
   {
     "name": "DiseaseSh_get_country_stats",
-    "description": "Get COVID-19 statistics for a specific country from the Disease.sh API. Returns total and daily cases, deaths, recovered, active, critical, testing data, and per-million rates. Also includes country metadata (population, continent, flag image, latitude/longitude). Accepts country name, ISO2, ISO3, or country ID. Example: 'USA', 'US', 'United States' all return US data. Useful for comparing pandemic impact across nations.",
+    "description": "Get COVID-19 statistics for a specific country from the Disease.sh API. Returns cumulative cases, deaths, recovered, active, critical, testing data, and per-million rates, plus daily fields (todayCases, todayDeaths, todayRecovered) that no longer move. Also includes country metadata (population, continent, flag image, latitude/longitude). Accepts country name, ISO2, ISO3, or country ID. Example: 'USA', 'US', 'United States' all return US data. Useful for comparing pandemic impact across nations. IMPORTANT currency limit: the upstream JHU CSSE case series ended 2023-03-09, so the case, death and recovery counts are frozen at that date and todayCases/todayDeaths are permanently 0. The `updated` field is the API's own refresh timestamp -- it carries today's date for data that stops on 2023-03-09 -- not the date of the newest data. Do not read it as current surveillance.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -309,7 +309,7 @@
   },
   {
     "name": "DiseaseSh_get_historical",
-    "description": "Get historical COVID-19 time series data for a country or globally from Disease.sh. Returns daily cumulative totals for cases, deaths, and recovered over the specified time period. Data sourced from Johns Hopkins University CSSE. Use lastdays parameter to control the time range. Example: lastdays=30 returns the last 30 days, lastdays=all returns all available data from the start of the pandemic. Useful for trend analysis, epidemiological modeling, and visualization.",
+    "description": "Get historical COVID-19 time series data for a country or globally from Disease.sh. Returns daily cumulative totals for cases, deaths, and recovered over the specified time period. Data sourced from Johns Hopkins University CSSE. Use lastdays parameter to control the time range. IMPORTANT currency limit: the series ENDS 2023-03-09, where the upstream JHU CSSE feed stopped; it is not extended and no newer API version serves it. lastdays=all returns the whole series the API holds -- 1,143 days from 1/22/20 to 3/9/23 (measured 2026-12-28) -- and lastdays=30 returns the last 30 days OF THAT SERIES (2/8/23 to 3/9/23), not the 30 days before today. Sibling tools' `updated` field is the API's own refresh timestamp and carries today's date for this frozen series; it is not the date of the newest data. Useful for trend analysis, epidemiological modeling, and visualization.",
     "parameter": {
       "type": "object",
       "properties": {

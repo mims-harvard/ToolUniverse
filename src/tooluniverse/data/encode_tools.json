@@ -2,7 +2,7 @@
   {
     "name": "ENCODE_search_experiments",
     "type": "ENCODESearchTool",
-    "description": "Search ENCODE functional genomics experiments (e.g., ChIP-seq, ATAC-seq, RNA-seq) by assay type, target protein, organism, or status. Returns experiment accessions, descriptions, and metadata. Use this to discover datasets for specific assays, transcription factors, or cell types. Find experiment accessions to use with ENCODE_get_experiment for detailed information or ENCODE_list_files for downloading data files.",
+    "description": "Search ENCODE functional genomics experiments (e.g., ChIP-seq, ATAC-seq, RNA-seq) by assay type, target protein, organism, or status. Returns experiment accessions, descriptions, and metadata. Use this to discover datasets for specific assays, transcription factors, or cell types. Find experiment accessions to use with ENCODE_get_experiment for detailed information or ENCODE_list_files for downloading data files. Each record carries the fields this tool's return_schema declares, requested from ENCODE with its `field=` parameter rather than trimmed afterwards. Use `fields` to name your own, or fields=\"*\" for ENCODE's whole web-UI record.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -32,6 +32,16 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return (1–100)."
+        },
+        "fields": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Which fields each record carries, as ENCODE's own field paths (e.g. 'accession', 'target.label', 'replicates.library.biosample.organism.scientific_name'). Omit for this tool's default list, which is every field its return_schema declares; ENCODE is asked for exactly those, so the rest of its web-UI record is never sent. Pass \"*\" for ENCODE's whole record - wider, but it embeds related objects in full and repeats them on every record. The list actually sent is echoed as query.field, and metadata.fields_note says which of the three cases applied."
         }
       }
     },
@@ -144,51 +154,6 @@
                                   "properties": {
                                     "scientific_name": {
                                       "type": "string"
-                                    }
-                                  }
-                                },
-                                "applied_modifications": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "modified_site_by_target_id": {
-                                        "type": "object",
-                                        "properties": {
-                                          "organism": {
-                                            "type": "object",
-                                            "properties": {
-                                              "schema_version": {
-                                                "type": "string"
-                                              },
-                                              "@type": {
-                                                "type": "array",
-                                                "items": {
-                                                  "type": "string"
-                                                }
-                                              },
-                                              "name": {
-                                                "type": "string"
-                                              },
-                                              "taxon_id": {
-                                                "type": "string"
-                                              },
-                                              "scientific_name": {
-                                                "type": "string"
-                                              },
-                                              "@id": {
-                                                "type": "string"
-                                              },
-                                              "uuid": {
-                                                "type": "string"
-                                              },
-                                              "status": {
-                                                "type": "string"
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
                                     }
                                   }
                                 },
@@ -317,7 +282,7 @@
   {
     "name": "ENCODE_list_files",
     "type": "ENCODEFilesTool",
-    "description": "List ENCODE data files with filters by file format, output type, or assay. Returns file metadata including accessions, formats (FASTQ, BAM, bigWig), output types (alignments, peaks, signal), and file sizes. Use this to programmatically discover downloadable artifacts for specific experiments or data types. Find file accessions to use with ENCODE_get_file for detailed file information and download URLs.",
+    "description": "List ENCODE data files with filters by file format, output type, or assay. Returns file metadata including accessions, formats (FASTQ, BAM, bigWig), output types (alignments, peaks, signal), and file sizes. Use this to programmatically discover downloadable artifacts for specific experiments or data types. Find file accessions to use with ENCODE_get_file for detailed file information and download URLs. Each record carries the fields this tool's return_schema declares, requested from ENCODE with its `field=` parameter rather than trimmed afterwards. Use `fields` to name your own, or fields=\"*\" for ENCODE's whole web-UI record.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -335,6 +300,16 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return (1–100)."
+        },
+        "fields": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Which fields each record carries, as ENCODE's own field paths (e.g. 'accession', 'file_format', 'href', 'replicate.library.accession'). Omit for this tool's default list, which is every field its return_schema declares; ENCODE is asked for exactly those, so the rest of its web-UI record is never sent. Pass \"*\" for ENCODE's whole record - wider, but it embeds related objects in full and repeats them on every record. The list actually sent is echoed as query.field, and metadata.fields_note says which of the three cases applied."
         }
       }
     },
@@ -1100,7 +1075,7 @@
   {
     "type": "ENCODESearchBiosamplesTool",
     "name": "ENCODE_search_biosamples",
-    "description": "Search ENCODE biosamples (cell lines, tissues, primary cells) by organism, biosample type, or treatment. Returns biosample accessions, types, organism, life stage, and descriptions. Use this to discover biological samples used in ENCODE experiments, find cell lines or tissues of interest, or identify treated vs. control samples. Find biosample accessions to use with ENCODE_get_biosample for detailed characterization data.",
+    "description": "Search ENCODE biosamples (cell lines, tissues, primary cells) by organism, biosample type, or treatment. Returns biosample accessions, types, organism, life stage, and descriptions. Use this to discover biological samples used in ENCODE experiments, find cell lines or tissues of interest, or identify treated vs. control samples. Find biosample accessions to use with ENCODE_get_biosample for detailed characterization data. Each record carries the fields this tool's return_schema declares, requested from ENCODE with its `field=` parameter rather than trimmed afterwards. Use `fields` to name your own, or fields=\"*\" for ENCODE's whole web-UI record.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -1125,6 +1100,16 @@
           "minimum": 1,
           "maximum": 100,
           "description": "Maximum number of results to return (1–100)."
+        },
+        "fields": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Which fields each record carries, as ENCODE's own field paths (e.g. 'accession', 'organism.scientific_name', 'treatments.treatment_term_name'). Omit for this tool's default list, which is every field its return_schema declares; ENCODE is asked for exactly those, so the rest of its web-UI record is never sent. Pass \"*\" for ENCODE's whole record - wider, but it embeds related objects in full and repeats them on every record. The list actually sent is echoed as query.field, and metadata.fields_note says which of the three cases applied."
         }
       }
     },
@@ -1175,32 +1160,9 @@
                             "organism": {
                               "type": "object",
                               "properties": {
-                                "schema_version": {
-                                  "type": "string"
-                                },
-                                "@type": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                },
-                                "name": {
-                                  "type": "string"
-                                },
-                                "taxon_id": {
-                                  "type": "string"
-                                },
                                 "scientific_name": {
-                                  "type": "string"
-                                },
-                                "@id": {
-                                  "type": "string"
-                                },
-                                "uuid": {
-                                  "type": "string"
-                                },
-                                "status": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "Organism of the modification's target, e.g. 'Homo sapiens'. ENCODE's full organism record (name, taxon_id, uuid, status, schema_version) is not requested: it was the same 159 characters on every record."
                                 }
                               }
                             },

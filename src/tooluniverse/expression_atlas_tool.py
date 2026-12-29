@@ -25,11 +25,40 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 
 from .base_tool import BaseTool
+from .http_utils import get_through_server_errors
 from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 # Base URLs
 GXA_BASE = "https://www.ebi.ac.uk/gxa"
+
+# What a 5xx from this service is, and is not.
+#
+# Measured on 2026-12-28, 45 attempts 15 s apart over 15.5 minutes from one
+# machine: /gxa/json/experiments answered 200 nine times, /gxa/json/
+# baseline_experiments and /gxa/json/search/differential_results seven times
+# each, and /gxa/json/experiments/E-MTAB-2836 four times -- every other attempt
+# was HTTP 500 with EBI's own "There was a technical error" page. The successes
+# arrived in the same six windows for all four paths, so it is one backend
+# cycling rather than four. Over the same 45 attempts the Single Cell Expression
+# Atlas at /gxa/sc/json/experiments answered 200 every time, and the human pages
+# at /gxa/home and /gxa/experiments answered 200 throughout.
+#
+# Nothing has moved: /gxa/api/, /gxa/v1/, /gxa/v2/, /gxa/json/v1/ and
+# /gxa/json/v2/ are all 404, and the paths this tool uses are the ones that
+# answer when the backend is up. It is an upstream outage that comes and goes,
+# so the request is retried a few times and then reported for what it is.
+SERVER_ERROR = (
+    "Expression Atlas answered HTTP {code} after {tries} attempts. This is a "
+    "fault in EBI's Expression Atlas service, not in the request: while it "
+    "lasts every path under https://www.ebi.ac.uk/gxa/json/ answers the same "
+    "way, the Expression Atlas web pages keep working, and the Single Cell "
+    "Expression Atlas (the SCXA_* tools) is served separately and is "
+    "unaffected. It has been coming and going in windows of a minute or two, "
+    "so the same call often works a few minutes later. Nothing about the gene, "
+    "the experiment or the condition is known from this answer."
+)
+ATTEMPTS = 4
 
 # A gene search that is not cached at EBI takes 15 to 50 s.
 GENE_SEARCH_TIMEOUT = 90
@@ -113,8 +142,11 @@ class _Catalogue:
 
     def _download(self, done: threading.Event) -> None:
         try:
-            response = requests.get(
-                f"{GXA_BASE}/json/experiments", timeout=60, headers=_HEADERS
+            response = get_through_server_errors(
+                requests.get,
+                f"{GXA_BASE}/json/experiments",
+                timeout=60,
+                headers=_HEADERS,
             )
             response.raise_for_status()
             self._experiments = response.json().get("experiments") or []
@@ -221,7 +253,8 @@ class ExpressionAtlasTool(BaseTool):
             params["conditionQuery"] = json.dumps([{"value": args["condition"]}])
         if args.get("species"):
             params["species"] = args["species"].lower()
-        return requests.get(
+        return get_through_server_errors(
+            requests.get,
             f"{GXA_BASE}/json/{path}",
             params=params,
             timeout=max(self.timeout, GENE_SEARCH_TIMEOUT),
@@ -601,7 +634,10 @@ class ExpressionAtlasTool(BaseTool):
             )
         elif isinstance(e, requests.exceptions.HTTPError):
             code = e.response.status_code if e.response is not None else "unknown"
-            text = f"Expression Atlas API HTTP error: {code}"
+            if isinstance(code, int) and code >= 500:
+                text = SERVER_ERROR.format(code=code, tries=ATTEMPTS)
+            else:
+                text = f"Expression Atlas API HTTP error: {code}"
         elif isinstance(e, requests.exceptions.RequestException):
             text = f"Expression Atlas API request failed: {e}"
         else:
@@ -622,7 +658,9 @@ class ExpressionAtlasTool(BaseTool):
         try:
             url = f"{GXA_BASE}/json/experiments/{accession}"
 
-            response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
+            response = get_through_server_errors(
+                requests.get, url, timeout=self.timeout, headers=_HEADERS
+            )
             response.raise_for_status()
             data = response.json()
 
@@ -732,6 +770,17 @@ class ExpressionAtlasTool(BaseTool):
                         "accession": accession,
                         "http_status": 404,
                         "retriable": False,
+                    },
+                }
+            if isinstance(status_code, int) and status_code >= 500:
+                return {
+                    "status": "error",
+                    "error": SERVER_ERROR.format(code=status_code, tries=ATTEMPTS),
+                    "error_details": {
+                        "type": "UpstreamServerError",
+                        "accession": accession,
+                        "http_status": status_code,
+                        "retriable": True,
                     },
                 }
             return {
