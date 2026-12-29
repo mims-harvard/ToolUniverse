@@ -2,7 +2,7 @@
   {
     "name": "BacDive_search_by_taxon",
     "type": "BacDiveTool",
-    "description": "List BacDive strain IDs described for a bacterial or archaeal taxon. BacDive is the DSMZ strain-level phenotype resource and a Global Core Biodata Resource, covering morphology, growth conditions, physiology, and isolation source for 100k+ strains. Give genus alone, or genus plus species. Example: genus='Bacillus', species='subtilis'. Pass a returned bacdive_id to BacDive_get_strain for the full phenotype.",
+    "description": "List BacDive strain IDs described for a bacterial or archaeal taxon. BacDive is the DSMZ strain-level phenotype resource and a Global Core Biodata Resource, covering morphology, growth conditions, physiology, and isolation source for 100k+ strains. Give genus alone, or genus plus species. Example: genus='Bacillus', species='subtilis'. BacDive serves this index in zero-based pages of 100 strains: metadata reports total_matching, page, has_more and next_page_number, so advance 'page' to reach every strain of a large taxon (Bacillus subtilis has 294). Pass a returned bacdive_id to BacDive_get_strain for the full phenotype.",
     "fields": {
       "operation": "search_by_taxon"
     },
@@ -28,7 +28,16 @@
             "integer",
             "null"
           ],
-          "description": "Maximum strain IDs to return (default 25, max 100)."
+          "description": "Maximum strain IDs to return from the requested page (default 25, max 100). BacDive's own page holds 100 strains, so this only truncates the page; metadata.truncated_by_limit says when it did."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0,
+          "minimum": 0,
+          "description": "Zero-based BacDive result page of 100 strains (default 0). Continue with metadata.next_page_number while metadata.has_more is true."
         }
       }
     },
@@ -79,6 +88,12 @@
       },
       {
         "genus": "Phaeobacter",
+        "limit": 5
+      },
+      {
+        "genus": "Bacillus",
+        "species": "subtilis",
+        "page": 1,
         "limit": 5
       }
     ]

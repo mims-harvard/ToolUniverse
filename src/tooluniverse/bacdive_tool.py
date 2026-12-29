@@ -101,12 +101,30 @@ class BacDiveTool(BaseTool):
         path = f"{genus.strip()}/{species.strip()}" if species else genus.strip()
         url = f"{BACDIVE_BASE_URL}/taxon/{path}"
 
-        response = requests.get(url, timeout=self.timeout)
+        page = arguments.get("page", 0)
+        if isinstance(page, bool) or not isinstance(page, int) or page < 0:
+            return {
+                "status": "error",
+                "error": (
+                    "page must be an integer of 0 or more "
+                    "(BacDive pages are zero-based)."
+                ),
+            }
+
+        response = requests.get(url, params={"page": page}, timeout=self.timeout)
         if response.status_code == 404:
             return {
                 "status": "error",
                 "error": f"No BacDive entries for taxon '{path}'. "
                 "Check spelling and capitalization (genus is capitalized).",
+            }
+        if response.status_code == 400:
+            return {
+                "status": "error",
+                "error": (
+                    f"BacDive rejected page {page} for taxon '{path}'; "
+                    "it is past the last page of results."
+                ),
             }
         response.raise_for_status()
         raw = response.json()
@@ -132,7 +150,16 @@ class BacDiveTool(BaseTool):
                 return v.rstrip("/").rsplit("/", 1)[-1]
             return v
 
-        ids = [_sid(v) for v in strain_ids][:limit]
+        on_page = [_sid(v) for v in strain_ids]
+        ids = on_page[:limit]
+
+        # BacDive serves the taxon index in zero-based pages of 100. Without a
+        # page argument every strain past the first page was unreachable --
+        # 'Bacillus subtilis' has 294 strains and only the first 100 could ever
+        # be returned. ``has_more`` is true either because this page was cut by
+        # ``limit`` or because BacDive offers a further page.
+        has_next_page = bool(raw.get("next"))
+        truncated_by_limit = len(ids) < len(on_page)
 
         return {
             "status": "success",
@@ -141,8 +168,18 @@ class BacDiveTool(BaseTool):
                 "taxon": path,
                 "total_matching": raw.get("count"),
                 "returned": len(ids),
+                "page": page,
+                "strains_on_page": len(on_page),
+                "truncated_by_limit": truncated_by_limit,
+                "has_more": has_next_page or truncated_by_limit,
+                "next_page_number": page + 1 if has_next_page else None,
                 "next_page": raw.get("next"),
-                "note": "Pass a bacdive_id to BacDive_get_strain for phenotype detail.",
+                "note": (
+                    "Pass a bacdive_id to BacDive_get_strain for phenotype detail. "
+                    "BacDive pages this index zero-based, 100 strains per page: "
+                    "raise 'limit' to see the whole page and advance 'page' to "
+                    "reach the rest."
+                ),
                 "source": "BacDive (DSMZ)",
             },
         }

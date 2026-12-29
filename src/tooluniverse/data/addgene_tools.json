@@ -2,7 +2,7 @@
   {
     "name": "Addgene_search_plasmids",
     "type": "AddgeneTool",
-    "description": "Search Addgene's plasmid catalog by name, gene, species, or vector type with explicit page pagination. Returns exact total-count and continuation metadata in addition to plasmid fields. Requires ADDGENE_API_KEY environment variable. Use for: finding CRISPR plasmids, AAV vectors, expression constructs, shRNA libraries.",
+    "description": "Search Addgene's plasmid catalog by plasmid name, insert gene, free-text relevance keyword, species or vector type, with explicit page pagination. 'query' matches the plasmid's own name only; use 'gene' for the insert's gene symbol and 'keyword' for the relevance search the Addgene catalog UI uses. Returns exact total-count and continuation metadata in addition to plasmid fields. Requires ADDGENE_API_KEY environment variable. Use for: finding CRISPR plasmids, AAV vectors, expression constructs, shRNA libraries.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -16,7 +16,21 @@
         },
         "query": {
           "type": "string",
-          "description": "Plasmid name or keyword to search (e.g., 'pSpCas9', 'GFP', 'lentiviral'). Searches the name field."
+          "description": "Plasmid name to search, e.g. 'pSpCas9' or 'pX330'. Matches the name field only: for a gene symbol use 'gene', for a free-text term such as 'GFP' or 'lentiviral' use 'keyword'."
+        },
+        "gene": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Insert gene symbol, e.g. 'TP53' or 'Cas9'. Maps to the catalog's 'genes' filter, which matches the gene carried by the plasmid's insert rather than the plasmid's name."
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Free-text relevance search over the whole record, e.g. 'GFP' or 'lentiviral'. Maps to the catalog's 'q' parameter and uses the same relevance ranking as the Addgene catalog search page. Combinable with the field filters."
         },
         "organism": {
           "type": [
@@ -46,9 +60,7 @@
           "description": "One-based Addgene result page. Use metadata.next_page_number to continue."
         }
       },
-      "required": [
-        "query"
-      ]
+      "required": []
     },
     "return_schema": {
       "oneOf": [
@@ -176,6 +188,16 @@
         "operation": "search_plasmids",
         "query": "pSpCas9",
         "limit": 5
+      },
+      {
+        "operation": "search_plasmids",
+        "gene": "TP53",
+        "limit": 3
+      },
+      {
+        "operation": "search_plasmids",
+        "keyword": "lentiviral GFP",
+        "limit": 3
       }
     ],
     "required_api_keys": [
