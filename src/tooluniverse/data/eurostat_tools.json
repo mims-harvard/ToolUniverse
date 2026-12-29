@@ -1,7 +1,7 @@
 [
   {
     "name": "Eurostat_get_dataset",
-    "description": "Retrieve statistical data from Eurostat (EU statistical office) for a specific dataset and filter combination. Eurostat provides 10,000+ datasets covering EU member states for economics (GDP, inflation, trade), social statistics (population, employment, poverty), health, environment, agriculture, and more. Returns time-series values with dimension metadata. Common datasets: 'demo_pjan' (population by age/sex), 'nama_10_gdp' (GDP), 'ilc_li01' (poverty rate), 'env_air_gge' (GHG emissions), 'hlth_ehis_fv3e' (health). Use Eurostat database explorer to find dataset codes.",
+    "description": "Retrieve statistical data from Eurostat (EU statistical office) for a specific dataset and filter combination. Eurostat provides 10,000+ datasets covering EU member states for economics (GDP, inflation, trade), social statistics (population, employment, poverty), health, environment, agriculture, and more. Returns time-series values with dimension metadata. Common datasets: 'demo_pjan' (population by age/sex), 'nama_10_gdp' (GDP), 'ilc_li01' (poverty rate), 'env_air_gge' (GHG emissions), 'hlth_ehis_fv3e' (health). Use Eurostat database explorer to find dataset codes. A filter value the dataset does not hold (for example an alpha-3 country code) selects no observation and is reported as an error, not as an empty success; 'count' reports how many observations the JSON-stat 'value' map carries.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -14,28 +14,28 @@
             "string",
             "null"
           ],
-          "description": "Country/region code filter. EU country codes: DE (Germany), FR (France), IT (Italy), ES (Spain), PL (Poland), NL (Netherlands), BE (Belgium), SE (Sweden). Use 'EU27_2020' for EU average."
+          "description": "Eurostat geo code(s), comma-separated for several. Countries are two-letter Eurostat/ISO alpha-2 codes -- 'DE' (Germany), 'FR', 'IT', 'ES', 'PL', 'NL', 'BE', 'SE' -- NOT alpha-3: 'DEU' selects nothing. Aggregates such as 'EU27_2020' (EU average) and NUTS region codes ('DE1', 'DE11') also work where the dataset has them. Omit for every geography in the dataset."
         },
         "unit": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Unit of measurement filter (dataset-specific). Examples: 'PC' (percentage), 'NR' (number), 'CP_MEUR' (million EUR current prices), 'PC_GDP' (% of GDP), 'T' (tonnes)"
+          "description": "Unit of measurement filter, dataset-specific; comma-separated for several. Examples: 'PC' (percentage), 'PC_ACT' (% of the labour force), 'NR' (number), 'THS_PER' (thousand persons), 'CP_MEUR' (million EUR current prices), 'PC_GDP' (% of GDP), 'T' (tonnes). A code the dataset does not hold selects nothing and is reported as an error."
         },
         "na_item": {
           "type": [
             "string",
             "null"
           ],
-          "description": "National accounts item filter for economic datasets (e.g., 'B1GQ' for GDP, 'P3' for final consumption)"
+          "description": "National accounts item filter for economic datasets, comma-separated for several (e.g. 'B1GQ' for GDP, 'P3' for final consumption)."
         },
         "time": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Time filter (year or time range). Examples: '2022', '2015:2022' (range)"
+          "description": "Time filter: one period ('2022'), a range ('2015:2022', sent as Eurostat's sinceTimePeriod/untilTimePeriod) or a comma-separated list ('2015,2018,2022'). Use the dataset's own period format -- annual datasets take a year, monthly ones '2022-01', quarterly ones '2022-Q1'. Omit for every period."
         }
       },
       "required": [
@@ -49,7 +49,7 @@
         "lang": "en"
       }
     },
-    "type": "BaseRESTTool",
+    "type": "EurostatTool",
     "test_examples": [
       {
         "datasetCode": "nama_10_gdp",
@@ -65,7 +65,8 @@
       {
         "datasetCode": "une_rt_a",
         "geo": "ES",
-        "unit": "PC"
+        "unit": "PC_ACT",
+        "time": "2015:2022"
       }
     ],
     "return_schema": {

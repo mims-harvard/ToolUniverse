@@ -10,7 +10,9 @@ API: https://lapis.pathoplexus.org/{organism}/sample/...  (public, no authentica
 Known organisms: west-nile, ebola-zaire, ebola-sudan, cchf, mpox (more may be added).
 """
 
+import difflib
 import math
+import unicodedata
 from typing import Any, Dict, Optional, Tuple
 
 import requests
@@ -26,9 +28,24 @@ LAPIS_BASE = "https://lapis.pathoplexus.org"
 KNOWN_ORGANISMS = ["west-nile", "ebola-zaire", "ebola-sudan", "cchf", "mpox"]
 _ORGS = ", ".join(KNOWN_ORGANISMS)
 
+# LAPIS matches a metadata filter value exactly, case included: for west-nile,
+# geoLocCountry="USA" answers 19,153 sequences while "usa" and "United States"
+# both answer 0 -- indistinguishable from a country Pathoplexus holds nothing
+# for. The service can enumerate the values it holds for a field, so a
+# differently-cased or accented spelling is corrected and a value the dataset
+# does not hold is refused instead of being reported as an absence of genomes.
+# ``country`` is the tool argument, ``geoLocCountry`` the LAPIS field.
+_FILTER_FIELDS = {"country": "geoLocCountry", "lineage": "lineage"}
+
 
 def _organism(arguments: Dict[str, Any]) -> str:
     return (arguments.get("organism") or "").strip().lower()
+
+
+def _match_key(value: str) -> str:
+    """Case- and accent-insensitive key: 'cote d'ivoire' must reach "Côte d'Ivoire"."""
+    stripped = unicodedata.normalize("NFKD", value)
+    return "".join(c for c in stripped if not unicodedata.combining(c)).strip().lower()
 
 
 def _bounded_integer(
@@ -113,16 +130,88 @@ class _PathoplexusBase(BaseTool):
             "error": f"Pathoplexus HTTP {e.response.status_code} — check the organism slug (known organisms: {_ORGS}) and {hint}",
         }
 
-    @staticmethod
-    def _common_filters(arguments: Dict[str, Any]) -> Dict[str, Any]:
+    # (organism, LAPIS field) -> {folded value: the spelling LAPIS holds}.
+    # One extra request per organism and field, only when that filter is used,
+    # kept for the life of the process.
+    _FIELD_VALUES: Dict[Tuple[str, str], Dict[str, str]] = {}
+
+    def _known_values(self, organism: str, field: str) -> Dict[str, str]:
+        """The values LAPIS holds for one field of one organism, by _match_key."""
+        cache_key = (organism, field)
+        cached = _PathoplexusBase._FIELD_VALUES.get(cache_key)
+        if cached is not None:
+            return cached
+        try:
+            payload = self._get(organism, "aggregated", {"fields": field})
+            rows = payload.get("data", []) if isinstance(payload, dict) else []
+            values: Dict[str, str] = {}
+            weights: Dict[str, int] = {}
+            for row in rows:
+                if not isinstance(row, dict) or not row.get(field):
+                    continue
+                value = str(row[field])
+                count = row.get("count") or 0
+                key = _match_key(value)
+                # Two spellings can fold to the same key; keep the one with
+                # more sequences, and keep every exact spelling under itself
+                # so an exactly typed value always wins.
+                if key not in values or count > weights.get(key, -1):
+                    values[key] = value
+                    weights[key] = count
+            for row in rows:
+                if isinstance(row, dict) and row.get(field):
+                    values.setdefault(str(row[field]), str(row[field]))
+        except Exception:
+            values = {}
+        if values:
+            _PathoplexusBase._FIELD_VALUES[cache_key] = values
+        return values
+
+    def _canonical_value(self, organism: str, arg_name: str, field: str, value: str):
+        """Return (canonical value, error). Case and accents are corrected."""
+        known = self._known_values(organism, field)
+        if not known:
+            # The enumeration could not be fetched (an organism without this
+            # field answers an error): send the value unchanged rather than
+            # refusing a request that may well be correct.
+            return value, None
+        match = known.get(value) or known.get(_match_key(value))
+        if match:
+            return match, None
+        distinct = sorted(set(known.values()))
+        close = difflib.get_close_matches(value, distinct, n=5, cutoff=0.6)
+        suggestion = f" Did you mean: {', '.join(close)}?" if close else ""
+        return None, {
+            "status": "error",
+            "error": (
+                f"Pathoplexus holds no {organism} sequences under {arg_name} "
+                f"'{value}', so the filter would have returned an empty count "
+                "that reads as a real absence of sequenced genomes."
+                f"{suggestion} This organism has {len(distinct)} distinct "
+                f"{arg_name} values; group_by='{field}' lists them with counts."
+            ),
+            "parameter": arg_name,
+        }
+
+    def _common_filters(
+        self, organism: str, arguments: Dict[str, Any]
+    ) -> Tuple[Dict[str, Any], Dict[str, Any], Optional[Dict[str, Any]]]:
+        """Build LAPIS filter params, an echo of what was applied, and any error."""
         params: Dict[str, Any] = {}
-        country = (arguments.get("country") or "").strip()
-        if country:
-            params["geoLocCountry"] = country
-        lineage = (arguments.get("lineage") or "").strip()
-        if lineage:
-            params["lineage"] = lineage
-        return params
+        echo: Dict[str, Any] = {}
+        for arg_name, field in _FILTER_FIELDS.items():
+            given = arguments.get(arg_name)
+            given = given.strip() if isinstance(given, str) else ""
+            if not given:
+                continue
+            canonical, error = self._canonical_value(organism, arg_name, field, given)
+            if error is not None:
+                return params, echo, error
+            params[field] = canonical
+            echo[field] = canonical
+            if canonical != given:
+                echo[f"{field}_as_given"] = given
+        return params, echo, None
 
 
 @register_tool("PathoplexusCountTool")
@@ -153,7 +242,9 @@ class PathoplexusCountTool(_PathoplexusBase):
                 "status": "error",
                 "error": "'organism' is required (e.g. 'west-nile', 'mpox', 'ebola-zaire', 'cchf')",
             }
-        filters = self._common_filters(arguments)
+        filters, filter_echo, filter_error = self._common_filters(organism, arguments)
+        if filter_error is not None:
+            return filter_error
         params = dict(filters)
         group_by = (arguments.get("group_by") or "").strip()
         if group_by:
@@ -186,7 +277,7 @@ class PathoplexusCountTool(_PathoplexusBase):
             "metadata": {
                 "organism": organism,
                 "grouped_by": group_by or None,
-                "filters": filters or None,
+                "filters": filter_echo or None,
                 "returned": len(rows),
                 "api_info": _api_info(payload),
                 "source": "Pathoplexus (LAPIS)",
@@ -200,7 +291,9 @@ class PathoplexusCountTool(_PathoplexusBase):
                 "status": "error",
                 "error": "'organism' is required (e.g. 'west-nile', 'mpox', 'ebola-zaire', 'cchf')",
             }
-        filters = self._common_filters(arguments)
+        filters, filter_echo, filter_error = self._common_filters(organism, arguments)
+        if filter_error is not None:
+            return filter_error
         params = dict(filters)
 
         fields = (arguments.get("fields") or "").strip()
@@ -246,7 +339,7 @@ class PathoplexusCountTool(_PathoplexusBase):
             "data": rows,
             "metadata": {
                 "organism": organism,
-                "filters": filters or None,
+                "filters": filter_echo or None,
                 "returned": len(rows),
                 "limit": limit,
                 "offset": offset,
@@ -265,7 +358,9 @@ class PathoplexusCountTool(_PathoplexusBase):
                 "status": "error",
                 "error": "'organism' is required (e.g. 'west-nile', 'mpox', 'ebola-zaire', 'cchf')",
             }
-        filters = self._common_filters(arguments)
+        filters, filter_echo, filter_error = self._common_filters(organism, arguments)
+        if filter_error is not None:
+            return filter_error
         params = dict(filters)
         params["dataFormat"] = "FASTA"
 
@@ -333,7 +428,7 @@ class PathoplexusCountTool(_PathoplexusBase):
             "metadata": {
                 "organism": organism,
                 "endpoint": endpoint,
-                "filters": filters or None,
+                "filters": filter_echo or None,
                 "returned": n_records,
                 "limit": limit,
                 "offset": offset,
@@ -364,7 +459,9 @@ class PathoplexusMutationsTool(_PathoplexusBase):
                 "status": "error",
                 "error": "'organism' is required (e.g. 'west-nile', 'mpox', 'ebola-zaire', 'cchf')",
             }
-        filters = self._common_filters(arguments)
+        filters, filter_echo, filter_error = self._common_filters(organism, arguments)
+        if filter_error is not None:
+            return filter_error
         params = dict(filters)
         raw_min_proportion = arguments.get("min_proportion")
         if raw_min_proportion is None:
@@ -455,7 +552,7 @@ class PathoplexusMutationsTool(_PathoplexusBase):
                 "organism": organism,
                 "mutation_type": endpoint,
                 "min_proportion": params["minProportion"],
-                "filters": filters or None,
+                "filters": filter_echo or None,
                 "returned": len(muts),
                 "limit": limit,
                 "offset": offset,

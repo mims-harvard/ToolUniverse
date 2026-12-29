@@ -71,7 +71,11 @@
           "pages"
         ],
         "more_hint": "The World Bank API paginates server-side. Re-run with a larger `per_page` (maximum 32500) to get every row in one call, or step through the remaining pages with `page`. Narrowing `date` or `mrv` also reduces the result set."
-      }
+      },
+      "declared_failure_path": [
+        0,
+        "message"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -221,7 +225,11 @@
       "endpoint": "https://api.worldbank.org/v2/country/{country}",
       "params": {
         "format": "json"
-      }
+      },
+      "declared_failure_path": [
+        0,
+        "message"
+      ]
     },
     "type": "BaseRESTTool",
     "test_examples": [

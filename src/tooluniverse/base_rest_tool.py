@@ -296,7 +296,7 @@ class BaseRESTTool(BaseTool):
             # Non-JSON response (e.g., BibTeX, plain text) - return as string
             data = text
 
-        refusal = self._declared_failure(data)
+        refusal = self._declared_failure_at_path(data) or self._declared_failure(data)
         if refusal:
             return {
                 "status": "error",
@@ -368,6 +368,34 @@ class BaseRESTTool(BaseTool):
             if isinstance(reason, (list, dict)) and reason:
                 return str(reason)[:300]
         return declared.strip()
+
+    def _declared_failure_at_path(self, data: Any) -> Optional[str]:
+        """The reason when a 2xx body carries a refusal somewhere other than a top-level status.
+
+        The World Bank API answers HTTP 200 for a country code or indicator it
+        does not know, with ``[{"message": [{"id": "120", "key": "Invalid
+        value", "value": "The provided parameter value is not valid"}]}]`` --
+        no ``status`` field to read, and the list makes ``count`` 1, so an
+        unknown ISO code was reported as one successful row. Opt-in via
+        ``fields.declared_failure_path``, a list of dict keys / list indices
+        into the decoded body; tools without the key are untouched.
+        """
+        path = self.tool_config.get("fields", {}).get("declared_failure_path")
+        if not path:
+            return None
+        found = self._resolve_path(data, path)
+        if not found:
+            return None
+        entries = found if isinstance(found, list) else [found]
+        parts = []
+        for entry in entries:
+            if isinstance(entry, dict):
+                label = str(entry.get("key") or entry.get("id") or "").strip()
+                text = str(entry.get("value") or entry.get("message") or "").strip()
+                parts.append(": ".join(p for p in (label, text) if p) or str(entry))
+            elif entry:
+                parts.append(str(entry))
+        return "; ".join(parts)[:300] or None
 
     @staticmethod
     def _resolve_path(data: Any, path) -> Any:

@@ -1,23 +1,41 @@
 [
   {
     "name": "health_disparities_get_svi_info",
-    "description": "Get information about CDC Social Vulnerability Index (SVI) data. SVI data is typically available as downloadable CSV files from the CDC ATSDR website. This tool provides information about available SVI datasets and download links. Note: Actual data retrieval may require downloading CSV files.",
+    "description": "Get the CDC/ATSDR Social Vulnerability Index (SVI) data file for a release year and row level. SVI has no query API: it is published as whole-United-States CSV files, so this returns the direct CSV download URL, the download page and the documentation page for each requested release, plus the list of release years. Released years are 2000, 2010, 2014, 2016, 2018, 2020 and 2022 only -- a year with no release is reported as an error instead of a download link. Percentile ranks are computed within a release year, so values from different years are not comparable without re-ranking.",
     "type": "HealthDisparitiesTool",
     "parameter": {
       "type": "object",
       "properties": {
         "year": {
-          "type": "integer",
-          "description": "Optional year to filter SVI data (e.g., 2020, 2018, 2016). SVI is released every 2 years."
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            2000,
+            2010,
+            2014,
+            2016,
+            2018,
+            2020,
+            2022,
+            null
+          ],
+          "description": "SVI release year: 2000, 2010, 2014, 2016, 2018, 2020 or 2022. SVI is not released every second year and has none for 2019 or 2021. Omit to get every release."
         },
         "geography": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
             "county",
             "tract",
-            "state"
+            "state",
+            null
           ],
-          "description": "Geographic level: 'county' for county-level, 'tract' for census tract, 'state' for state-level"
+          "default": "county",
+          "description": "Row level of the file: 'county' for the county file, 'tract' for the census-tract file. SVI publishes no state-level file -- 'state' returns the tract file and says so in the note; aggregate it with its ST_ABBR/STATE column. Default 'county'."
         }
       },
       "required": []
@@ -27,56 +45,137 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "data_sources": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "year": {
-                "type": "integer"
-              },
-              "geography": {
-                "type": "string"
-              },
-              "download_url": {
-                "type": "string",
-                "description": "URL to download the SVI dataset"
-              },
-              "documentation_url": {
-                "type": "string"
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "data_sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "year": {
+                        "type": "integer",
+                        "description": "SVI release year of this file"
+                      },
+                      "geography": {
+                        "type": "string",
+                        "description": "The geographic level requested"
+                      },
+                      "file_row_level": {
+                        "type": "string",
+                        "description": "What one row of the file is: 'county' or 'tract'"
+                      },
+                      "download_url": {
+                        "type": "string",
+                        "description": "Direct URL of the whole-US SVI CSV for this release year"
+                      },
+                      "download_page_url": {
+                        "type": "string",
+                        "description": "CDC/ATSDR download page for all SVI releases"
+                      },
+                      "documentation_url": {
+                        "type": "string",
+                        "description": "CDC/ATSDR SVI documentation page"
+                      }
+                    }
+                  }
+                },
+                "available_years": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "Every SVI release year"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "How to use the files and what the values mean"
+                }
               }
+            },
+            "metadata": {
+              "type": "object",
+              "description": "Source, the query as received, and when the URLs were last verified"
             }
+          },
+          "required": [
+            "status",
+            "data"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
-        "note": {
-          "type": "string",
-          "description": "Information about data format and access"
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "parameter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
-        "year": 1,
+        "year": 2022,
         "geography": "county"
-      }
+      },
+      {
+        "year": 2018,
+        "geography": "tract"
+      },
+      {}
     ]
   },
   {
     "name": "health_disparities_get_county_rankings_info",
-    "description": "Get information about County Health Rankings data. County Health Rankings provides county-level health data. This tool provides information about available datasets and access methods. Note: Data may be available as downloadable files or through their website.",
+    "description": "Get the County Health Rankings & Roadmaps (CHR&R) national analytic data file for a release year. CHR&R has no query API: it publishes one CSV per release year with a row per US county, so this returns the direct CSV download URL, the data page and the documentation page, plus the list of release years. Released years are 2019 to 2025 -- a year outside that is reported as an error instead of a link (the site answers an unknown year with an HTML page, not a 404). The release year labels the ranking, not the collection year of each measure, which is usually one to five years earlier and is named in the documentation.",
     "type": "HealthDisparitiesTool",
     "parameter": {
       "type": "object",
       "properties": {
         "year": {
-          "type": "integer",
-          "description": "Optional year for County Health Rankings data"
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            null
+          ],
+          "description": "CHR&R release year, 2019 to 2025. Omit to get every release. This is the year of the ranking, not of the underlying measurements."
         },
         "state": {
-          "type": "string",
-          "description": "Optional state abbreviation (e.g., 'CA', 'NY') to filter by state"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional two-letter state abbreviation, e.g. 'CA', 'NY'. It is NOT a server-side filter: the file is national and carries a 'State Abbreviation' column to filter on after downloading. Passing it only adds that reminder to the note."
         }
       },
       "required": []
@@ -86,37 +185,96 @@
       "return_format": "JSON"
     },
     "return_schema": {
-      "type": "object",
-      "properties": {
-        "data_sources": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "year": {
-                "type": "integer"
-              },
-              "state": {
-                "type": "string"
-              },
-              "access_url": {
-                "type": "string",
-                "description": "URL to access County Health Rankings data"
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "data_sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "year": {
+                        "type": "integer",
+                        "description": "CHR&R release year of this file"
+                      },
+                      "download_url": {
+                        "type": "string",
+                        "description": "Direct URL of the national analytic data CSV for this release year"
+                      },
+                      "access_url": {
+                        "type": "string",
+                        "description": "CHR&R health-data landing page"
+                      },
+                      "documentation_url": {
+                        "type": "string",
+                        "description": "CHR&R measure documentation, which names each measure's source year"
+                      }
+                    }
+                  }
+                },
+                "available_years": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "Every CHR&R analytic-data release year"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What one row is, and what the release year does and does not mean"
+                }
               }
+            },
+            "metadata": {
+              "type": "object",
+              "description": "Source, the query as received, and when the URLs were last verified"
             }
+          },
+          "required": [
+            "status",
+            "data"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
           }
         },
-        "note": {
-          "type": "string",
-          "description": "Information about data access"
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "parameter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "error"
+          ]
         }
-      }
+      ]
     },
     "test_examples": [
       {
+        "year": 2025
+      },
+      {
         "year": 2023,
-        "state": "California"
-      }
+        "state": "CA"
+      },
+      {}
     ]
   }
 ]

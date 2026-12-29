@@ -1,7 +1,7 @@
 [
   {
     "name": "OpenTopoData_get_elevation",
-    "description": "Get terrain elevation data for any location on Earth using the OpenTopoData API. Returns elevation in meters above sea level from multiple digital elevation model (DEM) datasets including SRTM 30m, ASTER, NED 10m (US only), EU-DEM, and others. Supports batch queries for multiple locations. No authentication required. Useful for geographic analysis, hiking planning, and terrain modeling.",
+    "description": "Get terrain elevation data for any location on Earth using the OpenTopoData API. Returns elevation in metres above sea level from a chosen digital elevation model (DEM); `dataset` selects it and the answer names the one that was used. Elevations differ between models -- at Death Valley (36.455556,-116.866667) srtm30m gives -51 m, ned10m -50.8 m and etopo1 -78 m -- so a comparison has to hold the dataset fixed. Supports batch queries for multiple locations. No authentication required. Useful for geographic analysis, hiking planning, and terrain modeling.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -14,7 +14,8 @@
             "string",
             "null"
           ],
-          "description": "Elevation dataset to use. Values: 'srtm30m' (global 30m), 'srtm90m' (global 90m), 'aster' (global 30m), 'ned10m' (US 10m), 'eudem' (Europe 25m), 'mapzen' (global). Default: srtm30m"
+          "default": "srtm30m",
+          "description": "DEM dataset to query, which is the last segment of the request path. Values the public api.opentopodata.org instance serves (measured 2026-12-29): 'srtm30m' (global 30 m, default), 'srtm90m' (global 90 m), 'aster30m' (global 30 m), 'ned10m' (US 10 m), 'eudem25m' (Europe 25 m), 'mapzen' (global composite), 'etopo1' (global 1 arc-minute incl. bathymetry), 'gebco2020' (global bathymetry), 'emod2018' (European seas bathymetry), 'bkg200m' (Germany 200 m), 'nzdem8m' (New Zealand 8 m). A slug the instance does not serve is answered with HTTP 400 and \"Dataset '<name>' not in config\". A dataset that does not cover the point returns elevation null rather than an error."
         },
         "interpolation": {
           "type": [
@@ -29,7 +30,7 @@
       ]
     },
     "fields": {
-      "endpoint": "https://api.opentopodata.org/v1/srtm30m",
+      "endpoint": "https://api.opentopodata.org/v1/{dataset}",
       "params": {}
     },
     "type": "BaseRESTTool",
