@@ -1327,6 +1327,29 @@ class BedrockClient(BaseLLMClient):
             except Exception:
                 pass
 
+    @staticmethod
+    def _model_ids_to_match(model_id: str) -> List[str]:
+        """``model_id`` and the plain model id inside it, in that order.
+
+        Most newer Anthropic and Nova models on Bedrock can only be called
+        on demand through a cross-region inference profile, which names the
+        model ``us.anthropic.claude-...``, or through an application profile,
+        which names it by ARN. Both forms are what a caller actually
+        configures, and neither starts with the plain model id, so a table
+        keyed by ``anthropic.claude`` matched nothing for exactly the models
+        that have no other way in. The caller's own spelling is tried first,
+        so an entry written for a profile id still wins over the plain one.
+        """
+        candidates = [model_id]
+        plain = model_id.rsplit("/", 1)[-1] if model_id.startswith("arn:") else model_id
+        for prefix in ("us-gov.", "us.", "eu.", "apac.", "jp.", "au.", "ca."):
+            if plain.startswith(prefix):
+                plain = plain[len(prefix) :]
+                break
+        if plain != model_id:
+            candidates.append(plain)
+        return candidates
+
     def _resolve_default_max_tokens(self, model_id: str) -> Optional[int]:
         mapping_raw = os.getenv("BEDROCK_MAX_TOKENS_BY_MODEL")
         mapping: Dict[str, Any] = {}
@@ -1336,28 +1359,34 @@ class BedrockClient(BaseLLMClient):
             except Exception:
                 mapping = {}
 
-        if model_id in mapping:
-            try:
-                return int(mapping[model_id])
-            except Exception:
-                pass
+        candidates = self._model_ids_to_match(model_id)
 
-        for k, v in mapping.items():
-            try:
-                if model_id.startswith(k):
-                    return int(v)
-            except Exception:
-                continue
+        for candidate in candidates:
+            if candidate in mapping:
+                try:
+                    return int(mapping[candidate])
+                except Exception:
+                    pass
 
-        if model_id in self._default_limits:
-            return int(self._default_limits[model_id].get("max_output", 0)) or None
+        for candidate in candidates:
+            for k, v in mapping.items():
+                try:
+                    if candidate.startswith(k):
+                        return int(v)
+                except Exception:
+                    continue
 
-        for k, v in self._default_limits.items():
-            try:
-                if model_id.startswith(k):
-                    return int(v.get("max_output", 0)) or None
-            except Exception:
-                continue
+        for candidate in candidates:
+            if candidate in self._default_limits:
+                return int(self._default_limits[candidate].get("max_output", 0)) or None
+
+        for candidate in candidates:
+            for k, v in self._default_limits.items():
+                try:
+                    if candidate.startswith(k):
+                        return int(v.get("max_output", 0)) or None
+                except Exception:
+                    continue
 
         return None
 

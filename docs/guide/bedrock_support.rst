@@ -68,7 +68,11 @@ Supported Environment Variables
 
 ``BEDROCK_MAX_TOKENS_BY_MODEL``
    Optional JSON mapping of model ID or model prefix to default max output
-   tokens. Example: ``{"anthropic.claude": 4096}``.
+   tokens. Example: ``{"anthropic.claude": 4096}``. A cross-region inference
+   profile ID such as ``us.anthropic.claude-3-5-sonnet-20240620-v1:0``, and an
+   application inference profile ARN, match an entry written for either the
+   profile ID or the plain model ID behind it; the profile spelling is tried
+   first.
 
 ``BEDROCK_DEFAULT_MODEL_LIMITS``
    Optional JSON mapping that extends or overrides ToolUniverse's built-in

@@ -276,6 +276,66 @@ def test_bedrock_max_tokens_env_override_wins_over_the_family_default(
     assert fake_runtime.calls[0]["inferenceConfig"] == {"maxTokens": 777}
 
 
+@pytest.mark.parametrize(
+    "model_id",
+    [
+        "us.anthropic.claude-3-5-sonnet-20240620-v1:0",
+        "eu.anthropic.claude-3-7-sonnet-20250219-v1:0",
+        "apac.anthropic.claude-3-5-sonnet-20240620-v1:0",
+        "arn:aws:bedrock:us-east-1:123456789012:inference-profile/"
+        "us.anthropic.claude-3-5-sonnet-20240620-v1:0",
+    ],
+)
+def test_an_inference_profile_gets_the_same_family_default(fake_runtime, model_id):
+    """The forms a caller actually configures reach the family's limit too.
+
+    Most newer Anthropic and Nova models are on-demand only through a
+    cross-region inference profile, so ``us.anthropic.claude-...`` and the
+    profile ARN are what gets configured in practice. Matched literally,
+    neither starts with ``anthropic.claude``, which left the table unused for
+    exactly the models that cannot be called any other way.
+    """
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient(model_id, logger=logger)
+
+    client.infer(
+        messages=[{"role": "user", "content": "hi"}],
+        temperature=None,
+        max_tokens=None,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert fake_runtime.calls[0]["inferenceConfig"] == {"maxTokens": 4096}
+    assert fake_runtime.calls[0]["modelId"] == model_id
+
+
+def test_an_entry_written_for_a_profile_id_wins_over_the_plain_model(
+    fake_runtime, monkeypatch
+):
+    """The caller's own spelling is tried first, so it is never shadowed."""
+    monkeypatch.setenv(
+        "BEDROCK_MAX_TOKENS_BY_MODEL",
+        '{"us.anthropic.claude": 1234, "anthropic.claude": 777}',
+    )
+    logger = SimpleNamespace(warning=lambda *_: None, error=lambda *_: None)
+    client = BedrockClient(
+        "us.anthropic.claude-3-5-sonnet-20240620-v1:0", logger=logger
+    )
+
+    client.infer(
+        messages=[{"role": "user", "content": "hi"}],
+        temperature=None,
+        max_tokens=None,
+        return_json=False,
+        max_retries=1,
+        retry_delay=0,
+    )
+
+    assert fake_runtime.calls[0]["inferenceConfig"] == {"maxTokens": 1234}
+
+
 def test_bedrock_failure_is_reported_as_the_reason_for_no_answer(monkeypatch):
     """The cause has to reach the caller.
 
