@@ -64,8 +64,14 @@ def test_unresolved_gene_is_named_instead_of_blaming_the_api():
     assert result["unresolved_genes"] == ["ZZZNOTAGENE"]
 
 
-def test_api_failure_still_reports_an_api_failure():
-    """With nothing unresolved, the original diagnosis is the right one."""
+def test_an_empty_network_for_a_context_that_exists_says_which_case_it_is():
+    """With nothing unresolved and no 404, the context is not the suspect.
+
+    This used to read "The API may be temporarily unavailable or the tissue
+    '<x>' may not be supported" -- an outage and a misspelled context name in
+    one sentence. A refused context is a 404 and is reported as such; here
+    HumanBase did not refuse it.
+    """
     tool = _tool()
     with patch.object(
         tool, "humanbase_ppi_retrieve", return_value=(nx.Graph(), None)
@@ -73,7 +79,8 @@ def test_api_failure_still_reports_an_api_failure():
         result = tool.run({"gene_list": ["TP53"], "tissue": "nowhere"})
 
     assert result["status"] == "error"
-    assert "temporarily unavailable" in result["error"]
+    assert "The context exists" in result["error"]
+    assert "may not be supported" not in result["error"]
 
 
 def test_symbol_substitutions_are_reported_in_the_payload():

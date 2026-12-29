@@ -19,7 +19,7 @@
         },
         "tissue": {
           "type": "string",
-          "description": "Tissue type for tissue-specific interactions. Use simple names like 'brain', 'heart', 'liver', 'kidney', 'lung', 'blood'. For v3 networks with more cell-type specificity, append '-v3' (e.g., 'brain-v3', 'liver-v3').",
+          "description": "Tissue, cell type or biological process to get the context-specific network for, as a HumanBase slug. Simple names work ('brain', 'heart', 'liver', 'kidney', 'lung', 'blood'); for the v3 networks with more cell-type specificity append '-v3' (e.g. 'brain-v3', 'liver-v3'). HumanBase has 625 contexts and answers a name it does not use with HTTP 404; the error then names the closest contexts it does have, so a refusal is a naming problem rather than a possible outage.",
           "default": "brain"
         },
         "max_node": {

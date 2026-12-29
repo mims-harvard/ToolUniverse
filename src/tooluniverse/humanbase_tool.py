@@ -1,3 +1,5 @@
+import difflib
+import json
 import sys
 
 try:
@@ -10,7 +12,63 @@ import requests
 from .base_tool import BaseTool
 from .exact_match import NotOneRecord, the_one_named
 from .extras import install_hint
+from .response_cache import cached_text
 from .tool_registry import register_tool
+
+
+# HumanBase's own catalogue of the contexts (tissues, cell types and
+# biological processes) it has integrated networks for. It is read only to
+# answer a 404, so an unrecognised slug can be named as a naming problem
+# instead of being blamed on the service.
+HUMANBASE_INTEGRATIONS_URL = "https://hb.flatironinstitute.org/api/integrations/"
+
+# How many near-matching context names a refusal offers.
+CONTEXTS_SUGGESTED = 10
+
+
+def humanbase_contexts(giant_version):
+    """Every context slug HumanBase serves networks for, or None if unknown.
+
+    Measured live on 2026-12-29: ``/api/integrations/?giant_version=v1``
+    answers with 625 records, each ``{"slug": ..., "context": {"title": ...}}``.
+    Kept for an hour by ``response_cache`` so a run of refusals costs one
+    download.
+    """
+    params = {"giant_version": giant_version}
+
+    def fetch():
+        response = requests.get(HUMANBASE_INTEGRATIONS_URL, params=params, timeout=30)
+        response.raise_for_status()
+        return response.text
+
+    try:
+        records = json.loads(cached_text(HUMANBASE_INTEGRATIONS_URL, params, fetch))
+    except (requests.exceptions.RequestException, ValueError):
+        return None
+    if not isinstance(records, list):
+        return None
+    return sorted(
+        {
+            record["slug"]
+            for record in records
+            if isinstance(record, dict) and isinstance(record.get("slug"), str)
+        }
+    )
+
+
+def similar_contexts(asked, slugs, limit=CONTEXTS_SUGGESTED):
+    """The context slugs closest to ``asked``, nearest first."""
+    asked = str(asked).lower()
+    close = difflib.get_close_matches(asked, slugs, n=limit, cutoff=0.6)
+    if len(close) < limit:
+        for slug in slugs:
+            if slug in close:
+                continue
+            if asked in slug or slug in asked:
+                close.append(slug)
+            if len(close) >= limit:
+                break
+    return close[:limit]
 
 
 # An edge can cite hundreds of datasets -- 479 for TP53-MDM2 in the global
@@ -35,7 +93,9 @@ def _top_evidence_datasets(datasets, limit):
             {
                 "title": dataset.get("title"),
                 "identifier": dataset.get("identifier"),
-                "evidence_type": etype.get("title") if isinstance(etype, dict) else None,
+                "evidence_type": etype.get("title")
+                if isinstance(etype, dict)
+                else None,
                 "posterior": posterior if isinstance(posterior, (int, float)) else None,
             }
         )
@@ -197,12 +257,16 @@ class HumanBaseTool(BaseTool):
                         *self._refusals,
                     ]
                 )
+            elif self._last_retrieval_metadata.get("network_status_code") == 404:
+                error = self._unknown_context_error(tissue)
             else:
                 error = (
-                    "HumanBase network API returned no interaction data. "
-                    "The API may be temporarily unavailable or the tissue "
-                    f"'{tissue}' may not be supported. Try "
-                    "STRING_get_interaction_partners as an alternative."
+                    "HumanBase answered, but with no interaction data for "
+                    f"{', '.join(gene_list)} in '{tissue}'. The context exists "
+                    "(HumanBase did not refuse it), so either these genes have "
+                    "no edge in it at this neighbour count or the service is "
+                    "having trouble. Try STRING_get_interaction_partners as an "
+                    "alternative."
                 )
             return {
                 "status": "error",
@@ -292,6 +356,46 @@ class HumanBaseTool(BaseTool):
                 self._refusals.append(str(error))
                 entrez_ids.append(None)
         return entrez_ids
+
+    def _unknown_context_error(self, tissue):
+        """Say that HumanBase has no such context, and name the nearest it has.
+
+        HumanBase answers an unrecognised slug with HTTP 404 and no hint about
+        the vocabulary, which was passed on as "the API may be temporarily
+        unavailable or the tissue may not be supported" -- an outage and a
+        misspelling in one sentence, with no way to tell them apart and nothing
+        to try next. The catalogue is one request and names every context.
+        """
+        slug = self._last_retrieval_metadata.get("context_slug_requested", tissue)
+        version = self._last_retrieval_metadata.get("giant_version", "v1")
+        message = (
+            f"HumanBase has no integrated network for '{slug}'"
+            + (f" (asked as '{tissue}')" if slug != str(tissue).lower() else "")
+            + ". It answered HTTP 404, which means the context name is not one "
+            "it uses -- not that these genes have no interactions and not that "
+            "the service is down."
+        )
+        slugs = humanbase_contexts(version)
+        if slugs is None:
+            self._last_retrieval_metadata["context_catalogue"] = "not retrieved"
+            return (
+                f"{message} HumanBase's own list of contexts could not be read "
+                "just now to suggest the right name."
+            )
+        self._last_retrieval_metadata["context_count"] = len(slugs)
+        candidates = similar_contexts(slug, slugs)
+        if candidates:
+            self._last_retrieval_metadata["context_suggestions"] = candidates
+            return (
+                f"{message} HumanBase has {len(slugs)} contexts "
+                f"(giant_version={version}); the closest to this name are: "
+                f"{', '.join(candidates)}."
+            )
+        return (
+            f"{message} None of HumanBase's {len(slugs)} context names "
+            f"(giant_version={version}) resembles it; they are slugs such as "
+            "'brain', 'mammary-gland', 'kidney-cortex' and 'blood'."
+        )
 
     def humanbase_ppi_retrieve(self, genes, tissue, max_node=10, interaction=None):
         """
@@ -387,6 +491,12 @@ class HumanBaseTool(BaseTool):
                 self._last_retrieval_metadata["network_error"] = (
                     f"HumanBase returned 404 for tissue '{tissue}'"
                 )
+                # A context HumanBase does not have is a naming problem, not an
+                # outage, and the two were reported as one "may be temporarily
+                # unavailable or the tissue may not be supported".
+                self._last_retrieval_metadata["network_status_code"] = 404
+                self._last_retrieval_metadata["context_slug_requested"] = tissue
+                self._last_retrieval_metadata["giant_version"] = giant_version
                 return nx.Graph(), None
             response.raise_for_status()
             data = response.json()
