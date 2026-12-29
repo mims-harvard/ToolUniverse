@@ -26,8 +26,13 @@
         },
         "limit": {
           "type": "integer",
-          "description": "Maximum statements to return (default: 10)",
+          "description": "Maximum statements to return in one call (default: 10). INDRA caps this at 500 and silently returns 500 for anything larger. Use 'offset' to page past it.",
           "default": 10
+        },
+        "offset": {
+          "type": "integer",
+          "description": "How many statements to skip, for paging past 'limit'. Omit (or 0) for the first page; then pass the 'next_offset' the previous call returned. Each page holds entirely different statements.",
+          "default": 0
         },
         "ev_limit": {
           "type": "integer",
@@ -120,6 +125,28 @@
             },
             "total_evidence": {
               "type": "integer"
+            },
+            "offset": {
+              "type": "integer",
+              "description": "How many statements were skipped for this page, e.g. 0 for the first page."
+            },
+            "next_offset": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The offset to pass for the next page, e.g. 5 after a first page of 5. Null when the agent's statements are exhausted. INDRA's own end_of_statements flag is not reported: measured 2026-12-28 it is true on every page of TP53 even where more statements follow, so next_offset is the only reliable signal."
+            },
+            "more_available": {
+              "type": "boolean",
+              "description": "True when more statements match the query than came back, i.e. next_offset is not null. False only when this page reached the end."
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present when more_available is true: names the offset to call with for the next page and states INDRA's 500-per-call cap on limit."
             }
           }
         }
@@ -129,6 +156,12 @@
       {
         "agent": "TP53",
         "limit": 5,
+        "ev_limit": 1
+      },
+      {
+        "agent": "TP53",
+        "limit": 5,
+        "offset": 5,
         "ev_limit": 1
       },
       {

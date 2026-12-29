@@ -280,10 +280,14 @@ When looking for ChIP-seq, ATAC-seq, or other functional genomics data:
 ENCODE_search_experiments(
     assay_title="TF ChIP-seq",
     target="CTCF",              # TF gene name
-    biosample_term_name="HepG2", # Cell line or tissue
     limit=10
 )
 ```
+
+`ENCODE_search_experiments` cannot filter by biosample: it declares only
+`assay_title`, `target`, `organism`, `status` and `limit`. Filter the returned
+experiments by cell line yourself, or use `ENCODE_search_histone_experiments`
+(below), which does declare `biosample_term_name`.
 
 **For histone marks**:
 ```

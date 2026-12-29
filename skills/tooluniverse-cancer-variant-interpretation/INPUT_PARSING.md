@@ -34,7 +34,7 @@ Common aliases to resolve:
 | `OpenTargets_get_drug_chembId_by_generic_name` | `genericName` | `drugName` |
 | `OpenTargets_target_disease_evidence` | `ensemblID` | `ensemblId` + `efoId` |
 | `MyGene_query_genes` | `q` | `query` |
-| `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (required) |
+| `search_clinical_trials` | `disease`, `biomarker` | `condition`, `query_term` (neither is required) |
 | `civic_get_variants_by_gene` | `gene_symbol` | `gene_id` (CIViC numeric ID) |
 | `drugbank_*` | any 3 params | ALL 4 required: `query`, `case_sensitive`, `exact_match`, `limit` |
 | `ChEMBL_get_drug_mechanisms` | `drug_chembl_id__exact` | `drug_chembl_id` |

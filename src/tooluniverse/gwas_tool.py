@@ -4,8 +4,29 @@ from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import lift_query_fixed_fields
 
 _EFO_ID_RE = re.compile(r"^[A-Z]+[_:]\d+")
+
+# Properties of the study, not of any one association in it. Every association
+# the Catalog returns for a study carries them, so a 38-association answer said
+# "GCST000392", "Barrett JC", "19430480" and the full EFO trait object 38 times
+# over: 11,628 of its 35,936 characters of rows, with the result set already
+# complete (totalElements 38, size 50) so no pagination explains it.
+_STUDY_LEVEL_FIELDS = (
+    "accession_id",
+    "pubmed_id",
+    "first_author",
+    "reported_trait",
+    "efo_traits",
+    "bg_efo_traits",
+)
+
+# `beta`, `range`, `risk_frequency`, `pvalue_description`, `multi_snp_haplotype`
+# and `snp_interaction` are often the same throughout a study, and they stay on
+# the rows anyway. Nothing about the request fixes them: a caller reading
+# row["beta"] would work on one study and raise KeyError on the next, with
+# nothing on either side marking why. Only what the request fixed is lifted.
 
 # Fix-R31-1: the GWAS Catalog REST API v2 has NO server-side p-value filter.
 # Verified against the published OpenAPI document
@@ -77,6 +98,60 @@ def _order_ci_bounds(record: Dict[str, Any]) -> Dict[str, Any]:
     ):
         return {**record, "ci_lower": upper, "ci_upper": lower}
     return record
+
+
+# The per-row ``_links`` keys that lead back to the row itself, or to the
+# identifier the caller supplied, and are therefore pure repetition.
+#
+# ``self`` returns byte-for-byte the record the row already is, and every list
+# row carries its own identifier (``association_id``, ``accession_id``,
+# ``rs_id``) that ``gwas_get_association_by_id`` / ``gwas_get_study_by_id`` /
+# ``gwas_get_snp_by_id`` take. ``snp`` on an association row is the rs_id the
+# caller asked about, and ``gwas_get_snp_by_id`` takes that too.
+#
+# Measured live 2026-12-28, ``gwas_get_associations_for_snp`` with
+# ``{"rs_id": "rs7903146", "size": 200}`` answered 200,831 characters of which
+# ``_links`` was 56,400 (28.1%): ``snp`` 19,800 (byte-identical in all 200
+# rows), ``self`` 16,200, ``loci`` 17,200. Against a 50,000-character answer cap
+# that was 49 of the 200 records reaching the caller; dropping these two leaves
+# 60.
+#
+# Everything else in ``_links`` STAYS. The sub-resources are reachable through
+# no ToolUniverse tool, so dropping them would lose data rather than repetition:
+# an association's ``loci`` answers the locus ``description``, the
+# ``genome_wide`` and ``limited_list`` flags and ``author_reported_genes``
+# (only ``risk_allele_name`` is already in the row, as ``snp_effect_allele``),
+# a study's ``ancestries`` its sample ancestries, and an SNP's
+# ``genomic_contexts`` its gene context. There is no ``gwas_get_loci_*``,
+# ``*_ancestries`` or ``*_genomic_contexts`` tool among the thirteen.
+_REDUNDANT_ROW_LINKS = ("self", "snp")
+
+_ROW_LINKS_NOTE = (
+    "Each row's _links keeps only the sub-resources no gwas tool returns -- an "
+    "association's 'loci' (locus description, genome_wide and limited_list "
+    "flags, author-reported genes), a study's 'ancestries', an SNP's "
+    "'genomic_contexts' -- and each href is fetched as a plain GET. The 'self' "
+    "link, and an association's 'snp' link, are left out: they repeat the row "
+    "and the identifier that was searched for, which "
+    "gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id "
+    "already take."
+)
+
+
+def _strip_redundant_row_links(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop the ``_links`` entries that only point back at the row itself."""
+    links = record.get("_links")
+    if not isinstance(links, dict):
+        return record
+    kept = {k: v for k, v in links.items() if k not in _REDUNDANT_ROW_LINKS}
+    if len(kept) == len(links):
+        return record
+    out = {**record}
+    if kept:
+        out["_links"] = kept
+    else:
+        del out["_links"]
+    return out
 
 
 # Rate limits by host, applied at the one place every request goes through.
@@ -642,11 +717,19 @@ class GWASRESTTool(BaseTool):
         result: Dict[str, Any] = {"status": "success", "data": [], "metadata": {}}
         metadata: Dict[str, Any] = {}
 
-        # Extract the main data from _embedded
+        # Extract the main data from _embedded. The link pruning belongs here,
+        # the one seam every gwas list tool shares, and not in any single
+        # handler: the Catalog puts a _links block on every row of every
+        # collection, so the repetition was in all nine of them.
         if "_embedded" in data and data_type in data["_embedded"]:
             result["data"] = [
-                _order_ci_bounds(row) for row in data["_embedded"][data_type]
+                _strip_redundant_row_links(_order_ci_bounds(row))
+                for row in data["_embedded"][data_type]
             ]
+            if any(
+                isinstance(row, dict) and row.get("_links") for row in result["data"]
+            ):
+                metadata["row_links"] = _ROW_LINKS_NOTE
 
         # Extract pagination metadata
         if "page" in data:
@@ -1308,6 +1391,41 @@ class GWASSNPsForGene(GWASRESTTool):
         return result
 
 
+def _lift_what_every_association_repeats(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Move the study's own fields out of its associations and into `metadata`.
+
+    This tool is given a study accession, so every association it returns
+    belongs to that one study: `accession_id`, `pubmed_id`, `first_author`,
+    `reported_trait`, `efo_traits` and `bg_efo_traits` are constant by
+    construction, on every answer to this call, including an answer with a
+    single association. They are reported once under ``metadata.study`` and the
+    rows keep everything that can differ between associations.
+
+    Nothing is decided from the rows. A field that merely happens to be uniform
+    in one answer -- `beta`, `risk_frequency` and the rest -- stays on the rows,
+    because lifting it would make the row shape depend on the data.
+    """
+    rows = result.get("data")
+    if not isinstance(rows, list):
+        return result
+    rows, study = lift_query_fixed_fields(rows, _STUDY_LEVEL_FIELDS)
+    if not study:
+        return result
+    result["data"] = rows
+    metadata = result.setdefault("metadata", {})
+    if not isinstance(metadata, dict):
+        metadata = {}
+        result["metadata"] = metadata
+    metadata["study"] = study
+    metadata["fields_reported_once"] = (
+        "This call names one study, so these fields are the same for every "
+        "association it returns and are reported once in metadata.study "
+        "instead of on each row: " + ", ".join(sorted(study)) + ". Every field "
+        "that can differ between associations is still on the row."
+    )
+    return result
+
+
 @register_tool("GWASAssociationsForStudy")
 class GWASAssociationsForStudy(GWASRESTTool):
     """Get all associations for a specific study."""
@@ -1330,4 +1448,6 @@ class GWASAssociationsForStudy(GWASRESTTool):
         }
 
         data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "associations")
+        return _lift_what_every_association_repeats(
+            self._extract_embedded_data(data, "associations")
+        )

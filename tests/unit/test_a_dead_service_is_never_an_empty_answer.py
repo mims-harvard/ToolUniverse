@@ -22,20 +22,13 @@ pytestmark = pytest.mark.unit
 
 HERE = Path(__file__).resolve().parent
 
-EMPTY_WHEN_REFUSED = set(
-    """
-    DepMap_get_cell_line
-    HMDB_search
-    InterProScan_get_job_results
-    MetaboAnalyst_name_to_id
-    Metabolite_search
-    Orphanet_get_icd_mapping
-    PubChemTox_get_acute_effects
-    dynamic_package_discovery
-    get_joint_associated_diseases_by_HPO_ID_list
-    nhanes_search_datasets
-    """.split()
-)
+# Empty, and meant to stay that way. HTTP 500 on every request leaves nothing
+# to interpret, so a tool that still reports success with nothing in it is
+# wrong whatever the service is. Measured on 2026-12-28 over 2,498 tools that
+# sent a request: none. The ten names that used to be here were seven already
+# fixed and three fixed alongside this measurement (InterProScan_get_job_results,
+# PubChemTox_get_acute_effects, dynamic_package_discovery).
+EMPTY_WHEN_REFUSED: set = set()
 
 EMPTY_WHEN_ANSWERED_BY_A_WEB_PAGE = set(
     """

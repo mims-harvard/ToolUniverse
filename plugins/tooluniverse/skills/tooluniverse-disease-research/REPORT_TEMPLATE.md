@@ -238,7 +238,7 @@ At the end of the report, include complete tool usage log:
 |---|------|------------|---------|-----------------|
 | 1 | OSL_get_efo_id_by_disease_name | disease="Alzheimer disease" | Identity | 1 |
 | 2 | ols_get_efo_term | obo_id="EFO:0000249" | Identity | 1 |
-| 3 | OpenTargets_get_associated_targets_by_disease_efoId | efoId="EFO_0000249" | Genetics | 245 |
+| 3 | OpenTargets_get_associated_targets_by_disease_efoId | efoId="MONDO_0004975" | Genetics | 245 |
 | ... | ... | ... | ... | ... |
 
 ### Data Retrieved Summary

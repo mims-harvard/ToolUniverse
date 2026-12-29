@@ -10,20 +10,20 @@ Critical parameter names and response formats. Referenced from SKILL.md.
 |------|-----------|---------|----------------|-------|
 | `MyGene_query_genes` | query | `query` | `q` | Filter results by `symbol` field |
 | `STRING_functional_enrichment` | identifiers | `protein_ids` (array) | `identifiers` | Also needs `species=9606` |
-| `STRING_get_interaction_partners` | identifiers | `protein_ids` (array) | `identifiers` | `limit`, `confidence_score` optional |
+| `STRING_get_interaction_partners` | identifiers | `identifiers` (string) | `protein_ids` | NOT the same as `STRING_functional_enrichment` above: this one takes one string, that one an array. `limit`, `required_score` optional |
 | `ReactomeAnalysis_pathway_enrichment` | genes | `identifiers` (string) | Array | SPACE-SEPARATED string, NOT array |
 | `HPA_get_subcellular_location` | gene | `gene_name` | `ensembl_id` | Uses gene symbol |
 | `HPA_get_cancer_prognostics_by_gene` | gene | `ensembl_id` | `gene_name` | Uses Ensembl ID, NOT symbol |
 | `HPA_get_rna_expression_by_source` | params | `gene_name`, `source_type`, `source_name` | - | ALL 3 required |
 | `HPA_get_rna_expression_in_specific_tissues` | gene | `ensembl_id` | `gene_name` | Uses Ensembl ID |
-| `HPA_get_comprehensive_gene_details_by_ensembl_id` | all params | ALL 5 required | Missing booleans | Set booleans to False except expression |
+| `HPA_get_comprehensive_gene_details_by_ensembl_id` | all params | `ensembl_id` | Missing booleans | 4 parameters, 1 required; set the booleans to False except expression |
 | `OpenTargets_get_target_tractability_by_ensemblID` | target | `ensemblId` | `ensemblID` | camelCase |
-| `OpenTargets_get_associated_drugs_by_target_ensemblID` | target | `ensemblId`, `size` | - | Both REQUIRED |
+| `OpenTargets_get_associated_drugs_by_target_ensemblID` | target | `ensemblId` | `size` | `ensemblId` is the only parameter, and it is required |
 | `OpenTargets_get_associated_targets_by_disease_efoId` | disease | `efoId` | `diseaseId` | Returns nested response |
 | `DGIdb_get_gene_druggability` | genes | `genes` (array) | `gene_name` | Array of strings |
 | `DGIdb_get_drug_gene_interactions` | genes | `genes` (array) | `gene_name` | Array of strings |
-| `ClinicalTrials_search_studies` | action | `action='search_studies'` | Missing action | `action` is REQUIRED |
-| `ensembl_lookup_gene` | species | `species='homo_sapiens'` | No species | REQUIRED parameter |
+| `ClinicalTrials_search_studies` | condition | `condition` | `action` | Nothing is required: `operation` defaults to `'search'`, and there is no `action` parameter |
+| `ensembl_lookup_gene` | species | `gene_id` | No `gene_id` | `gene_id` is the only required parameter; `species` already defaults to `homo_sapiens` |
 | GTEx tools | gencode | `gencode_id` (array) | `gene_id` | Requires versioned GENCODE ID |
 
 ---

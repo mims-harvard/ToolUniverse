@@ -642,7 +642,15 @@ class BasePythonExecutor:
                     "success": False,
                     "missing_packages": missing_packages,
                     "packages_to_install": packages_to_install,
-                    "message": "Missing dependencies detected, auto-install disabled",
+                    "message": (
+                        "The code was not run: it imports "
+                        f"{', '.join(missing_packages)}, which "
+                        f"{'is' if len(missing_packages) == 1 else 'are'} not "
+                        "installed, and this tool is configured not to install "
+                        "packages. Nothing was computed. Install "
+                        f"{'it' if len(missing_packages) == 1 else 'them'} with "
+                        f"`pip install {' '.join(packages_to_install)}`."
+                    ),
                 }
 
         # Auto-install missing packages
@@ -777,11 +785,34 @@ class PythonCodeExecutor(BasePythonExecutor, BaseTool):
 
                 if not dep_result["success"]:
                     if dep_result.get("requires_confirmation"):
+                        # The code did not run. This answer used to carry only
+                        # success: False, which no caller reading `status` can
+                        # see and the engine cannot rescue, because it adds a
+                        # status only where there is an `error` to go with it.
+                        missing = dep_result["missing_packages"]
                         return {
+                            "status": "error",
                             "success": False,
+                            "error": (
+                                "The code was not run: it imports "
+                                f"{', '.join(missing)}, which "
+                                f"{'is' if len(missing) == 1 else 'are'} not "
+                                "installed, and installing packages needs your "
+                                "confirmation. Nothing was computed. Install "
+                                f"{'it' if len(missing) == 1 else 'them'} with "
+                                f"`{dep_result['install_command']}`, or call "
+                                "again with require_confirmation=false to let "
+                                "this tool install them."
+                            ),
+                            "error_details": {
+                                "type": "ConfirmationRequired",
+                                "missing_packages": missing,
+                                "install_command": dep_result["install_command"],
+                                "retriable": True,
+                            },
                             "data": {
                                 "requires_confirmation": True,
-                                "missing_packages": dep_result["missing_packages"],
+                                "missing_packages": missing,
                                 "packages_to_install": dep_result.get(
                                     "packages_to_install", []
                                 ),
@@ -911,11 +942,34 @@ class PythonScriptRunner(BasePythonExecutor, BaseTool):
 
                 if not dep_result["success"]:
                     if dep_result.get("requires_confirmation"):
+                        # The code did not run. This answer used to carry only
+                        # success: False, which no caller reading `status` can
+                        # see and the engine cannot rescue, because it adds a
+                        # status only where there is an `error` to go with it.
+                        missing = dep_result["missing_packages"]
                         return {
+                            "status": "error",
                             "success": False,
+                            "error": (
+                                "The code was not run: it imports "
+                                f"{', '.join(missing)}, which "
+                                f"{'is' if len(missing) == 1 else 'are'} not "
+                                "installed, and installing packages needs your "
+                                "confirmation. Nothing was computed. Install "
+                                f"{'it' if len(missing) == 1 else 'them'} with "
+                                f"`{dep_result['install_command']}`, or call "
+                                "again with require_confirmation=false to let "
+                                "this tool install them."
+                            ),
+                            "error_details": {
+                                "type": "ConfirmationRequired",
+                                "missing_packages": missing,
+                                "install_command": dep_result["install_command"],
+                                "retriable": True,
+                            },
                             "data": {
                                 "requires_confirmation": True,
-                                "missing_packages": dep_result["missing_packages"],
+                                "missing_packages": missing,
                                 "packages_to_install": dep_result.get(
                                     "packages_to_install", []
                                 ),

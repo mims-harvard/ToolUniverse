@@ -77,7 +77,7 @@ tu.tools.snomed_search_concepts(query="diabetes mellitus")
 ### OpenTargets_get_associated_phenotypes_by_disease_efoId
 **Purpose**: Get HPO phenotypes for disease
 ```python
-tu.tools.OpenTargets_get_associated_phenotypes_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_phenotypes_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: phenotypeHPO (id, name, description), phenotypeEFO
 ```
 
@@ -137,7 +137,7 @@ tu.tools.MedlinePlus_connect_lookup_by_code(
 ### OpenTargets_get_associated_targets_by_disease_efoId
 **Purpose**: Get disease-gene associations with scores
 ```python
-tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: target.id, target.approvedSymbol, score
 ```
 
@@ -152,7 +152,7 @@ tu.tools.OpenTargets_get_diseases_phenotypes_by_target_ensembl(ensemblId="ENSG00
 **Purpose**: Get evidence for target-disease association
 ```python
 tu.tools.OpenTargets_target_disease_evidence(
-    efoId="EFO_0000384", ensemblId="ENSG00000141510"
+    efoId="MONDO_0005011", ensemblId="ENSG00000141510"
 )
 # Returns: evidence details, mutation data
 ```
@@ -250,7 +250,7 @@ tu.tools.gnomad_get_variant(variant_id="19-44908822-C-T", dataset="gnomad_r4")
 ### OpenTargets_get_associated_drugs_by_disease_efoId
 **Purpose**: Get drugs for disease
 ```python
-tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="EFO_0000384")
+tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(efoId="MONDO_0005011")
 # Returns: drug info, phase, status, mechanism, target
 ```
 
@@ -516,7 +516,7 @@ tu.tools.SemanticScholar_search_papers(query="cancer immunotherapy", limit=50)
 **Purpose**: Find similar diseases, targets, drugs
 ```python
 tu.tools.OpenTargets_get_similar_entities_by_disease_efoId(
-    efoId="EFO_0000249",
+    efoId="MONDO_0004975",
     threshold=0.5,
     size=20
 )
@@ -688,8 +688,8 @@ tu.tools.FAERS_count_reactions_by_drug_event(medicinalproduct="metformin", react
 
 | From | To | Tool |
 |------|-----|------|
-| Disease name | EFO ID | `OSL_get_efo_id_by_disease_name` |
-| Disease name | EFO ID | `OpenTargets_get_disease_id_description_by_name` |
+| Disease name | Open Targets disease ID (MONDO) | `OSL_get_efo_id_by_disease_name` |
+| Disease name | Open Targets disease ID (MONDO) | `OpenTargets_get_disease_id_description_by_name` |
 | Drug name | ChEMBL ID | `OpenTargets_get_drug_chembId_by_generic_name` |
 | Gene symbol | Ensembl ID | Use OpenTargets search |
 | UniProt ID | Pathways | `Reactome_map_uniprot_to_pathways` |
@@ -734,10 +734,12 @@ query = '"diabetes" AND systematic review[Publication Type]'
 
 ### OpenTargets Queries
 
-**Disease ID formats**:
-- EFO IDs: `EFO_0000249` (Alzheimer's)
+**Disease ID formats**: Open Targets moved its disease graph from EFO to MONDO.
+The old `EFO_*` disease ids no longer resolve -- `disease(efoId: "EFO_0000249")`
+returns null -- so pass the MONDO id.
+- MONDO: `MONDO_0004975` (Alzheimer's), `MONDO_0008199`
 - Orphanet: `Orphanet_558` (rare diseases)
-- MONDO: `MONDO_0008199`
+- EFO ids outside the disease branch (measurement traits such as `EFO_0004847`) still resolve
 
 **Finding disease IDs**:
 ```python

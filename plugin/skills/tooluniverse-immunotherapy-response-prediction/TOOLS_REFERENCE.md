@@ -52,9 +52,9 @@
 | `OpenTargets_get_drug_mechanisms_of_action_by_chemblId` | `chemblId` | `{data: {drug: {mechanismsOfAction: {rows}}}}` | Drug MOA |
 | `OpenTargets_get_associated_drugs_by_disease_efoId` | `efoId` | `{data: {disease: {id, name, drugAndClinicalCandidates: {count, rows: [{maxClinicalStage, drug: {id, name, drugType, maximumClinicalStage, mechanismsOfAction: {rows: [{mechanismOfAction, targets: [{id, approvedSymbol}]}]}}}]}}}}` | Drugs for cancer. `maxClinicalStage == "APPROVAL"` on a row: approved for this disease. `drug.maximumClinicalStage == "APPROVAL"`: approved for some disease, perhaps not this one |
 | `OpenTargets_get_approved_indications_by_drug_chemblId` | `chemblId` | Approved indications | Drug approvals |
-| `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug info | Drug details |
-| `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Drug targets | ICI targets |
-| `drugbank_get_pharmacology_by_drug_name_or_drugbank_id` | `query`, `case_sensitive`, `exact_match`, `limit` (ALL 4) | Pharmacology | Drug pharmacology |
+| `drugbank_get_drug_basic_info_by_drug_name_or_id` | `query` (required), `case_sensitive`, `exact_match`, `limit` | Drug info | Drug details |
+| `drugbank_get_targets_by_drug_name_or_drugbank_id` | `query` (required), `case_sensitive`, `exact_match`, `limit` | Drug targets | ICI targets |
+| `drugbank_get_pharmacology_by_drug_name_or_drugbank_id` | `query` (required), `case_sensitive`, `exact_match`, `limit` | Pharmacology | Drug pharmacology |
 | `search_clinical_trials` | `condition`, `intervention`, `query_term`, `pageSize` | `{total_count, studies}` | Active ICI trials |
 | `PubMed_search_articles` | `query`, `limit` | `{status, data, metadata}` | Literature evidence |
 
@@ -103,6 +103,6 @@
 | `q` | `query` | `MyGene_query_genes` |
 | `rsid` | `variant_id` | `EnsemblVEP_annotate_rsid` |
 | `gene_list=['BRAF']` | `gene_list='BRAF'` | `cBioPortal_get_mutations` |
-| 3 params | ALL 4 params required | All `drugbank_*` tools |
+| 4 params required | only `query` is required (`case_sensitive`, `exact_match`, `limit` are optional) | All `drugbank_*` tools |
 | no `species` | `species='homo_sapiens'` | `ensembl_lookup_gene` |
 | `genericName` | `drugName` | `OpenTargets_get_drug_id_description_by_name` |

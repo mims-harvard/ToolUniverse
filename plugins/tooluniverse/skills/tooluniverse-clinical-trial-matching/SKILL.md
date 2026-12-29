@@ -129,7 +129,7 @@ Phase 10: Report Synthesis
 
 | Tool | Key Parameters | Notes |
 |------|---------------|-------|
-| `search_clinical_trials` | `query_term` (REQ), `condition`, `intervention`, `pageSize` | Main search (ClinicalTrials.gov, U.S./global) |
+| `search_clinical_trials` | `query_term`, `condition`, `intervention`, `pageSize` (none required) | Main search (ClinicalTrials.gov, U.S./global) |
 | `search_clinical_trials` | `condition`, `intervention`, `limit` | Alternative search |
 | `get_clinical_trial_descriptions` | `nct_ids` (REQ, list), `description_type` (REQ, `brief` or `full`) | Full trial details |
 | `CTIS_search_trials` | `query` (REQ), `limit`, `page` | **EU/EEA trials** (EU CTIS register, since 2022) — complements ClinicalTrials.gov |
@@ -185,7 +185,7 @@ EGFR=19, BRAF=5, ALK=1, ABL1=4, KRAS=30, TP53=45, ERBB2=20, NTRK1=197, NTRK2=560
 ### Critical Parameter Notes
 
 1. **DrugBank tools**: only `query` is required; `case_sensitive`, `exact_match` and `limit` are optional
-2. **`search_clinical_trials`**: `query_term` is REQUIRED even for disease-only searches
+2. **`search_clinical_trials`**: nothing is required. `condition` alone is enough for a disease-only search
 3. **`ClinicalTrials_search_studies`**: takes no `action`; use `query_cond`, `query_intr`, `query_term`
 4. **CIViC `civic_search_variants`**: Does NOT filter by query - returns alphabetically
 5. **CIViC `civic_get_variants_by_gene`**: Takes CIViC gene ID (integer), NOT gene symbol

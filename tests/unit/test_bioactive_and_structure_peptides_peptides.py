@@ -14,6 +14,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+from tooluniverse import peptideatlas_tool
 from tooluniverse.peptideatlas_tool import (  # noqa: E402
     PeptideAtlasGetObservedPeptidesTool,
 )
@@ -102,7 +103,9 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["metadata"]["returned_count"], 1)
         self.assertEqual(result["metadata"]["biosequence_name"], "P02768")
-        self.assertEqual(result["metadata"]["atlas_build_id"], 572)
+        self.assertEqual(
+            result["metadata"]["atlas_build_id"], peptideatlas_tool._DEFAULT_BUILD_ID
+        )
         self.assertEqual(result["metadata"]["row_limit"], 5)
         first = result["data"][0]
         self.assertEqual(first["peptide_accession"], "PAp00000092")
@@ -113,7 +116,9 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
         # The PeptideAtlas-exact CGI params must be forwarded.
         sent = get.call_args.kwargs["params"]
         self.assertEqual(sent["biosequence_name_constraint"], "P02768")
-        self.assertEqual(sent["atlas_build_id"], 572)
+        self.assertEqual(
+            sent["atlas_build_id"], peptideatlas_tool._DEFAULT_BUILD_ID
+        )
         self.assertEqual(sent["output_mode"], "json")
         self.assertEqual(sent["apply_action"], "QUERY")
         self.assertEqual(sent["row_limit"], 5)
@@ -136,7 +141,13 @@ class TestPeptideAtlasGetObservedPeptides(unittest.TestCase):
         self.assertEqual(sent["row_limit"], 2)
 
     def test_string_args_coerced(self):
-        """String atlas_build_id / row_limit are coerced to ints."""
+        """String atlas_build_id / row_limit are coerced to ints.
+
+        The literal 572 here is deliberate: this asserts that a build the
+        caller passed as a string arrives as an int, not which build is
+        current. The two assertions above, which do concern the default,
+        read _DEFAULT_BUILD_ID so they cannot go stale with it.
+        """
         tool = PeptideAtlasGetObservedPeptidesTool({})
         with patch("tooluniverse.peptideatlas_tool.requests.get") as get:
             get.return_value = _mock_response(_BUILD_LEVEL)

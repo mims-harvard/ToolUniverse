@@ -1,7 +1,7 @@
 """
 PharmGKB_get_clinical_annotations
 
-Get clinical annotations showing gene-drug-phenotype relationships. Returns variant-level clinica...
+Get clinical annotations showing gene-drug-phenotype relationships, by annotation_id for one full...
 """
 
 from typing import Any, Optional, Callable
@@ -13,24 +13,30 @@ def PharmGKB_get_clinical_annotations(
     gene_id: Optional[str] = None,
     gene: Optional[str] = None,
     gene_symbol: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
-) -> dict[str, Any]:
+) -> list[Any] | dict[str, Any]:
     """
-    Get clinical annotations showing gene-drug-phenotype relationships. Returns variant-level clinica...
+    Get clinical annotations showing gene-drug-phenotype relationships, by annotation_id for one full...
 
     Parameters
     ----------
     annotation_id : str
-        PharmGKB clinical annotation ID (e.g., '1447954390'). Required for reliable r...
+        PharmGKB clinical annotation ID (e.g., '1447954390'). Returns one full annota...
     gene_id : str
-        PharmGKB Gene Accession ID (e.g., "PA128"). NOTE: Gene-based lookup is not su...
+        PharmGKB Gene Accession ID (e.g., 'PA128'). Lists every clinical annotation o...
     gene : str
-        NOT SUPPORTED: PharmGKB API requires a specific annotation_id (e.g. "14479543...
+        Gene symbol (e.g., 'CYP2C19'). Lists every clinical annotation on that gene.
     gene_symbol : str
-        Alias for gene — NOT SUPPORTED. See gene parameter.
+        Alias for gene.
+    limit : int
+        For a gene listing: how many annotations to return, 1-500. Default 50. The wh...
+    offset : int
+        For a gene listing: how many annotations to skip. Default 0. Use metadata.nex...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +46,7 @@ def PharmGKB_get_clinical_annotations(
 
     Returns
     -------
-    dict[str, Any]
+    list[Any] | dict[str, Any]
     """
     # Handle mutable defaults to avoid B006 linting error
 
@@ -52,6 +58,8 @@ def PharmGKB_get_clinical_annotations(
             "gene_id": gene_id,
             "gene": gene,
             "gene_symbol": gene_symbol,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

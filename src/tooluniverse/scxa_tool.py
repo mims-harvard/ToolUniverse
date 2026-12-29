@@ -13,6 +13,7 @@ No authentication required.
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .http_utils import get_through_server_errors
 from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
@@ -81,7 +82,9 @@ class SCExpressionAtlasTool(BaseTool):
     def _list_experiments(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """List all single-cell RNA-seq experiments with optional filtering."""
         url = f"{SCXA_BASE_URL}/experiments"
-        response = requests.get(url, timeout=self.timeout, headers=_HEADERS)
+        response = get_through_server_errors(
+            requests.get, url, timeout=self.timeout, headers=_HEADERS
+        )
         response.raise_for_status()
         raw = response.json()
 
@@ -192,7 +195,8 @@ class SCExpressionAtlasTool(BaseTool):
             url = f"{SCXA_BASE_URL}/experiments/{accession}/marker-genes/clusters"
             params = {"k": k}
 
-        response = requests.get(
+        response = get_through_server_errors(
+            requests.get,
             url, params=params, timeout=self.timeout, headers=_HEADERS
         )
         response.raise_for_status()
@@ -272,7 +276,8 @@ class SCExpressionAtlasTool(BaseTool):
             params["species"] = species
 
         url = f"{SCXA_BASE_URL}/search"
-        response = requests.get(
+        response = get_through_server_errors(
+            requests.get,
             url, params=params, timeout=self.timeout, headers=_HEADERS
         )
         response.raise_for_status()

@@ -1,7 +1,7 @@
 [
     {
         "name": "OPSIN_name_to_structure",
-        "description": "Convert a systematic (IUPAC) chemical name into a chemical structure using OPSIN, a deterministic grammar-based name parser hosted by EMBL-EBI. Returns SMILES, standard InChI, and standard InChIKey. Unlike a database name-lookup (e.g. Cactus/PubChem), OPSIN parses the name itself, so it resolves novel or uncommon systematic names that are absent from compound databases. Input must be a systematic/IUPAC name (e.g. '2-acetoxybenzoic acid', 'ethyl 4-aminobenzoate'); trade names and trivial names (e.g. 'aspirin', 'Tylenol') are not parseable and return parsed=false. No API key required.",
+        "description": "Convert a systematic (IUPAC) chemical name into a chemical structure using OPSIN, a deterministic grammar-based name parser hosted by EMBL-EBI. Returns SMILES, standard InChI, and standard InChIKey. Unlike a database name-lookup (e.g. Cactus/PubChem), OPSIN parses the name itself, so it resolves novel or uncommon systematic names that are absent from compound databases. Input must be a systematic/IUPAC name (e.g. '2-acetoxybenzoic acid', 'ethyl 4-aminobenzoate'); trade names and trivial names (e.g. 'aspirin', 'Tylenol') are not parseable and return parsed=false. An ambiguous but parseable name (e.g. 'dichloroethane') returns parsed=true with a 'warnings' list saying what OPSIN decided for itself, so treat the structure as one reading of the name. No API key required.",
         "parameter": {
             "type": "object",
             "properties": {
@@ -54,6 +54,13 @@
                     "null"
                   ],
                   "description": "Standard InChIKey"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Present only when OPSIN parsed the name but had to decide something the name left open, e.g. APPEARS_AMBIGUOUS for 'dichloroethane'. The structure is one reading of the name; metadata.note carries OPSIN's own wording."
                 }
               },
               "required": [

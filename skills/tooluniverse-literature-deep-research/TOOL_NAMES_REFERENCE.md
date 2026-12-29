@@ -10,11 +10,12 @@
 ```python
 'PubMed_search_articles'          # 35M+ papers - primary biomedical
 'PMC_search_papers'               # Full-text biomedical archive (NIH)
-'EuropePMC_search_articles'       # 42M+ European biomedical (use source='PPR' for preprints)
+'EuropePMC_search_articles'       # 42M+ European biomedical (put SRC:PPR in the query for preprints)
 'BioRxiv_get_preprint'            # Get bioRxiv preprint by DOI (not keyword search)
 'BioRxiv_list_recent_preprints'   # List recent preprints by subject area
 'MedRxiv_get_preprint'            # Get medRxiv preprint by DOI (not keyword search)
-# For preprint keyword search, use: EuropePMC_search_articles(source='PPR')
+# For preprint keyword search: EuropePMC_search_articles(query='SRC:PPR AND <terms>')
+# There is no source argument; the filter goes in the query itself.
 ```
 
 ### Computer Science

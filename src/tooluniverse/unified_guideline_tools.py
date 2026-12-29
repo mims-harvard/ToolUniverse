@@ -380,7 +380,10 @@ class NICEWebScrapingTool(BaseTool):
                         "title": title,
                         "url": url,
                         "summary": summary,
-                        "content": summary,  # Copy summary to content field
+                        # Always null: a search reads no guideline text. The
+                        # summary is in `summary`; NICE_Guideline_Full_Text has
+                        # the text. Kept as a key, null, like WHO_Guidelines_Search.
+                        "content": None,
                         "date": date,
                         "type": guideline_type,
                         "source": "NICE",
@@ -589,7 +592,10 @@ class PubMedGuidelinesTool(BaseTool):
                         "pmid": pmid,
                         "title": title,
                         "abstract": abstract_text,
-                        "content": abstract_text,  # Copy abstract to content field
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                         "authors": author_str,
                         "journal": article.get("source", ""),
                         "publication_date": article.get("pubdate", ""),
@@ -700,7 +706,10 @@ class EuropePMCGuidelinesTool(BaseTool):
                         "publication_date": result.get("firstPublicationDate", ""),
                         "publication_type": ", ".join(pub_types),
                         "abstract": abstract,
-                        "content": abstract,
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                         "is_guideline": True,  # the query admits nothing else
                         "url": url,
                         "source": "Europe PMC",
@@ -850,7 +859,10 @@ class TRIPDatabaseTool(BaseTool):
                     "title": title_elem.text if title_elem is not None else "",
                     "url": url,
                     "description": description_text,
-                    "content": description_text,  # Copy description to content field
+                    # Always null: whatever text this row has is in
+                    # `description`. Kept as a key, null, like
+                    # WHO_Guidelines_Search.
+                    "content": None,
                     "publication": (
                         publication_elem.text if publication_elem is not None else ""
                     ),
@@ -1549,7 +1561,11 @@ class OpenAlexGuidelinesTool(BaseTool):
                 # Extract information
                 title = work.get("title", "N/A")
                 year = work.get("publication_year", "N/A")
-                doi = work.get("doi", "")
+                # OpenAlex reports the DOI pre-resolved
+                # ("https://doi.org/10.1/x"), which made `doi` and the `url`
+                # built from it the same string. Report the bare DOI here and
+                # leave the resolver link to `url`.
+                doi = (work.get("doi") or "").replace("https://doi.org/", "")
                 openalex_id = work.get("id", "")
                 cited_by = work.get("cited_by_count", 0)
 
@@ -1629,16 +1645,10 @@ class OpenAlexGuidelinesTool(BaseTool):
                     has_guideline_keywords or has_guideline_concept
                 ) and len(title) > 20
 
-                # Build URL
-                url = (
-                    doi
-                    if doi and doi.startswith("http")
-                    else (
-                        f"https://doi.org/{doi.replace('https://doi.org/', '')}"
-                        if doi
-                        else openalex_id
-                    )
-                )
+                # Build URL. `doi` is bare here, so the resolver link lives
+                # only in this field; with no DOI the OpenAlex landing page is
+                # the only link there is.
+                url = f"https://doi.org/{doi}" if doi else openalex_id
 
                 # Only add if it's actually a guideline
                 if is_guideline:
@@ -1655,7 +1665,10 @@ class OpenAlexGuidelinesTool(BaseTool):
                         "is_guideline": is_guideline,
                         "source": "OpenAlex",
                         "abstract": abstract_text,
-                        "content": abstract_text,  # Copy abstract to content field
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                     }
 
                     guidelines.append(guideline)

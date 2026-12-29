@@ -1993,6 +1993,10 @@ class BaseRESTTool(BaseTool):
 
             # Inject an API key from a request credential (or environment fallback).
             # Config: {"env_var": "MY_API_KEY", "header": "x-api-key", "required": true}.
+            # `value_prefix` goes in front of the key, for the services that
+            # want a scheme rather than a bare value -- GeneNetwork answers
+            # every path with 401 and "Send your token as 'Authorization:
+            # Bearer <token>'", which "Authorization: <token>" does not satisfy.
             auth_header_cfg = self.tool_config.get("fields", {}).get("auth_header")
             api_key = ""
             if auth_header_cfg:
@@ -2015,7 +2019,8 @@ class BaseRESTTool(BaseTool):
                         ),
                     }
                 if api_key:
-                    custom_headers[header_name] = api_key
+                    prefix = auth_header_cfg.get("value_prefix", "")
+                    custom_headers[header_name] = f"{prefix}{api_key}"
 
             rate_limit_cfg = self.tool_config.get("fields", {}).get("rate_limit")
             if rate_limit_cfg:

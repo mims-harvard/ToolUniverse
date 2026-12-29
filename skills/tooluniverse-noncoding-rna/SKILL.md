@@ -182,7 +182,7 @@ GTEx_get_median_gene_expression(gene_symbol="MIR21")  # miRNA host gene expressi
 ### Phase 3: Disease Associations
 
 ```python
-DisGeNET_search_gene(query="MIR21")  # miR-21 disease associations
+DisGeNET_search_gene(gene="MIR21")  # miR-21 disease associations
 PubMed_search_articles(query="miR-21 biomarker cancer")
 ```
 

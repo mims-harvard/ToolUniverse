@@ -15,12 +15,23 @@ from .exact_match import NotOneRecord, the_one_named
 from .species_forms import TAXID, TAXID_OR_NAME, species_params, with_strains
 from .tool_registry import register_tool
 
-# EBI Search serves at most 1000 entries in one answer, and in this domain its
-# `start` cannot be relied on. For P04637 (942 hits, 2026-12-25): start=25&size=25
-# and start=100&size=100 are empty pages WITH the real hitCount, start=50&size=25
-# is a 500, and start=50&size=100 returns hits 100-149, not 50-99. One start=0
-# request is served in full and in a stable order, so every later page is cut
-# out of that.
+# The EBI Search domain these tools read. `intact` cannot page: for P04637
+# (942 hits) it answers start=0/1/5 with HTTP 200 and start=20/25/50 with HTTP
+# 500. `intact-interactions` answers start 0, 25, 50, 100, 500 and 900 with 200
+# and, measured against the whole 942-entry list, serves exactly the rows at
+# that offset; start=1000 is a 400. The two domains report the same hitCount
+# for every query tried (BRCA1 1432, P04637 942, TP53 1755, insulin 6620) and
+# the same entry shape, and `intact` already labels every entry it serves
+# "source": "intact-interactions".
+_EBI_SEARCH_DOMAIN = "https://www.ebi.ac.uk/ebisearch/ws/rest/intact-interactions"
+
+# EBI Search serves at most 1000 entries in one answer (start=1000 is a 400),
+# and the service still now and then answers one request with the body of
+# another: measured 2026-12-28, size=5&start=5 came back with 10 entries
+# (rows 0-9), size=5&start=10 with 15, and one of three identical
+# start=0&size=25 calls with 5 entries beside the real hitCount of 942. So
+# every page past the first is still cut locally out of one start=0 request,
+# and a short answer is asked for again, which is proof against both.
 _EBI_SEARCH_MAX_SIZE = 1000
 
 # How many interactions are read to decide which interactor a name means. In the
@@ -290,7 +301,8 @@ class IntActRESTTool(BaseTool):
         elif tool_name == "intact_get_complex_details":
             return self._get_complex_details(arguments)
         # Use EBI Search API as primary method since IntAct direct API is unreliable
-        # EBI Search has an 'intact' domain that works reliably
+        # EBI Search's 'intact-interactions' domain carries the same records and,
+        # unlike its 'intact' domain, answers an offset instead of a 500.
         if tool_name in [
             "intact_get_interactions",
             "intact_search_interactions",
@@ -441,7 +453,7 @@ class IntActRESTTool(BaseTool):
     ) -> Dict[str, Any]:
         """Use EBI Search API as fallback for IntAct queries"""
         try:
-            ebi_search_url = "https://www.ebi.ac.uk/ebisearch/ws/rest/intact"
+            ebi_search_url = _EBI_SEARCH_DOMAIN
             # Request the core interaction fields so entries carry the record
             # IntAct holds, not just its name. name+description alone (Feature-122A-002)
             # dropped the participants' accessions, the confidence score, the host
@@ -634,7 +646,7 @@ class IntActRESTTool(BaseTool):
                             else None
                         ),
                         "note": self._note(
-                            "Data retrieved via EBI Search API (IntAct domain). "
+                            "Data retrieved via EBI Search API (intact-interactions domain). "
                             "For detailed interactor info, use IntAct website.",
                             id_note,
                             species_note,
@@ -655,15 +667,15 @@ class IntActRESTTool(BaseTool):
                         "count": len(entries),
                         "hitCount": hit_count,
                         "note": self._note(
-                            "Data retrieved via EBI Search API (IntAct domain).",
+                            "Data retrieved via EBI Search API (intact-interactions domain).",
                             size_note,
                         ),
                     },
                 }
 
-            note = "Data retrieved via EBI Search API (IntAct domain). Use interaction_ids to get details with intact_get_interaction_details or intact_get_interaction_network."
+            note = "Data retrieved via EBI Search API (intact-interactions domain). Use interaction_ids to get details with intact_get_interaction_details or intact_get_interaction_network."
             if tool_name == "intact_get_interactions_by_organism":
-                note = "Interactions retrieved via EBI Search API (IntAct domain) filtered by organism taxonomy ID. Use interaction_ids to get detailed interaction information."
+                note = "Interactions retrieved via EBI Search API (intact-interactions domain) filtered by organism taxonomy ID. Use interaction_ids to get detailed interaction information."
 
             return {
                 "status": "success",

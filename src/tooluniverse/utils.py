@@ -7,6 +7,11 @@ import stat
 import time
 import sys
 from typing import Dict, Any, Union, List, Optional
+
+from .logging_config import get_logger
+
+logger = get_logger(__name__)
+
 # Heavy optional dependencies — imported lazily inside the functions that need
 # them so that `import tooluniverse` does not pay their cost at startup.
 
@@ -646,6 +651,77 @@ def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
         "data": data,
         **top,
     }
+
+
+def lift_query_fixed_fields(
+    rows: List[Dict[str, Any]],
+    fields: Any,
+) -> tuple:
+    """Lift fields the caller's own query fixed out of the rows.
+
+    A long answer that repeats the caller's own query -- the study accession on
+    every one of its associations, the gene symbol on every tissue, the disease
+    on every experiment -- spends its room restating what the caller already
+    knows. On the hosted service one answer is capped at 50,000 characters, so
+    the repetition is what pushes real records out of the answer.
+
+    ``fields`` names fields the CALLER has established are constant *by
+    construction* for this request: ``gwas_get_associations_for_study`` was
+    given the study accession, so every association it returns carries that
+    accession, on every answer to that shape of call, for ever. The rows are
+    never inspected to decide.
+
+    That distinction is the whole point. An earlier version of this helper
+    lifted a field whenever every row of the answer at hand happened to agree,
+    which made the row shape depend on the data: a caller reading
+    ``row["host_type"]`` worked while they queried broadly and raised
+    ``KeyError`` the first time they asked something narrow enough for the
+    rows to agree -- the common case, and the one nothing marked. Deciding from
+    the query instead gives a shape that is knowable before the request, the
+    same on every answer to that call, and statable in the return schema, so a
+    program can be written against it.
+
+    Where a field is constant only by accident, leave it on the rows. The
+    characters that costs are the price of a shape a caller can rely on.
+
+    Args:
+        rows: The answer's rows. Returned unchanged if empty, or if any entry
+            is not a dict.
+        fields: Field names the request fixed. A field no row carries is
+            skipped.
+
+    Returns:
+        tuple: ``(rows, lifted)`` -- the rows without the lifted fields, and a
+        dict of the lifted ``field: value`` pairs. ``lifted`` is empty when
+        none of the fields was present, and then ``rows`` is the list that was
+        passed in.
+    """
+    if not rows or not all(isinstance(row, dict) for row in rows):
+        return rows, {}
+
+    lifted: Dict[str, Any] = {}
+    for field in fields:
+        present = [row[field] for row in rows if field in row]
+        if not present:
+            continue
+        value = present[0]
+        if any(other != value for other in present[1:]):
+            # The caller said the request fixed this field and the service
+            # disagreed. Lifting one of the values would report the wrong one,
+            # so the rows keep it and the caller's claim is what needs fixing.
+            logger.warning(
+                "%s was lifted as query-fixed but holds more than one value in "
+                "this answer; leaving it on the rows",
+                field,
+            )
+            continue
+        lifted[field] = value
+    if not lifted:
+        return rows, {}
+    return (
+        [{k: v for k, v in row.items() if k not in lifted} for row in rows],
+        lifted,
+    )
 
 
 def get_parameter_schema(tool_config: Dict[str, Any]) -> Dict[str, Any]:

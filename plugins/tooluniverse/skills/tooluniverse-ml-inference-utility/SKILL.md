@@ -188,14 +188,15 @@ Use single-word or short-phrase queries for `search` — live-tested,
 multi-word phrases like `"esm2 protein language model"` return zero results
 (the Hub API does substring/token matching, not fuzzy semantic search), while
 `"esm2"` alone or `"bert"` with `pipeline_tag`/`library` filters return real
-results. Verified live: `search_models({"search": "esm2"})` returns real ESM2
-checkpoints (`facebook/esm2_t6_8M_UR50D`, `facebook/esm2_t48_15B_UR50D`, ...)
-with real download/like counts; `get_model({"author": "facebook",
-"model_name": "esm2_t6_8M_UR50D"})` returns full config including its mask
-token convention (`<mask>`, confirmed in `widgetData`); `search_datasets({
-"search": "genomics"})` returns real TREC-genomics IR datasets.
+results. Verified live: `HuggingFace_search_models({"search": "esm2"})` returns
+real ESM2 checkpoints (`facebook/esm2_t6_8M_UR50D`,
+`facebook/esm2_t48_15B_UR50D`, ...) with real download/like counts;
+`HuggingFace_get_model({"author": "facebook", "model_name":
+"esm2_t6_8M_UR50D"})` returns full config including its mask token convention
+(`<mask>`, confirmed in `widgetData`); `HuggingFace_search_datasets({"search":
+"genomics"})` returns real TREC-genomics IR datasets.
 
-**Workflow**: use `HuggingFace_search_models`/`search_datasets` first to find
+**Workflow**: use `HuggingFace_search_models`/`HuggingFace_search_datasets` first to find
 or confirm a `model_id` (especially to check `pipeline_tag`, `library_name`,
 license, and gating status before spending an `HFInference_*` call on it),
 then feed that `model_id` into the matching `HFInference_*` tool above to

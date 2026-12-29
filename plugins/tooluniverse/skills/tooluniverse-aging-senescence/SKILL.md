@@ -85,8 +85,12 @@ gwas_get_snps_for_gene(gene_symbol="FOXO3")
 # For trait queries — note "longevity" is not a standard EFO term; try "lifespan" or specific diseases
 gwas_search_associations(query="telomere length")
 
-# OpenTargets aggregated evidence
-OpenTargets_get_associated_targets_by_disease_efoId(efoId="EFO_0004847", limit=20)
+# OpenTargets aggregated evidence. Pass the MONDO id of a specific age-related
+# disease: Open Targets moved its disease graph to MONDO and the old EFO_* disease
+# ids return null. EFO_0004847 ("age at onset") does resolve, but it is a
+# measurement trait, not a disease -- its top associations are OCA2 and FLG, not
+# longevity genes, so do not use it as a stand-in for ageing.
+OpenTargets_get_associated_targets_by_disease_efoId(efoId="MONDO_0004975", size=20)  # Alzheimer disease
 
 # Essential for centenarian studies not in GWAS Catalog
 PubMed_search_articles(query="FOXO3 GWAS longevity centenarian meta-analysis")

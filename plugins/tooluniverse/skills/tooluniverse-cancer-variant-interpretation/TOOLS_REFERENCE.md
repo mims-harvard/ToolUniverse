@@ -227,7 +227,7 @@ Every row comes back in one call; there is no size or page parameter.
 ### search_clinical_trials
 **Purpose**: Search ClinicalTrials.gov
 **Parameters**:
-- `query_term` (string, REQUIRED): Search query
+- `query_term` (string, optional): Search query; `condition` alone also works
 - `condition` (string): Disease/condition
 - `intervention` (string): Drug/intervention
 - `pageSize` (integer): Max results (default 10, max 1000)

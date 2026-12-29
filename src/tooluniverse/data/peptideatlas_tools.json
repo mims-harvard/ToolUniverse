@@ -2,7 +2,7 @@
   {
     "name": "PeptideAtlas_get_observed_peptides",
     "type": "PeptideAtlasGetObservedPeptidesTool",
-    "description": "Query PeptideAtlas (SBEAMS PeptideAtlas, ISB) for the mass-spectrometry-OBSERVED peptides of a protein/gene, the canonical record of which tryptic peptides have actually been seen in MS proteomics experiments and how often. Constrain by a UniProt accession or biosequence name (biosequence_name), or omit it to sample the whole build. Each record returns: peptide_accession (PAp...), peptide_sequence, n_observations (spectral count across the atlas), n_samples (number of samples), best_probability (PeptideProphet), empirical_proteotypic_score, SSRCalc_relative_hydrophobicity, n_protein_mappings, n_genome_locations, is_exon_spanning, protease_ids, and is_subpeptide_of. Distinct from sequence-derived peptide-coverage tools: PeptideAtlas adds empirical observation frequency and proteotypic scoring. Keyless public CGI; default build is Human 2024-01 (atlas_build_id=572).",
+    "description": "Query PeptideAtlas (SBEAMS PeptideAtlas, ISB) for the mass-spectrometry-OBSERVED peptides of a protein/gene, the canonical record of which tryptic peptides have actually been seen in MS proteomics experiments and how often. Constrain by a UniProt accession or biosequence name (biosequence_name), or omit it to sample the whole build. Each record returns: peptide_accession (PAp...), peptide_sequence, n_observations (spectral count across the atlas), n_samples (number of samples), best_probability (PeptideProphet), empirical_proteotypic_score, SSRCalc_relative_hydrophobicity, n_protein_mappings, n_genome_locations, is_exon_spanning, protease_ids, and is_subpeptide_of. Distinct from sequence-derived peptide-coverage tools: PeptideAtlas adds empirical observation frequency and proteotypic scoring. Keyless public CGI; default build is Human 2026-01 (atlas_build_id=607).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -12,7 +12,7 @@
         },
         "atlas_build_id": {
           "type": ["integer", "string"],
-          "description": "PeptideAtlas build to query. Default 572 (Human 2024-01)."
+          "description": "PeptideAtlas build to query. Default 607 (Human 2026-01)."
         },
         "row_limit": {
           "type": ["integer", "string"],

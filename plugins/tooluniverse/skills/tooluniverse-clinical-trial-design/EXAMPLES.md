@@ -125,7 +125,7 @@ print(f"Enrollment timeline: {target_n / (monthly_enrollment * sites):.1f} month
 **Expected Output**:
 ```
 Disease: non-small cell lung cancer
-EFO ID: EFO_0003060
+Open Targets disease ID: MONDO_0005233
 
 EGFR L858R variants found: 12
 
