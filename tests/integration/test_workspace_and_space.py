@@ -549,7 +549,25 @@ class TestSMCPWorkspaceParam:
 
 
 class TestRegisterToolConfigs:
-    """Tests for the sub-package tool config registry."""
+    """Tests for the sub-package tool config registry.
+
+    The registry is module-level state, shared by everything that loads tools
+    in the same process. Registering a test config and leaving it there put a
+    tool with no ``parameter`` block into every later ``load_tools()`` of that
+    process: measured, it made
+    ``test_tool_record.py::test_custom_listing_pages_and_names_the_fields_that_no_tool_has``
+    fail with ``KeyError: 'parameter'``, in a shard where this file happened to
+    run first, for a defect in neither test. The fixture below puts the
+    registry back.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _registry_is_restored(self):
+        from tooluniverse.tool_registry import _list_config_registry
+
+        before = list(_list_config_registry)
+        yield
+        _list_config_registry[:] = before
 
     def test_register_tool_configs_adds_to_registry(self):
         from tooluniverse.tool_registry import (
