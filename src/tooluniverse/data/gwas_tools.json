@@ -2168,7 +2168,7 @@
   {
     "type": "GWASAssociationsForStudy",
     "name": "gwas_get_associations_for_study",
-    "description": "Get all associations for a specific study, sorted by p-value.",
+    "description": "Get all associations for a specific study, sorted by p-value. The fields that every association of one study repeats - accession_id, pubmed_id, first_author, reported_trait, efo_traits, bg_efo_traits - are reported once in metadata.study instead of on every row; association fields this study happens to report identically throughout (beta \"-\" on an odds-ratio study, multi_snp_haplotype false) are reported once in metadata.same_in_every_association. metadata.fields_reported_once names every field that moved. Anything that differs between associations stays on the row, so each field is in exactly one of the two places.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -2227,28 +2227,30 @@
                       "type": "string"
                     }
                   }
-                }
+                },
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "reported_trait": {
                 "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "accession_id": {
                 "type": "string",
-                "description": "Study accession ID"
+                "description": "Study accession ID. Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "pubmed_id": {
                 "type": [
                   "string",
                   "integer"
                 ],
-                "description": "PubMed reference (can be string or integer)"
+                "description": "PubMed reference (can be string or integer). Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "first_author": {
                 "type": "string",
-                "description": "First author name"
+                "description": "First author name. Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns."
               },
               "snp_effect_allele": {
                 "type": "array",
@@ -2351,6 +2353,13 @@
                   "null"
                 ],
                 "description": "True when the association is an interaction between variants, so neither variant alone carries the effect."
+              },
+              "bg_efo_traits": {
+                "type": "array",
+                "description": "Always reported once in metadata.study, never on the row: this call names one study, so this value is the same for every association it returns.",
+                "items": {
+                  "type": "object"
+                }
               }
             }
           }

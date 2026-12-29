@@ -12,6 +12,7 @@ def ENCODE_list_files(
     file_type: Optional[str] = None,
     assay_title: Optional[str] = None,
     limit: Optional[int] = 10,
+    fields: Optional[list[str] | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def ENCODE_list_files(
         Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histo...
     limit : int
         Maximum number of results to return (1–100).
+    fields : list[str] | str
+        Which fields each record carries, as ENCODE's own field paths (e.g. 'accessio...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def ENCODE_list_files(
             "file_type": file_type,
             "assay_title": assay_title,
             "limit": limit,
+            "fields": fields,
         }.items()
         if v is not None
     }
