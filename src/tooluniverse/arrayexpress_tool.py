@@ -69,6 +69,30 @@ def _filed_under(species: Any, also: Sequence[str] = ()) -> str:
     return "({})".format(" OR ".join(f'organism:"{n}"' for n in names))
 
 
+def _identifiers(qualifier: Dict[str, Any]) -> Tuple[str, ...]:
+    """The samples a table row stands for, from one of its qualifiers.
+
+    BioStudies names them only as the qualifier the web page links with: a
+    ``search`` qualifier holds the row's raw data files as a quoted search
+    expression (``"a.txt" OR "b.txt"``), a ``url`` qualifier the ENA sample
+    accessions as the tail of a browser link. Both are unpacked into plain
+    identifiers; any other qualifier is a term reference, not a sample.
+    """
+    name = (qualifier.get("name") or "").lower()
+    value = str(qualifier.get("value") or "").strip()
+    if not value:
+        return ()
+    if name == "search":
+        parts = [part.strip().strip('"') for part in value.split(" OR ")]
+        return tuple(part for part in parts if part)
+    if name == "url":
+        head, sep, tail = value.rpartition("/")
+        if sep and "," in tail:
+            return tuple(part.strip() for part in tail.split(",") if part.strip())
+        return (value,)
+    return ()
+
+
 def _leading_name(text: str) -> Optional[str]:
     """``'Clostridium difficile'`` from ``'Clostridium difficile (Hall ...) 1938'``.
 
@@ -440,17 +464,33 @@ class ArrayExpressRESTTool(BaseTool):
 
             elif tool_name == "arrayexpress_get_experiment_samples":
                 # Extract samples from BioStudies study
-                samples = []
-                if "section" in data:
-                    section = data.get("section", {})
-                    samples = self._extract_samples_from_section(section)
-
-                return {
+                section = data.get("section") or {}
+                samples = self._extract_samples_from_section(section)
+                factors = self._extract_rows_from_section(section, {"factors table"})
+                declared = self._declared_sample_count(section)
+                answer = {
                     "status": "success",
                     "data": samples,
                     "count": len(samples),
                     "url": response.url,
                 }
+                if declared is not None:
+                    answer["declared_sample_count"] = declared
+                # The experimental factor rows are a second table of the same
+                # shape, under "Experimental Factors" rather than "Source
+                # Characteristics". The extractor matched only the latter, so
+                # the factors this tool's description promises were dropped
+                # (10 of 20 arrayexpress accessions measured on 2026-12-29
+                # carry them). They are a separate grouping of the same
+                # samples, so they are a separate list and not mixed in.
+                if factors:
+                    answer["experimental_factor_groups"] = factors
+                answer["note"] = self._sample_note(section, samples, factors, declared)
+                if not samples and not factors:
+                    answer["study_characteristics"] = self._study_level_attributes(
+                        section
+                    )
+                return answer
 
             else:
                 # Generic response
@@ -525,44 +565,176 @@ class ArrayExpressRESTTool(BaseTool):
 
         return files
 
+    @classmethod
+    def _iter_subsections(cls, section: Dict[str, Any]):
+        """Every subsection of ``section``; BioStudies nests them as lists."""
+        groups = section.get("subsections")
+        if not isinstance(groups, list):
+            return
+        for group in groups:
+            if isinstance(group, dict):
+                yield group
+            elif isinstance(group, list):
+                for one in group:
+                    if isinstance(one, dict):
+                        yield one
+
+    @classmethod
+    def _iter_sections(cls, section: Dict[str, Any]):
+        """``section`` and, depth first, every section under it."""
+        if not isinstance(section, dict):
+            return
+        yield section
+        for child in cls._iter_subsections(section):
+            yield from cls._iter_sections(child)
+
+    @staticmethod
+    def _row(attributes: Any) -> Dict[str, Any]:
+        """One table row as name -> value, keeping what BioStudies qualifies.
+
+        Each attribute may carry ``valqual`` name/value pairs, and for a
+        characteristics or factors row those are the only place the samples the
+        row stands for are named: a ``search`` qualifier lists the row's raw
+        data files, a ``url`` qualifier the ENA sample accessions. They were
+        dropped, so a row reading "No. of Samples: 480" named none of its 480
+        samples. A repeated attribute name used to overwrite the earlier value;
+        the values are joined instead.
+        """
+        row: Dict[str, Any] = {}
+        identifiers: list = []
+        for attr in attributes if isinstance(attributes, list) else []:
+            if not isinstance(attr, dict):
+                continue
+            name = attr.get("name", "")
+            value = attr.get("value", "")
+            if name in row and row[name] not in (None, ""):
+                row[name] = f"{row[name]}; {value}"
+            else:
+                row[name] = value
+            for qualifier in attr.get("valqual") or []:
+                if not isinstance(qualifier, dict):
+                    continue
+                for one in _identifiers(qualifier):
+                    if one not in identifiers:
+                        identifiers.append(one)
+        if row and identifiers:
+            row["Sample Identifiers"] = identifiers
+        return row
+
+    @classmethod
+    def _extract_rows_from_section(cls, section: Dict[str, Any], types: set) -> list:
+        """Every row of the tables whose section type is in ``types``."""
+        rows = []
+        for one in cls._iter_sections(section):
+            if (one.get("type") or "").lower() in types:
+                row = cls._row(one.get("attributes"))
+                if row:
+                    rows.append(row)
+        return rows
+
     def _extract_samples_from_section(self, section: Dict[str, Any]) -> list:
-        """Extract sample information from a BioStudies section"""
-        samples = []
+        """Extract sample information from a BioStudies section
 
-        # Fix-R14C-2: the literal "Samples" section is just a wrapper
-        # carrying aggregate summary attributes (e.g. "Sample count", plus
-        # one "Experimental Factors" attribute per factor -- which the dict
-        # build below collapses to just the last one on name collision) --
-        # not per-sample data. Confirmed live via the raw BioStudies API
-        # (E-GEOD-33447) that the actual per-sample-group records live one
-        # level deeper, under a "Source Characteristics" subsection, as
-        # "Characteristics Table" entries (one per distinct combination of
-        # characteristics, e.g. age/tissue). Match those instead of the
-        # aggregate wrapper; "sample" (singular) is kept for any submission
-        # that uses that type directly on an individual record.
-        section_type = section.get("type", "")
-        if section_type.lower() in ["sample", "characteristics table"]:
-            # Extract sample attributes
-            if "attributes" in section and isinstance(section["attributes"], list):
-                sample_data = {}
-                for attr in section["attributes"]:
-                    if isinstance(attr, dict):
-                        sample_data[attr.get("name", "")] = attr.get("value", "")
-                if sample_data:
-                    samples.append(sample_data)
+        Fix-R14C-2: the literal "Samples" section is just a wrapper carrying
+        aggregate summary attributes (e.g. "Sample count"), not per-sample
+        data. Confirmed live via the raw BioStudies API (E-GEOD-33447) that
+        the actual per-sample-group records live one level deeper, under a
+        "Source Characteristics" subsection, as "Characteristics Table"
+        entries (one per distinct combination of characteristics, e.g.
+        age/tissue). Match those instead of the aggregate wrapper; "sample"
+        (singular) is kept for any submission that uses that type directly on
+        an individual record.
+        """
+        return self._extract_rows_from_section(
+            section, {"sample", "characteristics table"}
+        )
 
-        # Look for subsections that might contain sample data
-        # Note: BioStudies subsections can be a list of lists
-        if "subsections" in section and isinstance(section["subsections"], list):
-            for subsection_group in section["subsections"]:
-                # Handle both list of dicts and list of lists
-                if isinstance(subsection_group, list):
-                    for subsection in subsection_group:
-                        if isinstance(subsection, dict):
-                            samples.extend(
-                                self._extract_samples_from_section(subsection)
-                            )
-                elif isinstance(subsection_group, dict):
-                    samples.extend(self._extract_samples_from_section(subsection_group))
+    @classmethod
+    def _declared_sample_count(cls, section: Dict[str, Any]) -> Optional[int]:
+        """The experiment's own "Sample count", from its "Samples" wrapper.
 
-        return samples
+        A characteristics or factors row stands for a whole group of samples,
+        so the number of rows is not the number of samples: E-MTAB-6819 has
+        1344 samples in 4 characteristics rows, and E-GEOD-40576 194 in 4.
+        Without this number an answer of 4 rows read as 4 samples.
+        """
+        for one in cls._iter_sections(section):
+            if (one.get("type") or "").lower() != "samples":
+                continue
+            for attr in one.get("attributes") or []:
+                if not isinstance(attr, dict):
+                    continue
+                if (attr.get("name") or "").lower() == "sample count":
+                    try:
+                        return int(str(attr.get("value")).strip())
+                    except (TypeError, ValueError):
+                        return None
+        return None
+
+    @classmethod
+    def _sdrf_file(cls, section: Dict[str, Any]) -> Optional[str]:
+        """The experiment's SDRF file name, the real per-sample table."""
+        for one in cls._iter_sections(section):
+            for file_obj in cls._iter_file_dicts(one.get("files") or []):
+                path = str(file_obj.get("path") or file_obj.get("name") or "")
+                if path.lower().endswith(".sdrf.txt"):
+                    return path
+        return None
+
+    @classmethod
+    def _study_level_attributes(cls, section: Dict[str, Any]) -> list:
+        """The "Source Characteristics"/"Experimental Factors" own attributes.
+
+        An experiment with no rows still describes its samples here, as one
+        name/value pair per distinct value (Organism 'Homo sapiens', Organism
+        part 'kidney tubule'). Answering with an empty list instead reported
+        "no samples" for an experiment that declares 85 of them.
+        """
+        wanted = {"source characteristics", "experimental factors", "samples"}
+        found = []
+        for one in cls._iter_sections(section):
+            if (one.get("type") or "").lower() not in wanted:
+                continue
+            for attr in one.get("attributes") or []:
+                if not isinstance(attr, dict):
+                    continue
+                name, value = attr.get("name", ""), attr.get("value", "")
+                if name and value and {"name": name, "value": value} not in found:
+                    found.append({"name": name, "value": value})
+        return found
+
+    @classmethod
+    def _sample_note(
+        cls,
+        section: Dict[str, Any],
+        samples: list,
+        factors: list,
+        declared: Optional[int],
+    ) -> str:
+        """What the rows are, and where the per-sample table actually is."""
+        sdrf = cls._sdrf_file(section)
+        where = (
+            f"the experiment's SDRF file {sdrf}"
+            if sdrf
+            else "the experiment's SDRF (sample and data relationship) file"
+        )
+        listed = (
+            f"{declared} samples"
+            if declared is not None
+            else "the experiment's samples"
+        )
+        if not samples and not factors:
+            return (
+                "This experiment's BioStudies record carries no per-sample "
+                "table: only the study-level values in study_characteristics. "
+                f"The rows for {listed}, one per sample, are in {where}, which "
+                "arrayexpress_get_experiment_files lists for download."
+            )
+        return (
+            "Each row is a group, not a sample: BioStudies gives one row per "
+            "distinct combination of values and says in 'No. of Samples' how "
+            f"many samples it covers, so {len(samples)} characteristics rows "
+            f"and {len(factors)} factor rows describe {listed}. The per-sample "
+            f"rows, one per sample, are in {where}, which "
+            "arrayexpress_get_experiment_files lists for download."
+        )

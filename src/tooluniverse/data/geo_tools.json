@@ -455,7 +455,7 @@
   {
     "type": "GEORESTTool",
     "name": "geo_list_supplementary_files",
-    "description": "List the actual downloadable supplementary/raw files of a GEO Series (GSE) or Sample (GSM), with per-file name, byte size, type, modification time, and a direct download URL. GEO's E-utilities esummary only reports a type code and the base FTP directory, never the per-file manifest. For a Series this reads the structured suppl/filelist.txt TSV (Archive/File, Name, Time, Size, Type); for a Sample (no filelist.txt) it parses the suppl/ directory listing. Example: GSE42657 returns GSE42657_RAW.tar (TAR, 71680 bytes) and GPL8179_humanMI_V2_R0_XS0000124-MAP.txt.gz (TXT). Keyless; no NCBI API key required.",
+    "description": "List the actual downloadable supplementary/raw files of a GEO Series (GSE) or Sample (GSM), with per-file name, size, type, modification time, and a direct download URL. GEO's E-utilities esummary only reports a type code and the base FTP directory, never the per-file manifest. Two routes: a Series that publishes a suppl/filelist.txt TSV (Archive/File, Name, Time, Size, Type) is read from it, with exact byte sizes; a Series without one (about a third of them) and every Sample is read from the suppl/ directory listing, where size is the rounded text the listing shows ('1.8M') and there is no Archive/File column, and data.note says so. Example: GSE42657 returns GSE42657_RAW.tar (TAR, 71680 bytes) and GPL8179_humanMI_V2_R0_XS0000124-MAP.txt.gz (TXT); GSE131907, which has no filelist.txt, returns its 6 matrix and annotation files. Keyless; no NCBI API key required.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -477,6 +477,9 @@
       },
       {
         "accession": "GSE1000"
+      },
+      {
+        "accession": "GSE131907"
       }
     ],
     "label": [
@@ -501,22 +504,26 @@
                 "type": "object",
                 "properties": {
                   "kind": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "'Archive' or 'File' from filelist.txt. Always 'File' on the directory-listing route, which has no such column."
                   },
                   "name": {
                     "type": "string"
                   },
                   "modified": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "From filelist.txt: 'MM/DD/YYYY HH:MM:SS'. From the directory listing: 'YYYY-MM-DD HH:MM'."
                   },
                   "size": {
                     "type": [
                       "integer",
                       "string"
-                    ]
+                    ],
+                    "description": "An integer byte count on the filelist.txt route. On the directory-listing route it is the rounded text the listing prints ('19K', '1.8M', '2.9G'), not an exact byte count; data.note says when that route was used."
                   },
                   "type": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "File type from filelist.txt (TAR, TXT, CSV...). Absent on the directory-listing route, which does not report it."
                   },
                   "download_url": {
                     "type": "string"
@@ -526,6 +533,10 @@
             },
             "file_count": {
               "type": "integer"
+            },
+            "note": {
+              "type": "string",
+              "description": "Present only when a Series had no suppl/filelist.txt and the suppl/ directory listing was read instead: it names what that route does not carry."
             }
           },
           "not": {
