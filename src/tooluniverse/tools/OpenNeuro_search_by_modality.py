@@ -25,7 +25,7 @@ def OpenNeuro_search_by_modality(
     modality : str
         Imaging modality, any case: 'MRI' (includes fMRI), 'EEG', 'iEEG', 'MEG', 'PET...
     first : int
-        Number of datasets to return (default 10, max 25)
+        Number of datasets to return (default 10, max 100: OpenNeuro's dataset connec...
     after : str
         Opaque continuation cursor from metadata.next_cursor.
     stream_callback : Callable, optional

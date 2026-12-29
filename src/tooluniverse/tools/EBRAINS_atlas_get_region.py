@@ -27,7 +27,7 @@ def EBRAINS_atlas_get_region(
     parcellation_id : str
         Parcellation @id the region belongs to.
     space_id : str
-        Optional reference-space @id to resolve region location in that space.
+        Optional reference-space @id to resolve the region's location in that space, ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

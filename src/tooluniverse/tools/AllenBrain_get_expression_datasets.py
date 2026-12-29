@@ -1,7 +1,7 @@
 """
 AllenBrain_get_expression_datasets
 
-Get Allen Mouse Brain ISH expression datasets for a gene with exact RMA row pagination. Failed ex...
+Get Allen Brain Atlas expression datasets (SectionDataSets) for a gene with exact RMA row paginat...
 """
 
 from typing import Any, Optional, Callable
@@ -19,14 +19,14 @@ def AllenBrain_get_expression_datasets(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get Allen Mouse Brain ISH expression datasets for a gene with exact RMA row pagination. Failed ex...
+    Get Allen Brain Atlas expression datasets (SectionDataSets) for a gene with exact RMA row paginat...
 
     Parameters
     ----------
     gene_acronym : str
         Gene symbol/acronym, matched exactly; if nothing matches exactly the search i...
     product_id : int
-        Product ID for the dataset type. 1=Mouse Brain ISH, 2=Mouse Brain microarray....
+        Allen product id, which fixes the species as well as the assay. From Allen's ...
     num_rows : int
         Results per page (1-2000).
     start_row : int
