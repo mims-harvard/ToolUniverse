@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def OpenNIH_institution_concentration(
     fiscal_year_start: Optional[int] = None,
     fiscal_year_end: Optional[int] = None,
+    ic: Optional[str] = None,
+    combine_families: Optional[bool] = False,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,6 +27,10 @@ def OpenNIH_institution_concentration(
         First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
         Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
+    ic : str
+        Narrow the scope to one NIH Institute/Center. An abbreviation such as NCI or ...
+    combine_families : bool
+        Group institutions with similar names in the same state into one family befor...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -44,6 +50,8 @@ def OpenNIH_institution_concentration(
         for k, v in {
             "fiscal_year_start": fiscal_year_start,
             "fiscal_year_end": fiscal_year_end,
+            "ic": ic,
+            "combine_families": combine_families,
         }.items()
         if v is not None
     }

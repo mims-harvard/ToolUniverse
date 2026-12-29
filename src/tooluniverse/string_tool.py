@@ -3,7 +3,8 @@
 import requests
 from typing import Any, Dict, List
 from .base_tool import BaseTool
-from .species_forms import TAXID_INT, species_params
+from .species_forms import FORMS, TAXID_INT, species_params
+from .species_rest_tool import SpeciesRESTTool
 from .tool_registry import register_tool
 
 STRING_BASE_URL = "https://string-db.org/api"
@@ -402,3 +403,280 @@ class STRINGRESTTool(BaseTool):
                 # the caller both names rather than guessing one.
                 row["partner"] = None
         return rows
+
+
+@register_tool("STRINGNetworkTool")
+class STRINGNetworkTool(SpeciesRESTTool):
+    """A STRING network tool that names what each submitted identifier became.
+
+    STRING resolves every submitted identifier before it builds a network, and
+    the network response says nothing about that step. Two things are lost:
+
+    * **An identifier STRING does not know is dropped in silence.** Measured
+      live on 2026-12-29, ``STRING_get_network`` with
+      ``identifiers='BRCA1\\rBRCA2\\rNOTAGENE123'`` and ``limit=0`` answered
+      ``status: success`` with one edge between BRCA1 and BRCA2 -- three
+      proteins in, two out, and nothing marking the third as absent.
+      ``STRING_get_interaction_partners`` with ``'TP53\\rNOTAGENE123'`` answered
+      2,396 partners of TP53, also as a plain success. (A single unknown
+      identifier does 404, so only the mixed case is quiet, which is the case a
+      batch is in.)
+    * **An identifier that resolved to another protein is never named as
+      such.** ``MLL`` resolves to ``KMT2A``; the edges say KMT2A and no part of
+      the answer says the caller's MLL is that row. With ``limit > 0`` the
+      response also holds neighbours, so a name in a row is not evidence that
+      it was a query.
+
+    STRING's ``/json/get_string_ids`` is the only response that carries the
+    ``queryIndex`` -> submitted-identifier correspondence, so the coverage block
+    is built from it -- but only when the network response cannot answer on its
+    own. When every submitted identifier appears verbatim as an endpoint of a
+    returned edge, nothing was renamed and nothing was dropped, and no extra
+    request is made.
+    """
+
+    def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        result = super().run(arguments)
+        if not isinstance(result, dict) or result.get("status") != "success":
+            return result
+        if not isinstance(arguments, dict):
+            return result
+        return self._annotate_query_coverage(result, arguments)
+
+    @staticmethod
+    def _submitted(arguments: Dict[str, Any]) -> List[str]:
+        """The identifiers as submitted, in the order STRING indexes them.
+
+        ``queryIndex`` is a 0-based offset into the list posted to STRING, so
+        the split has to match the separator the configs document: a carriage
+        return, its percent-encoding, or a newline. Splitting on whitespace --
+        which `_label_partners` does for a different purpose -- would break
+        every identifier that contains a space.
+        """
+        raw = arguments.get("identifiers")
+        if isinstance(raw, list):
+            return [str(part).strip() for part in raw if str(part).strip()]
+        if raw is None:
+            return []
+        joined = str(raw).replace("%0d", "\r").replace("\n", "\r")
+        return [part.strip() for part in joined.split("\r") if part.strip()]
+
+    @staticmethod
+    def _network_names(rows: Any) -> set:
+        """Every protein name and STRING id that appears on a returned edge."""
+        names = set()
+        if not isinstance(rows, list):
+            return names
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            for key in (
+                "stringId_A",
+                "stringId_B",
+                "preferredName_A",
+                "preferredName_B",
+            ):
+                value = row.get(key)
+                if value:
+                    names.add(str(value).strip().upper())
+        return names
+
+    def _resolve_identifiers(
+        self, identifiers: List[str], species: Any
+    ) -> Dict[str, Any]:
+        """Ask STRING what each identifier resolves to.
+
+        Returns ``{"records": [...], "ok": bool}``. A failed probe reports
+        ``ok: False`` so the caller states that resolution was not checked
+        rather than claiming an identifier is unknown.
+        """
+        try:
+            response = requests.post(
+                STRING_BASE_URL + _STRING_IDS_ENDPOINT,
+                data={
+                    "identifiers": "\r".join(identifiers),
+                    "species": species,
+                    "caller_identity": "tooluniverse",
+                },
+                timeout=30,
+            )
+            if response.status_code != 200:
+                return {"records": [], "ok": False}
+            payload = response.json()
+        except (requests.exceptions.RequestException, ValueError):
+            return {"records": [], "ok": False}
+        if not isinstance(payload, list):
+            return {"records": [], "ok": False}
+        return {"records": payload, "ok": True}
+
+    def _annotate_query_coverage(
+        self, result: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        submitted = self._submitted(arguments)
+        if not submitted:
+            return result
+
+        rows = result.get("data")
+        in_network = self._network_names(rows)
+        verbatim = [s for s in submitted if s.upper() in in_network]
+
+        coverage: Dict[str, Any] = {"submitted": submitted}
+        if len(verbatim) == len(submitted):
+            # Every identifier is an endpoint of a returned edge under the name
+            # it was submitted with: STRING neither renamed nor dropped one, and
+            # the mapping endpoint has nothing to add.
+            coverage["resolved"] = [
+                {"submitted": name, "preferred_name": name, "renamed": False}
+                for name in submitted
+            ]
+            coverage["unresolved_identifiers"] = []
+            coverage["mapping_checked"] = False
+            return self._with_coverage(result, coverage)
+
+        species = self._probe_species(arguments)
+        probe = self._resolve_identifiers(submitted, species)
+        coverage["mapping_checked"] = probe["ok"]
+        if not probe["ok"]:
+            coverage["note"] = (
+                "STRING's identifier-mapping endpoint could not be reached, so "
+                f"{len(submitted) - len(verbatim)} of {len(submitted)} submitted "
+                "identifier(s) are not confirmed present in the returned network. "
+                "An identifier STRING cannot map is dropped without an error; run "
+                "STRING_map_identifiers to check them."
+            )
+            return self._with_coverage(result, coverage)
+
+        by_index = {
+            record["queryIndex"]: record
+            for record in probe["records"]
+            if isinstance(record, dict) and isinstance(record.get("queryIndex"), int)
+        }
+        resolved, missing = [], []
+        for index, name in enumerate(submitted):
+            record = by_index.get(index)
+            if record is None:
+                missing.append(name)
+                continue
+            preferred = record.get("preferredName")
+            resolved.append(
+                {
+                    "submitted": name,
+                    "string_id": record.get("stringId"),
+                    "preferred_name": preferred,
+                    "renamed": bool(preferred)
+                    and str(preferred).upper() != name.upper(),
+                    "in_returned_network": bool(
+                        {
+                            str(record.get("stringId") or "").upper(),
+                            str(preferred or "").upper(),
+                        }
+                        & in_network
+                    ),
+                }
+            )
+
+        # STRING also omits an identifier that resolves to the same protein as a
+        # LATER submitted one, keeping only the last of each such group:
+        # 'MLL\rKMT2A' answers queryIndex 1 only. Re-asking the omitted ones on
+        # their own tells a collapsed alias from a name STRING does not know --
+        # calling MLL "unknown to STRING" would be flatly wrong. One extra
+        # request, and only when something was omitted.
+        aliases = []
+        if missing:
+            retry = self._resolve_identifiers(missing, species)
+            if retry["ok"]:
+                retried = {
+                    record["queryIndex"]: record
+                    for record in retry["records"]
+                    if isinstance(record, dict)
+                    and isinstance(record.get("queryIndex"), int)
+                }
+                still_missing = []
+                for index, name in enumerate(missing):
+                    record = retried.get(index)
+                    if record is None:
+                        still_missing.append(name)
+                        continue
+                    preferred = record.get("preferredName")
+                    aliases.append(name)
+                    resolved.append(
+                        {
+                            "submitted": name,
+                            "string_id": record.get("stringId"),
+                            "preferred_name": preferred,
+                            "renamed": bool(preferred)
+                            and str(preferred).upper() != name.upper(),
+                            "in_returned_network": bool(
+                                {
+                                    str(record.get("stringId") or "").upper(),
+                                    str(preferred or "").upper(),
+                                }
+                                & in_network
+                            ),
+                        }
+                    )
+                missing = still_missing
+
+        resolved.sort(key=lambda row: submitted.index(row["submitted"]))
+        coverage["resolved"] = resolved
+        coverage["unresolved_identifiers"] = missing
+
+        notes = []
+        if missing:
+            notes.append(
+                f"{len(missing)} of {len(submitted)} submitted identifier(s) could "
+                f"not be mapped by STRING and are absent from the network: "
+                f"{', '.join(missing)}. STRING drops an unmappable identifier "
+                "without an error, so this is not evidence that the protein has no "
+                "interactions."
+            )
+        renamed = [row for row in resolved if row["renamed"]]
+        if renamed:
+            notes.append(
+                "STRING resolved "
+                + "; ".join(
+                    f"{row['submitted']} to {row['preferred_name']}" for row in renamed
+                )
+                + ". Rows name the resolved protein, not the identifier submitted."
+            )
+        if aliases:
+            notes.append(
+                f"{', '.join(aliases)} resolve(s) to a protein another submitted "
+                "identifier also covers; STRING returns one row for such a group."
+            )
+        absent = [
+            row["submitted"]
+            for row in resolved
+            if row.get("in_returned_network") is False
+        ]
+        if absent:
+            notes.append(
+                f"{', '.join(absent)} mapped but appear(s) on no returned edge: "
+                "no partner met required_score, or the partner fell outside this "
+                "page. This is a property of the request, not of the protein."
+            )
+        if notes:
+            coverage["note"] = " ".join(notes)
+        return self._with_coverage(result, coverage)
+
+    def _probe_species(self, arguments: Dict[str, Any]) -> Any:
+        """The species in the one spelling STRING's mapping endpoint accepts."""
+        declared = self.tool_config.get("fields", {}).get("species_params") or {}
+        form_name = declared.get("species")
+        value = arguments.get("species", 9606)
+        if form_name and isinstance(value, (str, int, float)):
+            converted, error = FORMS[form_name].convert(value, "species")
+            if not error:
+                return converted
+        return value
+
+    @staticmethod
+    def _with_coverage(
+        result: Dict[str, Any], coverage: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        metadata = result.get("metadata")
+        if isinstance(metadata, dict):
+            metadata["query_coverage"] = coverage
+        else:
+            result["metadata"] = {"query_coverage": coverage}
+        return result

@@ -1,7 +1,7 @@
 """
 OpenNIH_topic_trend
 
-Trace annual NIH project-row counts and recorded award totals for a research topic using title-ke...
+Trace annual NIH project-row counts and recorded award totals for a research topic, over one of t...
 """
 
 from typing import Any, Optional, Callable
@@ -12,22 +12,25 @@ def OpenNIH_topic_trend(
     query: str,
     fiscal_year_start: Optional[int] = None,
     fiscal_year_end: Optional[int] = None,
+    mode: Optional[str] = "terms",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Trace annual NIH project-row counts and recorded award totals for a research topic using title-ke...
+    Trace annual NIH project-row counts and recorded award totals for a research topic, over one of t...
 
     Parameters
     ----------
     query : str
-        Topic words to match in grant titles.
+        Topic words, 2-64 characters. Matched against the NIH term list or the grant ...
     fiscal_year_start : int
         First NIH fiscal year of the window (inclusive, 1985-2100); must not exceed f...
     fiscal_year_end : int
         Last NIH fiscal year of the window (inclusive, 1985-2100); must not be below ...
+    mode : str
+        Which surface to match the query against. 'terms': the NIH term list, as a ph...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def OpenNIH_topic_trend(
             "query": query,
             "fiscal_year_start": fiscal_year_start,
             "fiscal_year_end": fiscal_year_end,
+            "mode": mode,
         }.items()
         if v is not None
     }

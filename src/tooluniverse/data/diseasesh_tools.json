@@ -332,7 +332,13 @@
       "required": []
     },
     "fields": {
-      "endpoint": "https://disease.sh/v3/covid-19/historical/{country}"
+      "endpoint": "https://disease.sh/v3/covid-19/historical/{country}",
+      "unrequested_scope_note": {
+        "parameters": [
+          "lastdays"
+        ],
+        "note": "No lastdays was given, so disease.sh applied its own default of 30 days and this answer is the LAST 30 days of the series it holds, not the series. Measured 2026-12-29 for country=USA: 30 days, 2/8/23 to 3/9/23, out of the 1,143 days from 1/22/20 to 3/9/23 that lastdays=all returns -- 2.6% of it. The totals here are cumulative, so the first day of this window is not the start of the outbreak. Pass lastdays=all for the whole series or a number for a stated window."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [

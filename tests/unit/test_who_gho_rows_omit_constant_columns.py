@@ -10,11 +10,22 @@ the hosted service, where one answer is capped at 50,000 characters,
 that is what pushes real observations out of the answer.
 
 The remedy is server-side: GHO's OData endpoint honours ``$select``, so
-the tool now names the ten columns its description promises and offers
+the tool names the columns its description promises and offers
 ``select`` for a caller who wants the rest (``select="*"`` for all 25).
-Nothing is lost -- the indicator code the caller asked for is still in
-the envelope's echoed ``url``, and ``@odata.context`` names the
-projection.
+The indicator code the caller asked for is still in the envelope's echoed
+``url``, and ``@odata.context`` names the projection.
+
+CORRECTED 2026-12-29. "Fifteen columns held the same value in every row"
+was measured on ONE indicator, WHOSIS_000001, which disaggregates on sex
+alone, and it does not generalise: NCD_BMI_PLUS2C answers Dim2=AGEGROUP
+with three values -- 05-09, 10-19 and the aggregate 05-19 -- for the same
+country, year and sex, so dropping Dim2 left nine rows carrying three
+identical keys and three different values. ParentLocationCode likewise
+varies by region across any multi-country answer. The default therefore
+carries every disaggregation axis with its type, plus the region code,
+and the invariant below is that no Dim* column is ever droppable. What
+really is per-answer constant, redundant or an internal id stays behind
+``select``.
 
 The fake GHO below honours ``$select`` the way the live service does, so
 these tests fail on a build that never sends it: the rows come back
@@ -32,10 +43,11 @@ from tooluniverse.base_rest_tool import BaseRESTTool
 
 pytestmark = pytest.mark.unit
 
-# The ten columns the tool's description promises.
+# The fifteen columns the tool's description promises: place with its region
+# code, period, every disaggregation axis with its type, value and bounds.
 DEFAULT_SELECT = (
-    "SpatialDim,SpatialDimType,ParentLocation,TimeDim,Dim1,Dim1Type,"
-    "Value,NumericValue,Low,High"
+    "SpatialDim,SpatialDimType,ParentLocation,ParentLocationCode,TimeDim,"
+    "Dim1,Dim1Type,Dim2,Dim2Type,Dim3,Dim3Type,Value,NumericValue,Low,High"
 )
 
 # One row as GHO serves it with no $select: 25 columns, of which only
@@ -112,8 +124,8 @@ def test_rows_drop_the_columns_that_are_the_same_in_every_row(gho):
     assert gho["$select"] == DEFAULT_SELECT
     row = result["data"]["value"][0]
 
-    # The 15 columns that held one value for the whole answer are gone from
-    # the row...
+    # The columns that really do hold one value for the whole answer, repeat a
+    # column the row already carries, or are WHO's internal id are gone...
     for column in (
         "IndicatorCode",
         "Date",
@@ -124,24 +136,25 @@ def test_rows_drop_the_columns_that_are_the_same_in_every_row(gho):
         "Comments",
         "DataSourceDim",
         "DataSourceDimType",
-        "Dim2",
-        "Dim2Type",
-        "Dim3",
-        "Dim3Type",
         "Id",
-        "ParentLocationCode",
     ):
         assert column not in row, f"{column} is still repeated on every row"
 
     # ...and the ones that carry the observation are still there.
     assert row["SpatialDim"] == "AFG"
     assert row["ParentLocation"] == "Eastern Mediterranean"
+    assert row["ParentLocationCode"] == "EMR"
     assert row["TimeDim"] == 2020
     assert row["Dim1"] == "SEX_BTSX"
     assert row["Dim1Type"] == "SEX"
     assert row["NumericValue"] == 60.9
     assert row["Low"] == 58.3 and row["High"] == 63.6
     assert row["Value"] == "60.9 [58.3-63.6]"
+    # Every disaggregation axis is asked for, even where this indicator leaves
+    # it null: an axis is what tells two rows with the same key apart, so it is
+    # never one of the columns this trimming may drop.
+    for column in ("Dim2", "Dim2Type", "Dim3", "Dim3Type"):
+        assert column in row, f"{column} is a disaggregation axis and was dropped"
 
 
 def test_the_indicator_the_rows_belong_to_is_still_in_the_envelope(gho):
@@ -215,3 +228,15 @@ def test_fields_that_only_select_returns_say_so_in_the_return_schema():
             f"{column} is no longer returned by default but its declaration "
             "does not say so"
         )
+
+
+def test_no_disaggregation_axis_can_be_left_out_of_the_default():
+    """The invariant the NCD_BMI_PLUS2C measurement bought.
+
+    Trimming per-answer constants is right; trimming an axis is not, because an
+    axis is the only thing that tells two rows with the same key apart. If a
+    later round narrows the default again, this is what must stop it.
+    """
+    default = _config()["fields"]["params"]["$select"].split(",")
+    for column in ("Dim1", "Dim1Type", "Dim2", "Dim2Type", "Dim3", "Dim3Type"):
+        assert column in default, f"{column} is a disaggregation axis"
