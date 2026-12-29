@@ -10,7 +10,10 @@ No authentication required. Free public access.
 
 An identifier the resolver does not recognize is answered with HTTP 500 and an
 HTML "Page not found (404)" body, not with 404, so the body has to be read to
-tell an unknown identifier from a server that is down.
+tell an unknown identifier from a server that is down. resolve_all makes one
+such request per representation, so it reads the same body per request: a null
+field is "the resolver has no value" only when the resolver answered, and
+metadata.incomplete / metadata.failed_representations say when it did not.
 """
 
 import requests
@@ -159,6 +162,11 @@ class NCICACTUSTool(BaseTool):
             "cas",
         ]
         results: Dict[str, Any] = {}
+        # resolve_all makes six requests, and a field that came back empty
+        # because one of them failed is not the same as one the resolver has no
+        # value for. Reading only "is it None" made every outage look like an
+        # unrecognized identifier, and a part-failed answer look complete.
+        service_errors: List[str] = []
         for rep in targets:
             url = f"{CACTUS_BASE_URL}/{requests.utils.quote(identifier)}/{rep}"
             try:
@@ -174,21 +182,38 @@ class NCICACTUSTool(BaseTool):
                     )
                 else:
                     results[rep] = None
-            except Exception:
+                    if not self._identifier_not_recognized(resp):
+                        service_errors.append(f"{rep}: HTTP {resp.status_code}")
+            except Exception as e:
                 results[rep] = None
+                service_errors.append(f"{rep}: {e}")
 
         if all(v is None for v in results.values()):
+            if service_errors:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"NCI CACTUS did not answer for '{identifier}', so whether "
+                        "it is recognized is unknown: " + "; ".join(service_errors)
+                    ),
+                    "retryable": True,
+                }
             return {
                 "status": "error",
                 "error": f"Could not resolve '{identifier}' — identifier not recognized",
                 "retryable": False,
             }
 
+        metadata = {
+            "source": "NCI CACTUS Chemical Identifier Resolver",
+            "resolve_all": True,
+            "representations_requested": list(targets),
+        }
+        if service_errors:
+            metadata["incomplete"] = True
+            metadata["failed_representations"] = service_errors
         return {
             "status": "success",
             "data": {"identifier": identifier, **results},
-            "metadata": {
-                "source": "NCI CACTUS Chemical Identifier Resolver",
-                "resolve_all": True,
-            },
+            "metadata": metadata,
         }
