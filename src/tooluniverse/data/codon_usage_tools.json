@@ -2,7 +2,7 @@
   {
     "name": "CodonUsage_get_table",
     "type": "CodonUsageTool",
-    "description": "Retrieve the codon usage table for an organism from the Codon Usage Database, indexed by NCBI taxonomy identifier. Returns all 64 codons with their raw count, frequency per thousand codons, and the fraction of their amino acid's usage they account for. DNA_codon_optimize carries hardcoded tables for only four species; this supplies the reference data for any sequenced organism. Example: taxid=9606 for human, or taxid=9606 with amino_acid='Leu' for just the leucine codons.",
+    "description": "Retrieve the codon usage table for an organism from the Codon Usage Database, indexed by NCBI taxonomy identifier. Returns all 64 codons with their raw count, frequency per thousand codons, and the fraction of their amino acid's usage they account for. DNA_codon_optimize carries hardcoded tables for only four species; this supplies the reference data for any sequenced organism. Example: taxid=9606 for human, or taxid=9606 with amino_acid='Leu' for just the leucine codons. Kazusa files its tables per sequenced organism, often at strain rather than species level, so a species-level identifier such as 562 (Escherichia coli) is answered from the strain table 83333 (E. coli K-12): metadata.requested_taxid and metadata.taxid_substituted say so when that happens. metadata.total_codons_counted is how much sequence the table rests on, and it ranges from 40.7 million codons (human) to 5,122 (E. coli K-12).",
     "fields": {
       "operation": "get_table"
     },
@@ -104,7 +104,7 @@
   {
     "name": "CodonUsage_get_optimal_codons",
     "type": "CodonUsageTool",
-    "description": "Return the most-used codon for each amino acid in an organism, which is the reference table needed to codon-optimize a sequence for expression in that host. Example: taxid=83333 gives the preferred codons for E. coli K-12, which differ from human at ten amino acids. Use with DNA_codon_optimize when the target host is outside its four built-in species. Optimizing every position to the single best codon maximizes adaptation but can deplete tRNA pools, so the returned fraction supports proportional sampling instead.",
+    "description": "Return the most-used codon for each amino acid in an organism, which is the reference table needed to codon-optimize a sequence for expression in that host. Example: taxid=83333 gives the preferred codons for E. coli K-12, which differ from human at ten amino acids. Use with DNA_codon_optimize when the target host is outside its four built-in species. Optimizing every position to the single best codon maximizes adaptation but can deplete tRNA pools, so the returned fraction supports proportional sampling instead. Kazusa files its tables per sequenced organism, often at strain rather than species level, so a species-level identifier such as 562 (Escherichia coli) is answered from the strain table 83333 (E. coli K-12): metadata.requested_taxid and metadata.taxid_substituted say so when that happens. metadata.total_codons_counted is how much sequence the table rests on, and it ranges from 40.7 million codons (human) to 5,122 (E. coli K-12).",
     "fields": {
       "operation": "get_optimal_codons"
     },
