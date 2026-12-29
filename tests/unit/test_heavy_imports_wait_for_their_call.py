@@ -53,6 +53,10 @@ def test_the_module_loads_without_them(module, libraries):
         ("GeminiClient('gemini-2.5-flash', log)", "GEMINI_API_KEY not found"),
         ("OpenAICompatibleClient('gpt-4o', log)", "OPENAI_API_KEY not set"),
         ("OpenRouterClient('openai/gpt-5', log)", "OPENROUTER_API_KEY not set"),
+        (
+            "TrustedRouterClient('z-ai/glm-5.3', log)",
+            "TRUSTEDROUTER_API_KEY not set",
+        ),
     ],
 )
 def test_a_missing_key_is_reported_before_the_client_library_loads(call, message):

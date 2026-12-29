@@ -44,6 +44,7 @@ LLM Providers
 
 * **vLLM Support** → :doc:`vllm_support` - Use self-hosted LLM models with vLLM for high-performance inference
 * **OpenRouter Support** → :doc:`openrouter_support` - Access multiple LLM providers through OpenRouter API
+* **TrustedRouter Support** → :doc:`trustedrouter_support` - Access multiple LLM providers through an attested gateway
 * **OpenAI-Compatible Support** → :doc:`openai_compatible_support` - Use OpenAI and compatible chat-completions endpoints
 * **AWS Bedrock Support** → :doc:`bedrock_support` - Run agentic tools with Bedrock model IDs and inference profiles
 

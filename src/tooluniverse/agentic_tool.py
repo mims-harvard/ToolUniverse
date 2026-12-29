@@ -17,6 +17,7 @@ from .llm_clients import (
     OpenAICompatibleClient,
     OpenRouterClient,
     NoModelAnswer,
+    TrustedRouterClient,
     VLLMClient,
     last_failure,
 )
@@ -27,6 +28,7 @@ DEFAULT_FALLBACK_CHAIN = [
     {"api_type": "CHATGPT", "model_id": "gpt-4o-1120"},
     {"api_type": "OPENROUTER", "model_id": "openai/gpt-4o"},
     {"api_type": "GEMINI", "model_id": "gemini-3.6-flash"},
+    {"api_type": "TRUSTEDROUTER", "model_id": "openai/gpt-4o"},
 ]
 
 # API key environment variable mapping
@@ -34,6 +36,7 @@ API_KEY_ENV_VARS = {
     "CHATGPT": ["AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT"],
     "OPENAI": ["OPENAI_API_KEY"],
     "OPENROUTER": ["OPENROUTER_API_KEY"],
+    "TRUSTEDROUTER": ["TRUSTEDROUTER_API_KEY"],
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
     # Bedrock has no key of its own: boto3 resolves the credentials. BEDROCK_REGION
@@ -373,6 +376,8 @@ class AgenticTool(BaseTool):
                 self._llm_client = OpenAICompatibleClient(model_id, self.logger)
             elif api_type == "OPENROUTER":
                 self._llm_client = OpenRouterClient(model_id, self.logger)
+            elif api_type == "TRUSTEDROUTER":
+                self._llm_client = TrustedRouterClient(model_id, self.logger)
             elif api_type == "GEMINI":
                 self._llm_client = GeminiClient(model_id, self.logger)
             elif api_type == "VLLM":
@@ -420,6 +425,7 @@ class AgenticTool(BaseTool):
             "CHATGPT",
             "OPENAI",
             "OPENROUTER",
+            "TRUSTEDROUTER",
             "GEMINI",
             "VLLM",
             "BEDROCK",
@@ -725,6 +731,8 @@ class AgenticTool(BaseTool):
                 self._llm_client = OpenAICompatibleClient(self._model_id, self.logger)
             elif self._api_type == "OPENROUTER":
                 self._llm_client = OpenRouterClient(self._model_id, self.logger)
+            elif self._api_type == "TRUSTEDROUTER":
+                self._llm_client = TrustedRouterClient(self._model_id, self.logger)
             elif self._api_type == "GEMINI":
                 self._llm_client = GeminiClient(self._gemini_model_id, self.logger)
             elif self._api_type == "VLLM":

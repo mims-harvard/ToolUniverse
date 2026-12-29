@@ -1209,6 +1209,7 @@ class ToolUniverse:
                     "AZURE_OPENAI_API_KEY",
                     "OPENAI_API_KEY",
                     "OPENROUTER_API_KEY",
+                    "TRUSTEDROUTER_API_KEY",
                     "GEMINI_API_KEY",
                     "VLLM_SERVER_URL",
                     "BEDROCK_REGION",
@@ -1217,8 +1218,8 @@ class ToolUniverse:
                 return [
                     (
                         "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
-                        "OPENROUTER_API_KEY, GEMINI_API_KEY, VLLM_SERVER_URL, "
-                        "or BEDROCK_REGION)"
+                        "OPENROUTER_API_KEY, TRUSTEDROUTER_API_KEY, GEMINI_API_KEY, "
+                        "VLLM_SERVER_URL, or BEDROCK_REGION)"
                     )
                 ]
 

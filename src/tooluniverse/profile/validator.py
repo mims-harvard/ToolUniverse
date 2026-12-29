@@ -107,7 +107,7 @@ PROFILE_SCHEMA = {
                 "default_provider": {
                     "type": "string",
                     "description": "Default LLM provider - must match AgenticTool "
-                    "API types (CHATGPT, GEMINI, OPENROUTER, VLLM, etc.)",
+                    "API types (CHATGPT, GEMINI, OPENROUTER, TRUSTEDROUTER, VLLM, etc.)",
                 },
                 "models": {
                     "type": "object",

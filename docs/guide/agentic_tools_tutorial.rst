@@ -73,6 +73,12 @@ ToolUniverse supports these AI providers:
  - Configuration: Set ``OPENROUTER_API_KEY``
  - See :doc:`../guide/openrouter_support` for details
 
+**TrustedRouter**
+ - Access to multiple providers through an attested gateway
+ - Models: GLM 5.3, Claude Opus 5.5, ``trustedrouter/confidential``, and more
+ - Configuration: Set ``TRUSTEDROUTER_API_KEY``
+ - See :doc:`../guide/trustedrouter_support` for details
+
 **vLLM (Self-Hosted)**
  - Run models on your own infrastructure
  - Models: Any model supported by vLLM (Llama, Mistral, Qwen, etc.)
@@ -196,7 +202,7 @@ Set up AI model settings:
 
 **Configuration Options**:
 
-- ``api_type``: "CHATGPT", "OPENAI", "GEMINI", "OPENROUTER", "VLLM", or "BEDROCK"
+- ``api_type``: "CHATGPT", "OPENAI", "GEMINI", "OPENROUTER", "TRUSTEDROUTER", "VLLM", or "BEDROCK"
 - ``model_id``: Choose your model (see Step 2)
 
   - For vLLM: Must match the model name loaded on your vLLM server

@@ -245,6 +245,7 @@ Community & Support
    guide/logging
    guide/streaming_tools
    guide/openrouter_support
+   guide/trustedrouter_support
    guide/vllm_support
    guide/openai_compatible_support
    guide/bedrock_support

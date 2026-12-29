@@ -1066,6 +1066,11 @@ class OpenRouterClient(BaseLLMClient):
     Supports models from OpenAI, Anthropic, Google, Qwen, and many other providers.
     """
 
+    # Gateways with the same API and model ids subclass this and change these
+    PROVIDER_NAME = "OpenRouter"
+    ENV_PREFIX = "OPENROUTER"
+    BASE_URL = "https://openrouter.ai/api/v1"
+
     # Default model limits based on latest OpenRouter offerings
     DEFAULT_MODEL_LIMITS: Dict[str, Dict[str, int]] = {
         "openai/gpt-5": {"max_output": 128_000, "context_window": 400_000},
@@ -1079,9 +1084,9 @@ class OpenRouterClient(BaseLLMClient):
     }
 
     def __init__(self, model_id: str, logger):
-        api_key = get_credential("OPENROUTER_API_KEY")
+        api_key = get_credential(f"{self.ENV_PREFIX}_API_KEY")
         if not api_key:
-            raise ValueError("OPENROUTER_API_KEY not set")
+            raise ValueError(f"{self.ENV_PREFIX}_API_KEY not set")
         try:
             from openai import OpenAI as _OpenAI  # type: ignore
             import openai as _openai  # type: ignore
@@ -1093,21 +1098,16 @@ class OpenRouterClient(BaseLLMClient):
         self.model_name = model_id
         self.logger = logger
 
-        # Optional headers for OpenRouter
-        default_headers = {}
-        if site_url := os.getenv("OPENROUTER_SITE_URL"):
-            default_headers["HTTP-Referer"] = site_url
-        if site_name := os.getenv("OPENROUTER_SITE_NAME"):
-            default_headers["X-Title"] = site_name
+        default_headers = self._default_headers()
 
         self.client = self._OpenAI(
-            base_url="https://openrouter.ai/api/v1",
+            base_url=self.BASE_URL,
             api_key=api_key,
             default_headers=default_headers if default_headers else None,
         )
 
         # Load env overrides for model limits
-        env_limits_raw = os.getenv("OPENROUTER_DEFAULT_MODEL_LIMITS")
+        env_limits_raw = os.getenv(f"{self.ENV_PREFIX}_DEFAULT_MODEL_LIMITS")
         self._default_limits: Dict[str, Dict[str, int]] = (
             self.DEFAULT_MODEL_LIMITS.copy()
         )
@@ -1128,10 +1128,19 @@ class OpenRouterClient(BaseLLMClient):
             except Exception:
                 pass
 
+    def _default_headers(self) -> Dict[str, str]:
+        """Optional headers that name the calling application."""
+        headers = {}
+        if site_url := os.getenv(f"{self.ENV_PREFIX}_SITE_URL"):
+            headers["HTTP-Referer"] = site_url
+        if site_name := os.getenv(f"{self.ENV_PREFIX}_SITE_NAME"):
+            headers["X-Title"] = site_name
+        return headers
+
     def _resolve_default_max_tokens(self, model_id: str) -> Optional[int]:
         """Resolve default max tokens for a model."""
         # Highest priority: explicit env per-model tokens mapping
-        mapping_raw = os.getenv("OPENROUTER_MAX_TOKENS_BY_MODEL")
+        mapping_raw = os.getenv(f"{self.ENV_PREFIX}_MAX_TOKENS_BY_MODEL")
         mapping: Dict[str, Any] = {}
         if mapping_raw:
             try:
@@ -1194,8 +1203,8 @@ class OpenRouterClient(BaseLLMClient):
                 break
 
         if last_error:
-            raise ValueError(f"OpenRouter API test failed: {last_error}")
-        raise ValueError("OpenRouter API test failed: unknown error")
+            raise ValueError(f"{self.PROVIDER_NAME} API test failed: {last_error}")
+        raise ValueError(f"{self.PROVIDER_NAME} API test failed: unknown error")
 
     def infer(
         self,
@@ -1207,7 +1216,7 @@ class OpenRouterClient(BaseLLMClient):
         max_retries: int = 5,
         retry_delay: int = 5,
     ) -> Optional[str]:
-        """Execute inference using OpenRouter."""
+        """Execute inference using the gateway."""
         retries = 0
         call_fn = (
             self.client.chat.completions.parse
@@ -1257,7 +1266,7 @@ class OpenRouterClient(BaseLLMClient):
                 time.sleep(retry_delay * retries)
             except Exception as e:  # noqa: BLE001
                 _note_failure(e)
-                self.logger.error(f"OpenRouter error: {e}")
+                self.logger.error(f"{self.PROVIDER_NAME} error: {e}")
                 import traceback
 
                 traceback.print_exc()
@@ -1265,6 +1274,20 @@ class OpenRouterClient(BaseLLMClient):
 
         self.logger.error("Max retries exceeded. Unable to complete the request.")
         return None
+
+
+class TrustedRouterClient(OpenRouterClient):
+    """
+    TrustedRouter client. It serves the OpenAI chat API with OpenRouter-style
+    model ids, from a gateway whose running build can be verified by attestation.
+    """
+
+    PROVIDER_NAME = "TrustedRouter"
+    ENV_PREFIX = "TRUSTEDROUTER"
+    BASE_URL = "https://api.trustedrouter.com/v1"
+
+    def _default_headers(self) -> Dict[str, str]:
+        return {"X-Title": "ToolUniverse", **super()._default_headers()}
 
 
 class BedrockClient(BaseLLMClient):

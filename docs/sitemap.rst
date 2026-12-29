@@ -40,6 +40,7 @@ Tutorials & Workflows
 - :doc:`guide/openrouter_support` - OpenRouter Support
 - :doc:`guide/streaming_tools` - Streaming Tools
 - :doc:`guide/tools` - Tools
+- :doc:`guide/trustedrouter_support` - TrustedRouter Support
 - :doc:`guide/vllm_support` - vLLM Support
 - :doc:`guide/http_api` - HTTP API
 - :doc:`help/wechat_community` - WeChat Community
