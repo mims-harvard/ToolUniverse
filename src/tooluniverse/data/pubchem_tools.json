@@ -208,7 +208,7 @@
   },
   {
     "name": "PubChem_get_compound_properties_by_CID",
-    "description": "Get a set of specified molecular properties through CID (Compound ID), such as molecular weight, IUPAC name, and SMILES. PubChem's PUG-REST renamed its SMILES properties: ask for 'ConnectivitySMILES' (formerly 'CanonicalSMILES') and 'SMILES' (formerly 'IsomericSMILES'). Requesting a legacy name returns the value under the CURRENT key, so a caller that looks up the key it asked for will not find it.",
+    "description": "Get a set of specified molecular properties through CID (Compound ID), such as molecular weight, IUPAC name, and SMILES. PubChem's PUG-REST renamed its SMILES properties: ask for 'ConnectivitySMILES' (formerly 'CanonicalSMILES') and 'SMILES' (formerly 'IsomericSMILES'). Requesting a legacy name returns the value under the CURRENT key, so a caller that looks up the key it asked for will not find it. PubChem answers a CID it does not hold at HTTP 200 with the CID and no values, exactly as it answers a real compound none of whose requested properties it has computed; this tool separates the two and reports each as an error that says which it is. When some requested properties come back and others do not, metadata.properties_without_a_value names the ones with no value.",
     "parameter": {
       "type": "object",
       "properties": {

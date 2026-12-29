@@ -355,6 +355,134 @@ class PubChemRESTTool(BaseTool):
             }
         return None
 
+    #: PubChem renamed two SMILES properties. A request under the legacy name
+    #: is answered under the current one, so the legacy name is not "missing".
+    _PROPERTY_RENAMES = {
+        "CanonicalSMILES": "ConnectivitySMILES",
+        "IsomericSMILES": "SMILES",
+    }
+
+    def _requested_properties(self, arguments: dict) -> list:
+        """The property names this call asked PubChem for, in order."""
+        user_props = arguments.get("properties")
+        if user_props:
+            if isinstance(user_props, (list, tuple)):
+                return [str(p).strip() for p in user_props if str(p).strip()]
+            return [p.strip() for p in str(user_props).split(",") if p.strip()]
+        return list(self.property_list or [])
+
+    def _compound_exists(self, cid) -> bool:
+        """Whether PubChem holds a compound record for this CID.
+
+        /property/<names>/JSON cannot answer it: measured live, a CID PubChem
+        does not hold and a CID whose requested property has no value both come
+        back at HTTP 200 as ``{"PropertyTable": {"Properties": [{"CID": n}]}}``.
+        /description/JSON separates them -- 404 "Record not found" for CID
+        999999999, HTTP 200 with the CID and its Title (133 bytes) for insulin
+        aspart CID 16132418, which has no XLogP -- and is small enough to spend
+        only on the rare answer that carried no value at all.
+        """
+        try:
+            resp = requests.get(
+                f"{PUBCHEM_BASE_URL}/compound/cid/{quote(str(cid), safe='')}"
+                "/description/JSON",
+                timeout=30,
+            )
+        except Exception:
+            # The existence check is an explanation, not the answer. If it
+            # cannot be made, say nothing about existence rather than claim it.
+            return True
+        return resp.status_code == 200
+
+    def _property_values_missing(self, payload: dict, arguments: dict):
+        """PubChem answered the property request with no value at all.
+
+        /property/<names>/JSON returns HTTP 200 for a CID it does not hold, with
+        a row carrying the CID and nothing else -- measured live for CID
+        999999999 against MolecularWeight,IUPACName,ConnectivitySMILES and
+        against MolecularFormula alone. The wrapper reported
+        ``{"status": "success", "data": {"PropertyTable": {"Properties":
+        [{"CID": 999999999}]}}}``: a success whose record holds no property, so
+        a caller cannot tell a wrong identifier from a property PubChem has not
+        computed. The same empty row is a real compound's honest answer too
+        (CID 16132418 has no XLogP), hence the existence check before naming
+        which of the two it is.
+        """
+        if not isinstance(payload, dict):
+            return None
+        rows = (payload.get("PropertyTable") or {}).get("Properties")
+        if not isinstance(rows, list) or not rows:
+            return None
+        if any(
+            isinstance(row, dict) and set(row) - {"CID"} for row in rows if row
+        ) or not all(isinstance(row, dict) for row in rows):
+            return None
+        asked = self._requested_properties(arguments)
+        named = ", ".join(asked) if asked else "the requested properties"
+        cids = [row.get("CID") for row in rows if row.get("CID") is not None]
+        subject = cids[0] if len(cids) == 1 else cids
+        if len(cids) == 1 and not self._compound_exists(cids[0]):
+            return {
+                "status": "error",
+                "error": f"PubChem has no compound {subject}.",
+                "detail": (
+                    "PubChem answered the property request at HTTP 200 with the "
+                    "CID and no values, which is how it reports a CID it does "
+                    "not hold; its description endpoint reports HTTP 404 for "
+                    "the same CID. Check the identifier, or find one with "
+                    "PubChem_get_CID_by_compound_name or PubChem_get_CID_by_SMILES."
+                ),
+            }
+        return {
+            "status": "error",
+            "error": (
+                f"PubChem holds compound {subject} but has no value for any of: "
+                f"{named}."
+            ),
+            "detail": (
+                "The record exists -- its description endpoint answers -- so "
+                "this is a gap in PubChem's computed properties, not a wrong "
+                "identifier. Ask for other properties, or read the measured "
+                "values with PubChem_get_experimental_properties."
+            ),
+        }
+
+    def _note_properties_without_a_value(self, payload: dict, arguments: dict) -> dict:
+        """Name the requested properties PubChem returned nothing for.
+
+        A row that carries some of the asked-for properties and silently omits
+        the rest reads as a complete answer. Measured live: CID 16132418 asked
+        for MolecularWeight and XLogP comes back with MolecularWeight only.
+        """
+        asked = self._requested_properties(arguments)
+        if not asked:
+            return {}
+        rows = (payload.get("PropertyTable") or {}).get("Properties") or []
+        answered = set()
+        for row in rows:
+            if isinstance(row, dict):
+                answered |= set(row)
+        missing = [
+            name
+            for name in asked
+            if name not in answered and self._PROPERTY_RENAMES.get(name) not in answered
+        ]
+        if not missing:
+            return {}
+        return {
+            "metadata": {
+                "properties_requested": asked,
+                "properties_without_a_value": missing,
+                "note": (
+                    "PubChem returned no value under these names, so they are "
+                    "absent from the record rather than zero or empty. A legacy "
+                    "SMILES name is answered under PubChem's current one "
+                    "(CanonicalSMILES -> ConnectivitySMILES, IsomericSMILES -> "
+                    "SMILES) and is not counted here."
+                ),
+            }
+        }
+
     @staticmethod
     def _page_bounds(arguments: dict, default: int):
         try:
@@ -601,6 +729,15 @@ class PubChemRESTTool(BaseTool):
                 sentinel = self._cid_not_found(payload)
                 if sentinel:
                     return sentinel
+                if "{property_list}" in self.endpoint_template:
+                    empty = self._property_values_missing(payload, arguments)
+                    if empty:
+                        return empty
+                    return {
+                        "status": "success",
+                        "data": payload,
+                        **self._note_properties_without_a_value(payload, arguments),
+                    }
                 if max_records is not None:
                     return self._cut_search(payload, max_records)
                 if self.page_mode == "lists":
