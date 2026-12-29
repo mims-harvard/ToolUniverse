@@ -179,6 +179,30 @@ class ARCHS4Tool(BaseTool):
         if not gene:
             return {"status": "error", "error": "Missing required parameter: gene"}
 
+        # ARCHS4 has a human and a mouse matrix, and the sibling expression
+        # tool reads either, but the co-expression endpoint behind this one
+        # serves the human matrix alone: measured live, matrixapi/coltop
+        # answers {"id": "TP53", "species": "mouse"} with the human numbers
+        # and {"id": "Pax6"} with "Pax6 not in colids". The case-folding
+        # retry below then turned the mouse symbol Pax6 into human PAX6 and
+        # reported its correlations as a success, with no species anywhere in
+        # the answer. Refuse the species this endpoint cannot answer for
+        # instead of answering about the wrong organism.
+        species = str(arguments.get("species") or "human").strip().lower()
+        if species != "human":
+            return {
+                "status": "error",
+                "error": (
+                    "ARCHS4's co-expression endpoint (matrixapi/coltop) holds the "
+                    f"human gene-gene correlation matrix only; it has no {species} "
+                    "symbols and ignores a species argument, so a non-human symbol "
+                    "is either rejected or answered with the human gene of the same "
+                    "name. Use ARCHS4_get_gene_expression, which does read the "
+                    f"{species} matrix, or give the human ortholog's symbol here."
+                ),
+            }
+        requested_gene = str(gene)
+
         count = arguments.get("count") or 20
         if count < 2:
             count = 2
@@ -231,12 +255,27 @@ class ARCHS4Tool(BaseTool):
                 }
             )
 
+        metadata = {
+            "query_gene": gene,
+            # What the caller asked for, beside what ARCHS4 was asked. The
+            # two differ whenever the symbol was case-folded, and that
+            # difference is the whole story of a non-human symbol.
+            "requested_gene": requested_gene,
+            "species": "human",
+            "returned": len(correlations),
+            "note": (
+                "Pearson correlation computed across 300K+ uniformly processed "
+                "human RNA-seq samples. This endpoint holds the human matrix "
+                "only; ARCHS4_get_gene_expression reads the mouse matrix too."
+            ),
+        }
+        if gene != requested_gene:
+            metadata["symbol_normalized"] = (
+                f"ARCHS4 was queried for '{gene}'; '{requested_gene}' is not a "
+                "symbol in its human matrix."
+            )
         return {
             "status": "success",
             "data": correlations,
-            "metadata": {
-                "query_gene": gene,
-                "returned": len(correlations),
-                "note": "Pearson correlation computed across 300K+ uniformly processed RNA-seq samples",
-            },
+            "metadata": metadata,
         }
