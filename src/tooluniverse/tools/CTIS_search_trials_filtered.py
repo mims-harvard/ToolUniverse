@@ -13,7 +13,7 @@ def CTIS_search_trials_filtered(
     medical_condition: Optional[str] = None,
     status: Optional[list[Any] | int | str] = None,
     trial_phase_code: Optional[list[str] | str] = None,
-    age_group_code: Optional[list[str] | str] = None,
+    age_group_code: Optional[list[Any] | int | str] = None,
     gender_code: Optional[list[Any] | int | str] = None,
     therapeutic_area: Optional[list[Any] | int | str] = None,
     has_study_results: Optional[bool] = None,
@@ -43,8 +43,8 @@ def CTIS_search_trials_filtered(
         CTIS numeric trial status code(s) -- NOT free text. Accepts a single code or ...
     trial_phase_code : list[str] | str
         Trial phase code(s) as strings, e.g. ['3'] for Phase III. Accepts a single va...
-    age_group_code : list[str] | str
-        Age group code(s) as strings, e.g. ['2']. Accepts a single value or a list.
+    age_group_code : list[Any] | int | str
+        Age group of participants: 1='In Utero', 2='0-17 years', 3='18-64 years', 4='...
     gender_code : list[Any] | int | str
         Gender of participants: 1=Male, 2=Female (the name 'Male' or 'Female' is also...
     therapeutic_area : list[Any] | int | str

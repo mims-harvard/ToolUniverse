@@ -128,3 +128,12 @@ def test_resolved_codes_are_disclosed_in_the_metadata():
     resolved = result["metadata"]["filters_resolved"]
     assert resolved["msc"] == ["276=Germany"]
     assert resolved["gender"] == ["2=Female"]
+
+
+def test_age_group_codes_carry_the_bands_ctis_actually_uses():
+    """1=In Utero, 2=0-17, 3=18-64, 4=65+ -- measured on live ageGroupCode."""
+    _result, criteria = _run({"query": "breast cancer", "age_group_code": ["3"]})
+    assert criteria["ageGroupCode"] == [3]
+    result, criteria = _run({"query": "breast cancer", "age_group_code": ["elderly"]})
+    assert criteria is None
+    assert "65+ years" in result["error"]

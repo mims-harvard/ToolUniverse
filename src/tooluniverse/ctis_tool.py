@@ -94,6 +94,20 @@ _CTIS_STATUS_CODES = {
 # "Female, Male". 3 and above match nothing.
 _CTIS_GENDER_CODES = {1: "Male", 2: "Female"}
 
+# CTIS `ageGroupCode`, the public portal's age-range categories. Measured live
+# 2026-12-29: on containAll "breast cancer", code 2 returns trials whose
+# ageGroup field reads "18-64 years, 0-17 years" and code 3 trials reading
+# "18-64 years, 65+ years", while code 1 (in utero) matches none of them. This
+# tool's own description used to call code 2 "preterm/newborn through
+# children" -- preterm newborn is a value of the separate age-range SECONDARY
+# identifier, not of this facet.
+_CTIS_AGE_GROUP_CODES = {
+    1: "In Utero",
+    2: "0-17 years",
+    3: "18-64 years",
+    4: "65+ years",
+}
+
 # CTIS `trialRegion`, with the public portal's own wording. Measured live:
 # containAll "breast cancer" gives 294 for [1] (every returned row's
 # trialRegion field reads 1) and 0 for [2]; the remaining rows read 3.
@@ -340,12 +354,23 @@ def _as_int(item: Any) -> Optional[int]:
     return None
 
 
-def _validate_codes(value: Any, codes: Dict[int, str], what: str, argument: str):
+def _validate_codes(
+    value: Any,
+    codes: Dict[int, str],
+    what: str,
+    argument: str,
+    consequence: str = (
+        "CTIS ignores an unknown code on this filter instead of refusing it, so the "
+        "answer would otherwise be the unfiltered result set reported as a filtered one."
+    ),
+):
     """Validate a list of CTIS numeric codes against ``codes``.
 
-    Returns ``(codes, None)`` or ``(None, error_message)``. CTIS answers a code
-    it does not know by ignoring the filter, so an unchecked value would be
-    reported as a filtered count over the whole unfiltered result set.
+    Returns ``(codes, None)`` or ``(None, error_message)``. CTIS never refuses a
+    value here: on ``gender``, ``trialRegion`` and ``therapeuticAreaCode`` it
+    ignores the filter and answers with everything, and on ``ageGroupCode`` it
+    answers with nothing. Either way an unchecked value is a confident wrong
+    count, so ``consequence`` says which it would have been.
     """
     out = []
     for item in _coerce_list(value):
@@ -360,9 +385,7 @@ def _validate_codes(value: Any, codes: Dict[int, str], what: str, argument: str)
             allowed = ", ".join(f"{c}={label}" for c, label in sorted(codes.items()))
             return None, (
                 f"Invalid CTIS {what} value {item!r}. '{argument}' takes CTIS "
-                f"numeric {what} code(s). Valid codes: {allowed}. CTIS ignores an "
-                f"unknown {what} code instead of refusing it, so the answer would "
-                f"otherwise be the unfiltered result set reported as a filtered one."
+                f"numeric {what} code(s). Valid codes: {allowed}. {consequence}"
             )
         out.append(code)
     return out, None
@@ -472,6 +495,17 @@ def _build_search_criteria(arguments: Dict[str, Any]):
             values, error = _validate_codes(
                 items, _CTIS_GENDER_CODES, "gender", arg_name
             )
+        elif api_key == "ageGroupCode":
+            values, error = _validate_codes(
+                items,
+                _CTIS_AGE_GROUP_CODES,
+                "age group",
+                arg_name,
+                consequence=(
+                    "CTIS answers an unknown age group code with zero trials rather "
+                    "than an error, which reads as 'there are no such trials'."
+                ),
+            )
         elif api_key == "trialRegion":
             values, error = _validate_codes(
                 items, _CTIS_TRIAL_REGION_CODES, "trial region", arg_name
@@ -539,6 +573,11 @@ class CTISSearchTrialsTool(BaseTool):
             resolved["trial_region"] = [
                 f"{code}={_CTIS_TRIAL_REGION_CODES.get(code)}"
                 for code in criteria["trialRegion"]
+            ]
+        if criteria.get("ageGroupCode"):
+            resolved["age_group"] = [
+                f"{code}={_CTIS_AGE_GROUP_CODES.get(code)}"
+                for code in criteria["ageGroupCode"]
             ]
         if criteria.get("therapeuticAreaCode"):
             resolved["therapeutic_area"] = [
