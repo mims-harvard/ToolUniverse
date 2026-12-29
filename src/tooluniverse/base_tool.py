@@ -119,6 +119,50 @@ def undeclared_arguments(tool_config: Any, arguments: Any) -> List[str]:
     ]
 
 
+def with_undeclared_warning(
+    tool_config: Any, arguments: Any, result: Any, tool_name: Any = None
+) -> Any:
+    """``result`` with a warning naming the inputs the tool does not declare.
+
+    The three entry points disagreed about an undeclared argument that is not a
+    near-miss of a real one. Measured on `grep_tools {"pattern": "x",
+    "bogus": 1}`: MCP refused it ("Unexpected keyword argument"), the CLI
+    answered with a warning, and the Python SDK answered with all 289 rows and
+    said nothing -- a filter accepted and never applied. The warning now goes
+    on at the engine, so every caller sees it; it is a warning and not a
+    refusal because some tools do read inputs their schema leaves out.
+
+    Idempotent: adding the same sentence twice is not a second warning.
+    """
+    if not isinstance(result, dict):
+        return result
+    if result.get("status") == "error" or (
+        "status" not in result and result.get("error")
+    ):
+        return result
+    unknown = undeclared_arguments(tool_config, arguments)
+    if not unknown:
+        return result
+    name = tool_name or (tool_config or {}).get("name") or "This tool"
+    accepted = ", ".join((tool_config["parameter"].get("properties") or {}))
+    warning = (
+        f"{name} does not declare the input(s) {', '.join(unknown)}, so they "
+        "were probably not applied and the answer may be broader than asked. "
+        f"It takes: {accepted}."
+    )
+    earlier = result.get("warnings")
+    if earlier is not None and not isinstance(earlier, list):
+        earlier = [earlier]
+    earlier = earlier or []
+    if warning in earlier:
+        return result
+    # First, so that it survives a cut-off answer.
+    return {
+        "warnings": [warning, *earlier],
+        **{key: value for key, value in result.items() if key != "warnings"},
+    }
+
+
 def null_result_error(tool_name: Any) -> Dict[str, Any]:
     """The response for a tool that returned ``None``.
 

@@ -61,7 +61,7 @@ from .exceptions import (
     ToolConfigError,
     ToolServerError,
 )
-from .base_tool import resolve_configured_operation
+from .base_tool import resolve_configured_operation, with_undeclared_warning
 from .identifier_advice import with_identifier_advice
 from .identifier_spelling import canonical_spelling
 from .tool_registry import (
@@ -4036,6 +4036,12 @@ class ToolUniverse:
                     self.all_tool_dict.get(function_name), tool_arguments, result
                 )
             )
+            result = with_undeclared_warning(
+                self.all_tool_dict.get(function_name),
+                tool_arguments,
+                result,
+                function_name,
+            )
 
             # Apply output hooks if enabled
             if self.hook_manager:
@@ -4281,6 +4287,12 @@ class ToolUniverse:
             result,
         )
         result = with_failure_status(result)
+        result = with_undeclared_warning(
+            self.all_tool_dict.get(function_name),
+            tool_arguments,
+            result,
+            function_name,
+        )
 
         # Apply output hooks if enabled
         if self.hook_manager:

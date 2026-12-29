@@ -42,7 +42,7 @@ Use ``get_tool_info`` only for a name that came from ``list_tools`` or
 import json
 import re
 from .answer_status import with_success_status
-from .base_tool import BaseTool, null_result_error, undeclared_arguments
+from .base_tool import BaseTool, null_result_error, with_undeclared_warning
 from .tool_record import is_filled, peek
 from .tool_registry import register_tool
 
@@ -1198,28 +1198,13 @@ class ExecuteToolTool(BaseTool):
         service, but most tools ran without the input: a mistyped filter gave
         unfiltered data marked as a success. A warning and not a refusal,
         because some tools do read inputs that their schema leaves out.
+
+        ``run_one_function`` now adds the same sentence, so an SDK caller sees
+        it too -- but the hosted service replaces ``run_one_function`` with its
+        own, which would not, so this stays. The helper is idempotent, so the
+        warning appears once whichever of the two put it there.
         """
-        if result.get("status") == "error" or (
-            "status" not in result and result.get("error")
-        ):
-            return result
         resolve = getattr(self.tooluniverse, "_resolve_tool_name", None)
         name = resolve(tool_name) if callable(resolve) else tool_name
         config = (getattr(self.tooluniverse, "all_tool_dict", None) or {}).get(name)
-        unknown = undeclared_arguments(config, arguments)
-        if not unknown:
-            return result
-        accepted = ", ".join(config["parameter"].get("properties") or {})
-        warning = (
-            f"{tool_name} does not declare the input(s) {', '.join(unknown)}, so they "
-            "were probably not applied and the answer may be broader than asked. "
-            f"It takes: {accepted}."
-        )
-        earlier = result.get("warnings")
-        if earlier is not None and not isinstance(earlier, list):
-            earlier = [earlier]
-        # First, so that it survives a cut-off answer.
-        return {
-            "warnings": [warning, *(earlier or [])],
-            **{key: value for key, value in result.items() if key != "warnings"},
-        }
+        return with_undeclared_warning(config, arguments, result, tool_name)
