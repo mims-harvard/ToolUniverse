@@ -1,7 +1,7 @@
 """
 VariantValidator_gene2transcripts
 
-Get all transcripts for a gene using VariantValidator. Returns MANE Select and MANE Plus Clinical...
+Get the transcripts of a gene from VariantValidator, with MANE Select and MANE Plus Clinical anno...
 """
 
 from typing import Any, Optional, Callable
@@ -14,13 +14,14 @@ def VariantValidator_gene2transcripts(
     gene_name: Optional[str] = None,
     transcript_set: Optional[str] = "mane",
     genome_build: Optional[str] = "GRCh38",
+    reference_source: Optional[str] = "all",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Get all transcripts for a gene using VariantValidator. Returns MANE Select and MANE Plus Clinical...
+    Get the transcripts of a gene from VariantValidator, with MANE Select and MANE Plus Clinical anno...
 
     Parameters
     ----------
@@ -31,9 +32,11 @@ def VariantValidator_gene2transcripts(
     gene_name : str
         Alias for gene_symbol.
     transcript_set : str
-        Transcript filter: 'mane' for MANE Select/Plus Clinical only, 'refseq' for Re...
+        WHICH transcripts of the gene to return -- the MANE/Select limiter, not the r...
     genome_build : str
-        Reference genome assembly: 'GRCh37' or 'GRCh38' (default: GRCh38)
+        Reference genome assembly the transcript-to-genome mapping is given in.
+    reference_source : str
+        WHOSE transcript accessions to return: 'refseq' for NM_/NR_ only (TP53 transc...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +59,7 @@ def VariantValidator_gene2transcripts(
             "gene_name": gene_name,
             "transcript_set": transcript_set,
             "genome_build": genome_build,
+            "reference_source": reference_source,
         }.items()
         if v is not None
     }

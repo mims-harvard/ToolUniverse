@@ -2,7 +2,7 @@
   {
     "type": "GnomADConstraintTool",
     "name": "gnomad_get_constraint",
-    "description": "Get gene-level constraint metrics from gnomAD (Genome Aggregation Database) for a single gene, given a gene symbol (e.g. BRCA1) OR an Ensembl gene ID (e.g. ENSG00000012048). Returns a flat, curated summary: pLI (probability of loss-of-function intolerance), oe_lof (observed/expected LoF ratio) with its lower/upper confidence bounds, LOEUF (= oe_lof_upper, the recommended constraint metric; lower = more constrained), missense Z-score (mis_z), synonymous Z-score (syn_z), and expected/observed LoF counts (exp_lof, obs_lof). The `dataset` parameter selects the constraint release: gnomad_r4 (default) and gnomad_r3 use GRCh38 (gnomAD v4 constraint); gnomad_r2_1 and exac use GRCh37. Note: gnomAD uses current HGNC symbols (e.g. GBA1, not GBA). No API key required.",
+    "description": "Get gene-level constraint metrics from gnomAD (Genome Aggregation Database) for a single gene, given a gene symbol (e.g. BRCA1) OR an Ensembl gene ID (e.g. ENSG00000012048). Returns a flat, curated summary: pLI (probability of loss-of-function intolerance), observed/expected ratios for loss-of-function, missense and synonymous variation (oe_lof / oe_mis / oe_syn) each with the lower and upper bound of its 90% confidence interval, LOEUF (= oe_lof_upper, the recommended constraint metric; lower = more constrained) with its percentile among all scored genes, the Z-scores lof_z / mis_z / syn_z, and the expected/observed counts behind each ratio. Read `flags` first: it carries gnomAD's own caveats for this gene (e.g. MUC16 is flagged 'outlier_mis' and 'outlier_syn'), and when it is non-empty a `constraint_warning` says in prose that gnomAD does not consider the metrics reliable for this gene. gnomAD computes constraint PER TRANSCRIPT, so the answer names `canonical_transcript_id` (the transcript scored) alongside `mane_select_transcript_id` and `mane_select_refseq_id`. The `dataset` parameter selects the constraint release: gnomad_r4 (default) and gnomad_r3 use GRCh38 (gnomAD v4 constraint); gnomad_r2_1 and exac use GRCh37 (v2.1.1 era), which spells its flags differently ('mis_too_many', 'syn_outlier'), has no oe_lof_percentile and no MANE Select. Every response echoes `dataset` and `reference_genome`. Note: gnomAD uses current HGNC symbols (e.g. GBA1, not GBA). No API key required.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -102,7 +102,7 @@
                 "number",
                 "null"
               ],
-              "description": "Synonymous constraint Z-score (calibration metric; should be near 0)."
+              "description": "Synonymous constraint Z-score (calibration metric; expected to be near 0 for a well-behaved gene -- when it is not, check `flags`, which is where gnomAD says so)."
             },
             "exp_lof": {
               "type": [
@@ -117,6 +117,122 @@
                 "null"
               ],
               "description": "Observed number of loss-of-function variants."
+            },
+            "canonical_transcript_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The Ensembl transcript gnomAD computed this constraint on. gnomAD's constraint table is PER TRANSCRIPT, so a LOEUF is the LOEUF of this transcript, not of every transcript of the gene."
+            },
+            "mane_select_transcript_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The gene's MANE Select transcript, for checking whether the constrained transcript is the clinically reported one. Null under GRCh37: MANE Select is defined on GRCh38 only."
+            },
+            "mane_select_refseq_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The MANE Select transcript's versioned RefSeq accession, e.g. 'NM_007294.4'. Null under GRCh37."
+            },
+            "flags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "gnomAD's own reliability caveats for this gene's constraint, as gnomAD spells them (v4: 'outlier_mis', 'outlier_syn', 'outlier_lof', 'no_exp_lof'; v2.1.1 uses 'mis_too_many', 'syn_outlier'). An empty list means gnomAD flags nothing. A non-empty list means gnomAD does NOT consider these metrics reliable for this gene -- e.g. MUC16 is flagged outlier_mis and outlier_syn, and its mis_z of -8.2 is not evidence of missense tolerance."
+            },
+            "constraint_warning": {
+              "type": "string",
+              "description": "Present only when `flags` is non-empty: the same caveat in prose, naming each flag and what it means, so a flagged gene cannot be read as an ordinary one by a caller who did not inspect the list."
+            },
+            "oe_lof_percentile": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Where this gene's LOEUF sits among all genes gnomAD scored (0 = most constrained), which is how LOEUF is normally used and is not derivable from the value alone. Null in the GRCh37/v2.1.1 table."
+            },
+            "oe_mis": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Observed/expected missense ratio (point estimate)."
+            },
+            "oe_mis_lower": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Lower bound of the oe_mis 90% confidence interval."
+            },
+            "oe_mis_upper": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Upper bound of the oe_mis 90% confidence interval."
+            },
+            "oe_syn": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Observed/expected synonymous ratio (point estimate)."
+            },
+            "oe_syn_lower": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Lower bound of the oe_syn 90% confidence interval."
+            },
+            "oe_syn_upper": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Upper bound of the oe_syn 90% confidence interval."
+            },
+            "lof_z": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Loss-of-function constraint Z-score, beside the missense and synonymous ones (higher = more constrained)."
+            },
+            "exp_mis": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Expected number of missense variants, the denominator of oe_mis."
+            },
+            "obs_mis": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Observed number of missense variants."
+            },
+            "exp_syn": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Expected number of synonymous variants, the denominator of oe_syn."
+            },
+            "obs_syn": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Observed number of synonymous variants."
             }
           },
           "required": [

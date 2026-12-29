@@ -1,7 +1,7 @@
 """
 PharmGKB_search_variants
 
-Search for genetic variants in PharmGKB by rsID or name. Returns variant IDs and associated gene ...
+Search for genetic variants in PharmGKB (ClinPGx) by rsID or name. Each result carries the varian...
 """
 
 from typing import Any, Optional, Callable
@@ -16,7 +16,7 @@ def PharmGKB_search_variants(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search for genetic variants in PharmGKB by rsID or name. Returns variant IDs and associated gene ...
+    Search for genetic variants in PharmGKB (ClinPGx) by rsID or name. Each result carries the varian...
 
     Parameters
     ----------

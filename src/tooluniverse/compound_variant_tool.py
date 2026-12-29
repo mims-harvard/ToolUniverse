@@ -64,6 +64,32 @@ def _truncate_msg(msg: str, limit: int = 240) -> str:
     return head + "..."
 
 
+_FUNCTION_LIMIT = 300
+
+
+def _uniprot_function(comment: Any) -> Dict[str, Any]:
+    """The function text out of one UniProt function comment.
+
+    UniProt_get_function_by_accession returns a list of DICTS, not of strings
+    -- confirmed live for BRAF: [{"value": "Protein kinase involved in the
+    transduction of mitogenic signals...", "evidences": [...]}]. Stringifying
+    the dict published the Python repr as the protein's function, so the text
+    began with a literal "{'value': '" that spent 11 of the 300 characters on
+    punctuation and the answer ended mid-word with no closing quote, while the
+    `evidences` the comment is backed by vanished without a word.
+    """
+    text = comment.get("value") if isinstance(comment, dict) else comment
+    text = str(text or "").strip()
+    out: Dict[str, Any] = {"function": text}
+    if isinstance(comment, dict) and comment.get("evidences"):
+        out["function_evidences"] = comment["evidences"]
+    if len(text) > _FUNCTION_LIMIT:
+        out["function"] = _truncate_msg(text, _FUNCTION_LIMIT)
+        out["function_truncated"] = True
+        out["function_full_length"] = len(text)
+    return out
+
+
 # ClinVar clinical-significance terms ranked most→least clinically significant.
 # Used to pick the headline classification when a query matches several ClinVar
 # variants (e.g. a multi-allelic rsid whose alleles carry different
@@ -141,6 +167,25 @@ def _title_matches(name: str, token) -> bool:
     tokens = token if isinstance(token, list) else [token]
     low = str(name).lower()
     return any(f in low for t in tokens for f in _variant_match_forms(t))
+
+
+def _name_is_exactly(name: str, token) -> bool:
+    """True only when the record's name IS one of the candidate changes.
+
+    The containment test above is required for ClinVar, whose titles are whole
+    HGVS strings ("NM_004333.6(BRAF):c.1799T>A (p.Val600Glu)"), but CIViC names
+    a variant by the change alone, so there containment also admits records
+    that are a DIFFERENT variant which merely carries the queried change.
+    Confirmed live for BRAF V600E: civic_get_variants_by_gene returns
+    "V600E" (civic_id 12) and, containing it, "V600E+V600K" (704, a two-allele
+    molecular profile) and "p61BRAF(V600E)" (3512, a different splice isoform).
+    Reporting exact_match=True on the strength of either of the latter two says
+    CIViC holds evidence for the variant asked about when it holds evidence for
+    a different one.
+    """
+    tokens = token if isinstance(token, list) else [token]
+    low = str(name).strip().lower()
+    return any(f == low for t in tokens for f in _variant_match_forms(t))
 
 
 @register_tool("CompoundVariantAnnotationTool")
@@ -235,8 +280,27 @@ class CompoundVariantAnnotationTool(BaseTool):
                         }
                     )
                     if not self._sub_call_error(tr):
-                        candidate = self._parse_clinvar(tr, variant_token)
+                        candidate = self._parse_clinvar(
+                            tr, variant_token, search_scope="variant_name"
+                        )
                         if candidate.get("exact_match"):
+                            # The targeted search's own total counts ONLY the
+                            # variant asked for, so the gene-level total has to
+                            # come from a gene-level query or not be reported at
+                            # all. Confirmed live: the targeted BRAF/V600E
+                            # search returns total_count 1 while
+                            # {"gene":"BRAF"} returns 1725, and both used to be
+                            # published as `total_gene_variants`.
+                            candidate["total_gene_variants"] = self._clinvar_gene_total(
+                                tu, gene_for_gnomad
+                            )
+                            if candidate["total_gene_variants"] is None:
+                                candidate["gene_total_note"] = (
+                                    "The gene-level total could not be fetched "
+                                    "(the count-only follow-up query failed). "
+                                    "The counts here describe the targeted "
+                                    "search for this variant only."
+                                )
                             parsed = candidate
 
                 # limit=100 (ClinVar_search_variants' own max) rather than 20:
@@ -261,7 +325,9 @@ class CompoundVariantAnnotationTool(BaseTool):
                 elif parsed is not None:
                     annotations["clinvar"] = parsed
                 else:
-                    annotations["clinvar"] = self._parse_clinvar(r, variant_token)
+                    annotations["clinvar"] = self._parse_clinvar(
+                        r, variant_token, search_scope="gene"
+                    )
             except Exception as e:
                 sources_failed.append(f"ClinVar: {_truncate_msg(str(e))}")
 
@@ -344,7 +410,7 @@ class CompoundVariantAnnotationTool(BaseTool):
                             if fn_list is None and isinstance(fr, dict):
                                 fn_list = fr.get("result")
                             if not fn_error and fn_list:
-                                parsed["function"] = str(fn_list[0])[:300]
+                                parsed.update(_uniprot_function(fn_list[0]))
                         except Exception:
                             pass  # keep parsed["function"] == "" (no data)
                     annotations["uniprot"] = parsed
@@ -428,7 +494,36 @@ class CompoundVariantAnnotationTool(BaseTool):
             sources_failed.append(f"dbSNP (rsid->gene): {_truncate_msg(str(e))}")
             return None, None
 
-    def _parse_clinvar(self, result: Any, variant_token: str = None) -> Dict[str, Any]:
+    def _clinvar_gene_total(self, tu, gene: str) -> Optional[int]:
+        """How many ClinVar records the GENE has, independent of the variant.
+
+        A count-only follow-up (limit=1; ClinVar_search_variants reports
+        `total_count` for the whole match set whatever the limit is), used only
+        on the targeted-search path, where the search's own total is the count
+        of the one variant asked for. Best-effort: None rather than a wrong
+        number if the query fails.
+        """
+        try:
+            r = tu.run_one_function(
+                {
+                    "name": "ClinVar_search_variants",
+                    "arguments": {"gene": gene, "limit": 1},
+                }
+            )
+            if self._sub_call_error(r) or not isinstance(r, dict):
+                return None
+            total = (r.get("data") or {}).get("total_count")
+            return (
+                total
+                if isinstance(total, int) and not isinstance(total, bool)
+                else None
+            )
+        except Exception:
+            return None
+
+    def _parse_clinvar(
+        self, result: Any, variant_token: str = None, search_scope: str = "gene"
+    ) -> Dict[str, Any]:
         if not isinstance(result, dict):
             return {"raw": str(result)[:200]}
         data = result.get("data", {})
@@ -463,16 +558,46 @@ class CompoundVariantAnnotationTool(BaseTool):
         next_offset = data.get("next_offset")
         if next_offset is None and has_more:
             next_offset = len(rows)
-        return {
-            "total_gene_variants": total,
-            "gene_variants_examined": len(rows),
-            "gene_results_truncated": has_more,
-            "gene_result_set_complete": not has_more,
-            "next_gene_offset": next_offset,
+        # WHICH search produced these numbers. The same keys used to be filled
+        # from either a gene-wide browse or a server-side search narrowed to one
+        # variant name, so `total_gene_variants` and `gene_result_set_complete`
+        # meant different things depending on a code path the answer never
+        # named: {"variant": "BRAF V600E"} reported total_gene_variants 1 with
+        # gene_result_set_complete true (BRAF has 1725 ClinVar records), while
+        # {"variant": "TP53 Q999Z"}, which finds no exact match and falls back
+        # to the gene-wide browse, reported 4073 and truncated true.
+        out = {
+            "search_scope": search_scope,
+            "total_matching_search": total,
+            "records_examined": len(rows),
+            "search_results_truncated": has_more,
+            "next_offset": next_offset,
             "matched": len(matched),
             "exact_match": bool(matched),
             "variants": variants_out[:10],
         }
+        if search_scope == "gene":
+            # A gene-wide browse: the search total IS the gene total, and
+            # completeness is a statement about the gene's record set.
+            out["total_gene_variants"] = total
+            out["gene_variants_examined"] = len(rows)
+            out["gene_results_truncated"] = has_more
+            out["gene_result_set_complete"] = not has_more
+            out["next_gene_offset"] = next_offset
+        else:
+            # A targeted search. The caller (run()) fills total_gene_variants
+            # from a separate gene-level count; nothing here can speak for the
+            # gene, so the gene-scoped completeness keys are not emitted at all
+            # rather than emitted as a reassuring `true`.
+            out["total_gene_variants"] = None
+            out["search_scope_note"] = (
+                "These counts come from a ClinVar search restricted to the "
+                f"variant name '{variant_token}', not from a browse of the "
+                "gene: total_matching_search counts that variant's records "
+                "only. total_gene_variants is fetched separately and is the "
+                "gene's own total."
+            )
+        return out
 
     def _parse_gnomad(self, result: Any) -> Dict[str, Any]:
         if not isinstance(result, dict):
@@ -517,28 +642,57 @@ class CompoundVariantAnnotationTool(BaseTool):
         # applied). ClinVar's parser already got this right elsewhere in
         # this file (matched=0, gene-level rows shown separately as
         # unmatched context) -- mirror that same, correct shape here.
-        matched = [
-            _row(v)
+        def _name_of(v: Dict[str, Any]) -> str:
+            return v.get("name", v.get("variant_name", ""))
+
+        matched_rows = [
+            v
             for v in rows
-            if variant_token
-            and _title_matches(v.get("name", v.get("variant_name", "")), variant_token)
+            if variant_token and _title_matches(_name_of(v), variant_token)
         ]
+        # CIViC names a variant by the change alone, so a containment test also
+        # admits a DIFFERENT variant that merely carries the queried change --
+        # confirmed live for BRAF V600E, where "V600E" (id 12) comes back
+        # alongside "V600E+V600K" (704, a two-allele profile) and
+        # "p61BRAF(V600E)" (3512, a different splice isoform), and all three
+        # counted towards exact_match=True. Keep every containing row (they are
+        # real evidence a curator wants to see) but reserve exact_match for a
+        # record that IS the variant asked about, and order the exact ones
+        # first.
+        exact_rows = [
+            v for v in matched_rows if _name_is_exactly(_name_of(v), variant_token)
+        ]
+        inexact_rows = [v for v in matched_rows if v not in exact_rows]
+        matched = [_row(v) for v in exact_rows + inexact_rows]
         variants_out = matched if matched else [_row(v) for v in rows[:20]]
         total = variants_block.get("totalCount")
         if not isinstance(total, int) or isinstance(total, bool):
             total = len(nodes)
         page_info = variants_block.get("pageInfo") or {}
         has_more = bool(page_info.get("hasNextPage")) or len(nodes) < total
-        return {
+        out = {
             "total_gene_variants": total,
             "gene_variants_examined": len(nodes),
             "gene_results_truncated": has_more,
             "gene_result_set_complete": not has_more,
             "next_gene_cursor": page_info.get("endCursor") if has_more else None,
             "matched": len(matched),
-            "exact_match": bool(matched),
+            "exact_name_matches": len(exact_rows),
+            "exact_match": bool(exact_rows),
             "variants": variants_out[:20],
         }
+        if inexact_rows:
+            out["inexact_match_note"] = (
+                f"{len(inexact_rows)} of the {len(matched)} rows under "
+                "`variants` are not the queried variant: their CIViC name only "
+                "CONTAINS the queried change (e.g. a multi-allele molecular "
+                "profile or a different splice isoform). "
+                f"{len(exact_rows)} row(s) name the change exactly, and "
+                "exact_match reflects only those. The exact rows are listed "
+                "first; read each row's `name` before attributing its evidence "
+                "to the queried variant."
+            )
+        return out
 
     def _parse_uniprot(self, result: Any, gene: Optional[str] = None) -> Dict[str, Any]:
         # Fix-R31A-4: UniProt_search's "data" is a dict with a "results" list

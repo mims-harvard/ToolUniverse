@@ -307,7 +307,7 @@
   },
   {
     "name": "ClinVar_search_by_region",
-    "description": "Find ClinVar variants that OVERLAP a genomic region, including large copy-number variants that begin far outside it. Use this for 'which variant is located at chr:start-end' questions: Entrez's chrpos search matches a variant's START position, so a narrow window misses a pathogenic CNV that spans the region but starts megabases upstream (an 11 bp search at chr7:155593770-155593780 returns nothing, though a 1.5 Mb pathogenic loss covers it). The search therefore widens the window upstream by 'margin' and keeps only records whose span genuinely overlaps; records Entrez indexes as single-base are excluded from the upstream part of that window, since a one-base variant starting outside the region cannot reach into it. Results are sorted smallest span first within each candidate page. Completeness is reported, not assumed: 'total_available' (also 'candidate_total') is Entrez's own count for the search, 'n_candidates' is how many of those records were fetched and checked for overlap in this candidate page, and 'truncated' is true (with a 'truncation_note') when the second number is smaller than the first -- in that case an empty or short 'variants' list is NOT evidence that nothing overlaps the region. Pagination is two-dimensional: exhaust next_result_offset within the current candidate page, then advance next_candidate_offset; aggregate every candidate page before making global completeness or smallest-span claims.",
+    "description": "Find ClinVar variants that OVERLAP a genomic region, including large copy-number variants that begin far outside it. Use this for 'which variant is located at chr:start-end' questions: Entrez's chrpos search matches a variant's START position, so a narrow window misses a pathogenic CNV that spans the region but starts megabases upstream (an 11 bp search at chr7:155593770-155593780 returns nothing, though a 1.5 Mb pathogenic loss covers it). The search therefore widens the window upstream by 'margin' and keeps only records whose span genuinely overlaps; records Entrez indexes as single-base are excluded from the upstream part of that window, since a one-base variant starting outside the region cannot reach into it. Results are sorted smallest span first within each candidate page. Completeness is reported, not assumed: 'total_available' (also 'candidate_total') is Entrez's own count for the search, 'n_candidates' is how many of those records were fetched and checked for overlap in this candidate page, and 'truncated' is true (with a 'truncation_note') when the second number is smaller than the first -- in that case an empty or short 'variants' list is NOT evidence that nothing overlaps the region. Pagination is two-dimensional: exhaust next_result_offset within the current candidate page, then advance next_candidate_offset; aggregate every candidate page before making global completeness or smallest-span claims. Each row also carries the germline classification's `last_evaluated` date and `submission_count`/`submission_accessions`, and -- for a record ClinVar classifies on its SOMATIC axis -- a `somatic_classifications` block (oncogenicity and/or the AMP/ASCO/CAP clinical-impact tier, each with its own review status and date). A record can be classified somatically and not at all germline-wise, in which case `clinical_significance` is empty and `classification_note` says why: an empty germline classification is not 'ClinVar has no verdict on this variant'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -527,6 +527,78 @@
                       "null"
                     ],
                     "description": "That accession with its version"
+                  },
+                  "assembly": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The build this row's chr/start/stop are in, as ClinVar labels it."
+                  },
+                  "last_evaluated": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "When the germline classification was last evaluated; empty when never evaluated."
+                  },
+                  "somatic_classifications": {
+                    "type": "object",
+                    "description": "ClinVar's SOMATIC classifications for this record (oncogenicity and/or the AMP/ASCO/CAP clinical-impact tier), present only for the axes ClinVar has classified it on. A somatic-only record has an EMPTY germline 'classification', so for a cancer locus this is where the verdict is.",
+                    "properties": {
+                      "oncogenicity": {
+                        "type": "object",
+                        "properties": {
+                          "description": {
+                            "type": "string",
+                            "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                          },
+                          "review_status": {
+                            "type": "string",
+                            "description": "How well supported it is."
+                          },
+                          "last_evaluated": {
+                            "type": "string",
+                            "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                          },
+                          "conditions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The conditions this classification is FOR."
+                          }
+                        }
+                      },
+                      "somatic_clinical_impact": {
+                        "type": "object",
+                        "properties": {
+                          "description": {
+                            "type": "string",
+                            "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                          },
+                          "review_status": {
+                            "type": "string",
+                            "description": "How well supported it is."
+                          },
+                          "last_evaluated": {
+                            "type": "string",
+                            "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                          },
+                          "conditions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The conditions this classification is FOR."
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "classification_note": {
+                    "type": "string",
+                    "description": "Present only when ClinVar has no germline classification but has classified the record somatically, so an empty 'classification' is not read as 'no verdict'."
                   }
                 }
               }
@@ -590,6 +662,10 @@
                 "null"
               ],
               "description": "How many of this candidate page overlapped the region"
+            },
+            "assembly": {
+              "type": "string",
+              "description": "The genome build every coordinate in this answer is expressed in -- the region searched and each variant's start/stop. Echoed because it is defaulted (GRCh37) rather than supplied in most calls: the same region names a different place in the two builds."
             }
           },
           "required": [

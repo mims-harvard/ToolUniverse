@@ -18,6 +18,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, List, Optional
 from .base_tool import BaseTool
+from .clingen_ar_tool import canonical_allele_id
 from .tool_registry import register_tool
 from .http_utils import upstream_reason_suffix
 
@@ -218,6 +219,53 @@ def _same_gene(label: Any, gene: str) -> bool:
     """Exact HGNC symbol match; the `gene` filter matches on substring
     server-side, so `gene=ATM` also returns GATM classifications."""
     return str(label or "").strip().upper() == gene.upper()
+
+
+def _gene_listed_in(label: Any, gene: str) -> bool:
+    """True when `gene` is one of the symbols a comma-joined field names.
+
+    ClinGen's actionability `geneOrVariant` holds every gene of a panel
+    curation, comma-joined ("ATM,CHEK2", "GAMT,GATM,SLC6A8"). That is why the
+    filter here was a substring test -- but a substring test over the joined
+    string also matches a symbol that merely occurs INSIDE another symbol, and
+    confirmed live `ClinGen_search_actionability {"gene": "ATM"}` returned
+    pediatric_count 2, the second row being GATM ("Morbidity due to creatine
+    biosynthesis deficiency"), and adult_count 5, the fifth being
+    GAMT,GATM,SLC6A8 ("Cerebral creatine deficiency syndromes"). The right
+    answers are 1 and 4. `_same_gene` above already carries this warning for the
+    validity and dosage paths; the actionability paths never got it.
+
+    Split on the separator and compare each symbol exactly, so a panel curation
+    still matches on any of its own genes and GATM no longer answers for ATM.
+    """
+    wanted = str(gene or "").strip().upper()
+    if not wanted:
+        return False
+    return any(
+        part.strip().upper() == wanted
+        for part in re.split(r"[,;/|]", str(label or ""))
+        if part.strip()
+    )
+
+
+# The two classification paths spell the gene column differently: the evidence
+# repository's flattened rows carry "HGNC Gene Symbol", the summary endpoint's
+# carry "GENE SYMBOL".
+_GENE_COLUMNS = ("HGNC Gene Symbol", "GENE SYMBOL", "gene")
+
+
+def _gene_labels_of(rows: list) -> set:
+    """The distinct gene symbols a set of classification rows is about."""
+    labels = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for column in _GENE_COLUMNS:
+            value = str(row.get(column) or "").strip()
+            if value:
+                labels.add(value)
+                break
+    return labels
 
 
 def _is_no_records(response: Any) -> bool:
@@ -573,17 +621,17 @@ class ClinGenTool(BaseTool):
 
             # Optional filtering by gene. geneOrVariant is a comma-joined
             # multi-gene field for panel curations (e.g. "BRCA1,BRCA2"), so
-            # substring match rather than exact-match the whole field.
+            # match each listed symbol exactly rather than testing the joined
+            # string for a substring -- see _gene_listed_in: the substring test
+            # answered an ATM query with GATM curations.
             gene = arguments.get("gene")
             if gene:
-                gene_upper = gene.upper()
                 curations = [
                     c
                     for c in curations
-                    if gene_upper in str(c.get("geneOrVariant", "")).upper()
-                    or gene_upper in str(c.get("gene", "")).upper()
-                    or gene_upper in str(c.get("Gene", "")).upper()
-                    or gene_upper in str(c.get("hgncId", "")).upper()
+                    if _gene_listed_in(c.get("geneOrVariant"), gene)
+                    or _gene_listed_in(c.get("gene"), gene)
+                    or _gene_listed_in(c.get("Gene"), gene)
                 ]
 
             try:
@@ -628,16 +676,14 @@ class ClinGenTool(BaseTool):
         curations = self._actionability_rows_to_dicts(response.json())
 
         # Filter by gene. geneOrVariant is a comma-joined multi-gene field
-        # for panel curations, so substring match rather than exact-match
-        # the whole field.
-        gene_upper = gene.upper()
+        # for panel curations, so match each listed symbol exactly rather than
+        # testing the joined string for a substring (see _gene_listed_in).
         return [
             c
             for c in curations
-            if gene_upper in str(c.get("geneOrVariant", "")).upper()
-            or gene_upper in str(c.get("gene", "")).upper()
-            or gene_upper in str(c.get("Gene", "")).upper()
-            or gene_upper in str(c.get("hgncId", "")).upper()
+            if _gene_listed_in(c.get("geneOrVariant"), gene)
+            or _gene_listed_in(c.get("gene"), gene)
+            or _gene_listed_in(c.get("Gene"), gene)
         ]
 
     def _search_actionability(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -779,7 +825,14 @@ class ClinGenTool(BaseTool):
             ],
             "Published Date": item.get("publishedDate"),
             "UUID": item.get("uuid"),
-            "CAID": item.get("caid"),
+            # The registry refuses the "CAR:CA000387" spelling this endpoint
+            # reports ("Canonical allele id must consist of prefix 'CA' or 'PA'
+            # and decimal number. Given value: 'CAR:CA000387'."), while the
+            # summary path below reports the bare "CA000387" for the same
+            # variant. So one variant came back under two identifiers depending
+            # on how it was looked up, and only one of them worked in
+            # ClinGenAllele_get_allele or ClinGenAR_get_external_records.
+            "CAID": canonical_allele_id(item.get("caid")) or None,
             "HGVS": hgvs,
             "Evidence Links": item.get("evidenceLinks") or [],
         }
@@ -1011,6 +1064,33 @@ class ClinGenTool(BaseTool):
                 ),
                 "source": "ClinGen Evidence Repository",
             }
+            # `hgvs` is the catch-all branch, and the repository matches it as
+            # a SUBSTRING across every notation it stores, so a fragment without
+            # a reference sequence sweeps other genes. Confirmed live:
+            # variant="c.743G>A" returns 2 rows, TP53
+            # NM_000546.6(TP53):c.743G>A (p.Arg248Gln) AND AIPL1
+            # NM_014336.5(AIPL1):c.809G>A (p.Arg270His), whose record stores
+            # NM_001285400.3:c.743G>A among its 34 notations. Both rows are
+            # legitimate upstream matches, but the caller asked about one
+            # variant and got two different ones, and the only note the tool
+            # wrote was for an EMPTY result -- so a non-empty cross-gene sweep
+            # said nothing at all.
+            if (
+                data
+                and variant_key == "hgvs"
+                and ":" not in str(variant_value)
+                and len(_gene_labels_of(data)) > 1
+            ):
+                result["match_note"] = (
+                    f"'{variant_value}' has no reference sequence, and the "
+                    "Evidence Repository matches an HGVS string as a substring "
+                    "across every notation it stores, so these rows are not all "
+                    "the same variant: they span "
+                    + ", ".join(sorted(_gene_labels_of(data)))
+                    + ". Re-run with the full HGVS (e.g. "
+                    f"NM_000546.6:{variant_value}) or a CAID to get one variant."
+                )
+
             if data and lookup.get("clinvar_ids"):
                 result["note"] = (
                     f"Matched through ClinVar VariationID(s) "

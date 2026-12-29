@@ -357,6 +357,85 @@
               "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
             }
           }
+        },
+        "amino_acid_alleles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hgvs": {},
+              "gene_symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gene_ncbi_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "coordinates": {
+                "type": "array"
+              },
+              "coordinate_system": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_sequence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "matching_registered_transcripts": {
+                "type": "array",
+                "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "allele_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The nucleotide allele's CA id."
+                    },
+                    "allele_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hgvs": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                    }
+                  }
+                }
+              },
+              "matching_registered_transcript_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "Present when the registry answered a protein-level query."
+        },
+        "amino_acid_note": {
+          "type": "string",
+          "description": "Present when the registry answered a PROTEIN-level query: it says that genomic_alleles and transcript_alleles are empty because an amino-acid allele has no such representation, not because the registry holds none, and names the nucleotide alleles the change maps to."
+        },
+        "amino_acid_allele_count": {
+          "type": "integer"
         }
       }
     }
@@ -724,6 +803,85 @@
               "description": "Ensembl protein HGVS of the MANE transcript (e.g. 'ENSP00000269305.4:p.Arg248Gln')."
             }
           }
+        },
+        "amino_acid_alleles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hgvs": {},
+              "gene_symbol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gene_ncbi_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "coordinates": {
+                "type": "array"
+              },
+              "coordinate_system": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reference_sequence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "matching_registered_transcripts": {
+                "type": "array",
+                "description": "The registered nucleotide alleles this amino-acid change maps to. More than one means the same substitution is reachable by different nucleotide changes, which are different variants.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "allele_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The nucleotide allele's CA id."
+                    },
+                    "allele_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hgvs": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Its c. HGVS, e.g. NM_000546.6:c.743G>A."
+                    }
+                  }
+                }
+              },
+              "matching_registered_transcript_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "Present when the registry answered a protein-level query."
+        },
+        "amino_acid_note": {
+          "type": "string",
+          "description": "Present when the registry answered a PROTEIN-level query: it says that genomic_alleles and transcript_alleles are empty because an amino-acid allele has no such representation, not because the registry holds none, and names the nucleotide alleles the change maps to."
+        },
+        "amino_acid_allele_count": {
+          "type": "integer"
         }
       }
     }

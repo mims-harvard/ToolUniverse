@@ -791,6 +791,14 @@ def test_clinvar_uses_targeted_variant_name_search_when_it_finds_exact_match():
                         ],
                     },
                 }
+            # The count-only gene total (limit=1): the targeted search's own
+            # total counts one variant, so the gene's total has to be asked
+            # for separately rather than published from the narrowed search.
+            if call["arguments"].get("limit") == 1:
+                return {
+                    "status": "success",
+                    "data": {"total_count": 1234, "variants": []},
+                }
             # bulk gene-level fallback -- must NOT be reached in this test
             raise AssertionError(
                 "bulk gene-level ClinVar fetch was called even though the "
@@ -805,8 +813,11 @@ def test_clinvar_uses_targeted_variant_name_search_when_it_finds_exact_match():
         result = t.run({"rsid": "rs334"})
 
     clinvar_calls = [c for c in calls if c["name"] == "ClinVar_search_variants"]
-    assert len(clinvar_calls) == 1
+    # The targeted search, plus the count-only gene total -- never the bulk
+    # gene-level browse, which the fake above refuses outright.
+    assert len(clinvar_calls) == 2
     assert clinvar_calls[0]["arguments"]["variant_name"] == ["Glu7Val", "Glu6Val"]
+    assert clinvar_calls[1]["arguments"] == {"gene": "HBB", "limit": 1}
 
     clinvar = result["data"]["annotations"]["clinvar"]
     assert clinvar["exact_match"] is True

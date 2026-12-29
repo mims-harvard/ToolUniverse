@@ -12,6 +12,7 @@ Reference: Pawliczek et al. (2018) Human Mutation
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .clingen_ar_tool import canonical_allele_id
 from .tool_registry import register_tool
 
 CLINGEN_REG_BASE = "https://reg.clinicalgenome.org"
@@ -74,12 +75,17 @@ class ClinGenAlleleTool(BaseTool):
 
     def _get_allele(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Get detailed information for a canonical allele by CA ID."""
-        ca_id = params.get("ca_id") or params.get("allele_id", "")
-        if not ca_id:
+        requested = params.get("ca_id") or params.get("allele_id", "")
+        if not requested:
             return {
                 "status": "error",
                 "error": "ca_id (or allele_id) parameter is required",
             }
+        # ClinGen_get_variant_classifications reports this id as "CAR:CA000387"
+        # while its summary path reports "CA000387", and the registry refuses the
+        # prefixed spelling outright, so an id copied from one ClinGen tool into
+        # this one came back as a bare HTTP 400.
+        ca_id = canonical_allele_id(requested)
 
         url = f"{CLINGEN_REG_BASE}/allele/{ca_id}"
         resp = self.session.get(url, timeout=30)
@@ -89,9 +95,16 @@ class ClinGenAlleleTool(BaseTool):
                 "error": f"Allele '{ca_id}' not found",
             }
         if resp.status_code != 200:
+            # _lookup_hgvs already quotes the body; this path reported the
+            # status code alone, so "Canonical allele id must consist of prefix
+            # 'CA' or 'PA' ..." and "Unknown reference: ..." both arrived as a
+            # bare number.
             return {
                 "status": "error",
-                "error": f"ClinGen request failed: HTTP {resp.status_code}",
+                "error": (
+                    f"ClinGen request failed: HTTP {resp.status_code} - "
+                    f"{resp.text[:300]}"
+                ),
             }
 
         return self._format_allele(resp.json())
@@ -187,6 +200,46 @@ class ClinGenAlleleTool(BaseTool):
             None,
         )
 
+        # A PROTEIN-level HGVS is answered under `aminoAcidAlleles`, with no
+        # genomicAlleles and no transcriptAlleles at all -- and this method read
+        # neither, so the tool's own promise of "protein (NP_*) HGVS
+        # expressions" produced a `status: success` with genomic_allele_count 0,
+        # transcript_allele_count 0 and community_standard_title []. Confirmed
+        # live: GET /allele?hgvs=NP_000537.3:p.Arg248Gln is HTTP 200 carrying
+        # geneSymbol TP53, the R->Q coordinates, and TWO
+        # matchingRegisteredTranscripts -- CA000387 (NM_000546.6:c.743G>A) and
+        # CA645588545 (NM_000546.6:c.743_744delinsAA). That list IS the answer to
+        # a protein query: one amino-acid change, reachable by more than one
+        # nucleotide change, which are different variants. Report both rather
+        # than picking one.
+        amino_acid = []
+        for aa in data.get("aminoAcidAlleles") or []:
+            if not isinstance(aa, dict):
+                continue
+            matches = [
+                {
+                    "allele_id": str(m.get("@id") or "").rstrip("/").split("/")[-1]
+                    or None,
+                    "allele_url": m.get("@id"),
+                    "hgvs": m.get("hgvs"),
+                }
+                for m in (aa.get("matchingRegisteredTranscripts") or [])
+                if isinstance(m, dict)
+            ]
+            amino_acid.append(
+                {
+                    "hgvs": aa.get("hgvs") or [],
+                    "gene_symbol": aa.get("geneSymbol"),
+                    "gene_ncbi_id": aa.get("geneNCBI_id"),
+                    "gene": aa.get("gene"),
+                    "coordinates": aa.get("coordinates") or [],
+                    "coordinate_system": COORDINATE_SYSTEM,
+                    "reference_sequence": aa.get("referenceSequence"),
+                    "matching_registered_transcripts": matches,
+                    "matching_registered_transcript_count": len(matches),
+                }
+            )
+
         result = {
             "ca_id": ca_id,
             # The registry classifies the allele itself ("nucleotide" vs
@@ -205,7 +258,32 @@ class ClinGenAlleleTool(BaseTool):
             # The clinically canonical transcript, surfaced out of the up-to-65
             # transcript alleles so a caller need not know MANE to find it.
             "mane_select_transcript": mane_select,
+            "amino_acid_alleles": amino_acid,
+            "amino_acid_allele_count": len(amino_acid),
         }
+        if amino_acid and not genomic and not transcripts:
+            matches = [
+                m for row in amino_acid for m in row["matching_registered_transcripts"]
+            ]
+            spelled = ", ".join(
+                f"{m['allele_id']} ({m['hgvs']})" for m in matches if m.get("hgvs")
+            )
+            result["amino_acid_note"] = (
+                "This is an AMINO-ACID allele: the registry answered a "
+                "protein-level query, which carries no genomic or transcript "
+                "representation of its own, so `genomic_alleles` and "
+                "`transcript_alleles` are empty for that reason and not because "
+                "the registry holds none. "
+                + (
+                    f"The change maps to {len(matches)} registered nucleotide "
+                    f"allele(s): {spelled}. More than one means the same amino-acid "
+                    "substitution is reachable by different nucleotide changes, "
+                    "which are different variants -- look the one you mean up by "
+                    "its CA id or c. HGVS for genomic coordinates."
+                    if matches
+                    else "The registry lists no registered nucleotide allele for it."
+                )
+            )
         return {
             "status": "success",
             "data": result,

@@ -2,7 +2,7 @@
   {
     "type": "dbSNPGetVariantByRsID",
     "name": "dbsnp_get_variant_by_rsid",
-    "description": "Get variant information from dbSNP by rsID. Returns genomic coordinates, alleles, and basic variant information. Coordinates are reported on BOTH assemblies: 'position'/'position_grch38' are on GRCh38 (dbSNP's current assembly, named by the 'assembly' field) and 'position_grch37' is the same variant on GRCh37. Always pick the field matching your pipeline's build -- the two can differ by hundreds of kilobases.",
+    "description": "Get variant information from dbSNP by rsID. Returns genomic coordinates, alleles, and basic variant information. Coordinates are reported on BOTH assemblies: 'position'/'position_grch38' are on GRCh38 (dbSNP's current assembly, named by the 'assembly' field) and 'position_grch37' is the same variant on GRCh37. Always pick the field matching your pipeline's build -- the two can differ by hundreds of kilobases. A retired rsID is answered with the refSNP dbSNP merged it into: `refsnp_id` is then the surviving id, `merged` is true and `merged_into`/`merge_note` name it, so an obsolete identifier is never passed off as the record's own.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -177,6 +177,39 @@
             "null"
           ],
           "description": "Content type dbSNP served, e.g. 'application/json; charset=UTF-8'."
+        },
+        "refsnp_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The rsID of the record that answered, taken from the record itself and not from the input."
+        },
+        "merged": {
+          "type": "boolean",
+          "description": "True when the rsID asked for is a retired identifier that dbSNP has merged into another refSNP; the answer is then the surviving record's."
+        },
+        "queried_rsid": {
+          "type": "string",
+          "description": "Present only on a merged record: the retired rsID the caller passed."
+        },
+        "merged_into": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Present only on a merged record: the surviving rsID, which is what to cite."
+        },
+        "merge_note": {
+          "type": "string",
+          "description": "Present only on a merged record: states plainly that the queried id is retired and names the one that replaced it."
+        },
+        "snp_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "dbSNP's own numeric id for the record that answered."
         }
       }
     },
@@ -206,7 +239,7 @@
   {
     "type": "dbSNPSearchByGene",
     "name": "dbsnp_search_by_gene",
-    "description": "Search dbSNP variants by gene symbol with complete offset pagination. The response reports dbSNP's exact total_count plus returned_count, has_more, and next_offset; continue with offset=next_offset until has_more is false instead of treating the first page as the full variant set.",
+    "description": "Search dbSNP variants by gene symbol with complete offset pagination. The response reports dbSNP's exact total_count plus returned_count, has_more, and next_offset; continue with offset=next_offset until has_more is false instead of treating the first page as the full variant set. dbSNP's [gene] index carries only the current HGNC symbol, so a retired one (e.g. MLL for KMT2A) matched nothing and returned a plain success with total_count 0. Such a symbol is now resolved through NCBI's gene database and the search rerun, disclosed as `resolved_gene_symbol`/`gene_symbol_note`; a symbol no human gene carries gets a `zero_result_hint` saying the symbol, not an absence of variants, emptied the result.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -312,6 +345,18 @@
             "null"
           ],
           "description": "Content type dbSNP served, e.g. 'application/json; charset=UTF-8'."
+        },
+        "resolved_gene_symbol": {
+          "type": "string",
+          "description": "Present only when the symbol asked for is a previous/retired symbol that dbSNP's [gene] index no longer carries: the current official symbol the search was rerun under. The variants returned are that gene's."
+        },
+        "gene_symbol_note": {
+          "type": "string",
+          "description": "Present with resolved_gene_symbol: states that the rows belong to the current symbol, not the one asked for."
+        },
+        "zero_result_hint": {
+          "type": "string",
+          "description": "Present only on a zero-count result that no symbol resolution recovered: says the empty result is attributable to the symbol rather than to an absence of variants, since a real gene always has dbSNP records."
         }
       }
     },
@@ -345,7 +390,7 @@
   {
     "type": "dbSNPGetFrequencies",
     "name": "dbsnp_get_frequencies",
-    "description": "Get allele frequencies for a variant from dbSNP. Returns population-specific allele frequency data. Each study reports an 'allele_count' -- the number of ALLELES (chromosomes) observed carrying the allele, NOT a number of individuals. Do not read it as study size: for a diploid cohort the number of people is at most half of it, and the denominator is the cohort's total allele count, which dbSNP does not report here.",
+    "description": "Get allele frequencies for a variant from dbSNP. Returns population-specific allele frequency data. Each study reports an 'allele_count' -- the number of ALLELES (chromosomes) observed carrying the allele, NOT a number of individuals. Do not read it as study size: for a diploid cohort the number of people is at most half of it, and the denominator is the cohort's total allele count, which dbSNP does not report here. A retired rsID is answered with the refSNP dbSNP merged it into, disclosed as `merged`/`merged_into`/`merge_note` beside `refsnp_id` and `snp_id`.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -465,6 +510,39 @@
             "null"
           ],
           "description": "Content type dbSNP served, e.g. 'application/json; charset=UTF-8'. dbSNP answers some requests with XML or a plain-text error page, and this is what distinguishes them."
+        },
+        "refsnp_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The rsID of the record that answered, taken from the record itself and not from the input."
+        },
+        "merged": {
+          "type": "boolean",
+          "description": "True when the rsID asked for is a retired identifier that dbSNP has merged into another refSNP; the answer is then the surviving record's."
+        },
+        "queried_rsid": {
+          "type": "string",
+          "description": "Present only on a merged record: the retired rsID the caller passed."
+        },
+        "merged_into": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Present only on a merged record: the surviving rsID, which is what to cite."
+        },
+        "merge_note": {
+          "type": "string",
+          "description": "Present only on a merged record: states plainly that the queried id is retired and names the one that replaced it."
+        },
+        "snp_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "dbSNP's own numeric id for the record that answered."
         }
       }
     },

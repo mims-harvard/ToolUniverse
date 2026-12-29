@@ -2,7 +2,7 @@
   {
     "type": "ClinVarSearchVariants",
     "name": "ClinVar_search_variants",
-    "description": "Search ClinVar variants with explicit offset pagination. Returns the true total plus returned, truncation, and next_offset so large result sets are fully reachable.",
+    "description": "Search ClinVar variants with explicit offset pagination. Returns the true total plus returned, truncation, and next_offset so large result sets are fully reachable. Each row also carries the germline classification's `last_evaluated` date and `submission_count`/`submission_accessions`, and -- for a record ClinVar classifies on its SOMATIC axis -- a `somatic_classifications` block (oncogenicity and/or the AMP/ASCO/CAP clinical-impact tier, each with its own review status and date). A record can be classified somatically and not at all germline-wise, in which case `clinical_significance` is empty and `classification_note` says why: an empty germline classification is not 'ClinVar has no verdict on this variant'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -160,6 +160,84 @@
                     }
                   }
                 }
+              },
+              "last_evaluated": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the germline classification was last evaluated. Empty when ClinVar has never evaluated this axis (ClinVar's own year-1 placeholder is not forwarded as a date)."
+              },
+              "submission_count": {
+                "type": "integer",
+                "description": "How many submissions (SCV records) back this variation."
+              },
+              "submission_accessions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SCV accessions of those submissions, first 20. Resolve each to its submitter, date and own classification with ClinVar_get_submitted_records."
+              },
+              "somatic_classifications": {
+                "type": "object",
+                "description": "ClinVar's SOMATIC classifications for this record, present only for the axes ClinVar has actually classified it on. A record can carry these and no germline classification at all, in which case 'clinical_significance' is empty and this is where the verdict is.",
+                "properties": {
+                  "oncogenicity": {
+                    "type": "object",
+                    "description": "One somatic classification axis, with its review status, its date and the condition it is for. ClinVar classifies germline and somatic evidence on separate axes.",
+                    "properties": {
+                      "description": {
+                        "type": "string",
+                        "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                      },
+                      "review_status": {
+                        "type": "string",
+                        "description": "How well supported it is, e.g. 'criteria provided, single submitter'."
+                      },
+                      "last_evaluated": {
+                        "type": "string",
+                        "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                      },
+                      "conditions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The conditions this classification is FOR."
+                      }
+                    }
+                  },
+                  "somatic_clinical_impact": {
+                    "type": "object",
+                    "description": "The AMP/ASCO/CAP somatic clinical-impact tier, with its review status and date.",
+                    "properties": {
+                      "description": {
+                        "type": "string",
+                        "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                      },
+                      "review_status": {
+                        "type": "string",
+                        "description": "How well supported it is, e.g. 'criteria provided, single submitter'."
+                      },
+                      "last_evaluated": {
+                        "type": "string",
+                        "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                      },
+                      "conditions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The conditions this classification is FOR."
+                      }
+                    }
+                  }
+                }
+              },
+              "classification_note": {
+                "type": "string",
+                "description": "Present only when ClinVar has no germline classification but has classified the record somatically: says so, so an empty 'clinical_significance' is not read as 'ClinVar has no verdict on this variant'."
               }
             }
           }
@@ -233,7 +311,7 @@
   {
     "type": "ClinVarGetVariantDetails",
     "name": "ClinVar_get_variant_details",
-    "description": "Get variant summary information from ClinVar by variant ID. Returns accession, title, genes, clinical significance, review status, chromosome location, and variation name. For the same variant, this provides a different field view than ClinVar_get_clinical_significance.",
+    "description": "Get variant summary information from ClinVar by variant ID. Returns accession, title, genes, clinical significance, review status, chromosome location, and variation name. For the same variant, this provides a different field view than ClinVar_get_clinical_significance. Each row also carries the germline classification's `last_evaluated` date and `submission_count`/`submission_accessions`, and -- for a record ClinVar classifies on its SOMATIC axis -- a `somatic_classifications` block (oncogenicity and/or the AMP/ASCO/CAP clinical-impact tier, each with its own review status and date). A record can be classified somatically and not at all germline-wise, in which case `clinical_significance` is empty and `classification_note` says why: an empty germline classification is not 'ClinVar has no verdict on this variant'.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -383,6 +461,84 @@
                 "type": "string"
               },
               "description": "The conditions the classification is FOR, e.g. ['BRCA1-related disorder']. The row previously gave the significance and named no condition at all."
+            },
+            "last_evaluated": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "When the germline classification was last evaluated. Empty when ClinVar has never evaluated this axis (ClinVar's own year-1 placeholder is not forwarded as a date)."
+            },
+            "submission_count": {
+              "type": "integer",
+              "description": "How many submissions (SCV records) back this variation."
+            },
+            "submission_accessions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "SCV accessions of those submissions, first 20. Resolve each to its submitter, date and own classification with ClinVar_get_submitted_records."
+            },
+            "somatic_classifications": {
+              "type": "object",
+              "description": "ClinVar's SOMATIC classifications for this record, present only for the axes ClinVar has actually classified it on. A record can carry these and no germline classification at all, in which case 'clinical_significance' is empty and this is where the verdict is.",
+              "properties": {
+                "oncogenicity": {
+                  "type": "object",
+                  "description": "One somatic classification axis, with its review status, its date and the condition it is for. ClinVar classifies germline and somatic evidence on separate axes.",
+                  "properties": {
+                    "description": {
+                      "type": "string",
+                      "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                    },
+                    "review_status": {
+                      "type": "string",
+                      "description": "How well supported it is, e.g. 'criteria provided, single submitter'."
+                    },
+                    "last_evaluated": {
+                      "type": "string",
+                      "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The conditions this classification is FOR."
+                    }
+                  }
+                },
+                "somatic_clinical_impact": {
+                  "type": "object",
+                  "description": "The AMP/ASCO/CAP somatic clinical-impact tier, with its review status and date.",
+                  "properties": {
+                    "description": {
+                      "type": "string",
+                      "description": "The classification, e.g. 'Oncogenic', 'Likely oncogenic', 'Tier I - Strong'."
+                    },
+                    "review_status": {
+                      "type": "string",
+                      "description": "How well supported it is, e.g. 'criteria provided, single submitter'."
+                    },
+                    "last_evaluated": {
+                      "type": "string",
+                      "description": "When ClinVar last evaluated this axis; empty when never evaluated."
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The conditions this classification is FOR."
+                    }
+                  }
+                }
+              }
+            },
+            "classification_note": {
+              "type": "string",
+              "description": "Present only when ClinVar has no germline classification but has classified the record somatically: says so, so an empty 'clinical_significance' is not read as 'ClinVar has no verdict on this variant'."
             }
           }
         },

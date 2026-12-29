@@ -1304,7 +1304,7 @@
       "required": []
     },
     "fields": {
-      "query": "query SearchEvidenceItems($limit: Int, $after: String, $status: EvidenceStatusFilter, $therapyName: String, $diseaseName: String, $molecularProfileName: String, $evidenceType: EvidenceType, $significance: EvidenceSignificance, $evidenceDirection: EvidenceDirection) { evidenceItems(first: $limit, after: $after, status: $status, therapyName: $therapyName, diseaseName: $diseaseName, molecularProfileName: $molecularProfileName, evidenceType: $evidenceType, significance: $significance, evidenceDirection: $evidenceDirection) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceRating description evidenceLevel evidenceType evidenceDirection significance status disease { id name doid } therapies { id name ncitId } molecularProfile { id name } source { id citation citationId sourceType title journal publicationYear sourceUrl retracted } } } }",
+      "query": "query SearchEvidenceItems($limit: Int, $after: String, $status: EvidenceStatusFilter, $therapyName: String, $diseaseName: String, $molecularProfileName: String, $evidenceType: EvidenceType, $significance: EvidenceSignificance, $evidenceDirection: EvidenceDirection) { evidenceItems(first: $limit, after: $after, status: $status, therapyName: $therapyName, diseaseName: $diseaseName, molecularProfileName: $molecularProfileName, evidenceType: $evidenceType, significance: $significance, evidenceDirection: $evidenceDirection) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceRating description evidenceLevel evidenceType evidenceDirection significance status disease { id name doid } therapies { id name ncitId } therapyInteractionType variantOrigin molecularProfile { id name } source { id citation citationId sourceType title journal publicationYear sourceUrl retracted } } } }",
       "operation_name": "SearchEvidenceItems",
       "param_map": {
         "therapy": "therapyName",
@@ -1553,6 +1553,20 @@
                             "description": "True when the source publication has been retracted. Check before relying on the evidence."
                           }
                         }
+                      },
+                      "therapyInteractionType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "How the therapies in `therapies` relate when there is more than one: COMBINATION (given together), SUBSTITUTES (any one of them) or SEQUENTIAL (one after another). Without it a regimen and a list of alternatives are indistinguishable -- e.g. AID180 [Abiraterone, Enzalutamide] is SUBSTITUTES and AID351 [Dabrafenib, Trametinib] is COMBINATION, both TIER_I_LEVEL_A. Null for a single-therapy or no-therapy record."
+                      },
+                      "variantOrigin": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Whether the evidence concerns a SOMATIC or a germline (COMMON_GERMLINE / RARE_GERMLINE) variant, or MIXED/COMBINED/NA. A germline item read as somatic changes whether cascade family testing follows."
                       }
                     }
                   }
@@ -1984,7 +1998,7 @@
       "additionalProperties": false
     },
     "fields": {
-      "query": "query SearchAssertions($limit: Int, $after: String, $therapyName: String, $diseaseName: String, $variantName: String) { assertions(first: $limit, after: $after, therapyName: $therapyName, diseaseName: $diseaseName, variantName: $variantName) { totalCount pageInfo { hasNextPage endCursor } nodes { id name summary status assertionType assertionDirection significance ampLevel variantOrigin evidenceItemsCount disease { id name doid } therapies { id name } molecularProfile { id name } } } }",
+      "query": "query SearchAssertions($limit: Int, $after: String, $therapyName: String, $diseaseName: String, $variantName: String) { assertions(first: $limit, after: $after, therapyName: $therapyName, diseaseName: $diseaseName, variantName: $variantName) { totalCount pageInfo { hasNextPage endCursor } nodes { id name summary status assertionType assertionDirection significance ampLevel variantOrigin evidenceItemsCount disease { id name doid } therapies { id name } therapyInteractionType molecularProfile { id name } } } }",
       "operation_name": "SearchAssertions",
       "param_map": {
         "therapy": "therapyName",
@@ -2168,6 +2182,13 @@
                             ]
                           }
                         }
+                      },
+                      "therapyInteractionType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "How the therapies in `therapies` relate when there is more than one: COMBINATION (given together), SUBSTITUTES (any one of them) or SEQUENTIAL (one after another). Without it a regimen and a list of alternatives are indistinguishable -- e.g. AID180 [Abiraterone, Enzalutamide] is SUBSTITUTES and AID351 [Dabrafenib, Trametinib] is COMBINATION, both TIER_I_LEVEL_A. Null for a single-therapy or no-therapy record."
                       }
                     }
                   }
@@ -2218,7 +2239,7 @@
       "additionalProperties": false
     },
     "fields": {
-      "query": "query GetMolecularProfile($molecular_profile_id: Int!, $evidence_limit: Int, $evidence_after: String) { molecularProfile(id: $molecular_profile_id) { id name molecularProfileScore description evidenceItems(first: $evidence_limit, after: $evidence_after) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceLevel evidenceDirection significance status disease { name } therapies { name } } } } }",
+      "query": "query GetMolecularProfile($molecular_profile_id: Int!, $evidence_limit: Int, $evidence_after: String) { molecularProfile(id: $molecular_profile_id) { evidenceCountsByStatus { acceptedCount submittedCount rejectedCount } isMultiVariant id name molecularProfileScore description evidenceItems(first: $evidence_limit, after: $evidence_after) { totalCount pageInfo { hasNextPage endCursor } nodes { id name evidenceLevel evidenceDirection significance status disease { name } therapies { name } } } } }",
       "operation_name": "GetMolecularProfile"
     },
     "return_schema": {
@@ -2318,8 +2339,79 @@
                       }
                     }
                   }
+                },
+                "evidenceCountsByStatus": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "CIViC's own count of this profile's evidence items per curation status: acceptedCount, submittedCount, rejectedCount.",
+                  "properties": {
+                    "acceptedCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "submittedCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "rejectedCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "isMultiVariant": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when the profile combines several variants (e.g. 'BCR::ABL1 Fusion AND ABL1 T315I'), so its evidence is for the combination and not for any one variant."
                 }
               }
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "evidence_counts_by_status": {
+              "type": "object",
+              "description": "The profile's evidence split by CIViC curation status, because `evidence_total_results` pools them. ACCEPTED is peer-reviewed; SUBMITTED is curated but not yet reviewed and can carry evidenceLevel A. REJECTED is excluded by the service.",
+              "properties": {
+                "accepted": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "submitted": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "rejected": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "unaccepted_evidence_on_this_page": {
+              "type": "integer",
+              "description": "How many nodes on this page are not ACCEPTED. Each node also states its own `status`."
+            },
+            "evidence_status_note": {
+              "type": "string",
+              "description": "Present only when the profile has SUBMITTED (pre-review) evidence pooled into `evidence_total_results`: says how the count splits and that civic_search_evidence_items restricts to ACCEPTED by default."
             }
           }
         }
