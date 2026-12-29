@@ -1351,10 +1351,37 @@ class MCPAutoLoaderTool(BaseTool, BaseMCPClient):
                 ) from None
             raise Exception(f"Failed to discover tools: {str(e)}") from e
 
+    def _allowed_tool_names(self) -> Optional[List[str]]:
+        """The tools this loader was reviewed to expose, or None for all of them.
+
+        The same expression the contract check uses, so one list decides both
+        what the loader offers and what it will call.
+        """
+        if self.selected_tools:
+            return list(self.selected_tools)
+        if self.tool_contracts:
+            return list(self.tool_contracts)
+        return None
+
     async def call_tool(
         self, tool_name: str, arguments: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Directly call an MCP tool by name"""
+        """Directly call an MCP tool by name, within the reviewed list.
+
+        selected_tools used to filter generate_proxy_tool_configs() alone, so it
+        decided which tools an agent could SEE and not which it could reach: a
+        call_tool operation naming a tool left off the list was forwarded to the
+        server unchanged. A server's write operations are kept off these lists on
+        purpose, so the name is checked here, where every route to the wire
+        passes.
+        """
+        allowed = self._allowed_tool_names()
+        if allowed is not None and tool_name not in allowed:
+            raise ValueError(
+                f"'{tool_name}' is not one of the tools reviewed for "
+                f"{self.loader_name or 'this loader'}. It offers: "
+                f"{', '.join(sorted(allowed))}."
+            )
         try:
             params = {"name": tool_name, "arguments": arguments}
 
@@ -1519,14 +1546,28 @@ class MCPAutoLoaderTool(BaseTool, BaseMCPClient):
                     return {"configs": configs, "count": len(configs)}
 
                 elif operation == "call_tool":
-                    # Directly call an MCP tool
+                    # Directly call an MCP tool. Both refusals are returned the
+                    # way MCPClientTool returns them, because a caller reads a
+                    # tool's answer and does not catch its exceptions.
                     tool_name = arguments.get("tool_name")
                     tool_arguments = arguments.get("tool_arguments", {})
 
                     if not tool_name:
-                        raise ValueError(
-                            "tool_name is required for call_tool operation"
-                        )
+                        return {
+                            "status": "error",
+                            "error": "tool_name is required for call_tool operation",
+                        }
+
+                    allowed = self._allowed_tool_names()
+                    if allowed is not None and tool_name not in allowed:
+                        return {
+                            "status": "error",
+                            "error": (
+                                f"'{tool_name}' is not one of the tools reviewed "
+                                f"for {self.loader_name or 'this loader'}. It "
+                                f"offers: {', '.join(sorted(allowed))}."
+                            ),
+                        }
 
                     result = await self.call_tool(tool_name, tool_arguments)
                     return result
