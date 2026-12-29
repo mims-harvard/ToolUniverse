@@ -136,3 +136,42 @@ def test_the_record_schema_declares_the_fields_every_row_carries(config):
     items = config["return_schema"]["oneOf"][0]["items"]["properties"]
     for name in ("link", "sentNotifications", "submissionTime", "versionId"):
         assert name in items, f"{config['name']} missing {name}"
+
+
+def _diseasesh_config():
+    path = Path(__file__).parents[2] / "src/tooluniverse/data/diseasesh_tools.json"
+    return next(
+        item
+        for item in json.loads(path.read_text())
+        if item["name"] == "DiseaseSh_get_historical"
+    )
+
+
+def test_a_covid_series_cut_to_its_last_month_says_so(monkeypatch):
+    """The same shape on a second service, found by sweeping for it.
+
+    Measured 2026-12-29: DiseaseSh_get_historical for country=USA with no
+    lastdays returns 30 days, 2/8/23 to 3/9/23, out of the 1,143 days
+    (1/22/20 to 3/9/23) that lastdays=all returns -- 2.6% of the series, as
+    status success with no count, no total and no note. The totals are
+    cumulative, so the first day of that window is not the start of the
+    outbreak.
+    """
+    days = {f"2/{day}/23": day * 100 for day in range(1, 29)}
+
+    def request(session, method, url, **kwargs):
+        response = Mock(status_code=200, text="")
+        response.json.return_value = {
+            "country": "USA",
+            "timeline": {"cases": days, "deaths": days, "recovered": days},
+        }
+        return response
+
+    monkeypatch.setattr("tooluniverse.base_rest_tool.request_with_retry", request)
+    config = _diseasesh_config()
+    result = BaseRESTTool(config).run({"country": "USA"})
+    assert result["scope_defaulted_by_service"] == ["lastdays"]
+    assert "1,143 days" in result["scope_note"]
+    assert "scope_note" not in BaseRESTTool(config).run(
+        {"country": "USA", "lastdays": "all"}
+    )
