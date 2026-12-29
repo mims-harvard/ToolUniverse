@@ -10,6 +10,10 @@ from .http_utils import request_with_retry
 # Reactome Content Service Base URL
 REACTOME_BASE_URL = "https://reactome.org/ContentService"
 
+# Arabidopsis thaliana, Oryza sativa, Zea mays: in Reactome's species list but
+# with no pathways of their own, and curated in Plant Reactome instead.
+_PLANT_TAXIDS = {"3702", "4530", "4577"}
+
 
 @register_tool("ReactomeRESTTool")
 class ReactomeRESTTool(BaseTool):
@@ -52,6 +56,68 @@ class ReactomeRESTTool(BaseTool):
                 raise ValueError(f"Missing path parameter '{key}'")
             url_path = url_path.replace(f"{{{key}}}", str(arguments[key]))
         return REACTOME_BASE_URL + url_path
+
+    def _species_not_in_reactome(self, arguments: dict):
+        """The error for a species Reactome has no pathways for, else None.
+
+        ``species`` has already been rewritten to a taxon id by
+        @species_params. The authority is /data/species/main, the species
+        Reactome has pathway data for (16 of them), NOT /data/species/all,
+        which lists 99 -- the extra 83 are the organisms Reactome only names as
+        the source of inferred events, and it holds no event hierarchy for
+        them. Arabidopsis thaliana is in `all` and not in `main`, which is why
+        asking for its pathways is an error. A species list that cannot be read
+        leaves the caller with the plain HTTP error rather than a guess.
+        """
+        species = arguments.get("species")
+        if species is None or not str(species).strip():
+            return None
+        asked = str(species).strip()
+        try:
+            listed = requests.get(
+                f"{REACTOME_BASE_URL}/data/species/main", timeout=self.timeout
+            )
+            if listed.status_code != 200:
+                return None
+            records = listed.json()
+        except Exception:  # noqa: BLE001
+            return None
+        if not isinstance(records, list) or not records:
+            return None
+        known = set()
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            if record.get("taxId"):
+                known.add(str(record["taxId"]))
+            for name in (
+                record.get("displayName"),
+                *(record.get("name") or []),
+                record.get("abbreviation"),
+            ):
+                if name:
+                    known.add(str(name).strip().casefold())
+        if asked in known or asked.casefold() in known:
+            return None
+        # Plant pathways are curated in Plant Reactome, a separate service this
+        # package wraps; confirmed live that its species list holds Arabidopsis
+        # thaliana, Oryza sativa and Zea mays.
+        plants = (
+            ""
+            if asked not in _PLANT_TAXIDS
+            else (
+                " Plant pathways are curated in Plant Reactome, not here: use "
+                "PlantReactome_search_pathways and PlantReactome_get_species_pathway_tree."
+            )
+        )
+        return (
+            f"Reactome has no pathway data for species {species!r}. It curates or "
+            f"infers pathways for {len(records)} species only; Reactome_list_species "
+            "lists every species it names, but most of those appear solely as the "
+            "source of inferred events and have no pathways of their own. This is a "
+            "species Reactome has no pathways for, not a failure of the service."
+            + plants
+        )
 
     @species_params(species=TAXID_OR_NAME)
     def run(
@@ -236,6 +302,23 @@ class ReactomeRESTTool(BaseTool):
                             "source": "Reactome Content Service",
                         },
                     }
+            # An organism Reactome has no pathways for and a Reactome outage
+            # were the same answer. Confirmed live for Arabidopsis (3702):
+            # /data/pathways/top/3702 is HTTP 404 and
+            # /data/eventsHierarchy/3702 is HTTP 500 "Something unexpected
+            # happened and the error has been reported" -- which reads as a
+            # service failure, while the real cause is that Reactome's 99
+            # species do not include this one. Ask Reactome's own species list
+            # before blaming the service; one extra request, and only on an
+            # error from a request that carried a species.
+            uncovered = self._species_not_in_reactome(arguments)
+            if uncovered:
+                return {
+                    "status": "error",
+                    "error": uncovered,
+                    "detail": resp.text,
+                    "url": url,
+                }
             return {
                 "status": "error",
                 "error": f"Reactome API returned HTTP {resp.status_code}",
