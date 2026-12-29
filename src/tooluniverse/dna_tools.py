@@ -2757,12 +2757,17 @@ class DNATool(BaseTool):
             "ATTC",
             "ATTG",
         ]
+        def hamming_dist(a: str, b: str) -> int:
+            return sum(c1 != c2 for c1, c2 in zip(a, b))
+
         # Filter to non-palindromic, non-RC-complement overhangs.
         # Two conditions must hold for safe Golden Gate assembly:
         #   (1) oh != rev_comp(oh)  — palindromic overhangs self-ligate
         #   (2) no two selected overhangs are RC complements of each other
         #       — if oh_A == rev_comp(oh_B), junction A can mis-ligate to
         #         junction B, producing incorrect assembly products
+        # Prefer a subset where every pair (including reverse complements) also
+        # differs by at least 2 bases to reduce single-mismatch mis-ligation.
         rc_free_overhangs: List[str] = []
         used_set: set = set()
         for oh in candidate_overhangs:
@@ -2792,7 +2797,25 @@ class DNATool(BaseTool):
                 ),
             }
 
-        overhangs = rc_free_overhangs[: n_parts + 1]
+        well_spaced_overhangs: List[str] = []
+        for oh in rc_free_overhangs:
+            if any(
+                hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                for prev in well_spaced_overhangs
+            ):
+                continue
+            well_spaced_overhangs.append(oh)
+
+        min_distance_met = len(well_spaced_overhangs) >= n_parts + 1
+        if min_distance_met:
+            overhangs = well_spaced_overhangs[: n_parts + 1]
+        else:
+            overhangs = list(well_spaced_overhangs)
+            for oh in rc_free_overhangs:
+                if len(overhangs) >= n_parts + 1:
+                    break
+                if oh not in overhangs:
+                    overhangs.append(oh)
 
         if enzyme == "BSAI":
             # BsaI site: GGTCTCN where N is 1 bp spacer before the overhang
@@ -2891,13 +2914,20 @@ class DNATool(BaseTool):
             f"Final: 50°C 5 min, 80°C 10 min. "
             f"Overhangs are 4 bp non-palindromic sequences ensuring directional assembly."
         )
+        if not min_distance_met:
+            protocol_note += (
+                " Note: this overhang set exceeds the built-in >=2-bp Hamming-distance "
+                "subset and contains pairs differing by 1 bp (not screened against "
+                "single-mismatch mis-ligation)."
+            )
 
+        data: Dict[str, Any] = {
+            "parts_with_overhangs": parts_with_overhangs,
+            "overhangs": overhangs,
+            "enzyme": enzyme_display,
+            "protocol_note": protocol_note,
+        }
         return {
             "status": "success",
-            "data": {
-                "parts_with_overhangs": parts_with_overhangs,
-                "overhangs": overhangs,
-                "enzyme": enzyme_display,
-                "protocol_note": protocol_note,
-            },
+            "data": data,
         }
