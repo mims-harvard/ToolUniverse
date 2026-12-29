@@ -428,8 +428,12 @@ class ClinVarRESTTool(BaseTool):
             # How many submissions back it, and their SCV accessions -- the
             # handle on WHO classified it. ClinVar_get_submitted_records
             # resolves each to its submitter, date and own classification.
+            # The count is every submission ClinVar holds; the accession list
+            # is capped at 20, and says so, so the two cannot be read as the
+            # same number.
             "submission_count": len(submissions),
             "submission_accessions": submissions[:20],
+            "submission_accessions_truncated": len(submissions) > 20,
             # ClinVar's somatic axes, which the germline block above does not
             # cover at all. Absent when ClinVar has not classified the record
             # somatically.
@@ -1450,7 +1454,9 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
             "clinical_impact": {
                 "description": clinical_impact.get("description", ""),
                 "review_status": clinical_impact.get("review_status", ""),
-                "last_evaluated": _evaluated_date(clinical_impact.get("last_evaluated")),
+                "last_evaluated": _evaluated_date(
+                    clinical_impact.get("last_evaluated")
+                ),
             },
             "oncogenicity": {
                 "description": oncogenicity.get("description", ""),
