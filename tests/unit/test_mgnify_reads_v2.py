@@ -68,12 +68,20 @@ GO_CSV = (
     b'"GO:0006412","translation","biological_process","360"\n'
 )
 IPR_CSV = b'"360","IPR036388","Winged helix-like DNA-binding domain superfamily"\n'
+# mtime=0: gzip writes the current time into its header, and these blobs are
+# parametrize arguments, so the time ends up in the test ids. Two processes
+# collecting this module a second apart then disagree about which tests exist,
+# and pytest-xdist refuses to run at all ("Different tests were collected
+# between gw1 and gw2") -- a whole job red, with no failing test to point at.
+# With mtime=0 the bytes are a function of the data alone.
 GO_TSV = gzip.compress(
-    b"go\tterm\tcategory\tcount\nGO:0016020\tmembrane\tcellular_component\t77630\n"
+    b"go\tterm\tcategory\tcount\nGO:0016020\tmembrane\tcellular_component\t77630\n",
+    mtime=0,
 )
 IPR_TSV = gzip.compress(
     b"interpro_accession\tdescription\tcount\n"
-    b"IPR027417\tP-loop containing nucleoside triphosphate hydrolase\t170622\n"
+    b"IPR027417\tP-loop containing nucleoside triphosphate hydrolase\t170622\n",
+    mtime=0,
 )
 SAMPLE = {
     "accession": "SAMEA2620950",
