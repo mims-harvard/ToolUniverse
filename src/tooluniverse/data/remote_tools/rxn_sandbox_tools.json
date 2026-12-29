@@ -1,0 +1,121 @@
+[
+  {
+    "type": "RemoteTool",
+    "name": "run_rxn_forward_prediction",
+    "description": "Predict the product of an organic reaction from its reactant and reagent SMILES with IBM's RXN transformer, run on this machine from the rxn-sandbox release.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reactants": {"type": "string", "maxLength": 512, "description": "Reactant and reagent SMILES joined by '.', e.g. 'CC(=O)OC(C)=O.OC(=O)c1ccccc1O'."},
+        "topn": {"type": "integer", "minimum": 1, "maximum": 5, "default": 1, "description": "How many candidate products to return, most confident first."},
+        "num_beams": {"type": "integer", "minimum": 1, "maximum": 10, "default": 3, "description": "Beam width; raised to topn when smaller."}
+      },
+      "required": ["reactants"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "reactants": {"type": "string", "description": "The reactant SMILES the model was given, as supplied."},
+            "predictions": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "product": {"type": "string", "description": "Predicted product SMILES, canonicalized by the provider's RDKit."},
+                  "confidence": {"type": "number", "description": "The model's own sequence score for this product; higher is more confident."},
+                  "reaction_smiles": {"type": "string", "description": "reactants>>product, for use as a reaction SMILES."}
+                }
+              },
+              "description": "Candidate products, most confident first. Empty when the model produced nothing that parses as a molecule."
+            },
+            "checkpoint": {"type": "string", "description": "File name of the forward checkpoint that answered."},
+            "checkpoint_sha256": {"type": "string", "description": "SHA-256 of that checkpoint, so an answer can be tied to the weights that produced it."},
+            "elapsed_seconds": {"type": "number", "description": "Seconds spent in the model, excluding the first load."}
+          },
+          "required": ["reactants", "predictions"]
+        },
+        {
+          "type": "object",
+          "properties": {"error": {"type": "string", "description": "Why no prediction was made: a rejected argument, or a checkout this provider cannot serve from."}},
+          "required": ["error"]
+        }
+      ]
+    },
+    "remote_info": {
+      "server_type": "SMCP",
+      "transport": "http",
+      "original_type": "RxnSandboxForwardTool",
+      "url": "https://github.com/rxn4chemistry/rxn-sandbox",
+      "code_url": "https://github.com/mims-harvard/ToolUniverse/tree/main/src/tooluniverse/remote/rxn_sandbox",
+      "mcp_tool_name": "run_rxn_forward_prediction"
+    },
+    "test_examples": [
+      {"reactants": "CC(=O)OC(C)=O.OC(=O)c1ccccc1O", "topn": 2}
+    ]
+  },
+  {
+    "type": "RemoteTool",
+    "name": "run_rxn_retrosynthesis",
+    "description": "Propose one retrosynthetic step for a target molecule with IBM's RXN transformer, run on this machine from the rxn-sandbox release. Each candidate set of precursors is kept only if the forward model predicts the target back from it.",
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "product": {"type": "string", "maxLength": 512, "description": "Target product SMILES, e.g. 'CC(=O)Oc1ccccc1C(=O)O' (aspirin)."},
+        "topn": {"type": "integer", "minimum": 1, "maximum": 15, "default": 5, "description": "How many candidate precursor sets to generate before filtering."},
+        "num_beams": {"type": "integer", "minimum": 1, "maximum": 20, "default": 15, "description": "Beam width; raised to topn when smaller."}
+      },
+      "required": ["product"]
+    },
+    "return_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "product": {"type": "string", "description": "The target SMILES as supplied."},
+            "routes": {
+              "type": "array",
+              "maxItems": 15,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "precursors": {"type": "string", "description": "Proposed starting materials and reagents for one step, joined by '.'."},
+                  "confidence": {"type": "number", "description": "The retrosynthesis model's own score for this disconnection."},
+                  "reaction_smiles": {"type": "string", "description": "precursors>>product, for use as a reaction SMILES."}
+                }
+              },
+              "description": "Precursor sets that survived the forward check, most confident first."
+            },
+            "candidates_generated": {"type": "integer", "description": "How many candidates the retrosynthesis model was asked for."},
+            "candidates_accepted": {"type": "integer", "description": "How many of them the forward check kept. Fewer than candidates_generated is normal, and zero means the model proposed nothing it could confirm."},
+            "checkpoint": {"type": "string", "description": "File name of the retrosynthesis checkpoint that answered."},
+            "checkpoint_sha256": {"type": "string", "description": "SHA-256 of that checkpoint."},
+            "forward_checkpoint_sha256": {"type": "string", "description": "SHA-256 of the forward checkpoint used to confirm each candidate."},
+            "elapsed_seconds": {"type": "number", "description": "Seconds spent in the models, excluding the first load."}
+          },
+          "required": ["product", "routes", "candidates_accepted"]
+        },
+        {
+          "type": "object",
+          "properties": {"error": {"type": "string", "description": "Why no prediction was made: a rejected argument, or a checkout this provider cannot serve from."}},
+          "required": ["error"]
+        }
+      ]
+    },
+    "remote_info": {
+      "server_type": "SMCP",
+      "transport": "http",
+      "original_type": "RxnSandboxRetrosynthesisTool",
+      "url": "https://github.com/rxn4chemistry/rxn-sandbox",
+      "code_url": "https://github.com/mims-harvard/ToolUniverse/tree/main/src/tooluniverse/remote/rxn_sandbox",
+      "mcp_tool_name": "run_rxn_retrosynthesis"
+    },
+    "test_examples": [
+      {"product": "CC(=O)Oc1ccccc1C(=O)O", "topn": 5}
+    ]
+  }
+]

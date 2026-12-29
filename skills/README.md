@@ -1,6 +1,6 @@
 # ToolUniverse Skills
 
-233 skills for AI agents: 156 research skills, 11 for setup and access, 64 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
+234 skills for AI agents: 156 research skills, 11 for setup and access, 65 that install a GPU-backed model on this machine, and 2 for developing ToolUniverse itself. Skills are automatically available — just ask naturally.
 
 ```
 "Find the E. coli K-12 genome"           → tooluniverse-sequence-retrieval
@@ -196,7 +196,7 @@ Connecting to ToolUniverse, adding database logins, publishing a tool, and shari
 | `tooluniverse-share-computer` | Share tools that live on this computer (the user's own Python function, script or notebook code, a model, a... |
 | `tooluniverse-use-shared-computer` | Use tools that run on a colleague's computer (for example models on their lab GPU) or tools other scientists... |
 
-### Remote Tool Setup (64)
+### Remote Tool Setup (65)
 
 Installing and registering a GPU-backed model provider on this machine.
 
@@ -255,6 +255,7 @@ Installing and registering a GPU-backed model provider on this machine.
 | `setup-rfd4_proteina-remote-tool` | Set up, launch, validate, and troubleshoot the RFD4-Proteina ToolUniverse remote tool and optionally relay it... |
 | `setup-rfdiffusion3-remote-tool` | Set up, launch, validate, and troubleshoot the RFdiffusion3 ToolUniverse remote tool and optionally relay it... |
 | `setup-rosettafold3-remote-tool` | Set up, launch, validate, and troubleshoot the RoseTTAFold3 ToolUniverse remote tool and optionally relay it... |
+| `setup-rxn-sandbox-remote-tool` | Set up, launch, validate, and troubleshoot the IBM RXN (rxn-sandbox) ToolUniverse remote tool for reaction prediction and... |
 | `setup-scanvi-remote-tool` | Set up, launch, validate, and troubleshoot the scANVI ToolUniverse remote tool and optionally relay it through... |
 | `setup-scrublet-remote-tool` | Set up, launch, validate, and troubleshoot the Scrublet ToolUniverse remote tool and optionally relay it... |
 | `setup-scvelo-remote-tool` | Set up, launch, validate, and troubleshoot the scVelo ToolUniverse remote tool and optionally relay it through... |

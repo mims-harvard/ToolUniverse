@@ -806,18 +806,6 @@
     ]
   },
   {
-    "name": "RXN4CHEMISTRY_API_KEY",
-    "requirement": "required",
-    "type": "secret",
-    "domain": "Drugs & Chemistry",
-    "register_url": "https://rxn.app.accelerate.science",
-    "purpose": "IBM RXN for Chemistry API key \u2014 runs ML forward reaction prediction and retrosynthesis.",
-    "without": "RXN tools return a clear missing-key error and cannot run predictions.",
-    "used_by": [
-      "rxn_chemistry_tools.json"
-    ]
-  },
-  {
     "name": "SEARCHAPI_API_KEY",
     "requirement": "optional",
     "type": "secret",

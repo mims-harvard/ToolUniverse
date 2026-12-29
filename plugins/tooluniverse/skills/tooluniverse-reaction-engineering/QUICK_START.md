@@ -90,9 +90,10 @@ print(f"k at 50°C = {k2:.4f} min^-1")
 To identify reacting species before sizing:
 
 ```python
-# Predict product from reactants (requires RXN4CHEMISTRY_API_KEY)
+# Predict product from reactants (needs the local rxn-sandbox provider; see
+# skills/setup-rxn-sandbox-remote-tool -- IBM's hosted RXN service ended 2026-10-28)
 result = tu.run({
-    "name": "RXNChemistry_predict_reaction",
+    "name": "run_rxn_forward_prediction",
     "arguments": {"reactants": "CC(=O)O.CCO"}
 })
 
