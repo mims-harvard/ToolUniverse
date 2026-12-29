@@ -255,3 +255,41 @@ def test_calls_are_treated_as_before(monkeypatch):
     for call in ({"e": "x", "n": "5"}, {"e": "x", "b": "true"}, {"e": "x", "n": None}):
         assert not after[calls.index(call)][0]
         assert validator.is_valid(call)
+
+
+def test_every_shipped_input_python_cannot_name_is_listed_renamed():
+    """No tool lists an input under a name a call cannot use.
+
+    ``test_inputs_are_listed_under_the_name_calls_use`` proves the rule on a
+    schema written here; this one holds it over the tools that ship, so a new
+    tool whose API names an input ``from`` or ``date-max`` cannot list that name
+    and leave a client sending an argument the server will not take.
+
+    The shipped-tool test above cannot catch this: it asserts ``if name in own``,
+    and a renamed input is listed under a name that is by definition not in the
+    config, so every assertion is skipped for exactly these inputs.
+    """
+    import keyword
+
+    tu = ToolUniverse()
+    tu.load_tools()
+    affected = {}
+    for config in tu.all_tools:
+        properties = (config.get("parameter") or {}).get("properties")
+        if not isinstance(properties, dict):
+            continue
+        odd = [
+            name
+            for name in properties
+            if not name.isidentifier() or keyword.iskeyword(name)
+        ]
+        if odd:
+            affected[config["name"]] = (config, odd)
+
+    assert affected, "no shipped tool names an input Python cannot; test is vacuous"
+
+    listed = _listed(_server(*(config for config, _ in affected.values())))
+    for name, (_, odd) in affected.items():
+        shown = set(listed[name]["properties"])
+        assert not shown & set(odd), (name, sorted(shown & set(odd)))
+        assert len(shown) >= len(odd), (name, sorted(shown))
