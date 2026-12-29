@@ -229,6 +229,25 @@ def test_bmrb_bounds_are_applied_and_not_sent():
     assert calls[0][1] == {"comp_id": "HIS", "atom_id": "CA"}
 
 
+def test_bmrb_sends_the_window_it_does_accept():
+    """shift/threshold narrow the archive at BMRB, before the download."""
+    out, calls = _bmrb({"shift": 56, "threshold": 1})
+    assert calls[0][1] == {
+        "comp_id": "HIS",
+        "atom_id": "CA",
+        "shift": 56.0,
+        "threshold": 1.0,
+    }
+    assert "shift_bounds_applied_here" not in out["data"]
+
+
+def test_bmrb_says_which_bounds_it_applied_itself():
+    out, _ = _bmrb({"shift_low": 55.5, "shift_high": 60})
+    applied = out["data"]["shift_bounds_applied_here"]
+    assert (applied["rows_before"], applied["rows_after"]) == (4, 2)
+    assert applied["shift_low"] == 55.5 and applied["shift_high"] == 60.0
+
+
 def test_bmrb_without_any_shift_is_an_error():
     out, _ = _bmrb({}, {"columns": BMRB["columns"], "data": []})
     assert out["status"] == "error" and "HIS" in out["error"]

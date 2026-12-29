@@ -940,7 +940,7 @@
   "GOAPI_get_gene_functions": "0a0a6dce3ec191a9c9a9753a15c92fff",
   "GOAPI_get_genes_by_function": "9701a8f12130c43198a3e31d762619e8",
   "GOAPI_get_term": "2b9d7af18350f3fc3e711dbfc365ea23",
-  "GO_get_annotations_for_gene": "9922b6c8d2299f0adf7322af3600e8d5",
+  "GO_get_annotations_for_gene": "66018a78ed00efa68c85e36bb66d5578",
   "GO_get_genes_for_term": "704112d43def39d9c841cd565db71f29",
   "GO_get_term_by_id": "869c9a33b31888640365a3e383784a81",
   "GO_get_term_details": "11799b4e32a84a512383c982c98a41cb",

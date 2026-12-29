@@ -522,7 +522,7 @@
   },
   {
     "name": "GO_get_annotations_for_gene",
-    "description": "Finds GO annotations for a specific gene/protein using GOlr search. Returns one row per annotation, so a gene with several evidence codes for the same GO term appears several times. This returns a PAGE, not the complete set: heavily annotated genes have far more annotations than one page holds (measured: 'TP53' matches 1812 annotation rows). metadata reports the exact total_rows, has_more and next_start; continue with start=metadata.next_start while has_more is true. Supply `taxon` to avoid mixing same-symbol genes from different organisms; omitting it searches all taxa.",
+    "description": "Finds GO annotations for a specific gene/protein using GOlr search. Returns one row per annotation, so a gene with several evidence codes for the same GO term appears several times. This returns a PAGE, not the complete set: heavily annotated genes have far more annotations than one page holds (measured: 'TP53' matches 1812 annotation rows). metadata reports the exact total_rows, has_more and next_start; continue with start=metadata.next_start while has_more is true. Supply `taxon` to avoid mixing same-symbol genes from different organisms; omitting it searches all taxa. Ancestor terms of the GO term, evidence and taxon (*_closure*) and GOlr's own search duplicates (*_searchable) are left out unless include_closures=true; metadata.omitted_fields names them.",
     "type": "GeneOntologyTool",
     "parameter": {
       "type": "object",
@@ -548,7 +548,7 @@
         "include_closures": {
           "type": "boolean",
           "default": false,
-          "description": "Also return the ancestor terms (*_closure*) and search duplicates (*_searchable) of every row. They make a page of 100 rows about 1 MB instead of about 60 KB."
+          "description": "Also return the ancestor terms (*_closure*) and search duplicates (*_searchable) of every row. They make a page of 100 rows about 1.2 MB instead of about 120 KB (measured for P04637)."
         },
         "start": {
           "type": "integer",
