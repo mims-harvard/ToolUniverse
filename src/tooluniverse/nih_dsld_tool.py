@@ -23,6 +23,15 @@ from .tool_registry import register_tool
 
 DSLD_BASE_URL = "https://api.ods.od.nih.gov/dsld/v9"
 
+#: DSLD's search-filter endpoint accepts `from` as well as `size` -- verified
+#: live 2026-12-29: q="vitamin d" reports 77,597 matches, size=2 returns ids
+#: 20581/35161 and size=2&from=2 the next two (55706/55705). Its Elasticsearch
+#: result window caps `from` + `size` at 10,000; past that it answers HTTP 400
+#: "Result window is too large". Without `from`, only the first page of any
+#: search was reachable, and the wrapper reported a 77,597-match query as if
+#: its 25 rows were the whole answer.
+SEARCH_WINDOW = 10000
+
 
 def _flatten_ingredients(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Flatten DSLD's nested ingredient rows into one list per serving amount."""
@@ -210,13 +219,27 @@ class NIHDSLDTool(BaseTool):
             }
 
         limit = arguments.get("limit")
-        if not isinstance(limit, int) or limit <= 0:
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
             limit = 25
         limit = min(limit, 100)
 
+        offset = arguments.get("offset")
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            offset = 0
+        if offset + limit > SEARCH_WINDOW:
+            return {
+                "status": "error",
+                "error": (
+                    f"DSLD serves at most {SEARCH_WINDOW} records per query: "
+                    f"offset {offset} plus limit {limit} is past that window. "
+                    "Narrow the query instead of paging further."
+                ),
+                "parameter": "offset",
+            }
+
         response = requests.get(
             f"{DSLD_BASE_URL}/search-filter",
-            params={"q": query, "size": limit},
+            params={"q": query, "size": limit, "from": offset},
             timeout=self.timeout,
         )
         response.raise_for_status()
@@ -245,23 +268,51 @@ class NIHDSLDTool(BaseTool):
                 }
             )
 
+        total = (payload.get("stats") or {}).get("count")
+        reachable = min(total, SEARCH_WINDOW) if isinstance(total, int) else None
+        next_offset = offset + len(rows)
+        has_more = bool(reachable is not None and next_offset < reachable)
+
+        metadata = {
+            "query": query,
+            "total_matching": total,
+            "returned": len(rows),
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "next_offset": next_offset if has_more else None,
+            "result_set_complete": not has_more,
+            "max_reachable": reachable,
+            "note": "product_id is what get_label expects for the full "
+            "ingredient list."
+            + (
+                f" This is one page: pass offset={next_offset} for the next."
+                if has_more
+                else ""
+            ),
+            "source": "NIH Dietary Supplement Label Database (DSLD)",
+        }
+        if isinstance(total, int) and total > SEARCH_WINDOW:
+            metadata["window_note"] = (
+                f"DSLD serves at most {SEARCH_WINDOW} of the {total} matching "
+                "records; narrow the query to reach the rest."
+            )
+
         if not rows:
-            return {
-                "status": "error",
-                "error": f"No DSLD products matching '{query}'.",
-            }
+            # DSLD answers a query with no match HTTP 200, hits [] and a count
+            # of 0 (confirmed live): an empty search is a real answer, not a
+            # failed request, and reporting it as an error made a caller retry
+            # or doubt the service.
+            metadata["note"] = (
+                f"No DSLD product matches '{query}'."
+                if not offset
+                else f"No DSLD product at offset {offset} for '{query}'."
+            )
 
         return {
             "status": "success",
             "data": rows,
-            "metadata": {
-                "query": query,
-                "total_matching": (payload.get("stats") or {}).get("count"),
-                "returned": len(rows),
-                "note": "product_id is what get_label expects for the full "
-                "ingredient list.",
-                "source": "NIH Dietary Supplement Label Database (DSLD)",
-            },
+            "metadata": metadata,
         }
 
     def _get_label(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
