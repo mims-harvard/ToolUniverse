@@ -125,6 +125,99 @@ def _invalid_clinsig_error(param_name: str, raw_value: Any, invalid: list) -> di
     }
 
 
+# ClinVar classifies a record on up to THREE independent axes, and esummary
+# carries each in its own block: the germline classification
+# (`germline_classification`), the somatic oncogenicity classification
+# (`oncogenicity_classification`) and the somatic clinical impact, i.e. the
+# AMP/ASCO/CAP tier (`clinical_impact_classification`). A record can carry any
+# one of them on its own. Reading only the germline block therefore reports
+# `clinical_significance: ""` for a record ClinVar has classified -- confirmed
+# live across 600 records of KRAS/NRAS/PIK3CA, where 55 carry a somatic
+# classification and no germline one (e.g. Variation 3764812,
+# NM_004985.5(KRAS):c.34_35delinsTT (p.Gly12Phe), "Oncogenic" with criteria
+# provided; 4530513 "Tier I - Strong"). An empty classification reads as "ClinVar
+# has no verdict on this variant", which for a somatic cancer variant is the
+# opposite of what ClinVar says.
+_SOMATIC_AXES = (
+    ("oncogenicity", "oncogenicity_classification"),
+    ("somatic_clinical_impact", "clinical_impact_classification"),
+)
+
+# ClinVar writes "never evaluated" as the year-1 placeholder "1/01/01 00:00".
+# Forwarding that as a date would make an unevaluated classification look dated.
+_UNSET_DATE_PREFIX = "1/01/01"
+
+
+def _evaluated_date(value: Any) -> str:
+    """ClinVar's last-evaluated date, or "" for its year-1 placeholder."""
+    text = str(value or "").strip()
+    return "" if not text or text.startswith(_UNSET_DATE_PREFIX) else text
+
+
+def _trait_names(block: Dict[str, Any]) -> list:
+    return [
+        t.get("trait_name", "")
+        for t in (block.get("trait_set") or [])
+        if isinstance(t, dict)
+    ]
+
+
+def _axis_block(vdata: Dict[str, Any], key: str) -> Optional[Dict[str, Any]]:
+    """One classification axis, or None when ClinVar has not classified on it.
+
+    The classification, its review status, its date and the condition it is for
+    travel together or not at all: a tier or an oncogenicity call without its
+    review status is not an answer a clinician can weigh.
+    """
+    block = vdata.get(key)
+    if not isinstance(block, dict):
+        return None
+    if not str(block.get("description") or "").strip():
+        return None
+    return {
+        "description": block.get("description", ""),
+        "review_status": block.get("review_status", ""),
+        "last_evaluated": _evaluated_date(block.get("last_evaluated")),
+        "conditions": _trait_names(block),
+    }
+
+
+def _somatic_classifications(vdata: Dict[str, Any]) -> Dict[str, Any]:
+    """The somatic axes ClinVar has actually classified this record on."""
+    found = {}
+    for name, key in _SOMATIC_AXES:
+        block = _axis_block(vdata, key)
+        if block:
+            found[name] = block
+    return found
+
+
+def _classification_axis_note(
+    germline_description: Any, somatic: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Say so when the germline fields are empty only because the record is
+    classified somatically, so an empty `clinical_significance` is never read as
+    "ClinVar has no classification for this variant"."""
+    if str(germline_description or "").strip() or not somatic:
+        return {}
+    described = "; ".join(
+        f"{name.replace('_', ' ')} '{block['description']}' "
+        f"({block['review_status'] or 'review status not stated'}, "
+        f"last evaluated {block['last_evaluated'] or 'not stated'})"
+        for name, block in somatic.items()
+    )
+    return {
+        "classification_note": (
+            "ClinVar holds no GERMLINE classification for this record, which is "
+            "why `clinical_significance` and `review_status` are empty -- that is "
+            "not 'unclassified'. ClinVar classifies it on its SOMATIC axis "
+            f"instead: {described}. Germline classification, somatic "
+            "oncogenicity and somatic clinical impact (AMP/ASCO/CAP tier) are "
+            "separate ClinVar axes and must not be read as one another."
+        )
+    }
+
+
 # One term of an Entrez query translation together with the field tag Entrez
 # actually applied to it: either a quoted phrase or a bare token, followed by
 # "[<field>]". Entrez echoes its translation verbatim in `querytranslation`
@@ -320,11 +413,28 @@ class ClinVarRESTTool(BaseTool):
     def _parse_variant_summary(self, vdata: Dict[str, Any]) -> Dict[str, Any]:
         """Extract common fields from a single esummary variant record."""
         gc = vdata.get("germline_classification", {})
+        somatic = _somatic_classifications(vdata)
+        submissions = (vdata.get("supporting_submissions") or {}).get("scv") or []
         return {
             "title": vdata.get("title", ""),
             "genes": [g.get("symbol", "") for g in vdata.get("genes", [])],
             "clinical_significance": gc.get("description", ""),
             "review_status": gc.get("review_status", ""),
+            # WHEN the classification was made. A review status says how much
+            # scrutiny it had; only the date says whether that scrutiny predates
+            # the evidence the caller is weighing it against. "" when ClinVar
+            # has not evaluated this axis.
+            "last_evaluated": _evaluated_date(gc.get("last_evaluated")),
+            # How many submissions back it, and their SCV accessions -- the
+            # handle on WHO classified it. ClinVar_get_submitted_records
+            # resolves each to its submitter, date and own classification.
+            "submission_count": len(submissions),
+            "submission_accessions": submissions[:20],
+            # ClinVar's somatic axes, which the germline block above does not
+            # cover at all. Absent when ClinVar has not classified the record
+            # somatically.
+            **({"somatic_classifications": somatic} if somatic else {}),
+            **_classification_axis_note(gc.get("description"), somatic),
             # WHAT the classification is for. The row said "Uncertain
             # significance" and never named a condition, while the esummary
             # record carried "BRCA1-related disorder" in trait_set. The same
@@ -1306,7 +1416,10 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
             "germline_classification": {
                 "description": germline_class.get("description", ""),
                 "review_status": germline_class.get("review_status", ""),
-                "last_evaluated": germline_class.get("last_evaluated", ""),
+                # "" rather than ClinVar's year-1 placeholder ("1/01/01 00:00"),
+                # which forwarded as a date made an axis ClinVar has never
+                # evaluated look as though it had been.
+                "last_evaluated": _evaluated_date(germline_class.get("last_evaluated")),
                 "fda_recognized": germline_class.get("fda_recognized_database", ""),
                 "traits": [
                     trait.get("trait_name", "")
@@ -1337,12 +1450,12 @@ class ClinVarGetClinicalSignificance(ClinVarRESTTool):
             "clinical_impact": {
                 "description": clinical_impact.get("description", ""),
                 "review_status": clinical_impact.get("review_status", ""),
-                "last_evaluated": clinical_impact.get("last_evaluated", ""),
+                "last_evaluated": _evaluated_date(clinical_impact.get("last_evaluated")),
             },
             "oncogenicity": {
                 "description": oncogenicity.get("description", ""),
                 "review_status": oncogenicity.get("review_status", ""),
-                "last_evaluated": oncogenicity.get("last_evaluated", ""),
+                "last_evaluated": _evaluated_date(oncogenicity.get("last_evaluated")),
             },
             **fetch.get("note", {}),
             "raw_data": variant_data,
@@ -1571,6 +1684,15 @@ def clinvar_variants_overlapping(
                                 "variation_id": vid,
                                 "title": rec.get("title"),
                                 "obj_type": rec.get("obj_type"),
+                                # WHICH BUILD these coordinates are in. The same
+                                # region is a different place in the two: a
+                                # GRCh37 and a GRCh38 search of
+                                # chr7:155593770-155593780 return disjoint
+                                # variant sets with start/stop differing by
+                                # megabases, and a row carrying bare numbers let
+                                # a caller plot one build's coordinates as the
+                                # other's.
+                                "assembly": loc.get("assembly_name"),
                                 "chr": loc.get("chr"),
                                 "start": v_start,
                                 "stop": v_stop,
@@ -1581,6 +1703,16 @@ def clinvar_variants_overlapping(
                                 "review_status": (
                                     rec.get("germline_classification") or {}
                                 ).get("review_status"),
+                                "last_evaluated": _evaluated_date(
+                                    (rec.get("germline_classification") or {}).get(
+                                        "last_evaluated"
+                                    )
+                                ),
+                                # A somatic-only record has an empty germline
+                                # `classification`, which reads as "ClinVar has
+                                # no verdict here" -- a dangerous answer for a
+                                # cancer locus. Carry the somatic axes beside it.
+                                **_somatic_axis_fields(rec),
                                 # WHICH GENES the variant covers. A 30 kb
                                 # pathogenic deletion reported as a span and a
                                 # title told a caller nothing about what it
@@ -1604,6 +1736,11 @@ def clinvar_variants_overlapping(
     candidate_has_more = candidate_offset + len(ids) < candidate_total
     return {
         "term": term,
+        # The build every coordinate in this answer -- the region asked for and
+        # every variant's start/stop -- is expressed in. Defaulted rather than
+        # supplied in most calls (see the tool's `assembly` default), so the
+        # caller may never have chosen it.
+        "assembly": str(assembly),
         **_truncation_disclosure(total_available, len(ids), _OVERLAP_REMEDY),
         "n_candidates": len(ids),
         "n_overlapping": len(out),
@@ -1630,6 +1767,19 @@ def clinvar_variants_overlapping(
 # overlaps hundreds of them -- ClinVar record 147398 lists 696 -- and WHICH
 # genes a deletion hits is the clinical question the span only hints at.
 GENES_PER_OVERLAP_ROW = 50
+
+
+def _somatic_axis_fields(record: dict) -> dict:
+    """The somatic classification keys for one overlapping-variant row."""
+    somatic = _somatic_classifications(record)
+    if not somatic:
+        return {}
+    return {
+        "somatic_classifications": somatic,
+        **_classification_axis_note(
+            (record.get("germline_classification") or {}).get("description"), somatic
+        ),
+    }
 
 
 def _gene_rows(record: dict, limit: int = GENES_PER_OVERLAP_ROW) -> list:
