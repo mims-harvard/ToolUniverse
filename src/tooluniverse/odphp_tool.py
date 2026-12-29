@@ -468,6 +468,11 @@ class ODPHPOutlinkFetch(BaseTool):
 
         failures = sum(1 for item in out if item.get("error"))
         return {
+            # The other three ODPHP tools mark the answer "success", and this
+            # tool's own return schema declares the marker. Without it a caller
+            # that reads result["status"] sees nothing and cannot tell a
+            # fetched page from a failed call.
+            "status": "success",
             "results": out,
             "metadata": {
                 "source": "ODPHP OutlinkFetch",
