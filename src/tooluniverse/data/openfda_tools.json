@@ -736,11 +736,40 @@
                     ],
                     "description": "1 = serious, 2 = not serious"
                   },
-                  "seriousnessoutcomes": {
+                  "seriousnessdeath": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "\"1\" when the report records a death. openFDA leaves the field out rather than setting it to 0, so a missing key means not reported, not ruled out."
+                  },
+                  "seriousnessdisabling": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "\"1\" when the report records a disability. openFDA leaves the field out rather than setting it to 0, so a missing key means not reported, not ruled out."
+                  },
+                  "seriousnesshospitalization": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "\"1\" when the report records a hospitalisation. openFDA leaves the field out rather than setting it to 0, so a missing key means not reported, not ruled out."
+                  },
+                  "seriousnesslifethreatening": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "\"1\" when the report records a life-threatening event. openFDA leaves the field out rather than setting it to 0, so a missing key means not reported, not ruled out."
+                  },
+                  "seriousnessother": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "\"1\" when the report records another serious outcome. openFDA leaves the field out rather than setting it to 0, so a missing key means not reported, not ruled out."
                   },
                   "patient": {
                     "type": "object",
@@ -1173,9 +1202,23 @@
                     },
                     "description": "Administration routes (ORAL, INTRAVENOUS, etc.)"
                   },
-                  "marketing_status": {
+                  "marketing_category": {
                     "type": "string",
-                    "description": "Prescription, OTC, etc."
+                    "description": "The application the product is marketed under: ANDA, NDA, BLA, \"OTC MONOGRAPH DRUG\", \"UNAPPROVED DRUG OTHER\" and the like. For the prescription or over-the-counter distinction read product_type instead."
+                  },
+                  "marketing_start_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "YYYYMMDD, the date marketing began"
+                  },
+                  "marketing_end_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "YYYYMMDD, the date marketing ended; absent while the product is still marketed"
                   },
                   "active_ingredients": {
                     "type": "array",
@@ -1595,7 +1638,7 @@
   },
   {
     "name": "OpenFDA_search_device_enforcement",
-    "description": "Search FDA medical-device recalls via openFDA. Record mode exposes exact totals and skip pagination; continue with metadata.next_skip. Count mode does not support skip and reports whether its term list reached the requested limit.",
+    "description": "Search FDA medical-device enforcement reports via openFDA. This is where a recall's classification (Class I, II or III) and its center_classification_date live; join to OpenFDA_search_device_recalls by searching recall_number with that tool's product_res_number, which is the same identifier. Covers recalls initiated from about 2012 onward. Record mode exposes exact totals and skip pagination; continue with metadata.next_skip. Count mode does not support skip and reports whether its term list reached the requested limit.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -3231,7 +3274,7 @@
   },
   {
     "name": "OpenFDA_search_device_recalls",
-    "description": "Search the FDA medical-device recall database via openFDA. Returns device recalls with product description, recalling firm, recall status, FDA-determined cause, classification, associated 510(k)/PMA numbers, product code, and key dates (initiated/posted/terminated). Use for device safety research and tracking corrective actions. Distinct from device enforcement reports.",
+    "description": "Search the FDA medical-device recall database via openFDA. Returns device recalls with product description, recalling firm, recall status, FDA-determined cause, associated 510(k)/PMA numbers, product code, and key dates (initiated/posted/terminated). This endpoint does not return recall classification (Class I/II/III): look it up in OpenFDA_search_device_enforcement by searching recall_number with the quoted product_res_number. Enforcement reports cover recalls initiated from about 2012 onward and lag the newest recalls by roughly a month, so a recall older than that, or from the last few weeks, has no class to find and absence is not evidence that it was unclassified. openfda.device_class is the device's regulatory class, not the recall class. Use for device safety research and tracking corrective actions. Distinct from device enforcement reports.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -3394,7 +3437,7 @@
                     "description": "FDA establishment identifier of the recalling firm."
                   },
                   "openfda": {
-                    "description": "openFDA's resolved identifiers for the device: k_number, registration_number, fei_number, device_name, medical_specialty_description and regulation_number. The join to the 510(k), classification and adverse-event endpoints."
+                    "description": "openFDA's resolved identifiers for the device: k_number, registration_number, fei_number, device_name, device_class (the device's regulatory class, not the recall class), medical_specialty_description and regulation_number. The join to the 510(k), classification and adverse-event endpoints."
                   },
                   "postal_code": {
                     "type": [
