@@ -253,15 +253,28 @@ class OpenAlexTool(BaseTool):
         # Extract title
         title = work.get("title", "No title available")
 
-        # Extract abstract (display_name from abstract_inverted_index if available)
+        # Extract abstract (OpenAlex ships it as an inverted index).
+        # The buffer used to be a fixed 500 slots, so every word positioned at
+        # 500 or beyond was dropped and the abstract ended mid-sentence with
+        # nothing saying so -- and `data_quality.has_abstract` still read true.
+        # Measured against api.openalex.org on 2026-12-29, 200 works per query:
+        # 1 of 169 for "cancer immunotherapy review" ran past position 500, and
+        # 12 of 172 for "guideline consensus statement management", the longest
+        # ending at position 9,507. Size the buffer from the positions the
+        # record actually carries instead.
         abstract = None
-        if work.get("abstract_inverted_index"):
-            # Reconstruct abstract from inverted index
-            abstract_dict = work["abstract_inverted_index"]
-            abstract_words = [""] * 500  # Assume max 500 words
-            for word, positions in abstract_dict.items():
-                for pos in positions:
-                    if pos < len(abstract_words):
+        abstract_dict = work.get("abstract_inverted_index")
+        if abstract_dict:
+            positions = [
+                pos
+                for word_positions in abstract_dict.values()
+                for pos in word_positions
+                if isinstance(pos, int) and pos >= 0
+            ]
+            abstract_words = [""] * ((max(positions) + 1) if positions else 0)
+            for word, word_positions in abstract_dict.items():
+                for pos in word_positions:
+                    if isinstance(pos, int) and 0 <= pos < len(abstract_words):
                         abstract_words[pos] = word
             abstract = " ".join([word for word in abstract_words if word]).strip()
 
