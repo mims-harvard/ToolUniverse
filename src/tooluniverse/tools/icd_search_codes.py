@@ -11,8 +11,8 @@ from ._shared_client import get_shared_client
 def icd_search_codes(
     query: str,
     version: Optional[str] = "ICD10CM",
+    pageSize: Optional[int] = None,
     pageNumber: Optional[int] = 1,
-    pageSize: Optional[int] = 25,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -27,10 +27,10 @@ def icd_search_codes(
         Search query (disease name, condition, or ICD code)
     version : str
         ICD version to search (ICD10CM for US clinical modification, ICD10 for intern...
-    pageNumber : int
-        Page number for pagination (default: 1)
     pageSize : int
-        Number of results per page (default: 25, max: 25)
+        How many results per page, 1-200, default 200. NLM's documentation calls this...
+    pageNumber : int
+        Which page of results to read, from 1. NLM's documentation no longer lists th...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -50,8 +50,8 @@ def icd_search_codes(
         for k, v in {
             "query": query,
             "version": version,
-            "pageNumber": pageNumber,
             "pageSize": pageSize,
+            "pageNumber": pageNumber,
         }.items()
         if v is not None
     }
