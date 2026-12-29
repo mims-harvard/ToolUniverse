@@ -2,7 +2,7 @@
 
 import requests
 import time
-from typing import Dict, Any, List
+from typing import Any, Dict, List, Optional, Tuple
 from .base_tool import BaseTool
 from .tool_registry import register_tool
 from .utils import hoist_error
@@ -19,15 +19,41 @@ class DynamicPackageDiscovery(BaseTool):
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "ToolUniverse-PackageDiscovery/1.0"})
 
-        # Initialize WebSearchTool instance
-        from .web_search_tool import WebSearchTool
+        self._web_search_tool = None
 
-        self.web_search_tool = WebSearchTool({"name": "WebSearchTool"})
+    @property
+    def web_search_tool(self):
+        """The web search tool, made when a search first needs it."""
+        if self._web_search_tool is None:
+            from .web_search_tool import WebSearchTool
 
-    def _search_pypi_via_web(self, query: str) -> List[Dict[str, Any]]:
-        """Search PyPI using web search tool"""
+            self._web_search_tool = WebSearchTool({"name": "WebSearchTool"})
+        return self._web_search_tool
+
+    @web_search_tool.setter
+    def web_search_tool(self, tool):
+        self._web_search_tool = tool
+
+    def _search_pypi_via_web(
+        self, query: str
+    ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+        """Search PyPI using web search tool.
+
+        Returns the packages found and, when the search itself did not run, why
+        not. A search that failed used to come back as an empty list, which
+        ``run`` then reported as "No packages found" with status success -- so
+        a search engine that was down read as "there is no such package".
+
+        ``WebSearchTool`` reports every provider failing as status "success"
+        with ``all_providers_failed`` and a ``warning``, so the status alone
+        does not say whether a search happened; both are read.
+
+        Its hits are under ``data["results"]`` and were looked for at the top
+        level, where there have never been any -- so this tool could not find a
+        package at all, whatever the search returned. The old place is still
+        read, in case an older build of the search tool is in use.
+        """
         try:
-            # Use pre-initialized WebSearchTool instance
             result = self.web_search_tool.run(
                 {
                     "query": f"{query} site:pypi.org",
@@ -35,28 +61,38 @@ class DynamicPackageDiscovery(BaseTool):
                     "search_type": "python_packages",
                 }
             )
-
-            packages = []
-            if result.get("status") == "success":
-                for item in result.get("results", []):
-                    url = item.get("url", "")
-                    if "pypi.org/project/" in url:
-                        # Extract package name from URL
-                        pkg_name = url.split("/project/")[-1].rstrip("/")
-                        packages.append(
-                            {
-                                "name": pkg_name,
-                                "source": "pypi_web",
-                                "title": item.get("title", ""),
-                                "snippet": item.get("snippet", ""),
-                                "url": url,
-                            }
-                        )
-
-            return packages
         except Exception as e:
             print(f"⚠️ Web search for PyPI packages failed: {e}")
-            return []
+            return [], f"the web search raised {type(e).__name__}: {e}"
+
+        if not isinstance(result, dict) or result.get("status") != "success":
+            reason = ""
+            if isinstance(result, dict):
+                reason = str(result.get("error") or result.get("message") or "")
+            return [], "the web search reported a failure" + (f": {reason}" if reason else "")
+
+        data = result.get("data") if isinstance(result.get("data"), dict) else {}
+        if data.get("all_providers_failed") or result.get("warning"):
+            reason = str(result.get("warning") or data.get("warning") or "")
+            return [], "no search provider answered" + (f": {reason}" if reason else "")
+
+        packages = []
+        for item in data.get("results") or result.get("results") or []:
+            url = item.get("url", "")
+            if "pypi.org/project/" in url:
+                # Extract package name from URL
+                pkg_name = url.split("/project/")[-1].rstrip("/")
+                packages.append(
+                    {
+                        "name": pkg_name,
+                        "source": "pypi_web",
+                        "title": item.get("title", ""),
+                        "snippet": item.get("snippet", ""),
+                        "url": url,
+                    }
+                )
+
+        return packages, None
 
     def _evaluate_package(self, package_name: str) -> Dict[str, Any]:
         """Evaluate a package's suitability by fetching PyPI metadata"""
@@ -167,7 +203,22 @@ class DynamicPackageDiscovery(BaseTool):
             search_query = f"{requirements} {functionality}".strip()
             print(f"🔍 Searching for packages: {search_query}")
 
-            candidates = self._search_pypi_via_web(search_query)
+            candidates, search_failed = self._search_pypi_via_web(search_query)
+
+            if search_failed:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"No package search was carried out for '{search_query}': "
+                        f"{search_failed}. Whether a package exists for this is "
+                        "not known from this answer."
+                    ),
+                    "error_details": {
+                        "type": "SearchUnavailable",
+                        "query": search_query,
+                        "retriable": True,
+                    },
+                }
 
             if not candidates:
                 result = {

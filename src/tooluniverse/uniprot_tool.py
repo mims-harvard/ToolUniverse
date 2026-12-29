@@ -3,6 +3,7 @@ import time
 import requests
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
+from .answer_status import with_success_status
 from .base_tool import BaseTool, ToolError
 from .tool_registry import register_tool
 from .utils import error_payload
@@ -1160,6 +1161,33 @@ class UniProtRESTTool(BaseTool):
                 "retryable": True,
             }
 
+    # What each path reads, in the words of a UniProt page.
+    _WHAT_A_PATH_READS = {
+        "function_annotations": "function description",
+        "subcellular_location_annotations": "subcellular location",
+        "kinetic_parameters": "enzyme kinetics (Km, Vmax)",
+        "features[?(@.type=='VARIANT')]": "natural variants",
+        "ptm_and_processing_features": "modification or processing features",
+        "comments[?(@.commentType=='ALTERNATIVE PRODUCTS')].isoforms[*]"
+        ".isoformIds[*]": "alternative isoforms",
+        "proteinDescription.alternativeNames[*].fullName.value": "alternative names",
+        "proteinDescription.recommendedName.fullName.value": "recommended protein name",
+        "organism.scientificName": "source organism",
+        "sequence.value": "amino-acid sequence",
+        "features": "sequence features",
+    }
+
+    def _nothing_annotated(self, entry: Dict[str, Any], arguments: Dict[str, Any]):
+        """The entry was read and says nothing about this; the lookup did not fail."""
+        accession = entry.get("primaryAccession") or arguments.get("accession", "")
+        what = self._WHAT_A_PATH_READS.get(self.extract_path, self.extract_path)
+        message = f"UniProt entry {accession} was found, but it lists no {what}."
+        name = _protein_name(entry.get("proteinDescription") or {})
+        if "recommendedName" in self.extract_path and name:
+            # Unreviewed entries (over 99% of UniProt) have a submitted name instead.
+            return f"{message} The name its submitters gave is '{name}'."
+        return f"{message} This does not mean that none is known."
+
     def run(self, arguments: Dict[str, Any]) -> Any:
         # Check if this is a search request
         search_type = self.tool_config.get("fields", {}).get("search_type")
@@ -1235,15 +1263,20 @@ class UniProtRESTTool(BaseTool):
             result = self._extract_data(data, self.extract_path, arguments)
 
             # Handle empty results
-            if isinstance(result, list) and len(result) == 0:
+            no_match = isinstance(result, dict) and str(
+                result.get("error", "")
+            ).startswith("No data found for JSONPath")
+            if no_match or (isinstance(result, list) and len(result) == 0):
                 return {
                     "status": "error",
-                    "error": f"No data found for path: {self.extract_path}",
+                    "error": self._nothing_annotated(data, arguments),
                 }
             elif isinstance(result, dict) and "error" in result:
                 return result
 
-            return result
+            # from_upstream: this is the entry's own content, selected by
+            # JSONPath; every failure above returns status itself.
+            return with_success_status(result, from_upstream=True)
 
         publication_metadata: Dict[str, Any] = {}
         publications = None
@@ -1286,7 +1319,8 @@ class UniProtRESTTool(BaseTool):
             if publications is not None:
                 data["additionalPublications"] = publications
             data["_tooluniverseMetadata"] = publication_metadata
-        return data
+        # from_upstream: the UniProtKB entry as the service sent it.
+        return with_success_status(data, from_upstream=True)
 
     # Method bindings for backward compatibility
     def get_entry_by_accession(self, accession: str) -> Any:

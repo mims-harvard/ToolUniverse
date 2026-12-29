@@ -25,12 +25,12 @@ def test_disease_target_score_tools():
         (
             "generic tool",
             "disease_target_score",
-            {"efoId": "EFO_0000339", "datasourceId": "impc"},
+            {"efoId": "MONDO_0011996", "datasourceId": "impc"},
         ),
         (
             "ChEMBL-specific tool",
             "chembl_disease_target_score",
-            {"efoId": "EFO_0000339"},
+            {"efoId": "MONDO_0011996"},
         ),
     ]
 

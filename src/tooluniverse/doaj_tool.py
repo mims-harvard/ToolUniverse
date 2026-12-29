@@ -1,5 +1,9 @@
+import re
+
 import requests
+
 from .base_tool import BaseTool
+from .http_utils import quote_value
 from .tool_registry import register_tool
 
 
@@ -49,7 +53,10 @@ class DOAJTool(BaseTool):
                 "error": "`type` must be 'articles' or 'journals'.",
             }
 
-        endpoint = f"{self.base_url}/{search_type}/{query}"
+        # DOAJ refuses a query with a wildcard "?", so one can only be meant as
+        # a question mark, which Lucene wants escaped.
+        asked = re.sub(r"(?<!\\)\?", r"\\?", str(query))
+        endpoint = f"{self.base_url}/{search_type}/{quote_value(asked)}"
         params = {
             "pageSize": max_results,
             "page": page,
@@ -127,8 +134,6 @@ class DOAJTool(BaseTool):
                 abstract = b.get("abstract")
                 if abstract and isinstance(abstract, str):
                     # Clean HTML tags
-                    import re
-
                     abstract = re.sub(r"<[^>]+>", "", abstract)
                     abstract = abstract.strip()
 

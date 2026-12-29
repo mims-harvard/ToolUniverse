@@ -88,26 +88,24 @@ result4 = tu.run({
 # =============================================================================
 # Method 5: Protein Annotations
 # =============================================================================
-# Description: Get specific annotations for a protein
-# Syntax: tu.run({"name": "alphafold_get_annotations", "arguments": {"qualifier": "P69905", "type": "MUTAGEN"}})
+# Description: Get the MUTAGEN annotations of a protein (the only kind this tool returns)
+# Syntax: tu.run({"name": "alphafold_get_annotations", "arguments": {"qualifier": "P69905"}})
 result5 = tu.run({
     "name": "alphafold_get_annotations",
     "arguments": {
-        "qualifier": "P69905",
-        "type": "MUTAGEN"
+        "qualifier": "P69905"
     }
 })
 
 # =============================================================================
 # Method 6: Invalid Annotation Type
 # =============================================================================
-# Description: Test error handling with invalid annotation type
-# Syntax: tu.run({"name": "alphafold_get_annotations", "arguments": {"qualifier": "P69905", "type": "INVALID"}})
+# Description: Test error handling with an accession that has no entry
+# Syntax: tu.run({"name": "alphafold_get_annotations", "arguments": {"qualifier": "NOTANACCESSION"}})
 result6 = tu.run({
     "name": "alphafold_get_annotations",
     "arguments": {
-        "qualifier": "P69905",
-        "type": "INVALID"
+        "qualifier": "NOTANACCESSION"
     }
 })
 
@@ -266,7 +264,7 @@ alphafold_queries = [
     },
     {
         "name": "alphafold_get_annotations",
-        "arguments": {"qualifier": "P69905", "type": "MUTAGEN"}
+        "arguments": {"qualifier": "P69905"}
     }
 ]
 

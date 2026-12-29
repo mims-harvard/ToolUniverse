@@ -3,9 +3,15 @@ import json
 import re
 import hashlib
 import os
+import stat
 import time
 import sys
-from typing import Dict, Any, Union, List
+from typing import Dict, Any, Union, List, Optional
+
+from .logging_config import get_logger
+
+logger = get_logger(__name__)
+
 # Heavy optional dependencies — imported lazily inside the functions that need
 # them so that `import tooluniverse` does not pay their cost at startup.
 
@@ -66,6 +72,78 @@ def download_from_hf(tool_config):
 def get_md5(input_str):
     """Return the hexadecimal MD5 digest of the given string."""
     return hashlib.md5(input_str.encode("utf-8")).hexdigest()
+
+
+def owned_by_another_user(path: str) -> bool:
+    """Whether ``path``, or what it links to, is neither this user's nor root's.
+
+    For root in a container, files of a user without an account there do not count
+    as another user's: they come from a folder that was mounted into the container.
+    Always False on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return False
+    owners = {look(path).st_uid for look in (os.lstat, os.stat)}
+    others = owners - {os.geteuid(), 0}
+    return bool(others) and not (
+        os.geteuid() == 0
+        and any(map(os.path.exists, _CONTAINER_SIGNS))
+        and not any(map(_has_account, others))
+    )
+
+
+# Only root can make these, so another user cannot pretend that this is a container
+_CONTAINER_SIGNS = (
+    "/.dockerenv",
+    "/run/.containerenv",  # Podman
+    "/var/run/secrets/kubernetes.io",
+)
+
+
+def _has_account(uid: int) -> bool:
+    import pwd
+
+    try:
+        pwd.getpwuid(uid)
+    except KeyError:
+        return False
+    return True
+
+
+def open_to_everybody(folder: str) -> Optional[str]:
+    """``folder``, or one above it, in which everybody can replace files; else None.
+
+    Whoever can do that can put another file in place while a checked one is opened,
+    so looking at the owner of the file is not enough there. The sticky bit, as on
+    /tmp, prevents it. Always None on systems without file owners (Windows).
+    """
+    if not hasattr(os, "geteuid"):
+        return None
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        while True:
+            mode = os.stat(start).st_mode
+            if mode & stat.S_IWOTH and not mode & stat.S_ISVTX:
+                return start
+            above = os.path.dirname(start)
+            if above == start:
+                break
+            start = above
+    return None
+
+
+def taken_by_another_user(folder: str) -> Optional[str]:
+    """``folder``, or one above it, of another user in a folder like /tmp; else None.
+
+    There anybody can take a name before its user does. A folder of somebody else in
+    another place, such as a group's project folder, is no accident.
+    """
+    for start in dict.fromkeys((os.path.abspath(folder), os.path.realpath(folder))):
+        above = os.path.dirname(start)
+        while above != start:
+            if os.stat(above).st_mode & stat.S_IWOTH and owned_by_another_user(start):
+                return start
+            start, above = above, os.path.dirname(above)
+    return None
 
 
 def get_user_cache_dir() -> str:
@@ -137,6 +215,17 @@ def read_json_list(file_path):
     return data
 
 
+def function_call_problem(function_call):
+    """Why ``function_call`` cannot be a call at all, or None. A missing name is not judged."""
+    if not isinstance(function_call, dict):
+        kind = type(function_call).__name__
+        return f"A function call must be a dictionary, got {kind}."
+    name = function_call.get("name")
+    if name is not None and not isinstance(name, str):
+        return f"Function name must be a string, got {type(name).__name__}."
+    return None
+
+
 def evaluate_function_call(tool_definition, function_call):
     # Map for type conversion
     from pydantic._internal._model_construction import ModelMetaclass
@@ -151,6 +240,9 @@ def evaluate_function_call(tool_definition, function_call):
         "pydantic": ModelMetaclass,
     }
 
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+
     # Normalise arguments: missing key, None, or non-dict types all become {}
     raw_args = function_call.get("arguments")
     if not isinstance(raw_args, dict):
@@ -158,7 +250,7 @@ def evaluate_function_call(tool_definition, function_call):
         function_call["arguments"] = {}
 
     # Check if the function name matches
-    if tool_definition["name"] != function_call["name"]:
+    if tool_definition["name"] != function_call.get("name"):
         return False, "Function name does not match."
 
     # Handle the case where properties is None (no arguments expected)
@@ -292,7 +384,11 @@ def evaluate_function_call(tool_definition, function_call):
 
 
 def evaluate_function_call_from_toolbox(toolbox, function_call):
-    tool_name = function_call["name"]
+    if not isinstance(function_call, dict):
+        return False, function_call_problem(function_call)
+    tool_name = function_call.get("name")
+    if not isinstance(tool_name, str):
+        return False, "Missing or invalid function name."
     this_tool_dec = toolbox.tool_specification(tool_name, return_prompt=True)
     if this_tool_dec is None:
         return False, "Tool not found."
@@ -344,8 +440,9 @@ def extract_function_call_json(lst, return_message=False, verbose=True, format="
             return lst, ""
         return lst
     elif isinstance(lst, list):
-        # Check if it's a list of function call dictionaries
-        if all(isinstance(item, dict) and "name" in item for item in lst):
+        # Pieces of text are joined below; anything else is a list of calls, and a
+        # call in it that is malformed gets its own error when it is run.
+        if not lst or not all(isinstance(item, str) for item in lst):
             if return_message:
                 return lst, ""
             return lst
@@ -483,6 +580,40 @@ def error_payload(message: str, /, **context: Any) -> Dict[str, Any]:
     }
 
 
+def with_failure_status(answer: Any) -> Any:
+    """A failure a tool returned without ``status``, brought to the contract.
+
+    About 120 return statements build a failure by hand as ``{"error": ...}``
+    or ``{"success": False, "error": ...}``, and a few search tools, whose
+    answers are lists, as ``[{"error": ...}]``. A caller that checks
+    ``answer.get("status") == "error"``, as ``docs/guide/coding_api.rst`` says,
+    takes these for results; the list even reads as one hit.
+
+    Every tool call passes through here, so a new tool cannot leave it out.
+
+    Args:
+        answer: What the tool's ``run`` returned.
+
+    Returns:
+        Any: The answer itself unless it is such a failure. A dict keeps all
+        its fields; a list is kept under ``data``.
+    """
+    if isinstance(answer, dict):
+        failed = (
+            answer.get("status") is None
+            and isinstance(answer.get("error"), (str, dict, list))
+            and bool(answer["error"])
+            and answer.get("success") is not True
+        )
+        return {**answer, "status": "error"} if failed else answer
+    if isinstance(answer, list) and len(answer) == 1 and isinstance(answer[0], dict):
+        # openFDA count rows have "term"; one of them is no failure.
+        error = answer[0].get("error")
+        if isinstance(error, str) and error and "term" not in answer[0]:
+            return {"status": "error", "error": error, "data": answer}
+    return answer
+
+
 def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
     """The same contract for a failure whose payload was already built.
 
@@ -520,6 +651,77 @@ def hoist_error(data: Any, /, **top: Any) -> Dict[str, Any]:
         "data": data,
         **top,
     }
+
+
+def lift_query_fixed_fields(
+    rows: List[Dict[str, Any]],
+    fields: Any,
+) -> tuple:
+    """Lift fields the caller's own query fixed out of the rows.
+
+    A long answer that repeats the caller's own query -- the study accession on
+    every one of its associations, the gene symbol on every tissue, the disease
+    on every experiment -- spends its room restating what the caller already
+    knows. On the hosted service one answer is capped at 50,000 characters, so
+    the repetition is what pushes real records out of the answer.
+
+    ``fields`` names fields the CALLER has established are constant *by
+    construction* for this request: ``gwas_get_associations_for_study`` was
+    given the study accession, so every association it returns carries that
+    accession, on every answer to that shape of call, for ever. The rows are
+    never inspected to decide.
+
+    That distinction is the whole point. An earlier version of this helper
+    lifted a field whenever every row of the answer at hand happened to agree,
+    which made the row shape depend on the data: a caller reading
+    ``row["host_type"]`` worked while they queried broadly and raised
+    ``KeyError`` the first time they asked something narrow enough for the
+    rows to agree -- the common case, and the one nothing marked. Deciding from
+    the query instead gives a shape that is knowable before the request, the
+    same on every answer to that call, and statable in the return schema, so a
+    program can be written against it.
+
+    Where a field is constant only by accident, leave it on the rows. The
+    characters that costs are the price of a shape a caller can rely on.
+
+    Args:
+        rows: The answer's rows. Returned unchanged if empty, or if any entry
+            is not a dict.
+        fields: Field names the request fixed. A field no row carries is
+            skipped.
+
+    Returns:
+        tuple: ``(rows, lifted)`` -- the rows without the lifted fields, and a
+        dict of the lifted ``field: value`` pairs. ``lifted`` is empty when
+        none of the fields was present, and then ``rows`` is the list that was
+        passed in.
+    """
+    if not rows or not all(isinstance(row, dict) for row in rows):
+        return rows, {}
+
+    lifted: Dict[str, Any] = {}
+    for field in fields:
+        present = [row[field] for row in rows if field in row]
+        if not present:
+            continue
+        value = present[0]
+        if any(other != value for other in present[1:]):
+            # The caller said the request fixed this field and the service
+            # disagreed. Lifting one of the values would report the wrong one,
+            # so the rows keep it and the caller's claim is what needs fixing.
+            logger.warning(
+                "%s was lifted as query-fixed but holds more than one value in "
+                "this answer; leaving it on the rows",
+                field,
+            )
+            continue
+        lifted[field] = value
+    if not lifted:
+        return rows, {}
+    return (
+        [{k: v for k, v in row.items() if k not in lifted} for row in rows],
+        lifted,
+    )
 
 
 def get_parameter_schema(tool_config: Dict[str, Any]) -> Dict[str, Any]:
@@ -634,59 +836,21 @@ def validate_hook_config(config: Dict[str, Any]) -> bool:
     Returns
         bool: True if configuration is valid, False otherwise
     """
-    try:
-        # Check for required top-level fields
-        if not isinstance(config, dict):
-            return False
+    from .output_hook import hook_config_faults
 
-        # Validate global settings if present
-        if "global_settings" in config:
-            global_settings = config["global_settings"]
-            if not isinstance(global_settings, dict):
-                return False
-
-        # Validate hooks array
-        if "hooks" in config:
-            hooks = config["hooks"]
-            if not isinstance(hooks, list):
-                return False
-
-            for hook in hooks:
-                if not validate_hook_conditions(hook.get("conditions", {})):
-                    return False
-
-        # Validate tool-specific hooks
-        if "tool_specific_hooks" in config:
-            tool_hooks = config["tool_specific_hooks"]
-            if not isinstance(tool_hooks, dict):
-                return False
-
-            for _tool_name, tool_config in tool_hooks.items():
-                if not isinstance(tool_config, dict):
-                    return False
-                if "hooks" in tool_config:
-                    for hook in tool_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        # Validate category hooks
-        if "category_hooks" in config:
-            category_hooks = config["category_hooks"]
-            if not isinstance(category_hooks, dict):
-                return False
-
-            for _category_name, category_config in category_hooks.items():
-                if not isinstance(category_config, dict):
-                    return False
-                if "hooks" in category_config:
-                    for hook in category_config["hooks"]:
-                        if not validate_hook_conditions(hook.get("conditions", {})):
-                            return False
-
-        return True
-
-    except Exception:
+    if hook_config_faults(config):
         return False
+    groups = [
+        config,
+        *config.get("tool_specific_hooks", {}).values(),
+        *config.get("category_hooks", {}).values(),
+    ]
+    return all(
+        validate_hook_conditions(hook.get("conditions", {}))
+        for group in groups
+        for hook in group.get("hooks", [])
+        if isinstance(hook, dict)
+    )
 
 
 def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
@@ -725,7 +889,7 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
 
             # Validate operator
             operator = length_condition["operator"]
-            if operator not in [">", ">=", "<", "<="]:
+            if operator not in [">", ">=", "<", "<=", "==", "!="]:
                 return False
 
         # Validate content type conditions
@@ -733,19 +897,17 @@ def validate_hook_conditions(conditions: Dict[str, Any]) -> bool:
             content_type = conditions["content_type"]
             if not isinstance(content_type, str):
                 return False
-            if content_type not in ["json", "text", "xml", "csv"]:
+            if content_type not in ["json", "text"]:
                 return False
 
-        # Validate tool type conditions
-        if "tool_type" in conditions:
-            tool_type = conditions["tool_type"]
-            if not isinstance(tool_type, str):
-                return False
-
-        # Validate tool name conditions
-        if "tool_name" in conditions:
-            tool_name = conditions["tool_name"]
-            if not isinstance(tool_name, str):
+        # Validate tool type and tool name conditions
+        for key in ("tool_type", "tool_name"):
+            name = conditions.get(key, "")
+            if isinstance(name, dict):
+                if name.get("operator", "==") not in ["==", "!="]:
+                    return False
+                name = name.get("value")
+            if not isinstance(name, str):
                 return False
 
         return True

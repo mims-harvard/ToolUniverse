@@ -1,11 +1,33 @@
 import re
 import requests
 from typing import Dict, Any, List, Optional
+from .answer_status import with_success_status
 from .base_tool import BaseTool
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
+from .utils import lift_query_fixed_fields
 
 _EFO_ID_RE = re.compile(r"^[A-Z]+[_:]\d+")
+
+# Properties of the study, not of any one association in it. Every association
+# the Catalog returns for a study carries them, so a 38-association answer said
+# "GCST000392", "Barrett JC", "19430480" and the full EFO trait object 38 times
+# over: 11,628 of its 35,936 characters of rows, with the result set already
+# complete (totalElements 38, size 50) so no pagination explains it.
+_STUDY_LEVEL_FIELDS = (
+    "accession_id",
+    "pubmed_id",
+    "first_author",
+    "reported_trait",
+    "efo_traits",
+    "bg_efo_traits",
+)
+
+# `beta`, `range`, `risk_frequency`, `pvalue_description`, `multi_snp_haplotype`
+# and `snp_interaction` are often the same throughout a study, and they stay on
+# the rows anyway. Nothing about the request fixes them: a caller reading
+# row["beta"] would work on one study and raise KeyError on the next, with
+# nothing on either side marking why. Only what the request fixed is lifted.
 
 # Fix-R31-1: the GWAS Catalog REST API v2 has NO server-side p-value filter.
 # Verified against the published OpenAPI document
@@ -79,6 +101,60 @@ def _order_ci_bounds(record: Dict[str, Any]) -> Dict[str, Any]:
     return record
 
 
+# The per-row ``_links`` keys that lead back to the row itself, or to the
+# identifier the caller supplied, and are therefore pure repetition.
+#
+# ``self`` returns byte-for-byte the record the row already is, and every list
+# row carries its own identifier (``association_id``, ``accession_id``,
+# ``rs_id``) that ``gwas_get_association_by_id`` / ``gwas_get_study_by_id`` /
+# ``gwas_get_snp_by_id`` take. ``snp`` on an association row is the rs_id the
+# caller asked about, and ``gwas_get_snp_by_id`` takes that too.
+#
+# Measured live 2026-12-28, ``gwas_get_associations_for_snp`` with
+# ``{"rs_id": "rs7903146", "size": 200}`` answered 200,831 characters of which
+# ``_links`` was 56,400 (28.1%): ``snp`` 19,800 (byte-identical in all 200
+# rows), ``self`` 16,200, ``loci`` 17,200. Against a 50,000-character answer cap
+# that was 49 of the 200 records reaching the caller; dropping these two leaves
+# 60.
+#
+# Everything else in ``_links`` STAYS. The sub-resources are reachable through
+# no ToolUniverse tool, so dropping them would lose data rather than repetition:
+# an association's ``loci`` answers the locus ``description``, the
+# ``genome_wide`` and ``limited_list`` flags and ``author_reported_genes``
+# (only ``risk_allele_name`` is already in the row, as ``snp_effect_allele``),
+# a study's ``ancestries`` its sample ancestries, and an SNP's
+# ``genomic_contexts`` its gene context. There is no ``gwas_get_loci_*``,
+# ``*_ancestries`` or ``*_genomic_contexts`` tool among the thirteen.
+_REDUNDANT_ROW_LINKS = ("self", "snp")
+
+_ROW_LINKS_NOTE = (
+    "Each row's _links keeps only the sub-resources no gwas tool returns -- an "
+    "association's 'loci' (locus description, genome_wide and limited_list "
+    "flags, author-reported genes), a study's 'ancestries', an SNP's "
+    "'genomic_contexts' -- and each href is fetched as a plain GET. The 'self' "
+    "link, and an association's 'snp' link, are left out: they repeat the row "
+    "and the identifier that was searched for, which "
+    "gwas_get_association_by_id, gwas_get_study_by_id and gwas_get_snp_by_id "
+    "already take."
+)
+
+
+def _strip_redundant_row_links(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop the ``_links`` entries that only point back at the row itself."""
+    links = record.get("_links")
+    if not isinstance(links, dict):
+        return record
+    kept = {k: v for k, v in links.items() if k not in _REDUNDANT_ROW_LINKS}
+    if len(kept) == len(links):
+        return record
+    out = {**record}
+    if kept:
+        out["_links"] = kept
+    else:
+        del out["_links"]
+    return out
+
+
 # Rate limits by host, applied at the one place every request goes through.
 #
 # The 2026-10-03 sweep ran 10 workers against live APIs and these tools
@@ -113,6 +189,7 @@ class GWASRESTTool(BaseTool):
         super().__init__(tool_config)
         self.base_url = "https://www.ebi.ac.uk/gwas/rest/api"
         self.endpoint = ""  # Will be set by subclasses
+        self._lookup_failure: Optional[str] = None
 
     def _make_request(
         self, endpoint: str, params: Optional[Dict] = None
@@ -201,12 +278,13 @@ class GWASRESTTool(BaseTool):
         # diabetes mellitus") through to the study fallback below. v2's
         # ?trait= is a substring search ("asthma" -> 13 terms, the bare
         # "asthma" last), so keep only a case-insensitive exact label.
+        self._lookup_failure = None
         wanted = disease_trait.strip().lower()
         try:
             resp = _rate_limited_get(
                 f"{self.base_url}/v2/efo-traits",
                 params={"trait": disease_trait, "size": 200},
-                timeout=15,
+                timeout=45,
             )
             if resp.status_code == 200:
                 traits = resp.json().get("_embedded", {}).get("efo_traits", [])
@@ -218,15 +296,22 @@ class GWASRESTTool(BaseTool):
                             "efo_label": label,
                             "source": "GWAS Catalog efo-traits trait-label lookup",
                         }
-        except Exception:
-            pass
+            else:
+                self._lookup_failure = f"HTTP {resp.status_code}"
+        except Exception as exc:
+            self._lookup_failure = f"{type(exc).__name__}: {exc}"
+
+        # With the label index out of reach, the study fallback could pick another
+        # trait for a name that has a term of its own.
+        if self._lookup_failure:
+            return None
 
         # Fallback: search studies by disease_trait, extract efo_id from first result
         try:
             resp = _rate_limited_get(
                 f"{self.base_url}/v2/studies",
                 params={"disease_trait": disease_trait, "size": 1},
-                timeout=15,
+                timeout=45,
             )
             if resp.status_code == 200:
                 studies = resp.json().get("_embedded", {}).get("studies", [])
@@ -247,10 +332,26 @@ class GWASRESTTool(BaseTool):
                                     f"{studies[0].get('disease_trait')!r})"
                                 ),
                             }
-        except Exception:
-            pass
+            else:
+                self._lookup_failure = f"HTTP {resp.status_code}"
+        except Exception as exc:
+            self._lookup_failure = f"{type(exc).__name__}: {exc}"
 
         return None
+
+    def _lookup_failed(self, disease_trait: str) -> Optional[Dict[str, Any]]:
+        """The error for a trait that could not be looked up, as opposed to found."""
+        if not self._lookup_failure:
+            return None
+        return {
+            "status": "error",
+            "error": (
+                f"GWAS Catalog could not be asked which term '{disease_trait}' is "
+                f"({self._lookup_failure}). This says nothing about whether it has "
+                "associations: try again, or pass efo_id."
+            ),
+            "retryable": True,
+        }
 
     def _resolve_trait_to_efo_id(self, disease_trait: str) -> Optional[str]:
         """Backwards-compatible wrapper returning only the EFO ID."""
@@ -415,6 +516,9 @@ class GWASRESTTool(BaseTool):
             resolved = self._resolve_trait_to_efo(disease_trait)
             if resolved:
                 return dict(resolved)
+            failed = self._lookup_failed(disease_trait)
+            if failed:
+                return {"error": failed}
             return {
                 "error": {
                     "status": "error",
@@ -425,7 +529,7 @@ class GWASRESTTool(BaseTool):
                         "(e.g., 'depression' or 'major depressive disorder' instead of "
                         "'antidepressant response'). Or provide efo_id directly "
                         "(e.g., 'MONDO_0002009' for major depressive disorder, "
-                        "'EFO_0000305' for breast carcinoma)."
+                        "'MONDO_0004989' for breast carcinoma)."
                         + self._unresolved_trait_hint(disease_trait)
                     ),
                 },
@@ -535,6 +639,61 @@ class GWASRESTTool(BaseTool):
         if efo_id:
             result["note"] = self._empty_result_note(efo_id)
 
+    def _request_trait(
+        self, params: Dict[str, Any], arguments: Dict[str, Any], data_type: str
+    ) -> Dict[str, Any]:
+        """List associations or studies, by trait where one is given.
+
+        Subtypes are included unless the caller says no, as on the Catalog's own
+        trait pages: "breast cancer" alone has 719 associations and lacks the
+        FGFR2 locus, whose studies are tagged "breast carcinoma"; with subtypes
+        it has 3,141. An ID the ontology has retired (EFO_0001645, once
+        coronary artery disease) matches nothing, so its replacement is used.
+        ``params["efo_id"]`` is updated to the ID that was finally sent.
+        """
+        by_trait = "efo_id" in params or "efo_trait" in params
+        subtypes = arguments.get("show_child_trait") is not False
+        if by_trait and subtypes:
+            params["show_child_trait"] = "true"
+        data = self._make_request(self.endpoint, params)
+        replaced = None
+        if "efo_id" in params and (data.get("page") or {}).get("totalElements") == 0:
+            current = self._replacement_of(params["efo_id"])
+            if current:
+                replaced, params["efo_id"] = params["efo_id"], current
+                data = self._make_request(self.endpoint, params)
+        result = self._extract_embedded_data(data, data_type)
+        if by_trait and result.get("status") == "success":
+            metadata = result.setdefault("metadata", {})
+            metadata["includes_subtypes"] = subtypes
+            if replaced:
+                metadata["efo_id_replaced"] = {"from": replaced, "to": current}
+                metadata["efo_id_note"] = (
+                    f"{replaced} is retired in the ontology and matches nothing; "
+                    f"its successor {current} was searched instead."
+                )
+        return result
+
+    @staticmethod
+    def _replacement_of(efo_id: str) -> Optional[str]:
+        """The ID an ontology names as successor of a retired term, if any."""
+        try:
+            response = _rate_limited_get(
+                "https://www.ebi.ac.uk/ols4/api/terms",
+                params={"short_form": efo_id, "size": 20},
+                timeout=15,
+            )
+            terms = response.json()["_embedded"]["terms"]
+        except (requests.exceptions.RequestException, ValueError, KeyError, TypeError):
+            return None
+        for term in terms:
+            successor = term.get("term_replaced_by") if term.get("is_obsolete") else ""
+            if successor:
+                successor = re.split(r"[/#]", str(successor))[-1].replace(":", "_")
+                if successor != efo_id:
+                    return successor
+        return None
+
     def _get_one(self, record_id: Any) -> Dict[str, Any]:
         """Fetch one record by ID, with the same row repair the list path applies.
 
@@ -545,7 +704,12 @@ class GWASRESTTool(BaseTool):
         associations carry confidence bounds today; the repair is keyed on the
         field pair, so it is a no-op for studies and SNPs.
         """
-        return _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}"))
+        # from_upstream: the record is the Catalog's, verbatim; a failure of
+        # this tool's own carries status from _make_request.
+        return with_success_status(
+            _order_ci_bounds(self._make_request(f"{self.endpoint}/{record_id}")),
+            from_upstream=True,
+        )
 
     def _extract_embedded_data(
         self, data: Dict[str, Any], data_type: str
@@ -559,11 +723,19 @@ class GWASRESTTool(BaseTool):
         result: Dict[str, Any] = {"status": "success", "data": [], "metadata": {}}
         metadata: Dict[str, Any] = {}
 
-        # Extract the main data from _embedded
+        # Extract the main data from _embedded. The link pruning belongs here,
+        # the one seam every gwas list tool shares, and not in any single
+        # handler: the Catalog puts a _links block on every row of every
+        # collection, so the repetition was in all nine of them.
         if "_embedded" in data and data_type in data["_embedded"]:
             result["data"] = [
-                _order_ci_bounds(row) for row in data["_embedded"][data_type]
+                _strip_redundant_row_links(_order_ci_bounds(row))
+                for row in data["_embedded"][data_type]
             ]
+            if any(
+                isinstance(row, dict) and row.get("_links") for row in result["data"]
+            ):
+                metadata["row_links"] = _ROW_LINKS_NOTE
 
         # Extract pagination metadata
         if "page" in data:
@@ -626,7 +798,7 @@ class GWASAssociationSearch(GWASRESTTool):
             if resolution:
                 efo_id = resolution["efo_id"]
             else:
-                return {
+                return self._lookup_failed(disease_trait) or {
                     "status": "error",
                     "error": (
                         f"Could not resolve trait '{disease_trait}' to an EFO ID. "
@@ -635,7 +807,7 @@ class GWASAssociationSearch(GWASRESTTool):
                         "(e.g., 'depression' instead of 'antidepressant response', "
                         "'coronary artery disease' instead of 'statin response'). "
                         "Or provide efo_id directly (e.g., 'MONDO_0002009' for "
-                        "major depressive disorder, 'EFO_0001645' for myocardial infarction)."
+                        "major depressive disorder, 'MONDO_0005010' for coronary artery disease)."
                         + self._unresolved_trait_hint(disease_trait)
                     ),
                 }
@@ -733,8 +905,8 @@ class GWASAssociationSearch(GWASRESTTool):
                 ),
             }
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
 
         removed = 0
         if p_threshold is not None and result.get("status") == "success":
@@ -895,8 +1067,7 @@ class GWASStudySearch(GWASRESTTool):
         if page is not None:
             params["page"] = page
 
-        data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "studies")
+        return self._request_trait(params, arguments, "studies")
 
 
 @register_tool("GWASSNPSearch")
@@ -1039,8 +1210,8 @@ class GWASVariantsForTrait(GWASRESTTool):
         elif efo_trait:
             params["efo_trait"] = efo_trait
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
         self._add_empty_result_note(result, efo_id)
         if efo_id and disease_trait:
             self._annotate_trait_resolution(result, disease_trait, resolution)
@@ -1092,8 +1263,8 @@ class GWASAssociationsForTrait(GWASRESTTool):
         elif efo_trait:
             params["efo_trait"] = efo_trait
 
-        data = self._make_request(self.endpoint, params)
-        result = self._extract_embedded_data(data, "associations")
+        result = self._request_trait(params, arguments, "associations")
+        efo_id = params.get("efo_id")
         self._add_empty_result_note(result, efo_id)
         if efo_id and disease_trait:
             self._annotate_trait_resolution(result, disease_trait, resolution)
@@ -1172,8 +1343,7 @@ class GWASStudiesForTrait(GWASRESTTool):
         if arguments.get("full_pvalue_set") is not None:
             params["full_pvalue_set"] = bool(arguments.get("full_pvalue_set"))
 
-        data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "studies")
+        return self._request_trait(params, arguments, "studies")
 
 
 @register_tool("GWASSNPsForGene")
@@ -1227,6 +1397,41 @@ class GWASSNPsForGene(GWASRESTTool):
         return result
 
 
+def _lift_what_every_association_repeats(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Move the study's own fields out of its associations and into `metadata`.
+
+    This tool is given a study accession, so every association it returns
+    belongs to that one study: `accession_id`, `pubmed_id`, `first_author`,
+    `reported_trait`, `efo_traits` and `bg_efo_traits` are constant by
+    construction, on every answer to this call, including an answer with a
+    single association. They are reported once under ``metadata.study`` and the
+    rows keep everything that can differ between associations.
+
+    Nothing is decided from the rows. A field that merely happens to be uniform
+    in one answer -- `beta`, `risk_frequency` and the rest -- stays on the rows,
+    because lifting it would make the row shape depend on the data.
+    """
+    rows = result.get("data")
+    if not isinstance(rows, list):
+        return result
+    rows, study = lift_query_fixed_fields(rows, _STUDY_LEVEL_FIELDS)
+    if not study:
+        return result
+    result["data"] = rows
+    metadata = result.setdefault("metadata", {})
+    if not isinstance(metadata, dict):
+        metadata = {}
+        result["metadata"] = metadata
+    metadata["study"] = study
+    metadata["fields_reported_once"] = (
+        "This call names one study, so these fields are the same for every "
+        "association it returns and are reported once in metadata.study "
+        "instead of on each row: " + ", ".join(sorted(study)) + ". Every field "
+        "that can differ between associations is still on the row."
+    )
+    return result
+
+
 @register_tool("GWASAssociationsForStudy")
 class GWASAssociationsForStudy(GWASRESTTool):
     """Get all associations for a specific study."""
@@ -1249,4 +1454,6 @@ class GWASAssociationsForStudy(GWASRESTTool):
         }
 
         data = self._make_request(self.endpoint, params)
-        return self._extract_embedded_data(data, "associations")
+        return _lift_what_every_association_repeats(
+            self._extract_embedded_data(data, "associations")
+        )

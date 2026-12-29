@@ -160,8 +160,11 @@
           "description": "Search term - gene symbol (e.g., 'KRAS', 'TP53'), UniProt ID (e.g., 'P04637'), or protein name keyword (e.g., 'kinase', 'GTPase KRas')"
         },
         "organism_id": {
-          "type": "integer",
-          "description": "NCBI taxonomy ID for organism filter. Default: 9606 (human). Other options: 10090 (mouse), 10116 (rat)."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy ID for organism filter. Default: 9606 (human). Other options: 10090 (mouse), 10116 (rat). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "max_results": {
           "type": "integer",

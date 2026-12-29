@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def GEO_search_atacseq_datasets(
     query: Optional[str] = None,
-    organism: Optional[str] = "Homo sapiens",
+    organism: Optional[str | int] = "Homo sapiens",
     limit: Optional[int] = 20,
     offset: Optional[int] = 0,
     *,
@@ -25,8 +25,8 @@ def GEO_search_atacseq_datasets(
     ----------
     query : str
         Search query (e.g., 'T cell differentiation', 'liver hepatocyte', 'hematopoie...
-    organism : str
-        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism scientific name (e.g., 'Homo sapiens', 'Mus musculus'). Common name ...
     limit : int
         Maximum number of results to return (1-100).
     offset : int

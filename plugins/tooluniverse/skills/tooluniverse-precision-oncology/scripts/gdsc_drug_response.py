@@ -19,7 +19,8 @@ Usage:
 Notes:
 - LN_IC50 is natural-log IC50 in micromolar; LOWER = more sensitive.
 - Z_SCORE is per-drug across cell lines; negative = unusually sensitive.
-- First call downloads ~21 MB (GDSC2) and caches under the OS temp dir.
+- First call downloads ~21 MB (GDSC2) and caches it in
+  ~/.cache/tooluniverse/gdsc (or under XDG_CACHE_HOME).
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import tempfile
 import urllib.request
 
 # GDSC2 is the current screen (more drugs, better QC). GDSC1 kept as a fallback.
@@ -35,7 +35,11 @@ GDSC_URLS = {
     "GDSC2": "https://cog.sanger.ac.uk/cancerrxgene/GDSC_release8.5/GDSC2_fitted_dose_response_27Oct23.xlsx",
     "GDSC1": "https://cog.sanger.ac.uk/cancerrxgene/GDSC_release8.5/GDSC1_fitted_dose_response_27Oct23.xlsx",
 }
-CACHE_DIR = os.path.join(tempfile.gettempdir(), "gdsc_cache")
+CACHE_DIR = os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+    "tooluniverse",
+    "gdsc",
+)
 
 
 def _cached_path(dataset: str) -> str:
@@ -52,7 +56,8 @@ def load_gdsc(dataset: str = "GDSC2"):
     path = _cached_path(dataset)
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         sys.stderr.write(f"Downloading {dataset} (~21 MB, one-time)...\n")
-        urllib.request.urlretrieve(GDSC_URLS[dataset], path)
+        urllib.request.urlretrieve(GDSC_URLS[dataset], path + ".part")
+        os.replace(path + ".part", path)
     return pd.read_excel(path)
 
 

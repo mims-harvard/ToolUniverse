@@ -374,7 +374,7 @@ async def docking_pipeline(protein_id, ligand_smiles):
 
     # Step 3: Run docking (10-30 minutes, runs as task)
     docking_results = await tu.tools.SwissDock_dock_ligand(
-        target_pdb_id=protein_id,
+        pdb_id=protein_id,
         ligand_smiles=ligand_smiles
     )
 
@@ -399,7 +399,7 @@ async def screen_multiple_targets(ligand_smiles, target_ids):
     # Submit all docking jobs in parallel
     tasks = [
         tu.tools.SwissDock_dock_ligand(
-            target_pdb_id=target_id,
+            pdb_id=target_id,
             ligand_smiles=ligand_smiles
         )
         for target_id in target_ids
@@ -863,11 +863,11 @@ async def run(self, arguments, progress=None):
 
 ### Tests
 
-- **MCP Tasks Integration**: `tests/test_mcp_tasks_integration.py` (13 tests)
-- **Edge Cases**: `tests/test_edge_cases.py` (12 tests)
-- **Unified Async API**: `tests/test_unified_async_api.py` (16 tests)
+- **MCP Tasks Integration**: `tests/integration/test_mcp_tasks_integration.py` (13 tests)
+- **Edge Cases**: `tests/unit/test_edge_cases.py` (12 tests)
+- **Unified Async API**: `tests/unit/test_unified_async_api.py` (16 tests)
 
-**Total Test Coverage**: 28/28 tests passing (100%)
+**Total Test Coverage**: 41/41 tests passing (100%)
 
 ---
 
@@ -881,4 +881,4 @@ Need help with MCP Tasks or async operations?
 
 ---
 
-**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients. 
+**Ready to use MCP Tasks!** All tools marked with `"taskSupport": "required"` will automatically run as background tasks when called from MCP clients.

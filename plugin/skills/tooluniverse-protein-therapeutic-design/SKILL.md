@@ -109,13 +109,13 @@ Every design MUST include: Sequence, Length, Target, Method, and available Quali
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `PDBe_get_uniprot_mappings` | Find PDB structures | `uniprot_id` |
+| `UniProtIDMap_to_pdb` | Find PDB structures | `uniprot_ids` (comma-separated) |
 | `RCSBData_get_entry` | Download PDB file | `pdb_id` |
 | `alphafold_get_prediction` | Get AlphaFold DB structure | `accession` |
 | `EMDB_search_structures` | Search cryo-EM maps | `query` |
-| `EMDB_get_structure` | Get entry details | `entry_id` |
+| `EMDB_get_structure` | Get entry details | `emdb_id` |
 | `UniProt_get_entry_by_accession` | Get target sequence | `accession` |
-| `InterPro_get_protein_domains` | Get domains | `accession` |
+| `InterPro_get_protein_domains` | Get domains | `protein_id` |
 | `PDB_check_alpha_stereochemistry` | QC a generated/predicted backbone for L/D C-alpha chirality errors | `pdb_content` or `pdb_path` |
 | `PDB_check_beta_stereochemistry` | QC Ile/Thr C-beta chirality (complements the C-alpha check) | `pdb_content` or `pdb_path` |
 

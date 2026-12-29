@@ -1,7 +1,7 @@
 """
 SCREEN_search_cCREs_by_region
 
-Query the ENCODE SCREEN Registry of candidate cis-Regulatory Elements (cCREs) overlapping a genom...
+Query the ENCODE Registry of candidate cis-Regulatory Elements (cCREs), version V4 (2024, ENCODE ...
 """
 
 from typing import Any, Optional, Callable
@@ -20,7 +20,7 @@ def SCREEN_search_cCREs_by_region(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Query the ENCODE SCREEN Registry of candidate cis-Regulatory Elements (cCREs) overlapping a genom...
+    Query the ENCODE Registry of candidate cis-Regulatory Elements (cCREs), version V4 (2024, ENCODE ...
 
     Parameters
     ----------
@@ -33,7 +33,7 @@ def SCREEN_search_cCREs_by_region(
     assembly : str
         Genome assembly: 'GRCh38' (human, default) or 'mm10' (mouse).
     element_type : str
-        Optional element-type hint to bias results toward a class: 'PLS', 'pELS', 'dE...
+        Optional class filter, applied to the elements themselves: 'PLS'/'Promoter', ...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

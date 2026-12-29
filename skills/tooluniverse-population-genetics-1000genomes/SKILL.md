@@ -126,10 +126,10 @@ Returns GWAS associations with rsID, p-value, mapped genes, EFO trait IDs.
 
 ### Get variants for a specific trait (by EFO ID)
 
-**gwas_get_variants_for_trait**: `trait` (string, EFO ID e.g. "EFO_0001645"), `limit` (int).
+**gwas_get_variants_for_trait**: `trait` is an alias for `disease_trait` and takes a trait *name*, not an id. To filter by ontology term use `efo_id`, which the config documents as taking a MONDO term. `limit` (int).
 
 ```json
-{"trait": "EFO_0001645", "limit": 10}
+{"efo_id": "MONDO_0005010", "limit": 10}
 ```
 
 ### Find SNPs in a gene from GWAS catalog

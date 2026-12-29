@@ -24,7 +24,7 @@ def AllenBrain_get_expression_datasets(
     Parameters
     ----------
     gene_acronym : str
-        Gene symbol/acronym. Examples: 'Gad1', 'Pvalb', 'Sst', 'Bdnf', 'Th', 'Slc17a7'.
+        Gene symbol/acronym, matched exactly; if nothing matches exactly the search i...
     product_id : int
         Product ID for the dataset type. 1=Mouse Brain ISH, 2=Mouse Brain microarray....
     num_rows : int

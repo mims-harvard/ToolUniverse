@@ -12,6 +12,8 @@ def BindingDB_get_ligands_by_pdb(
     pdb_ids: str,
     affinity_cutoff: Optional[int] = 10000,
     sequence_identity: Optional[int] = 100,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +30,10 @@ def BindingDB_get_ligands_by_pdb(
         Maximum affinity in nM (default: 10000)
     sequence_identity : int
         Minimum sequence identity % (default: 100)
+    limit : int
+        How many measurements to return, strongest first (default 100). total_affinit...
+    offset : int
+        How many to skip (default 0). Continue with next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +54,8 @@ def BindingDB_get_ligands_by_pdb(
             "pdb_ids": pdb_ids,
             "affinity_cutoff": affinity_cutoff,
             "sequence_identity": sequence_identity,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

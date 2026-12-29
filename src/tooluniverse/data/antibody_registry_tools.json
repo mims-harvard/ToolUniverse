@@ -2,7 +2,7 @@
   {
     "type": "AntibodyRegistryTool",
     "name": "AntibodyRegistry_search",
-    "description": "Search the Antibody Registry (antibodyregistry.org, a SciCrunch/RRID resource of 3M+ research antibodies) by target, name, or vendor keyword. Returns persistent RRIDs and scientifically useful antibody metadata. Results use one-based pagination; metadata reports the exact total, total_pages, has_more, and next_page so all matches remain reachable. For resolving a known RRID, use AntibodyRegistry_get_by_rrid instead.",
+    "description": "Search the Antibody Registry (antibodyregistry.org, a SciCrunch/RRID resource of 3M+ research antibodies) by target, name, or vendor keyword. Returns persistent RRIDs and scientifically useful antibody metadata, including `discontinued` on products the registry has marked withdrawn. Results use one-based pagination; metadata reports the exact total, total_pages, has_more, and next_page so all matches remain reachable. For resolving a known RRID, use AntibodyRegistry_get_by_rrid instead.",
     "fields": {
       "operation": "search"
     },
@@ -25,6 +25,12 @@
           "description": "One-based result page (default 1). Continue with metadata.next_page while metadata.has_more is true.",
           "minimum": 1,
           "default": 1
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Alias for size. Number of results per page (1-500).",
+          "minimum": 1,
+          "maximum": 500
         }
       },
       "required": [
@@ -139,6 +145,13 @@
                   "type": "string",
                   "description": "One entry."
                 }
+              },
+              "discontinued": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Present and reading 'Discontinued' when the registry records the product as withdrawn; absent when it is not."
               }
             }
           }
@@ -166,7 +179,7 @@
   {
     "type": "AntibodyRegistryTool",
     "name": "AntibodyRegistry_get_by_rrid",
-    "description": "Resolve a research-antibody RRID (e.g. 'AB_2298772', 'RRID:AB_2298772', or the bare numeric id) to its full Antibody Registry record: name, target (with UniProt/Entrez ids), clonality, clone id, host/source organism, conjugate, isotype, applications, vendor, catalog number, and defining citation. Use it to verify or expand an antibody cited by RRID in a methods section. To discover antibodies for a target, use AntibodyRegistry_search.",
+    "description": "Resolve a research-antibody RRID (e.g. 'AB_2298772', 'RRID:AB_2298772', or the bare numeric id) to its full Antibody Registry record: name, target (with UniProt/Entrez ids), clonality, clone id, host/source organism, conjugate, isotype, applications, vendor, catalog number, defining citation, and `discontinued` when the registry has marked the product withdrawn. One RRID can be registered against several vendor listings (AB_2298772 is both Millipore MAB377 and Sigma-Aldrich MAB377): `vendor_listing_count` says how many and `additional_vendor_listings` holds the ones beyond the first. Use it to verify or expand an antibody cited by RRID in a methods section. To discover antibodies for a target, use AntibodyRegistry_search.",
     "fields": {
       "operation": "get_by_rrid"
     },
@@ -270,6 +283,24 @@
                 "null"
               ],
               "description": "Vendor web addresses, e.g. ['www.swant.com', ...] (4 entries). Bare hostnames, not always full URLs."
+            },
+            "discontinued": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Present and reading 'Discontinued' when the registry records the product as withdrawn; absent when it is not. A discontinued antibody cannot be ordered."
+            },
+            "vendor_listing_count": {
+              "type": "integer",
+              "description": "How many vendor listings this RRID is registered against. 1 for most; AB_2298772 has 2."
+            },
+            "additional_vendor_listings": {
+              "type": "array",
+              "description": "The listings beyond the first, each in the same shape as the fields at the top of `data`. Empty when the RRID has only one listing.",
+              "items": {
+                "type": "object"
+              }
             }
           },
           "required": [

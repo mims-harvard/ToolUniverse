@@ -12,6 +12,7 @@ Requires API key: https://omim.org/api
 import requests
 from typing import Dict, Any, Optional, List
 from .base_tool import BaseTool
+from .http_utils import redact_url_secrets
 from .tool_registry import register_tool
 
 # Base URL for OMIM API
@@ -156,9 +157,15 @@ class OMIMTool(BaseTool):
                 return {"status": "error", "error": "Invalid API key"}
             return {"status": "error", "error": f"HTTP error: {e.response.status_code}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }
 
     def _get_entry(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -232,9 +239,15 @@ class OMIMTool(BaseTool):
         except requests.exceptions.HTTPError as e:
             return {"status": "error", "error": f"HTTP error: {e.response.status_code}"}
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }
 
     def _get_gene_map(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -293,9 +306,15 @@ class OMIMTool(BaseTool):
             }
 
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }
 
     def _get_clinical_synopsis(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -351,6 +370,12 @@ class OMIMTool(BaseTool):
                 }
 
         except requests.exceptions.RequestException as e:
-            return {"status": "error", "error": f"Request failed: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Request failed: {redact_url_secrets(str(e))}",
+            }
         except Exception as e:
-            return {"status": "error", "error": f"Unexpected error: {str(e)}"}
+            return {
+                "status": "error",
+                "error": f"Unexpected error: {redact_url_secrets(str(e))}",
+            }

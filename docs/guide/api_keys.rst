@@ -62,6 +62,10 @@ Coverage is implemented at three layers:
   request time through ``BaseRESTTool``.
 * Python tools call ``self.credential("PROVIDER_KEY")`` (or ``get_credential`` in a shared helper)
   for every request. They must not read provider credentials directly from ``os.environ``.
+* Connected MCP servers and platform tools (``auth_env``, ``http_headers_from_env``, ``headers`` and
+  keys inside ``server_url``) resolve their key for each call. Inside a credential context, a caller
+  who did not supply it is sent on without it; the key of the server that runs ToolUniverse is used
+  only to load the list of tools. A literal key written into ``headers`` is sent for every caller.
 * Tools initially hidden by ``required_api_keys`` are activated on demand when
   ``run_one_function(credentials=...)`` supplies the missing key. Credential-scoped calls use a
   bounded, expiring instance partition for that exact credential mapping, preventing SDK clients,

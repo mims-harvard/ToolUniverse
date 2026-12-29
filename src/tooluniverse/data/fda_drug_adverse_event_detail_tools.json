@@ -19,9 +19,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -59,9 +60,10 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. Omit this parameter to include all reports regardless of death outcome."
+          "description": "Optional: Pass 'Yes' to filter for reports where death was an outcome. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         }
       },
       "required": [
@@ -342,6 +344,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -407,9 +413,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -636,6 +643,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -686,30 +697,34 @@
         "seriousnessdeath": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Filter for reports where death was reported. Set to 'Yes' to include only fatal cases."
+          "description": "Optional: Filter for reports where death was reported. Set to 'Yes' to include only fatal cases. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "seriousnesshospitalization": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Filter for reports where hospitalization was required. Set to 'Yes' to include only cases requiring hospitalization."
+          "description": "Optional: Filter for reports where hospitalization was required. Set to 'Yes' to include only cases requiring hospitalization. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "seriousnesslifethreatening": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Filter for reports where the event was life-threatening. Set to 'Yes' to include only life-threatening cases."
+          "description": "Optional: Filter for reports where the event was life-threatening. Set to 'Yes' to include only life-threatening cases. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "seriousnessdisabling": {
           "type": "string",
           "enum": [
-            "Yes"
+            "Yes",
+            "No"
           ],
-          "description": "Optional: Filter for reports where the event was disabling. Set to 'Yes' to include only disabling cases."
+          "description": "Optional: Filter for reports where the event was disabling. Set to 'Yes' to include only disabling cases. openFDA records this per report as 1 (criterion met) or 2 (explicitly not met) and leaves it out of reports that do not state it, so 'No' means 'reported as not met', not 'unknown': for vasopressin, 1,738 reports carry 1, 1,351 carry 2 and 1,354 carry neither. Omit the parameter to include every report."
         },
         "limit": {
           "type": "integer",
@@ -720,9 +735,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -983,6 +999,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1048,9 +1068,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1272,6 +1293,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1339,9 +1364,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1573,6 +1599,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [
@@ -1633,9 +1663,10 @@
         },
         "skip": {
           "type": "integer",
-          "description": "Number of reports to skip for pagination. Must be non-negative.",
+          "description": "Number of reports to skip for pagination. From 0 to 25000, the most openFDA accepts.",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 25000
         },
         "patientsex": {
           "type": "string",
@@ -1858,6 +1889,10 @@
             "truncation_note": {
               "type": "string",
               "description": "Present only when truncated: names the true total and how to page through it"
+            },
+            "past_end_note": {
+              "type": "string",
+              "description": "Present only when 'skip' is past the last matching report: 'reports' is empty while 'total_available' keeps the real total"
             }
           },
           "required": [

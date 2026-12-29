@@ -28,6 +28,33 @@ import tempfile
 import numpy as np
 import pandas as pd
 
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
+
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -214,8 +241,8 @@ def test_data_loading():
     # Test 1.2: Load CSV count matrix
     df = pd.DataFrame(
         np.random.poisson(5, (20, 100)),
-        index=[f'sample_{i}' for i in range(20)],
-        columns=[f'gene_{i}' for i in range(100)]
+        index=[f"sample_{i}" for i in range(20)],
+        columns=[f"gene_{i}" for i in range(100)],
     )
     with tempfile.NamedTemporaryFile(suffix='.csv', delete=False, mode='w') as f:
         df.to_csv(f.name)
@@ -237,8 +264,8 @@ def test_data_loading():
     # Let's test with a clearer case
     df_clear = pd.DataFrame(
         np.random.poisson(5, (5000, 10)),  # 5000 genes x 10 samples
-        index=[f'gene_{i}' for i in range(5000)],
-        columns=[f'sample_{i}' for i in range(10)]
+        index=[f"gene_{i}" for i in range(5000)],
+        columns=[f"sample_{i}" for i in range(10)],
     )
     if df_clear.shape[0] > df_clear.shape[1] * 5:
         df_oriented = df_clear.T
@@ -373,8 +400,8 @@ def test_pca():
 
     df = pd.DataFrame(
         np.random.lognormal(2, 1, (100, 500)),
-        index=[f'sample_{i}' for i in range(100)],
-        columns=[f'gene_{i}' for i in range(500)]
+        index=[f"sample_{i}" for i in range(100)],
+        columns=[f"gene_{i}" for i in range(500)],
     )
 
     X = np.log10(df.values + 1)
@@ -623,11 +650,14 @@ def test_correlation_analysis():
 
     adata = ad.AnnData(
         X=counts.astype(np.float32),
-        obs=pd.DataFrame({'cell_type': cell_types}, index=cell_names),
-        var=pd.DataFrame({
-            'gene_length': gene_lengths.astype(int),
-            'gene_type': ['protein_coding'] * n_genes,
-        }, index=gene_names)
+        obs=pd.DataFrame({"cell_type": cell_types}, index=cell_names),
+        var=pd.DataFrame(
+            {
+                "gene_length": gene_lengths.astype(int),
+                "gene_type": ["protein_coding"] * n_genes,
+            },
+            index=gene_names,
+        ),
     )
 
     # Test 6.1: Pearson correlation (overall)
@@ -1034,24 +1064,23 @@ def test_toolUniverse_integration():
         from tooluniverse import ToolUniverse
         tu = ToolUniverse()
         tu.load_tools()
+        fail_on_tool_error(tu)
 
         # Test 13.1: HPA gene search
         try:
-            result = tu.tools.HPA_search_genes_by_query(query="CD14 monocyte marker")
-            has_results = result is not None and len(result) > 0
-            record("HPA gene search",
-                   has_results,
-                   f"Results: {len(result) if has_results else 0}")
+            result = tu.tools.HPA_search_genes_by_query(
+                search_query="CD14"
+            )
+            genes = result["data"]["genes"]
+            record("HPA gene search", len(genes) > 0, f"Results: {len(genes)}")
         except Exception as e:
             record("HPA gene search", False, f"Error: {e}")
 
         # Test 13.2: MyGene query
         try:
             result = tu.tools.MyGene_query_genes(query="CD14")
-            has_hits = result is not None and 'hits' in result
-            record("MyGene gene query",
-                   has_hits,
-                   f"Hits: {len(result.get('hits', [])) if has_hits else 0}")
+            hits = result["data"]["hits"]
+            record("MyGene gene query", len(hits) > 0, f"Hits: {len(hits)}")
         except Exception as e:
             record("MyGene gene query", False, f"Error: {e}")
 
@@ -1082,7 +1111,7 @@ def test_edge_cases():
     # Test 14.1: Empty AnnData
     adata_empty = ad.AnnData(
         X=csr_matrix(np.zeros((0, 10))),
-        var=pd.DataFrame(index=[f'gene_{i}' for i in range(10)])
+        var=pd.DataFrame(index=[f"gene_{i}" for i in range(10)]),
     )
     record("Handle empty AnnData",
            adata_empty.n_obs == 0,
@@ -1121,7 +1150,7 @@ def test_edge_cases():
     # Test 14.5: Duplicate gene names
     adata_dup = ad.AnnData(
         X=np.random.poisson(5, (10, 5)).astype(np.float32),
-        var=pd.DataFrame(index=['GENE1', 'GENE2', 'GENE3', 'GENE1', 'GENE4'])
+        var=pd.DataFrame(index=["GENE1", "GENE2", "GENE3", "GENE1", "GENE4"]),
     )
     adata_dup.var_names_make_unique()
     record("Handle duplicate gene names",
@@ -1135,7 +1164,7 @@ def test_edge_cases():
         'score': [1.5, 2.3, 1.8, 2.9, 2.1],
     })
     record("Mixed metadata types",
-           meta_mixed['condition'].dtype == object and meta_mixed['age'].dtype in [np.int64, int],
+           pd.api.types.is_string_dtype(meta_mixed['condition'].dtype) and meta_mixed['age'].dtype in [np.int64, int],
            f"Types: {dict(meta_mixed.dtypes)}")
 
     # Test 14.7: Zero-variance genes
@@ -1161,15 +1190,19 @@ def test_report_generation():
 
     # Test 15.1: Generate report from results dict
     results = {
-        'data_info': {'n_obs': 500, 'n_vars': 200, 'cell_types': ['CD4', 'CD8', 'CD14']},
-        'de_results': {
-            'CD4': {'n_sig': 15, 'n_up': 8, 'n_down': 7},
-            'CD8': {'n_sig': 20, 'n_up': 12, 'n_down': 8},
-            'CD14': {'n_sig': 45, 'n_up': 25, 'n_down': 20},
+        "data_info": {
+            "n_obs": 500,
+            "n_vars": 200,
+            "cell_types": ["CD4", "CD8", "CD14"],
         },
-        'correlation_results': {
-            'CD4': {'correlation': 0.05, 'p_value': 1e-3},
-            'CD8': {'correlation': 0.04, 'p_value': 5e-3},
+        "de_results": {
+            "CD4": {"n_sig": 15, "n_up": 8, "n_down": 7},
+            "CD8": {"n_sig": 20, "n_up": 12, "n_down": 8},
+            "CD14": {"n_sig": 45, "n_up": 25, "n_down": 20},
+        },
+        "correlation_results": {
+            "CD4": {"correlation": 0.05, "p_value": 1e-3},
+            "CD8": {"correlation": 0.04, "p_value": 5e-3},
         },
     }
 

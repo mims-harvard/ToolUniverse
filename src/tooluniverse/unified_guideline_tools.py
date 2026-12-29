@@ -4,22 +4,35 @@ Unified Guideline Tools
 Consolidated clinical guidelines search tools from multiple sources.
 """
 
+from urllib.parse import urlsplit
+
 import requests
 import time
 import re
 import xml.etree.ElementTree as ET
 from bs4 import BeautifulSoup
 
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:  # pragma: no cover - optional dependency
-    MARKITDOWN_AVAILABLE = False
 from .base_tool import BaseTool
 from .europe_pmc_tool import _extract_text_from_html
 from .extras import install_hint
+from .http_utils import redact_url_secrets
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
+from .ncbi_eutils_tool import wait_for_ncbi
+from .public_url import public_only
 from .tool_registry import register_tool
+
+
+# Words of a WHO search that do not narrow it beyond its health topic.
+_WHO_QUERY_FILLER = {
+    *("who", "guideline", "guidelines", "recommendation", "recommendations"),
+    *("the", "for", "of", "in", "on", "and", "a", "with"),
+}
+
+
+def _who_query_words(query):
+    """The words of a WHO search that say what it is about."""
+    words = re.findall(r"[^\W_]+", query.lower())
+    return [word for word in words if word not in _WHO_QUERY_FILLER]
 
 
 def _guideline_envelope(results, *, total, retrieved=None, source=None):
@@ -171,6 +184,15 @@ def _abstract_text_from_sections(element: ET.Element) -> str:
         "".join(section.itertext()).strip()
         for section in sections
         if "".join(section.itertext()).strip()
+    )
+
+
+def _is_on(url, domain):
+    """True for a web address on *domain* or below it."""
+    parts = urlsplit(str(url))
+    host = (parts.hostname or "").lower()
+    return parts.scheme in ("http", "https") and (
+        host == domain or host.endswith("." + domain)
     )
 
 
@@ -358,7 +380,10 @@ class NICEWebScrapingTool(BaseTool):
                         "title": title,
                         "url": url,
                         "summary": summary,
-                        "content": summary,  # Copy summary to content field
+                        # Always null: a search reads no guideline text. The
+                        # summary is in `summary`; NICE_Guideline_Full_Text has
+                        # the text. Kept as a key, null, like WHO_Guidelines_Search.
+                        "content": None,
                         "date": date,
                         "type": guideline_type,
                         "source": "NICE",
@@ -448,6 +473,7 @@ class PubMedGuidelinesTool(BaseTool):
             if api_key:
                 search_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             search_response = self.session.get(
                 f"{self.base_url}/esearch.fcgi", params=search_params, timeout=30
             )
@@ -470,12 +496,11 @@ class PubMedGuidelinesTool(BaseTool):
                 )
 
             # Get details for PMIDs
-            time.sleep(0.5)  # Be respectful with API calls
-
             detail_params = {"db": "pubmed", "id": ",".join(pmids), "retmode": "json"}
             if api_key:
                 detail_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             detail_response = self.session.get(
                 f"{self.base_url}/esummary.fcgi", params=detail_params, timeout=30
             )
@@ -483,7 +508,6 @@ class PubMedGuidelinesTool(BaseTool):
             detail_data = detail_response.json()
 
             # Fetch abstracts using efetch
-            time.sleep(0.5)
             abstract_params = {
                 "db": "pubmed",
                 "id": ",".join(pmids),
@@ -493,6 +517,7 @@ class PubMedGuidelinesTool(BaseTool):
             if api_key:
                 abstract_params["api_key"] = api_key
 
+            wait_for_ncbi(api_key)
             abstract_response = self.session.get(
                 f"{self.base_url}/efetch.fcgi", params=abstract_params, timeout=30
             )
@@ -567,7 +592,10 @@ class PubMedGuidelinesTool(BaseTool):
                         "pmid": pmid,
                         "title": title,
                         "abstract": abstract_text,
-                        "content": abstract_text,  # Copy abstract to content field
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                         "authors": author_str,
                         "journal": article.get("source", ""),
                         "publication_date": article.get("pubdate", ""),
@@ -591,13 +619,13 @@ class PubMedGuidelinesTool(BaseTool):
         except requests.exceptions.RequestException as e:
             return {
                 "status": "error",
-                "error": f"Failed to search PubMed: {str(e)}",
+                "error": f"Failed to search PubMed: {redact_url_secrets(str(e))}",
                 "source": "PubMed",
             }
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Error processing PubMed response: {str(e)}",
+                "error": f"Error processing PubMed response: {redact_url_secrets(str(e))}",
                 "source": "PubMed",
             }
 
@@ -678,7 +706,10 @@ class EuropePMCGuidelinesTool(BaseTool):
                         "publication_date": result.get("firstPublicationDate", ""),
                         "publication_type": ", ".join(pub_types),
                         "abstract": abstract,
-                        "content": abstract,
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                         "is_guideline": True,  # the query admits nothing else
                         "url": url,
                         "source": "Europe PMC",
@@ -828,7 +859,10 @@ class TRIPDatabaseTool(BaseTool):
                     "title": title_elem.text if title_elem is not None else "",
                     "url": url,
                     "description": description_text,
-                    "content": description_text,  # Copy description to content field
+                    # Always null: whatever text this row has is in
+                    # `description`. Kept as a key, null, like
+                    # WHO_Guidelines_Search.
+                    "content": None,
                     "publication": (
                         publication_elem.text if publication_elem is not None else ""
                     ),
@@ -886,6 +920,13 @@ class TRIPDatabaseTool(BaseTool):
         try:
             with self.session.get(url, timeout=limit, stream=True) as response:
                 response.raise_for_status()
+                if "pdf" in str(response.headers.get("Content-Type")).lower():
+                    # A 70-page guideline took 20 to 50 s to convert, for eight
+                    # lines that were its table of contents.
+                    raise _ContentUnavailable(
+                        "this guideline is a PDF, which a search does not read; "
+                        "open the url for its text"
+                    )
                 if (
                     int(response.headers.get("Content-Length") or 0)
                     > self.PAGE_MAX_BYTES
@@ -903,6 +944,8 @@ class TRIPDatabaseTool(BaseTool):
             # Hand MarkItDown the body already read, as requests would have.
             response._content, response._content_consumed = bytes(body), True
             result = _markitdown().convert_response(response, url=url)
+        except _ContentUnavailable:
+            raise
         except Exception as e:
             raise _ContentUnavailable(
                 f"full text of {url}: {type(e).__name__}: {e}"
@@ -1245,6 +1288,8 @@ class WHOGuidelinesTool(BaseTool):
                     and text
                     and len(text) > 15
                     and href not in seen
+                    # Every page of the site links a policy document there.
+                    and not a.find_parent("footer")
                 ):
                     seen.add(href)
                     full_url = href if href.startswith("http") else self.base_url + href
@@ -1292,11 +1337,41 @@ class WHOGuidelinesTool(BaseTool):
         Used when no WHO health-topic page matches the query. Unlike the
         topic pages this is a real text search, so a term WHO has no
         documents for returns nothing rather than something unrelated.
+
+        IRIS also holds decades of journal articles and ranks them high, so up to
+        half of the rows are kept for matches with "guideline" and a word of the
+        query in the title.
         """
         size = max(1, min(int(limit), 100))
+        found, total = self._iris_page(query, size)
+        rows = []
+        if found:
+            try:
+                titled, _ = self._iris_page(
+                    query, size, {"f.title": "guideline,contains"}
+                )
+                words = _who_query_words(query)
+                rows = [
+                    row
+                    for row in titled
+                    if any(word in row["title"].lower() for word in words)
+                ][: (size + 1) // 2]
+            except (requests.exceptions.RequestException, ValueError):
+                pass  # The plain search has answered.
+        urls = {row["url"] for row in rows}
+        rows = [*rows, *(row for row in found if row["url"] not in urls)][:size]
+        return _guideline_envelope(rows, total=total, source="WHO IRIS")
+
+    def _iris_page(self, query, size, filters=None):
+        """One page of IRIS matches and how many documents match in all."""
         response = self.session.get(
             self.iris_search_url,
-            params={"query": query, "size": size, "dsoType": "item"},
+            params={
+                "query": query,
+                "size": size,
+                "dsoType": "item",
+                **(filters or {}),
+            },
             # IRIS answers 403 to the browser-style User-Agent this session sends to
             # www.who.int (and to python-requests' default one) but serves an
             # identified API client, so say who is asking.
@@ -1335,13 +1410,13 @@ class WHOGuidelinesTool(BaseTool):
                     matched_via="iris_search",
                 )
             )
-        return _guideline_envelope(
-            results, total=total, retrieved=len(objects), source="WHO IRIS"
-        )
+        return results, total
 
     def _search_who_guidelines(self, query, limit):
         """Search WHO health-topic pages, then WHO IRIS."""
         try:
+            words = _who_query_words(query)
+            topic_page, from_topic_page = [], []
             # WHO's curated topic pages, where the query names a health topic.
             for attempt, slug in enumerate(self._topic_slug(query)):
                 if attempt:
@@ -1349,19 +1424,61 @@ class WHOGuidelinesTool(BaseTool):
                     # of the call, which has no predecessor to be polite to.
                     time.sleep(0.5)
                 guidelines = self._scrape_topic_publications(slug)
-                if guidelines:
+                if not guidelines:
+                    continue
+                if not set(words) - set(slug.split("-")):
                     # A topic page is a curated list, not a search index: it
                     # publishes no match count, so `total` stays None rather
                     # than echoing the page size as if it were one.
-                    return _guideline_envelope(
+                    answer = _guideline_envelope(
                         guidelines[:limit],
                         total=None,
                         retrieved=len(guidelines),
                         source="WHO",
                     )
+                    if len(guidelines) > limit:
+                        answer["metadata"]["truncated"] = True
+                        answer["metadata"]["truncation_note"] = (
+                            f"Shows {limit} of the {len(guidelines)} publications "
+                            "on WHO's topic page. Raise `limit` to see the rest."
+                        )
+                    return answer
+                # The page answers one word of the query. "hypertension treatment
+                # adults" got a salt handbook and not the treatment guideline.
+                topic_page = guidelines
+                from_topic_page = [
+                    row
+                    for row in guidelines
+                    if all(word in row["title"].lower() for word in words)
+                ]
+                break
 
             # Otherwise search the WHO IRIS repository for the query itself.
-            return self._search_iris(query, limit)
+            try:
+                answer = self._search_iris(query, limit)
+            except (requests.exceptions.RequestException, ValueError) as e:
+                if not topic_page:
+                    raise
+                answer = _guideline_envelope(
+                    topic_page[:limit],
+                    total=None,
+                    retrieved=len(topic_page),
+                    source="WHO",
+                )
+                answer["metadata"]["warning"] = (
+                    f"WHO's document repository could not be searched ({e}). These "
+                    "are the publications on WHO's topic page, which covers only "
+                    "part of the query."
+                )
+                return answer
+            if from_topic_page:
+                listed = {row["title"].lower() for row in from_topic_page}
+                answer["data"] = [
+                    *from_topic_page,
+                    *(r for r in answer["data"] if r["title"].lower() not in listed),
+                ][:limit]
+                answer["metadata"]["returned"] = len(answer["data"])
+            return answer
 
         except requests.exceptions.RequestException as e:
             return {
@@ -1444,7 +1561,11 @@ class OpenAlexGuidelinesTool(BaseTool):
                 # Extract information
                 title = work.get("title", "N/A")
                 year = work.get("publication_year", "N/A")
-                doi = work.get("doi", "")
+                # OpenAlex reports the DOI pre-resolved
+                # ("https://doi.org/10.1/x"), which made `doi` and the `url`
+                # built from it the same string. Report the bare DOI here and
+                # leave the resolver link to `url`.
+                doi = (work.get("doi") or "").replace("https://doi.org/", "")
                 openalex_id = work.get("id", "")
                 cited_by = work.get("cited_by_count", 0)
 
@@ -1524,16 +1645,10 @@ class OpenAlexGuidelinesTool(BaseTool):
                     has_guideline_keywords or has_guideline_concept
                 ) and len(title) > 20
 
-                # Build URL
-                url = (
-                    doi
-                    if doi and doi.startswith("http")
-                    else (
-                        f"https://doi.org/{doi.replace('https://doi.org/', '')}"
-                        if doi
-                        else openalex_id
-                    )
-                )
+                # Build URL. `doi` is bare here, so the resolver link lives
+                # only in this field; with no DOI the OpenAlex landing page is
+                # the only link there is.
+                url = f"https://doi.org/{doi}" if doi else openalex_id
 
                 # Only add if it's actually a guideline
                 if is_guideline:
@@ -1550,7 +1665,10 @@ class OpenAlexGuidelinesTool(BaseTool):
                         "is_guideline": is_guideline,
                         "source": "OpenAlex",
                         "abstract": abstract_text,
-                        "content": abstract_text,  # Copy abstract to content field
+                        # Always null: a search reads no guideline text. The
+                        # abstract is in `abstract`. Kept as a key, null, like
+                        # WHO_Guidelines_Search.
+                        "content": None,
                     }
 
                     guidelines.append(guideline)
@@ -1611,7 +1729,7 @@ class NICEGuidelineFullTextTool(BaseTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.base_url = "https://www.nice.org.uk"
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -1625,7 +1743,7 @@ class NICEGuidelineFullTextTool(BaseTool):
             return {"status": "error", "error": "URL parameter is required"}
 
         # Ensure it's a NICE URL
-        if "nice.org.uk" not in url:
+        if not _is_on(url, "nice.org.uk"):
             return {
                 "status": "error",
                 "error": "URL must be a NICE guideline URL (nice.org.uk)",
@@ -1789,7 +1907,7 @@ class WHOGuidelineFullTextTool(BaseTool):
     def __init__(self, tool_config):
         super().__init__(tool_config)
         self.base_url = "https://www.who.int"
-        self.session = requests.Session()
+        self.session = public_only(requests.Session())
         self.session.headers.update(
             {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -1803,7 +1921,7 @@ class WHOGuidelineFullTextTool(BaseTool):
             return {"status": "error", "error": "URL parameter is required"}
 
         # Ensure it's a WHO URL
-        if "who.int" not in url:
+        if not _is_on(url, "who.int"):
             return {
                 "status": "error",
                 "error": "URL must be a WHO publication URL (who.int)",
@@ -1983,6 +2101,7 @@ class CMAGuidelinesTool(BaseTool):
                 "sort": "relevance",
                 "retmode": "json",
             }
+            wait_for_ncbi()
             search_resp = requests.get(
                 self.pubmed_search_url, params=search_params, timeout=15
             )
@@ -1992,8 +2111,6 @@ class CMAGuidelinesTool(BaseTool):
             if not pmids:
                 return []
 
-            time.sleep(0.4)  # Respect PubMed rate limit (3 req/s without API key)
-
             from xml.etree import ElementTree as ET
 
             fetch_params = {
@@ -2002,6 +2119,7 @@ class CMAGuidelinesTool(BaseTool):
                 "retmode": "xml",
                 "rettype": "abstract",
             }
+            wait_for_ncbi()
             fetch_resp = requests.get(
                 self.pubmed_fetch_url, params=fetch_params, timeout=15
             )
@@ -2043,13 +2161,13 @@ class CMAGuidelinesTool(BaseTool):
         except requests.exceptions.RequestException as e:
             return {
                 "status": "error",
-                "error": f"PubMed search failed: {str(e)}",
+                "error": f"PubMed search failed: {redact_url_secrets(str(e))}",
                 "source": "CMA",
             }
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Error searching Canadian guidelines: {str(e)}",
+                "error": f"Error searching Canadian guidelines: {redact_url_secrets(str(e))}",
                 "source": "CMA",
             }
 

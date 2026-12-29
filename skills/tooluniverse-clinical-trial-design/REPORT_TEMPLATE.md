@@ -111,7 +111,7 @@ Rationale: [2-3 sentence summary]
 **Regulatory Precedent** [evidence grade]:
 - [N] FDA approvals in [indication] using ORR (2015-2024)
 - Recent example: [Drug] approved [Year] (ORR XX%, n=YY)
-- Source: search_clinical_trials, FDA_get_approval_history
+- Source: search_clinical_trials, OpenFDA_get_approval_history
 
 **Measurement Feasibility**:
 - Assessment method: [RECIST 1.1, irRECIST, etc.]
@@ -202,7 +202,7 @@ Rationale: [2-3 sentence summary]
 | Hepatotoxicity | 20% | 3% | LFTs weekly (cycle 1), then q3w |
 | [Specific AE] | [%] | [%] | [Plan] |
 
-**Data Source**: FAERS_search_reports (similar drugs), drugbank_get_pharmacology
+**Data Source**: FAERS_search_reports_by_drug_and_reaction (similar drugs), drugbank_get_pharmacology_by_drug_name_or_drugbank_id
 
 ## 7.3 Organ-Specific Monitoring
 
@@ -343,7 +343,7 @@ Rationale: [2-3 sentence summary]
 **Similar Approvals** [evidence grade]:
 - [Drug A]: [Indication], [Year], [Endpoint used], [N=X], [ORR=Y%]
 - [Drug B]: [Indication], [Year], [Accelerated approval -> full]
-- Source: FDA_get_approval_history, drug labels
+- Source: OpenFDA_get_approval_history, drug labels
 
 **FDA Guidance Documents**:
 - [Relevant guidance title] (Year)

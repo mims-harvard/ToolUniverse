@@ -145,7 +145,7 @@
         },
         "region": {
           "type": "string",
-          "description": "Genomic interval as chrom:start-end (e.g. 'chr1:1000000-1100000'). Commas in coordinates are tolerated."
+          "description": "Genomic interval as chrom:start-end (e.g. 'chr1:1000000-1100000'). Commas in coordinates are tolerated, and a missing 'chr' prefix is added: ReMap's catalog is keyed on UCSC-style names and answers an empty peak list for '1:1000000-1002000', where 'chr1:1000000-1002000' has 5,214 peaks."
         },
         "assembly": {
           "type": "string",
@@ -202,7 +202,12 @@
           ],
           "properties": {
             "region": {
-              "type": "string"
+              "type": "string",
+              "description": "The region the catalog answered for, with the 'chr' prefix ReMap keys its chromosome names on."
+            },
+            "requested_region": {
+              "type": "string",
+              "description": "The region exactly as asked for. It differs from `region` when the 'chr' prefix was added, which is not a change of interval."
             },
             "assembly": {
               "type": "string"
@@ -326,8 +331,11 @@
           "description": "Transcription factor / target name, e.g. 'FOXA1'."
         },
         "taxid": {
-          "type": "integer",
-          "description": "NCBI taxonomy id. Default 9606 (human).",
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "NCBI taxonomy id. Default 9606 (human). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606).",
           "default": 9606
         },
         "experiment": {

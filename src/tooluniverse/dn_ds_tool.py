@@ -112,9 +112,15 @@ def _compute_dnds(seq1: str, seq2: str) -> Any:
 
     S = N = Sd = Nd = 0.0
     compared = 0
+    stops = 0
     for i in range(0, n, 3):
         c1, c2 = seq1[i : i + 3], seq2[i : i + 3]
         if "-" in c1 or "-" in c2 or len(c1) < 3:
+            continue
+        # A stop codon has no sites in Nei-Gojobori, so a change to or from one
+        # must not be counted as a difference either.
+        if "*" in (_CODON_TABLE.get(c1), _CODON_TABLE.get(c2)):
+            stops += 1
             continue
         s1, n1 = _syn_nonsyn_sites(c1)
         s2, n2 = _syn_nonsyn_sites(c2)
@@ -146,6 +152,16 @@ def _compute_dnds(seq1: str, seq2: str) -> Any:
         else:
             interp = "near-neutral / relaxed selection (dN/dS ~ 1)"
 
+    note = None
+    if len(seq1) != len(seq2):
+        note = (
+            f"The sequences have different lengths ({len(seq1)} and {len(seq2)} "
+            f"bases); only the first {n} were compared position by position. "
+            "Align them by codon first, or the result is not meaningful."
+        )
+    elif len(seq1) != n:
+        note = f"The last {len(seq1) - n} base(s) do not fill a codon and were ignored."
+
     return {
         "dN_dS": None if omega is None else round(omega, 4),
         "dN": None if dN is None else round(dN, 4),
@@ -157,6 +173,8 @@ def _compute_dnds(seq1: str, seq2: str) -> Any:
         "Nd": round(Nd, 2),
         "Sd": round(Sd, 2),
         "codons_compared": compared,
+        "stop_codons_skipped": stops,
+        "note": note,
         "interpretation": interp,
     }
 

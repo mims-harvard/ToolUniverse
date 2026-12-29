@@ -1,7 +1,7 @@
 [
   {
     "name": "BRENDA_get_km",
-    "description": "Get Km (Michaelis constant) values from BRENDA enzyme database. Km indicates substrate affinity - lower Km means higher affinity. Returns values in mM with organism and substrate information. Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
+    "description": "Get Km (Michaelis constant) values from BRENDA enzyme database. Km indicates substrate affinity - lower Km means higher affinity. Returns values in mM with substrate, organism, BRENDA's commentary, the upper bound when BRENDA reports a range (km_value_maximum), and the BRENDA reference ids the measurement came from (literature; these are BRENDA's own ids, not PubMed ids). Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
     "type": "BRENDATool",
     "required_api_keys": [
       "BRENDA_EMAIL",
@@ -37,8 +37,11 @@
           "description": "EC number (e.g., 1.1.1.1 for alcohol dehydrogenase, 2.7.1.1 for hexokinase)"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli')"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli'). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -60,10 +63,65 @@
               "type": "string"
             },
             "km_values": {
-              "type": "array"
+              "type": "array",
+              "description": "One entry per Km BRENDA records for the EC number.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "km_value": {
+                    "type": "string",
+                    "description": "Km in mM, as BRENDA reports it."
+                  },
+                  "km_value_maximum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Upper bound in mM when BRENDA reports a range; null for a single value. A flat km_value alone understates a range."
+                  },
+                  "substrate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA's commentary on the measurement (conditions, mutant, cofactor)."
+                  },
+                  "literature": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "BRENDA reference ids for this measurement. BRENDA's own ids, not PubMed ids; resolve with getReferenceById."
+                  },
+                  "ligand_structure_id": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA ligand-structure id of the compound, when it has one."
+                  }
+                }
+              }
             },
             "count": {
               "type": "integer"
+            },
+            "organism": {
+              "type": "string",
+              "description": "The organism filter that was applied, or 'all'."
             }
           }
         },
@@ -127,7 +185,7 @@
   },
   {
     "name": "BRENDA_get_kcat",
-    "description": "Get kcat (turnover number) values from BRENDA enzyme database. kcat is the maximum number of substrate molecules converted to product per enzyme per second. Returns values in 1/s. Requires free BRENDA account.",
+    "description": "Get kcat (turnover number) values from BRENDA enzyme database. kcat is the maximum number of substrate molecules converted to product per enzyme per second. Returns values in 1/s with substrate, organism, BRENDA's commentary, the upper bound when BRENDA reports a range (kcat_value_maximum), and the BRENDA reference ids the measurement came from (literature; BRENDA's own ids, not PubMed ids). Requires free BRENDA account.",
     "type": "BRENDATool",
     "required_api_keys": [
       "BRENDA_EMAIL",
@@ -147,8 +205,11 @@
           "description": "EC number"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -170,7 +231,58 @@
               "type": "string"
             },
             "kcat_values": {
-              "type": "array"
+              "type": "array",
+              "description": "One entry per turnover number BRENDA records for the EC number.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kcat_value": {
+                    "type": "string",
+                    "description": "kcat in 1/s, as BRENDA reports it."
+                  },
+                  "kcat_value_maximum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Upper bound in 1/s when BRENDA reports a range; null for a single value."
+                  },
+                  "substrate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA's commentary on the measurement (conditions, mutant, cofactor)."
+                  },
+                  "literature": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "BRENDA reference ids for this measurement. BRENDA's own ids, not PubMed ids; resolve with getReferenceById."
+                  },
+                  "ligand_structure_id": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA ligand-structure id of the compound, when it has one."
+                  }
+                }
+              }
             },
             "count": {
               "type": "integer"
@@ -237,7 +349,7 @@
   },
   {
     "name": "BRENDA_get_inhibitors",
-    "description": "Get enzyme inhibitor data from BRENDA. Returns inhibitor names and Ki (inhibition constant) values in mM with organism information. Lower Ki means more potent inhibition. Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
+    "description": "Get enzyme inhibitor data from BRENDA. Returns two lists: `inhibitors`, BRENDA's inhibitor list, which names the compounds but carries NO potency, and `ki_values`, BRENDA's separate Ki (inhibition constant) table in mM, with ki_value_maximum for a reported range. A compound can appear in one list and not the other. Both carry organism, BRENDA's commentary and the BRENDA reference ids (literature; BRENDA's own ids, not PubMed ids). Lower Ki means more potent inhibition. Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
     "type": "BRENDATool",
     "required_api_keys": [
       "BRENDA_EMAIL",
@@ -257,8 +369,11 @@
           "description": "EC number"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
@@ -277,10 +392,112 @@
           "type": "object",
           "properties": {
             "inhibitors": {
-              "type": "array"
+              "type": "array",
+              "description": "BRENDA's inhibitor list. Names the compound and carries NO potency: BRENDA's getInhibitors response has no value field.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "inhibitor": {
+                    "type": "string"
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA's commentary on the measurement (conditions, mutant, cofactor)."
+                  },
+                  "literature": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "BRENDA reference ids for this measurement. BRENDA's own ids, not PubMed ids; resolve with getReferenceById."
+                  },
+                  "ligand_structure_id": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA ligand-structure id of the compound, when it has one."
+                  }
+                }
+              }
             },
             "count": {
               "type": "integer"
+            },
+            "ec_number": {
+              "type": "string"
+            },
+            "organism": {
+              "type": "string",
+              "description": "The organism filter that was applied, or 'all'."
+            },
+            "ki_values": {
+              "type": "array",
+              "description": "BRENDA's separate Ki table, in mM. A compound can appear here and not in `inhibitors`, or the other way round.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "inhibitor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ki_value": {
+                    "type": "string",
+                    "description": "Ki in mM, as BRENDA reports it. Lower is more potent."
+                  },
+                  "ki_value_maximum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Upper bound in mM when BRENDA reports a range; null for a single value."
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA's commentary on the measurement (conditions, mutant, cofactor)."
+                  },
+                  "literature": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "BRENDA reference ids for this measurement. BRENDA's own ids, not PubMed ids; resolve with getReferenceById."
+                  },
+                  "ligand_structure_id": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "BRENDA ligand-structure id of the compound, when it has one."
+                  }
+                }
+              }
+            },
+            "ki_count": {
+              "type": "integer",
+              "description": "How many Ki entries came back. Zero can mean BRENDA records none; metadata.ki_error is present instead when the Ki lookup failed."
             }
           }
         },
@@ -344,7 +561,7 @@
   },
   {
     "name": "BRENDA_get_enzyme_info",
-    "description": "Get general enzyme information from BRENDA by EC number. Returns enzyme name, systematic name, and catalyzed reaction. Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
+    "description": "Get general enzyme information from BRENDA by EC number. Returns `recommended_names` (the enzyme's recommended name and its GO number), `info` (systematic names, per organism) and `reactions` (the catalyzed reaction as BRENDA writes it, with organism, commentary and reference ids). An empty list means BRENDA holds none; when a lookup failed instead, metadata.partial_failures says which. Requires free BRENDA account (register at brenda-enzymes.org/register.php).",
     "type": "BRENDATool",
     "required_api_keys": [
       "BRENDA_EMAIL",
@@ -383,7 +600,74 @@
               "type": "string"
             },
             "info": {
-              "type": "array"
+              "type": "array",
+              "description": "Systematic names, per organism. Empty when BRENDA has none and something else was found.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "systematic_name": {
+                    "type": "string"
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "recommended_names": {
+              "type": "array",
+              "description": "The enzyme's recommended name(s) and GO number, from BRENDA's getRecommendedName.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recommended_name": {
+                    "type": "string"
+                  },
+                  "go_number": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "reactions": {
+              "type": "array",
+              "description": "The catalyzed reaction as BRENDA writes it, from getReaction.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "reaction": {
+                    "type": "string"
+                  },
+                  "organism": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "literature": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "count": {
+              "type": "integer",
+              "description": "How many systematic names came back (not the size of recommended_names or reactions)."
             }
           }
         },
@@ -447,7 +731,7 @@
   },
   {
     "name": "BRENDA_get_enzyme_kinetics",
-    "description": "Get comprehensive enzyme kinetic parameters WITHOUT requiring BRENDA credentials. Retrieves enzyme identity (name, catalytic activity, alternative names) from ExPASy ENZYME and kinetic parameters (Km, kcat, Ki, Vmax, kcat/Km) from SABIO-RK. If BRENDA credentials are set (BRENDA_EMAIL, BRENDA_PASSWORD), additionally fetches optimal pH, optimal temperature, and specific activity from BRENDA. Accepts EC number (e.g., 1.1.1.1) or enzyme name (e.g., alcohol dehydrogenase). Returns aggregated summary statistics across all reported values plus individual measurements with substrate specificity and organism information.",
+    "description": "Get comprehensive enzyme kinetic parameters WITHOUT requiring BRENDA credentials. Retrieves enzyme identity (name, catalytic activity, alternative names) from ExPASy ENZYME and kinetic parameters (Km, kcat, Ki, Vmax, kcat/Km) from SABIO-RK. If BRENDA credentials are set (BRENDA_EMAIL, BRENDA_PASSWORD), additionally fetches optimal pH, optimal temperature, and specific activity from BRENDA. Accepts EC number (e.g., 1.1.1.1) or enzyme name (e.g., alcohol dehydrogenase). Returns individual measurements with substrate specificity and organism information, plus aggregated summary statistics over the SABIO-RK entries in THIS page. data reports sabiork_total_entries, sabiork_returned, sabiork_has_more, sabiork_next_offset and summary_covers_all_entries: EC 1.1.1.1 has 768 entries and the default page is 20, so page through with `offset` before treating the summary as covering the whole record.",
     "type": "BRENDATool",
     "optional_api_keys": [
       "BRENDA_EMAIL",
@@ -471,19 +755,28 @@
           "description": "Enzyme common name. Will be resolved to EC number via UniProt. Examples: alcohol dehydrogenase, hexokinase, lactate dehydrogenase, thrombin"
         },
         "organism": {
-          "type": "string",
-          "description": "Optional organism filter (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae)"
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Optional organism filter (e.g., Homo sapiens, Escherichia coli, Saccharomyces cerevisiae). Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606)."
         },
         "enzyme_id": {
           "type": "string",
           "description": "Alias for ec_number. Enzyme identifier in EC notation."
         },
         "limit": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Maximum number of SABIO-RK kinetic law entries to retrieve (default 20)"
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "How many SABIO-RK kinetic-law entries to retrieve in this call (default 20). EC 1.1.1.1 has 768."
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "How many SABIO-RK entries to skip. Continue with data.sabiork_next_offset while data.sabiork_has_more is true; parameter_summary is computed from the entries in this page only unless summary_covers_all_entries is true."
         }
       },
       "required": []
@@ -657,7 +950,8 @@
           "description": "Per parameter type (Km, kcat, Ki, Vmax, kcat/Km): count, min, max, median of the SI-normalised values in the returned entries, with their unit; values_in_other_units counts values left out because their unit differs"
         },
         "sabiork_total_entries": {
-          "type": "integer"
+          "type": "integer",
+          "description": "How many SABIO-RK kinetic-law entries match the EC number in total. EC 1.1.1.1 has 768."
         },
         "ph_optima": {
           "type": "array",
@@ -670,6 +964,36 @@
         "specific_activity": {
           "type": "array",
           "description": "Specific activity values (BRENDA only, requires credentials)"
+        },
+        "sabiork_returned": {
+          "type": "integer",
+          "description": "How many came back in this page."
+        },
+        "sabiork_offset": {
+          "type": "integer",
+          "description": "How many were skipped before this page."
+        },
+        "sabiork_has_more": {
+          "type": "boolean",
+          "description": "True when entries remain past this page."
+        },
+        "sabiork_next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Pass back as `offset` to continue; null on the last page."
+        },
+        "summary_covers_all_entries": {
+          "type": "boolean",
+          "description": "True only when this one page holds every matching entry, so parameter_summary is over the whole record rather than a page of it."
+        },
+        "parameter_summary_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "In words, how many entries parameter_summary was computed from and out of how many."
         }
       }
     },

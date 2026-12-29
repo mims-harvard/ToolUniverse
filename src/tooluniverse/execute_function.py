@@ -25,10 +25,12 @@ Constants:
     tool_type_mappings: Mapping of tool type strings to their implementation classes
 """
 
+import asyncio
 import contextlib
 import copy
 import inspect
 import json
+import re
 import random
 import string
 import os
@@ -41,7 +43,13 @@ from contextlib import nullcontext
 from concurrent.futures import as_completed
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from .utils import read_json_list, evaluate_function_call, extract_function_call_json
+from .utils import (
+    with_failure_status,
+    evaluate_function_call,
+    extract_function_call_json,
+    function_call_problem,
+    read_json_list,
+)
 from .remote_connections import global_env_file
 
 # Shared with mcp_client_tool, which needs the same unwrapping at call time.
@@ -54,6 +62,8 @@ from .exceptions import (
     ToolServerError,
 )
 from .base_tool import resolve_configured_operation
+from .identifier_advice import with_identifier_advice
+from .identifier_spelling import canonical_spelling
 from .tool_registry import (
     auto_discover_tools,
     get_tool_registry,
@@ -61,6 +71,7 @@ from .tool_registry import (
     get_tool_class_lazy,
     get_tool_errors,
     mark_tool_unavailable,
+    usable_tool_configs,
 )
 from .logging_config import (
     get_logger,
@@ -71,8 +82,10 @@ from .logging_config import (
     set_log_level,
 )
 from .cache.result_cache_manager import ResultCacheManager
-from .output_hook import HookManager
+from .output_hook import HookManager, HookProcessingError
+from .catalog_file import CatalogFile
 from .default_config import default_tool_files, get_default_hook_config
+from .tool_record import copy_fields, pack_records, peek, snapshot
 from .credentials import (
     ContextThreadPoolExecutor,
     credential_context,
@@ -80,8 +93,9 @@ from .credentials import (
     get_credential,
     has_credential_context,
     is_credential_name,
+    process_credentials,
 )
-from .credential_instance_cache import CredentialInstanceCache
+from .credential_instance_cache import CredentialInstanceCache, config_version
 
 # Determine the directory where the current file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -134,6 +148,18 @@ class _BatchJob:
     cache_info: Optional[_BatchCacheInfo] = None
     cache_key_composed: Optional[str] = None
     skip_execution: bool = False
+
+
+def _accepted_types(schema: Any) -> set:
+    """The JSON types a schema accepts, through unions; null is not counted."""
+    if not isinstance(schema, dict):
+        return set()
+    declared = schema.get("type")
+    types = set(declared) if isinstance(declared, list) else {declared}
+    for key in ("anyOf", "oneOf"):
+        for option in schema.get(key) or []:
+            types |= _accepted_types(option)
+    return types - {None, "null"}
 
 
 class ToolCallable:
@@ -243,20 +269,16 @@ class ToolNamespace:
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
 
+        # Notebooks, inspect and others probe any object for optional attributes
+        # such as ``_ipython_display_``. No tool name starts with an underscore.
+        if name.startswith("_"):
+            raise AttributeError(f"Tool '{name}' not found")
+
         # Attempt a targeted on-demand load for this tool name
         try:
             self.engine.load_tools(include_tools=[name])
         except Exception:
             # Ignore load errors here; we'll surface a clearer error below if still missing
-            pass
-        if name in self.engine.all_tool_dict:
-            return ToolCallable(self.engine, name)
-
-        # As a fallback, force full discovery once
-        try:
-            self.engine.force_full_discovery()
-        except Exception:
-            # Ignore discovery errors; report consolidated reason below
             pass
         if name in self.engine.all_tool_dict:
             return ToolCallable(self.engine, name)
@@ -275,13 +297,13 @@ class ToolNamespace:
         try:
             status = self.engine.get_lazy_loading_status()
             reason = (
-                f"after targeted load and full discovery; "
+                f"after targeted load; "
                 f"lazy_loading_enabled={status.get('lazy_loading_enabled')}, "
                 f"loaded_tools_count={status.get('loaded_tools_count')}, "
                 f"immediately_available_tools={status.get('immediately_available_tools')}"
             )
         except Exception:
-            reason = "after targeted load and full discovery"
+            reason = "after targeted load"
 
         raise AttributeError(f"Tool '{name}' not found ({reason})")
 
@@ -306,6 +328,14 @@ class ToolNamespace:
         self.engine.eager_load_tools(names)
 
 
+_read_json_list_as_shipped = read_json_list
+
+
+def _reads_configs_as_shipped() -> bool:
+    """Whether read_json_list here is still the function this package came with."""
+    return read_json_list is _read_json_list_as_shipped
+
+
 def _load_global_dotenv(workspace_dotenv, logger=None):
     """Load ~/.tooluniverse/.env as a global secrets store (override=False).
 
@@ -315,8 +345,11 @@ def _load_global_dotenv(workspace_dotenv, logger=None):
     """
     from pathlib import Path
 
-    global_dotenv = Path.home() / ".tooluniverse" / ".env"
-    if global_dotenv == Path(workspace_dotenv) or not global_dotenv.exists():
+    try:
+        global_dotenv = Path.home() / ".tooluniverse" / ".env"
+        if global_dotenv == Path(workspace_dotenv) or not global_dotenv.exists():
+            return
+    except (RuntimeError, OSError):  # no home folder, or not ours to read
         return
     try:
         from dotenv import load_dotenv as _load_dotenv
@@ -641,6 +674,9 @@ class ToolUniverse:
         # execute them, but dropping their metadata made real tools undiscoverable.
         self._excluded_api_key_tool_configs: Dict[str, Dict[str, Any]] = {}
         self._excluded_any_api_key_tools: Dict[str, List[str]] = {}
+        # Maps tool name → the loaded record of a tool in either table above, so
+        # that a request with the credentials can activate it without a reload.
+        self._gated_tool_records: dict[str, dict[str, Any]] = {}
         # Maps tool name → the env var that enables it, for tools shipped with
         # "load_by_default": false (they run caller-supplied code; see #992).
         self._excluded_opt_in_tools: Dict[str, str] = {}
@@ -676,28 +712,8 @@ class ToolUniverse:
         global tool_type_mappings
         tool_type_mappings = get_tool_registry()
 
-        # Initialize hook system AFTER attributes are initialized
         self.hooks_enabled = hooks_enabled
-        if self.hooks_enabled:
-            # Determine hook configuration
-            if hook_config is not None:
-                # Use provided hook_config (takes precedence)
-                final_hook_config = hook_config
-                self.logger.info("Using provided hook_config")
-            elif hook_type is not None:
-                # Use hook_type to generate simple configuration
-                final_hook_config = self._create_hook_config_from_type(hook_type)
-                self.logger.info(f"Using hook_type: {hook_type}")
-            else:
-                # Use default configuration with SummarizationHook
-                final_hook_config = get_default_hook_config()
-                self.logger.info("Using default hook configuration (SummarizationHook)")
-
-            self.hook_manager = HookManager(final_hook_config, self)
-            self.logger.info("Output hooks enabled")
-        else:
-            self.hook_manager = None
-            self.logger.debug("Output hooks disabled")
+        self.hook_manager = None  # built below, once the workspace .env is read
 
         # Initialize caching configuration
         cache_enabled = (
@@ -720,17 +736,15 @@ class ToolUniverse:
         if not cache_path and persistence_enabled:
             base_dir = configured_cache_dir
             if not base_dir:
-                base_dir = os.path.join(str(Path.home()), ".tooluniverse")
-            try:
-                os.makedirs(base_dir, exist_ok=True)
+                try:
+                    base_dir = os.path.join(str(Path.home()), ".tooluniverse")
+                except RuntimeError:  # no HOME, and a user id without an account
+                    base_dir = None
+            # The cache manager makes the folder. A read-only home is common in
+            # containers and hosted runners, so without a folder it continues with the
+            # memory layer, and it warns if the user has asked for this path.
+            if base_dir:
                 cache_path = os.path.join(base_dir, "cache.sqlite")
-            except OSError:
-                # A read-only home is common in containers and hosted runners. The default cache
-                # is an optimization, so continue with the memory layer. Explicit user paths still
-                # surface a warning below because they represent requested configuration.
-                if configured_cache_dir:
-                    raise
-                cache_path = None
 
         self.cache_manager = ResultCacheManager(
             memory_size=memory_size,
@@ -767,6 +781,7 @@ class ToolUniverse:
         # APIs that inspect it, but skip all workspace I/O and auto-loading.
         if not self.load_workspace:
             self._workspace_profile_config = None
+            self._start_hooks(hook_config, hook_type)
             return
 
         # Auto-load .env from workspace directory (secrets stay out of profile.yaml).
@@ -784,6 +799,9 @@ class ToolUniverse:
         # Also load ~/.tooluniverse/.env so keys saved there are visible from
         # any workspace (global secrets store). Shell env / workspace .env win.
         _load_global_dotenv(_ws_dotenv, self.logger)
+
+        # A summary hook needs a model key, which may be in one of these files
+        self._start_hooks(hook_config, hook_type)
 
         # Seed workspace with default_profile.yaml on first use (if workspace dir exists
         # but has no profile.yaml). This gives the user a visible, editable starting point.
@@ -813,7 +831,7 @@ class ToolUniverse:
                 with open(_ws_profile_yaml, "r", encoding="utf-8") as _f:
                     self._workspace_profile_config = _yaml.safe_load(_f) or {}
             except Exception as _exc:
-                self.logger.debug(f"Could not read workspace profile.yaml: {_exc}")
+                self.logger.warning(f"Could not read {_ws_profile_yaml}: {_exc}")
 
         # Phase 5 – auto-load Profile
         # Priority: profile= param → TOOLUNIVERSE_PROFILE env var → workspace profile.yaml
@@ -836,6 +854,26 @@ class ToolUniverse:
                 )
             except Exception as e:
                 self.logger.warning(f"Failed to auto-load workspace profile.yaml: {e}")
+
+    def _start_hooks(self, hook_config, hook_type):
+        """Build the hook manager the caller asked for, if any."""
+        if not self.hooks_enabled:
+            self.logger.debug("Output hooks disabled")
+            return
+        if hook_config is not None:
+            # Use provided hook_config (takes precedence)
+            self.logger.info("Using provided hook_config")
+        elif hook_type is not None:
+            # Use hook_type to generate simple configuration
+            hook_config = self._create_hook_config_from_type(hook_type)
+            self.logger.info(f"Using hook_type: {hook_type}")
+        else:
+            # Use default configuration with SummarizationHook
+            hook_config = get_default_hook_config()
+            self.logger.info("Using default hook configuration (SummarizationHook)")
+
+        self.hook_manager = HookManager(hook_config, self)
+        self.logger.info("Output hooks enabled")
 
     @staticmethod
     def _resolve_workspace(workspace: Optional[str], use_global: bool = False) -> Path:
@@ -869,8 +907,10 @@ class ToolUniverse:
             return p
         if use_global:
             try:
-                return Path.home() / ".tooluniverse"
-            except RuntimeError:
+                p = Path.home() / ".tooluniverse"
+                p.exists()  # raises if the home folder cannot be read
+                return p
+            except (RuntimeError, OSError):
                 pass  # fall through to local default
         return Path.cwd() / ".tooluniverse"
 
@@ -1101,26 +1141,86 @@ class ToolUniverse:
         credential can activate just the requested tool without changing process environment.
         Once loaded, execution-time checks keep later requests fail-closed.
         """
-        missing_keys = self._excluded_api_key_tools.get(function_name)
-        alternative_keys = self._excluded_any_api_key_tools.get(function_name)
-        required_ready = bool(missing_keys) and all(
-            self._get_api_key(key) for key in missing_keys
-        )
-        alternative_ready = bool(alternative_keys) and any(
-            self._get_api_key(key) for key in alternative_keys
-        )
-        if not required_ready and not alternative_ready:
+        if (
+            function_name not in self._excluded_api_key_tools
+            and function_name not in self._excluded_any_api_key_tools
+        ):
             return
 
         with self._credential_tool_load_lock:
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+            missing_keys = self._excluded_api_key_tools.get(function_name)
+            alternative_keys = self._excluded_any_api_key_tools.get(function_name)
+            required_ready = bool(missing_keys) and all(
+                self._get_api_key(key) for key in missing_keys
+            )
+            alternative_ready = bool(alternative_keys) and any(
+                self._get_api_key(key) for key in alternative_keys
+            )
+            if not required_ready and not alternative_ready:
                 return
-            self.load_tools(include_tools=[function_name], quiet=True)
-            if function_name in self.all_tool_dict:
-                self._excluded_api_key_tools.pop(function_name, None)
-                self._excluded_any_api_key_tools.pop(function_name, None)
+
+            if function_name not in self.all_tool_dict:
+                tool = self._gated_tool_records.get(function_name)
+                if tool is None or tool.get("type") == "MCPAutoLoaderTool":
+                    # Nothing was kept, or loading it means contacting its server.
+                    self.load_tools(include_tools=[function_name], quiet=True)
+                    if function_name not in self.all_tool_dict:
+                        return
+                elif self._gate_on_credentials(tool):
+                    return
+                else:
+                    self.all_tools.append(tool)
+                    self.refresh_tool_name_desc()
+
+            # Only now: a request that finds no entry here expects the tool loaded.
+            self._excluded_api_key_tools.pop(function_name, None)
+            self._excluded_api_key_tool_configs.pop(function_name, None)
+            self._excluded_any_api_key_tools.pop(function_name, None)
+            self._gated_tool_records.pop(function_name, None)
+
+    def _gate_on_credentials(self, tool: dict[str, Any]) -> list[str]:
+        """Return the credentials a tool still lacks, and set it aside if there are any."""
+        tool_name = tool.get("name", "")
+
+        if "required_api_keys" in tool:
+            all_keys_available, missing_keys = self._check_api_key_requirements(tool)
+            if not all_keys_available:
+                self._excluded_api_key_tools[tool_name] = list(missing_keys)
+                self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(tool)
+                self._gated_tool_records[tool_name] = tool
+                self.logger.debug(
+                    f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
+                )
+                return missing_keys
+
+        if tool.get("type") == "AgenticTool":
+            from .agentic_tool import AgenticTool
+
+            if not AgenticTool.has_any_api_keys():
+                self.logger.debug(
+                    f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
+                )
+                # Each of these ungates the tool on its own, so each is
+                # worth naming to someone who has none of them.
+                # VLLM_SERVER_URL was missing here while the warning below
+                # already offered it, and AZURE_OPENAI_API_KEY stands
+                # for the Azure pair, whose endpoint is no use by itself.
+                self._excluded_any_api_key_tools[tool_name] = [
+                    "AZURE_OPENAI_API_KEY",
+                    "OPENAI_API_KEY",
+                    "OPENROUTER_API_KEY",
+                    "GEMINI_API_KEY",
+                    "VLLM_SERVER_URL",
+                ]
+                self._gated_tool_records[tool_name] = tool
+                return [
+                    (
+                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
+                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
+                    )
+                ]
+
+        return []
 
     def _missing_required_credentials(self, function_name: str) -> List[str]:
         """Return missing credentials for a loaded or initially gated tool."""
@@ -1236,8 +1336,8 @@ class ToolUniverse:
                             "temp_dir": None,
                             "file_prefix": "tool_output",
                             "include_metadata": True,
-                            "auto_cleanup": False,
-                            "cleanup_age_hours": 24,
+                            "auto_cleanup": None,  # on, as temp_dir is not set
+                            "cleanup_age_hours": 168,
                         },
                     }
                 )
@@ -1376,6 +1476,7 @@ class ToolUniverse:
             self._excluded_api_key_tools = {}
             self._excluded_api_key_tool_configs = {}
             self._excluded_any_api_key_tools = {}
+            self._gated_tool_records = {}
             self._excluded_opt_in_tools = {}
 
         # Handle tools_file parameter (alternative to include_tools)
@@ -1469,9 +1570,18 @@ class ToolUniverse:
             else None
         )
 
+        # The packaged files are parsed once and kept in one prepared file. An
+        # application that reads the configs in its own way gets exactly that.
+        prepared = CatalogFile(all_tool_files) if _reads_configs_as_shipped() else None
+
         # Load tools from specified categories
         for each in categories_to_load:
-            if each in all_tool_files:
+            ready = prepared.read(each) if prepared else None
+            if ready is not None:
+                self.all_tools += ready
+                self.tool_category_dicts[each] = ready
+                self.logger.debug(f"Loaded {len(ready)} tools from category '{each}'")
+            elif each in all_tool_files:
                 try:
                     loaded_data = read_json_list(all_tool_files[each])
 
@@ -1489,6 +1599,12 @@ class ToolUniverse:
                         )
                         continue
 
+                    # Packaged files are checked by the tests, user files here.
+                    if not str(all_tool_files[each]).startswith(current_dir + os.sep):
+                        loaded_tool_list = usable_tool_configs(
+                            loaded_tool_list, all_tool_files[each], self.logger
+                        )
+
                     # Add MCP annotations to each tool config
                     from .tool_defaults import add_annotations_to_tool_config
 
@@ -1503,6 +1619,9 @@ class ToolUniverse:
                             if "category" not in tool:
                                 tool["category"] = each
                             add_annotations_to_tool_config(tool)
+                    loaded_tool_list = pack_records(loaded_tool_list)
+                    if prepared:
+                        prepared.add(each, loaded_tool_list)
 
                     self.all_tools += loaded_tool_list
                     self.tool_category_dicts[each] = loaded_tool_list
@@ -1521,12 +1640,15 @@ class ToolUniverse:
                     else:
                         # Real errors (parsing, permissions, etc.) should still be logged
                         self.logger.error(
-                            f"Error loading tools from category '{each}': {e}"
+                            f"Error loading tools from category '{each}' "
+                            f"({all_tool_files[each]}): {e}"
                         )
             else:
                 self.logger.warning(
                     f"Tool category '{each}' not found in available tool files"
                 )
+        if prepared:
+            prepared.save()
 
         # Import user Python tools so their @register_tool decorators run,
         # then load all decorator configs (built-in + user) in one pass,
@@ -1576,12 +1698,16 @@ class ToolUniverse:
         """Load tools selected with ``tu connect`` without contacting a registry."""
         if not self.load_workspace:
             return
+        source = "connections.json"
         try:
-            from .remote_connections import connection_configs
+            from .remote_connections import connection_configs, connections_path
 
-            configs = connection_configs()
+            source = connections_path()
+            configs = usable_tool_configs(connection_configs(), source, self.logger)
         except Exception as exc:
-            self.logger.warning(f"Could not read remote tool connections: {exc}")
+            self.logger.warning(
+                f"Could not read remote tool connections from {source}: {exc}"
+            )
             return
 
         existing = {
@@ -1752,48 +1878,15 @@ class ToolUniverse:
                 continue
 
             # Check API key requirements
+            missing_keys = self._gate_on_credentials(each)
+            if missing_keys:
+                all_missing_keys.update(missing_keys)
+                continue
             if "required_api_keys" in each:
-                all_keys_available, missing_keys = self._check_api_key_requirements(
-                    each
-                )
-                if not all_keys_available:
-                    all_missing_keys.update(missing_keys)
-                    self._excluded_api_key_tools[tool_name] = list(missing_keys)
-                    self._excluded_api_key_tool_configs[tool_name] = copy.deepcopy(each)
-                    self.logger.debug(
-                        f"Skipping tool '{tool_name}' due to missing API keys: {', '.join(missing_keys)}"
-                    )
-                    continue
                 # A partial reload after the operator supplied the key should not
                 # leave stale discovery metadata saying that the tool is gated.
                 self._excluded_api_key_tools.pop(tool_name, None)
                 self._excluded_api_key_tool_configs.pop(tool_name, None)
-
-            # Check API key requirements for AgenticTool type
-            if each.get("type") == "AgenticTool":
-                from .agentic_tool import AgenticTool
-
-                if not AgenticTool.has_any_api_keys():
-                    self.logger.debug(
-                        f"Skipping agentic tool '{tool_name}' due to missing LLM API keys"
-                    )
-                    all_missing_keys.add(
-                        "LLM API keys (AZURE_OPENAI_API_KEY, OPENAI_API_KEY, "
-                        "OPENROUTER_API_KEY, GEMINI_API_KEY, or VLLM_SERVER_URL)"
-                    )
-                    # Each of these ungates the tool on its own, so each is
-                    # worth naming to someone who has none of them.
-                    # VLLM_SERVER_URL was missing here while the warning just
-                    # above already offered it, and AZURE_OPENAI_API_KEY stands
-                    # for the Azure pair, whose endpoint is no use by itself.
-                    self._excluded_any_api_key_tools[tool_name] = [
-                        "AZURE_OPENAI_API_KEY",
-                        "OPENAI_API_KEY",
-                        "OPENROUTER_API_KEY",
-                        "GEMINI_API_KEY",
-                        "VLLM_SERVER_URL",
-                    ]
-                    continue
 
             # Last-seen wins: user tools loaded after built-ins naturally override them
             if tool_name in tool_name_to_idx:
@@ -1849,8 +1942,6 @@ class ToolUniverse:
         - Flat: ``*.py`` / ``*.json`` directly in the workspace root
         - Organised: ``tools/*.py`` and ``data/`` or ``configs/*.json``
         """
-        from .profile.loader import ProfileLoader
-
         python_files = []
         json_files = []
 
@@ -1871,6 +1962,9 @@ class ToolUniverse:
         for base in search_roots:
             if not base.exists():
                 continue
+            # Imported here: most processes have no workspace folder.
+            from .profile.loader import ProfileLoader
+
             # Read profile.yaml if present — log pack name, warn on missing env vars
             from .tool_registry import _read_profile_yaml
 
@@ -1914,7 +2008,11 @@ class ToolUniverse:
             # directories (e.g. flat vs organised layout) get distinct module names.
             path_hash = hashlib.md5(str(py_file.resolve()).encode()).hexdigest()[:6]
             module_name = f"_tooluniverse_user.{py_file.stem}_{path_hash}"
-            current_mtime = py_file.stat().st_mtime
+            try:
+                current_mtime = py_file.stat().st_mtime
+            except OSError as e:
+                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                continue
 
             if module_name in sys.modules:
                 cached_mtime = self._user_tool_mtimes.get(module_name)
@@ -1926,9 +2024,9 @@ class ToolUniverse:
                 try:
                     importlib.reload(sys.modules[module_name])
                     self._user_tool_mtimes[module_name] = current_mtime
-                except Exception as e:
+                except (Exception, SystemExit) as e:
                     self.logger.warning(
-                        f"Failed to reload user tool file {py_file}: {e}"
+                        f"Failed to reload user tool file {py_file}: {type(e).__name__}: {e}"
                     )
                 continue
 
@@ -1941,10 +2039,12 @@ class ToolUniverse:
                 spec.loader.exec_module(module)
                 self._user_tool_mtimes[module_name] = current_mtime
                 self.logger.info(f"Loaded user tool file: {py_file}")
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 # Remove broken module so a later fix-and-retry can reload it
                 sys.modules.pop(module_name, None)
-                self.logger.warning(f"Failed to load user tool file {py_file}: {e}")
+                self.logger.warning(
+                    f"Failed to load user tool file {py_file}: {type(e).__name__}: {e}"
+                )
 
     def _load_user_json_configs(self, json_files):
         """
@@ -1961,10 +2061,9 @@ class ToolUniverse:
             try:
                 with open(json_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                configs = [data] if isinstance(data, dict) else data
-                for config in configs:
-                    if not isinstance(config, dict) or "name" not in config:
-                        continue
+                if json_file.name == "connections.json" and "connections" in data:
+                    continue  # written by ``tu connect``, read on its own below
+                for config in usable_tool_configs(data, json_file, self.logger):
                     if "source_file" not in config:
                         config["source_file"] = str(json_file)
                     add_annotations_to_tool_config(config)
@@ -2158,6 +2257,9 @@ class ToolUniverse:
             self._process_mcp_auto_loaders(only_prefix=prefix)
             return
 
+    # With the process's own keys: this can start inside a request (the first one, or one that
+    # wants a tool whose server was offline), but every later caller shares what it registers.
+    @process_credentials()
     def _process_mcp_auto_loaders(self, only_prefix: str | None = None):
         """
         Process any MCPAutoLoaderTool instances to automatically discover and register MCP tools.
@@ -2729,7 +2831,8 @@ class ToolUniverse:
         # when load_tools() is called with include_tools=[] (which skips the clear at
         # the top of load_tools()), causing excluded tools to remain in all_tool_dict
         # even after being correctly removed from all_tools.
-        self.all_tool_dict = {}
+        # Published only when complete: other requests read it meanwhile.
+        all_tool_dict = {}
         tool_name_list = []
         tool_desc_list = []
         for tool in self.all_tools:
@@ -2750,17 +2853,19 @@ class ToolUniverse:
             # Use shortened name throughout (it's now the primary identifier)
             tool_name_list.append(shortened_name)
             if enable_full_desc:
-                tool_desc_list.append(json.dumps(tool))
+                tool_desc_list.append(json.dumps(snapshot(tool)))
             else:
                 tool_desc_list.append(shortened_name + ": " + tool["description"])
 
             # Store with SHORTENED name as key (primary identifier)
-            self.all_tool_dict[shortened_name] = tool
+            all_tool_dict[shortened_name] = tool
 
             # Register aliases with the name mapper for backward compatibility
             if "aliases" in tool and tool["aliases"]:
                 for alias in tool["aliases"]:
                     self.name_mapper.add_alias(alias, shortened_name)
+
+        self.all_tool_dict = all_tool_dict
 
         # Apply filtering if any filter argument is provided
         if any([include_names, exclude_names, include_categories, exclude_categories]):
@@ -2812,7 +2917,7 @@ class ToolUniverse:
         # deleting the rest: the discarded keys (return_schema, test_examples,
         # settings and so on) are the larger part of a tool config, and this runs on
         # every tool the finders return.
-        return {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
+        return copy_fields(tool, valid_keys)
 
     def prepare_tool_prompts(self, tool_list, mode="prompt", valid_keys=None):
         """
@@ -2854,10 +2959,7 @@ class ToolUniverse:
         # Copy only the keys that survive the filter. Deep-copying each tool and
         # then deleting most of its keys spends the bulk of the work on data that is
         # thrown away.
-        return [
-            {key: copy.deepcopy(tool[key]) for key in valid_keys if key in tool}
-            for tool in tool_list
-        ]
+        return [copy_fields(tool, valid_keys) for tool in tool_list]
 
     def get_tool_specification_by_names(self, tool_names, format="default"):
         """
@@ -3030,10 +3132,15 @@ class ToolUniverse:
         # the whole configuration also copied the return schema, the test examples
         # and everything else, on every call, to change one key per property. The
         # remaining fields are shared with the loaded configuration, as they already
-        # were on the path below that returns ``tool_config`` unchanged.
-        if "parameter" in tool_config and isinstance(tool_config["parameter"], dict):
-            parameter_schema = tool_config["parameter"]
-
+        # were on the path below that returns ``tool_config`` unchanged. Values that are
+        # still packed are unpacked for the caller only, so that a search does not
+        # leave the unpacked ones of every result behind.
+        if format == "openai":
+            parameter_schema = peek(tool_config, "parameter")
+        else:
+            answer = snapshot(tool_config)
+            parameter_schema = answer.get("parameter")
+        if isinstance(parameter_schema, dict):
             if format == "openai":
                 # Recursively sanitize for OpenAI: removes legacy required:bool flags
                 # from nested property schemas, rebuilds required arrays, and strips
@@ -3058,13 +3165,11 @@ class ToolUniverse:
                     )
                     for prop_name, prop_config in properties.items()
                 }
-                return {
-                    **tool_config,
-                    "parameter": {
-                        **parameter_schema,
-                        "properties": processed_properties,
-                    },
+                answer["parameter"] = {
+                    **parameter_schema,
+                    "properties": processed_properties,
                 }
+                return answer
 
         if format == "openai":
             # Tool has no structured parameter schema — return a valid empty spec
@@ -3208,14 +3313,18 @@ class ToolUniverse:
         jobs: List[_BatchJob] = []
 
         for idx, call in enumerate(function_calls):
-            function_name = call.get("name", "")
-            arguments = call.get("arguments", {})
-            if not isinstance(arguments, dict):
-                arguments = {}
-
-            signature = json.dumps(
-                {"name": function_name, "arguments": arguments}, sort_keys=True
-            )
+            if function_call_problem(call):
+                # run_one_function answers it with an error; nothing to look up or share.
+                function_name, arguments = "", {}
+                signature = f"malformed call {idx}"
+            else:
+                function_name = call.get("name", "")
+                arguments = call.get("arguments", {})
+                if not isinstance(arguments, dict):
+                    arguments = {}
+                signature = json.dumps(
+                    {"name": function_name, "arguments": arguments}, sort_keys=True
+                )
 
             job = signature_to_job.get(signature)
             if job is None:
@@ -3254,7 +3363,7 @@ class ToolUniverse:
             tool_instance = self._ensure_tool_instance(job)
             if (
                 not tool_instance
-                or not getattr(tool_instance, "supports_caching", lambda: True)()
+                or not getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 continue
 
@@ -3282,6 +3391,8 @@ class ToolUniverse:
                 for job in jobs:
                     if job.cache_key_composed and job.cache_key_composed in cache_hits:
                         cached_value = cache_hits[job.cache_key_composed]
+                        if self._names_a_removed_file(cached_value):
+                            continue
                         for idx in job.indices:
                             results[idx] = cached_value
                         job.skip_execution = True
@@ -3355,11 +3466,7 @@ class ToolUniverse:
     ) -> Optional[threading.Semaphore]:
         if job.function_name not in tool_semaphores:
             tool_instance = self._ensure_tool_instance(job)
-            limit = (
-                tool_instance.get_batch_concurrency_limit()
-                if tool_instance is not None
-                else 0
-            )
+            limit = getattr(tool_instance, "get_batch_concurrency_limit", lambda: 0)()
             self.logger.debug("Batch concurrency for %s: %s", job.function_name, limit)
             if limit and limit > 0:
                 tool_semaphores[job.function_name] = threading.Semaphore(limit)
@@ -3470,8 +3577,11 @@ class ToolUniverse:
             )
 
         # Single execution - check if tool is async
-        function_name = function_call_json.get("name", "")
-        function_name = self._resolve_tool_name(function_name)
+        function_name = (
+            ""
+            if function_call_problem(function_call_json)
+            else self._resolve_tool_name(function_call_json.get("name", ""))
+        )
         tool_instance = (
             self._get_tool_instance(function_name, cache=True)
             if function_name
@@ -3509,7 +3619,8 @@ class ToolUniverse:
         call_results = []
         for idx, call_result in enumerate(batch_results):
             call_id = self.call_id_gen()
-            function_call_json[idx]["call_id"] = call_id
+            if isinstance(function_call_json[idx], dict):
+                function_call_json[idx]["call_id"] = call_id
             call_results.append(
                 {
                     "role": "tool",
@@ -3713,6 +3824,10 @@ class ToolUniverse:
                     validate=validate,
                 )
 
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
+
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
 
@@ -3786,7 +3901,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -3801,7 +3916,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
                 cache_guard = self.cache_manager.singleflight_guard(composed_cache_key)
@@ -3815,7 +3930,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(
                         f"Cache hit for {function_name} (after singleflight wait)"
                     )
@@ -3914,30 +4029,23 @@ class ToolUniverse:
                 classified_error = self._classify_exception(e, function_name, arguments)
                 return self._create_dual_format_error(classified_error)
 
+            result = with_failure_status(
+                with_identifier_advice(
+                    self.all_tool_dict.get(function_name), tool_arguments, result
+                )
+            )
+
             # Apply output hooks if enabled
             if self.hook_manager:
-                context = {
-                    "tool_name": function_name,
-                    "tool_type": (
-                        tool_instance.__class__.__name__
-                        if tool_instance is not None
-                        else "unknown"
-                    ),
-                    "category": self.all_tool_dict.get(function_name, {}).get(
-                        "category"
-                    ),
-                    "execution_time": time.time(),
-                    "arguments": tool_arguments,
-                }
-                result = self.hook_manager.apply_hooks(
-                    result, function_name, tool_arguments, context
+                result = self._apply_output_hooks(
+                    result, function_name, tool_arguments, tool_instance
                 )
 
             # Cache result if enabled
             if (
                 cache_enabled
                 and tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
                 and not self._is_error_result(result)
             ):
                 if cache_key is None:
@@ -3981,6 +4089,10 @@ class ToolUniverse:
                     use_cache=use_cache,
                     validate=validate,
                 )
+
+        problem = function_call_problem(function_call_json)
+        if problem:
+            return self._create_dual_format_error(ToolValidationError(problem))
 
         function_name = function_call_json.get("name", "")
         arguments = function_call_json.get("arguments", {})
@@ -4049,7 +4161,7 @@ class ToolUniverse:
             tool_instance = self._get_tool_instance(function_name, cache=True)
             if (
                 tool_instance
-                and getattr(tool_instance, "supports_caching", lambda: True)()
+                and getattr(tool_instance, "supports_caching", lambda: False)()
             ):
                 cache_namespace = tool_instance.get_cache_namespace()
                 cache_version = tool_instance.get_cache_version()
@@ -4061,7 +4173,7 @@ class ToolUniverse:
                     version=cache_version,
                     cache_key=cache_key,
                 )
-                if cached_value is not None and not self._is_error_result(cached_value):
+                if self._is_usable_cached(cached_value):
                     self.logger.debug(f"Cache hit for {function_name}")
                     return cached_value
             else:
@@ -4160,28 +4272,25 @@ class ToolUniverse:
             classified_error = self._classify_exception(e, function_name, arguments)
             return self._create_dual_format_error(classified_error)
 
+        result = await asyncio.to_thread(
+            with_identifier_advice,
+            self.all_tool_dict.get(function_name),
+            tool_arguments,
+            result,
+        )
+        result = with_failure_status(result)
+
         # Apply output hooks if enabled
         if self.hook_manager:
-            context = {
-                "tool_name": function_name,
-                "tool_type": (
-                    tool_instance.__class__.__name__
-                    if tool_instance is not None
-                    else "unknown"
-                ),
-                "category": self.all_tool_dict.get(function_name, {}).get("category"),
-                "execution_time": time.time(),
-                "arguments": tool_arguments,
-            }
-            result = self.hook_manager.apply_hooks(
-                result, function_name, tool_arguments, context
+            result = self._apply_output_hooks(
+                result, function_name, tool_arguments, tool_instance
             )
 
         # Cache result if enabled
         if (
             cache_enabled
             and tool_instance
-            and getattr(tool_instance, "supports_caching", lambda: True)()
+            and getattr(tool_instance, "supports_caching", lambda: False)()
             and not self._is_error_result(result)
         ):
             if cache_key is None:
@@ -4323,6 +4432,36 @@ class ToolUniverse:
         result = await self._invoke_tool_async(tool_instance, tool_arguments, **kwargs)
         return result, tool_arguments
 
+    def _apply_output_hooks(
+        self, result: Any, function_name: str, arguments: Any, tool_instance: Any
+    ) -> Any:
+        """Pass a result through the hooks; an output they reject is an error result."""
+        context = {
+            "tool_name": function_name,
+            "tool_type": (
+                tool_instance.__class__.__name__
+                if tool_instance is not None
+                else "unknown"
+            ),
+            "category": self.all_tool_dict.get(function_name, {}).get("category"),
+            "execution_time": time.time(),
+            "arguments": arguments,
+        }
+        try:
+            return self.hook_manager.apply_hooks(
+                result, function_name, arguments, context
+            )
+        except HookProcessingError as error:
+            return self._create_dual_format_error(
+                ToolError(
+                    f"The output of '{function_name}' was rejected by a hook: {error}",
+                    next_steps=[
+                        "Check the output against the validation hook's settings",
+                        "Set error_action to 'warn' to get the output anyway",
+                    ],
+                )
+            )
+
     def toggle_hooks(self, enabled: bool):
         """
         Enable or disable output hooks globally.
@@ -4446,14 +4585,7 @@ class ToolUniverse:
             tool_type = tool_name if tool_name else tool.get("type")
             mark_tool_unavailable(tool_type, e)
             self.logger.warning(f"Failed to initialize '{tool_type}': {e}")
-            try:
-                with open("/tmp/tu_init_error.txt", "a") as f:
-                    f.write(f"Failed to initialize '{tool_type}': {e}\nTraceback:\n")
-                    import traceback
-
-                    traceback.print_exc(file=f)
-            except Exception:
-                pass
+            self.logger.debug("Traceback:", exc_info=True)
 
             # Hide tools that cannot be initialized (e.g., missing optional deps)
             try:
@@ -4486,16 +4618,9 @@ class ToolUniverse:
         scoped_credentials = current_credentials()
         if scoped_credentials is not None and function_name in self.all_tool_dict:
             tool_config = self.all_tool_dict[function_name]
-            config_payload = json.dumps(
-                tool_config,
-                sort_keys=True,
-                separators=(",", ":"),
-                default=repr,
-            ).encode("utf-8")
-            config_version = hashlib.sha256(config_payload).hexdigest()
             return self._credential_instance_cache.get_or_create(
                 tool_name=function_name,
-                config_version=config_version,
+                config_version=config_version(tool_config),
                 credentials=scoped_credentials,
                 factory=lambda: self.init_tool(tool_config, add_to_cache=False),
             )
@@ -4550,6 +4675,24 @@ class ToolUniverse:
                 self.logger.error(f"Failed to auto-load tools: {load_error}")
                 return False
         return True
+
+    @staticmethod
+    def _names_a_removed_file(result: Any) -> bool:
+        """Whether FileSaveHook saved this answer in a file that is gone by now."""
+        return (
+            isinstance(result, dict)
+            and "file_kept_until" in result
+            and isinstance(result.get("file_path"), str)
+            and not os.path.exists(result["file_path"])
+        )
+
+    def _is_usable_cached(self, value: Any) -> bool:
+        """Whether a cached answer can be returned instead of asking again."""
+        return (
+            value is not None
+            and not self._is_error_result(value)
+            and not self._names_a_removed_file(value)
+        )
 
     @staticmethod
     def _is_error_result(result: Any) -> bool:
@@ -4648,13 +4791,31 @@ class ToolUniverse:
             items_schema = schema["items"]
             return [self._coerce_value_to_type(item, items_schema) for item in value]
 
+        accepted = _accepted_types(schema)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            # An id is a number to whoever writes the call (gene_id 7157) and
+            # text to the tool. Nothing is lost by writing it out.
+            if "string" in accepted and not accepted & {"integer", "number"}:
+                whole = isinstance(value, float) and value.is_integer()
+                return str(int(value) if whole else value)
+            return value
+
         # Only coerce string values
         if not isinstance(value, str):
             return value
 
+        if accepted == {"array"}:
+            return self._text_as_list(value, schema)
+
+        def takes_only_a_list(option: Any) -> bool:
+            # Skipped where the union takes text as well: text then stays text.
+            return "string" in accepted and _accepted_types(option) == {"array"}
+
         # Handle anyOf/oneOf schemas by recursively trying each option
         if "anyOf" in schema:
             for option in schema["anyOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4662,6 +4823,8 @@ class ToolUniverse:
 
         if "oneOf" in schema:
             for option in schema["oneOf"]:
+                if takes_only_a_list(option):
+                    continue
                 coerced = self._coerce_value_to_type(value, option)
                 if coerced is not value:  # Coercion succeeded
                     return coerced
@@ -4721,6 +4884,34 @@ class ToolUniverse:
 
         return value
 
+    def _text_as_list(self, value: str, schema: dict) -> Any:
+        """The list meant by one text where a list is expected.
+
+        ``"EGFR"`` is a list of one; ``'["EGFR", "KRAS"]'`` is a list written as
+        JSON. Text that may hold several entries ("EGFR, KRAS", "EGFR KRAS") or
+        none ("null") is left for validation to refuse: as one entry it would
+        match nothing, silently.
+        """
+        text = value.strip()
+        if text.startswith(("[", '"')):
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                return value
+            coerced = self._coerce_value_to_type(parsed, schema)
+            return coerced if isinstance(coerced, list) else value
+        items = schema.get("items")
+        if not isinstance(items, dict) or "string" not in _accepted_types(items):
+            return value
+        if text.lower() in ("", "null", "none") or re.search(r"[,;|\n\t]", text):
+            return value
+        words = text.split()
+        if len(words) > 1 and all(w.isupper() or re.search(r"\d", w) for w in words):
+            return value
+        if re.fullmatch(r"[A-Z][A-Z0-9]+(/[A-Z][A-Z0-9]+)+", text):
+            return value
+        return [value]
+
     def _strip_omitted_none_arguments(
         self, function_name: str, arguments: dict
     ) -> dict:
@@ -4776,7 +4967,9 @@ class ToolUniverse:
         for param_name, param_value in arguments.items():
             if param_name in properties:
                 param_schema = properties[param_name]
-                coerced_value = self._coerce_value_to_type(param_value, param_schema)
+                coerced_value = canonical_spelling(
+                    param_name, self._coerce_value_to_type(param_value, param_schema)
+                )
 
                 # Log when coercion occurs
                 if coerced_value != param_value:
@@ -5016,6 +5209,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self._credential_instance_cache.clear()
 
@@ -5053,7 +5247,9 @@ class ToolUniverse:
 
     def __del__(self):
         try:
-            self.close()
+            self._credential_instance_cache.clear()
+            if self.cache_manager:
+                self.cache_manager.close_without_waiting()
         except Exception:
             pass
 
@@ -5083,7 +5279,8 @@ class ToolUniverse:
         Validate a function call against tool configuration.
 
         This method checks if a function call is valid by verifying the function name
-        exists and the arguments match the expected parameters.
+        exists and the arguments match the expected parameters. A call without
+        a function name is invalid.
 
         Args:
             fcall_str: Function call string or data to validate.
@@ -5101,7 +5298,11 @@ class ToolUniverse:
         if function_call_json is not None:
             if function_config is not None:
                 return evaluate_function_call(function_config, function_call_json)
-            function_name = function_call_json["name"]
+            if not isinstance(function_call_json, dict):
+                return False, function_call_problem(function_call_json)
+            function_name = function_call_json.get("name")
+            if not isinstance(function_name, str):
+                return False, "Missing or invalid function name."
             if function_name not in self.all_tool_dict:
                 return (
                     False,
@@ -5561,8 +5762,9 @@ class ToolUniverse:
             uri: Profile URI (e.g., "hf:user/repo", "./config.yaml", "https://example.com/config.yaml")
             _merge_workspace: Whether to merge the workspace profile.yaml as a base config.
                               Set to False when auto-applying the workspace yaml itself.
-            **kwargs: Additional parameters to override Profile configuration
-                     (e.g., exclude_tools=["tool1"], include_tools=["tool2"])
+            **kwargs: Tool filters. ``tool_type`` (categories), ``include_tools`` and
+                     ``include_tool_types`` replace the Profile's own; ``exclude_tools``,
+                     ``exclude_categories`` and ``exclude_tool_types`` are added to them.
 
         Returns:
             dict: The loaded (and possibly merged) Profile configuration
@@ -5622,21 +5824,20 @@ class ToolUniverse:
         tool_type = kwargs.get("tool_type") or (
             _categories_raw if _categories_raw else None
         )
-        exclude_tools = kwargs.get("exclude_tools") or tools_config.get(
-            "exclude_tools", []
-        )
-        exclude_categories = kwargs.get("exclude_categories") or tools_config.get(
-            "exclude_categories", []
-        )
+
+        def excluded(kind):
+            """What either side excludes stays out."""
+            return [*(tools_config.get(kind) or []), *(kwargs.get(kind) or [])]
+
+        exclude_tools = excluded("exclude_tools")
+        exclude_categories = excluded("exclude_categories")
         include_tools = kwargs.get("include_tools") or tools_config.get(
             "include_tools", []
         )
         include_tool_types = kwargs.get("include_tool_types") or tools_config.get(
             "include_tool_types", []
         )
-        exclude_tool_types = kwargs.get("exclude_tool_types") or tools_config.get(
-            "exclude_tool_types", []
-        )
+        exclude_tool_types = excluded("exclude_tool_types")
 
         # Loading a Profile selects a complete tool universe.  Clear the previous
         # selection before loading Profile sources so ``include_tools`` merge mode
@@ -5647,6 +5848,7 @@ class ToolUniverse:
         self._excluded_api_key_tools = {}
         self._excluded_api_key_tool_configs = {}
         self._excluded_any_api_key_tools = {}
+        self._gated_tool_records = {}
         self._excluded_opt_in_tools = {}
         self.callable_functions = {}
         self._credential_instance_cache.clear()
@@ -5663,6 +5865,7 @@ class ToolUniverse:
             exclude_categories=exclude_categories,
             include_tools=include_tools,
             tools_file=tools_file_param,  # KEY FIX: Pass tools_file
+            tool_config_files=kwargs.get("tool_config_files"),
             include_tool_types=include_tool_types,
             exclude_tool_types=exclude_tool_types,
             _apply_profile_defaults=False,
@@ -5670,6 +5873,7 @@ class ToolUniverse:
 
         # Store the configuration for reference
         self._current_profile_config = config
+        self._current_profile_source = (uri, _merge_workspace)
 
         # Apply additional configurations (LLM, hooks, etc.)
         try:
@@ -5725,7 +5929,15 @@ class ToolUniverse:
             enabled = cache_config.get("enabled", current.enabled)
             memory_size = cache_config.get("memory_size", current.memory.max_size)
             ttl = cache_config.get("ttl", current.default_ttl)
+            ttl = ttl if ttl != 0 else None
             persist = cache_config.get("persist", current.persistent is not None)
+            if (enabled, memory_size, ttl, persist) == (
+                current.enabled,
+                current.memory.max_size,
+                current.default_ttl,
+                current.persistent is not None,
+            ):
+                return
 
             # Determine persistent path — reuse existing path if persist stays on
             if persist:
@@ -5741,8 +5953,9 @@ class ToolUniverse:
                 enabled=enabled,
                 persistence_enabled=persist,
                 singleflight=current.singleflight is not None,
-                default_ttl=ttl if ttl != 0 else None,
+                default_ttl=ttl,
             )
+            current.close()
             self.logger.debug(
                 f"Cache reconfigured: enabled={enabled}, memory_size={memory_size}, "
                 f"ttl={ttl}, persist={persist}"
@@ -5802,28 +6015,19 @@ class ToolUniverse:
             hooks_config: Hooks configuration list
         """
         try:
-            # Convert Profile hooks format to ToolUniverse hook_config format
+            # A Profile calls a hook's settings `config`; HookManager, `hook_config`
             hook_config = {
-                "hooks": hooks_config,
-                "global_settings": {
-                    "default_timeout": 30,
-                    "max_hook_depth": 3,
-                    "enable_hook_caching": True,
-                    "hook_execution_order": "priority_desc",
-                },
+                "hooks": [
+                    {**hook, "hook_config": hook["config"]}
+                    if "config" in hook and "hook_config" not in hook
+                    else hook
+                    for hook in hooks_config
+                ]
             }
 
-            # Enable hooks if not already enabled
-            if not self.hooks_enabled:
-                self.toggle_hooks(True)
-
-            # Update hook manager configuration
-            if self.hook_manager:
-                self.hook_manager.config = hook_config
-                self.hook_manager._load_hooks()
-                print(f"🔗 Hooks configuration applied: {len(hooks_config)} hooks")
-            else:
-                print("⚠️  Hook manager not available")
+            self.hook_manager = HookManager(hook_config, self)
+            self.hooks_enabled = True
+            print(f"🔗 Hooks configuration applied: {len(hooks_config)} hooks")
 
         except Exception as e:
             print(f"⚠️  Failed to apply hooks configuration: {e}")

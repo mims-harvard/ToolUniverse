@@ -12,7 +12,7 @@ def IMGT_get_germline_gene_fasta(
     operation: Optional[str] = "get_germline_fasta",
     gene_type: Optional[str] = None,
     gene: Optional[str] = None,
-    species: Optional[str] = "Homo sapiens",
+    species: Optional[str | int] = "Homo sapiens",
     label: Optional[str] = "7.2",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -30,8 +30,8 @@ def IMGT_get_germline_gene_fasta(
         IG/TR gene type/locus: IGHV, IGHD, IGHJ, IGKV, IGLV, TRAV, TRBV, TRBD, TRBJ, ...
     gene : str
         Alias for gene_type.
-    species : str
-        Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens'.
+    species : str | int
+        Species name (default: Homo sapiens). Examples: 'Mus musculus', 'Homo sapiens...
     label : str
         IMGT GENElect label controlling the region set (default '7.2' = all V/D/J-REG...
     stream_callback : Callable, optional

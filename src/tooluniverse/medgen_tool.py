@@ -18,6 +18,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from .base_rest_tool import BaseRESTTool
+from .http_utils import redact_url_secrets
 from .ncbi_eutils_tool import esearch_query_disclosure
 from .provider_rate_limit import enforce_provider_rate_limit
 from .tool_registry import register_tool
@@ -75,7 +76,7 @@ class MedGenTool(BaseRESTTool):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"MedGen error: {str(e)}",
+                "error": f"MedGen error: {redact_url_secrets(str(e))}",
             }
 
     def _query(self, arguments: dict) -> dict:
@@ -107,6 +108,8 @@ class MedGenTool(BaseRESTTool):
             "retmode": "json",
             "retmax": max_results,
             "retstart": start,
+            # NCBI's own default is newest first.
+            "sort": "relevance",
         }
         resp = self._ncbi_get(f"{EUTILS_BASE}/esearch.fcgi", params)
         search_data = resp.json()

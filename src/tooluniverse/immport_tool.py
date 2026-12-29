@@ -12,10 +12,35 @@ import requests
 from typing import Any
 
 from .base_tool import BaseTool
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 
 IMMPORT_SEARCH_URL = "https://www.immport.org/data/query/api/search/study"
+
+
+def _drop_all_null(record: dict) -> dict:
+    """A list ImmPort filled with nothing but nulls, read as an empty list.
+
+    ImmPort's search index writes a multi-valued field it has no value for as
+    a one-element list holding null, not as an absent field: ``race``,
+    ``gender`` and ``ethnicity`` all come back as ``[None]`` on studies that
+    record no demographics (measured on SDY1, SDY2 and SDY3). The schema
+    declares these as lists of strings, so the null reached the caller as a
+    member of a distribution it is not a member of.
+
+    Only a list whose every element is null is emptied. A list that mixes real
+    values with nulls is left alone, because two such lists can be positional
+    -- ``arm_names`` against ``arm_accessions`` -- and dropping an element from
+    one of them would shift it against the other.
+    """
+    out = {}
+    for key, value in record.items():
+        if isinstance(value, list) and value and all(v is None for v in value):
+            out[key] = []
+        else:
+            out[key] = value
+    return out
 
 
 @register_tool("ImmPortTool")
@@ -34,6 +59,7 @@ class ImmPortTool(BaseTool):
         fields = tool_config.get("fields", {})
         self.operation = fields.get("operation", "search_studies")
 
+    @species_params(species=SCIENTIFIC)
     def run(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             if self.operation == "search_studies":
@@ -172,6 +198,7 @@ class ImmPortTool(BaseTool):
             }
             for src in filtered
         ]
+        studies = [_drop_all_null(study) for study in studies]
 
         return {
             "status": "success",

@@ -1,7 +1,6 @@
-from graphql import build_schema
-from graphql.language import parse
-from graphql.validation import validate
 from .base_tool import BaseTool
+from .exact_match import NotOneRecord, the_one_named
+from .http_utils import split_timeout
 from .tool_registry import register_tool
 import logging
 import re
@@ -42,6 +41,12 @@ _OT_MAX_PAGE_SIZE = _OT_EXPRESSION_MAX_PAGE_SIZE
 
 
 def validate_query(query_str, schema_str):
+    # Imported here because this function is the only user of graphql-core, and
+    # the tools that send GraphQL queries never call it.
+    from graphql import build_schema
+    from graphql.language import parse
+    from graphql.validation import validate
+
     try:
         # Build the GraphQL schema object from the provided schema string
         schema = build_schema(schema_str)
@@ -87,15 +92,37 @@ def remove_none_and_empty_values(json_obj):
         return json_obj
 
 
+def _fields_without_data(data):
+    """Paths of the entity's own fields that came back null or empty.
+
+    Read before remove_none_and_empty_values() takes them out. Only the fields
+    of each top-level entity: they are what the caller asked about.
+    """
+    if not isinstance(data, dict):
+        return []
+    return [
+        f"{entity}.{field}"
+        for entity, fields in data.items()
+        if isinstance(fields, dict)
+        for field, value in fields.items()
+        if value is None or value == []
+    ]
+
+
 def execute_query(endpoint_url, query, variables=None):
     response = requests.post(
-        endpoint_url, json={"query": query, "variables": variables}, timeout=30
+        endpoint_url,
+        json={"query": query, "variables": variables},
+        timeout=split_timeout(30),
     )
     try:
         if not response.ok:
             print(f"HTTP {response.status_code} from API: {response.text[:200]}")
             return None
         result = response.json()
+        without_data = (
+            _fields_without_data(result.get("data")) if isinstance(result, dict) else []
+        )
         result = remove_none_and_empty_values(result)
         # Check if the response contains errors
         if "errors" in result:
@@ -119,6 +146,8 @@ def execute_query(endpoint_url, query, variables=None):
             logger.debug("GraphQL response had no 'data' key")
             return None
         else:
+            if without_data:
+                result["fields_without_data"] = without_data
             return result
     except requests.exceptions.JSONDecodeError:
         logger.debug("Could not decode GraphQL response as JSON")
@@ -161,6 +190,7 @@ class GraphQLTool(BaseTool):
         if result is None:
             return {"status": "error", "error": "No data returned from API"}
         data = result.get("data", result)
+        without_data = result.get("fields_without_data")
         # remove_none_and_empty_values() strips a null/empty top-level entity, so
         # data == {} means the requested record was not found. Report that
         # explicitly rather than as a misleading empty success. A genuine empty
@@ -169,6 +199,18 @@ class GraphQLTool(BaseTool):
         if not data:
             return {"status": "error", "error": self._empty_result_error(arguments)}
         result = {"status": "success", "data": data}
+        # The stripping above also removes a field that has nothing recorded, and
+        # an answer without the one field the tool is for (PCSK9's safety
+        # liabilities) reads as a broken tool, not as "none known".
+        if without_data and "hits" not in self.query_schema:
+            result["metadata"] = {
+                "fields_without_data": without_data,
+                "fields_without_data_note": (
+                    "The source was asked for these fields and returned nothing, so "
+                    "they are left out of data: none is recorded for this entry, or "
+                    "none passes a threshold, filter or page given in the call."
+                ),
+            }
         # Fix Round 17: for a search(...)-shaped query, the same stripping
         # collapses a genuine 0-hit result down to an opaque empty container
         # ({"search": {}}) once its "hits": [] list is removed -- indistinguishable
@@ -271,27 +313,114 @@ def _ot_disclose_row_truncation(node, field=None, findings=None):
     return findings
 
 
-_OT_SEARCH_QUERY = """
-query otSearch($q: String!, $entity: [String!]!) {
-  search(queryString: $q, entityNames: $entity, page: {index: 0, size: 1}) {
-    hits { id name }
+_OT_NAME_QUERY = """
+query otName($q: String!, $entity: [String!]!, $size: Int!) {
+  search(queryString: $q, entityNames: $entity, page: {index: 0, size: $size}) {
+    hits {
+      id
+      name
+      object {
+        ... on Drug {
+          synonyms { label }
+          tradeNames { label }
+          crossReferences { ids }
+        }
+        ... on Target {
+          approvedName
+          synonyms { label }
+          proteinIds { id }
+        }
+        ... on Disease {
+          diseaseSynonyms: synonyms { relation terms }
+        }
+      }
+    }
   }
 }
 """
 
 
-def _ot_resolve_id(endpoint_url: str, query_string: str, entity: str) -> str | None:
-    """Resolve a gene symbol or disease name to an OpenTargets ID via search."""
+def _ot_hits(endpoint_url: str, name: str, entity: str, size: int) -> list:
+    """Open Targets' search hits for a name; raises when it did not answer."""
     result = execute_query(
-        endpoint_url,
-        _OT_SEARCH_QUERY,
-        {"q": query_string, "entity": [entity]},
+        endpoint_url, _OT_NAME_QUERY, {"q": name, "entity": [entity], "size": size}
     )
-    if result:
-        hits = result.get("data", {}).get("search", {}).get("hits", [])
-        if hits:
-            return hits[0]["id"]
-    return None
+    if result is None:
+        raise requests.exceptions.RequestException(
+            f"Open Targets did not answer the search for '{name}'"
+        )
+    return ((result.get("data") or {}).get("search") or {}).get("hits") or []
+
+
+def _ot_labels(hit: dict, *keys: str) -> list:
+    record = hit.get("object") or {}
+    return [row.get("label") for key in keys for row in record.get(key) or []]
+
+
+def _ot_drugs_named(endpoint_url: str, name: str) -> list:
+    """(id, name) of the drugs that carry exactly this name or accession.
+
+    The search also returns drugs that only mention the text: "EGFR inhibitor"
+    gives aumolertinib first.
+    """
+    wanted = name.casefold()
+    found = []
+    for hit in _ot_hits(endpoint_url, name, "drug", 5):
+        names = [hit.get("name"), *_ot_labels(hit, "synonyms", "tradeNames")]
+        for row in (hit.get("object") or {}).get("crossReferences") or []:
+            names += row.get("ids") or []
+        if wanted in {str(n).casefold() for n in names if n}:
+            found.append((hit["id"], hit.get("name")))
+    return found
+
+
+def _ot_disease_terms(hit: dict, exact: bool) -> list:
+    return [
+        term
+        for row in (hit.get("object") or {}).get("diseaseSynonyms") or []
+        if (row.get("relation") == "hasExactSynonym") is exact
+        for term in row.get("terms") or []
+    ]
+
+
+# The kinds of name each entity has, its own first.
+_OT_NAMES = {
+    "target": (
+        lambda h: [h["id"], h.get("name")],
+        lambda h: [(h.get("object") or {}).get("approvedName")],
+        lambda h: (
+            _ot_labels(h, "synonyms")
+            + [r.get("id") for r in (h.get("object") or {}).get("proteinIds") or []]
+        ),
+    ),
+    "disease": (
+        lambda h: [h["id"], h.get("name")],
+        lambda h: _ot_disease_terms(h, exact=True),
+        lambda h: _ot_disease_terms(h, exact=False),
+    ),
+}
+
+
+def _ot_the_one_named(endpoint_url: str, name: str, entity: str, key: str) -> tuple:
+    """(id, name) of the one gene or disease called ``name``.
+
+    The first search hit is not it: "CD3" gives CD38 and "p38", a synonym of eight
+    genes, gives MAPK1. Raises ``NotOneRecord`` naming the candidates.
+    """
+    hit, _ = the_one_named(
+        name,
+        _ot_hits(endpoint_url, name, entity, 25),
+        _OT_NAMES[entity],
+        id_of=lambda h: h["id"],
+        describe=lambda h: f"{h.get('name')} ({h['id']})",
+        what=f"Open Targets {entity}s",
+        pass_instead=f"Pass the {key} of the one you mean.",
+    )
+    return hit["id"], hit.get("name")
+
+
+_CHEMBL_ID = re.compile(r"CHEMBL\d+", re.IGNORECASE)
+_ENSEMBL_ID = re.compile(r"ENS[A-Z]*G\d+(\.\d+)?", re.IGNORECASE)
 
 
 def _ot_entity_not_found_message(arguments):
@@ -328,6 +457,13 @@ def _ot_entity_not_found_message(arguments):
             "the hyphen form gnomAD emits ('19-44908684-T-C') is auto-converted, "
             "so a remaining failure means the variant is genuinely absent from "
             "OpenTargets. rsIDs are not accepted here."
+        )
+    chembl_id = arguments.get("chemblId")
+    if chembl_id is not None:
+        return (
+            f"OpenTargets returned no drug for '{chembl_id}'. Pass the drug's "
+            "ChEMBL ID (e.g. CHEMBL941 for imatinib); look it up by name with "
+            "OpenTargets_get_drug_chembId_by_generic_name."
         )
     return (
         "OpenTargets returned no entity for the provided identifier(s). Verify "
@@ -419,6 +555,31 @@ class OpentargetTool(GraphQLTool):
         if isinstance(_ens, str):
             arguments["ensemblId"] = re.sub(r"^(ENSG\d+)\.\d+$", r"\1", _ens)
 
+        # A name in an identifier parameter ("imatinib", "PCSK9") can only mean
+        # the entity of that name; look it up rather than answer "no entity".
+        resolved_names = []
+        _drug = arguments.get("chemblId")
+        if isinstance(_drug, str) and _drug and not _CHEMBL_ID.fullmatch(_drug.strip()):
+            try:
+                _found = _ot_drugs_named(self.endpoint_url, _drug.strip())
+            except requests.exceptions.RequestException as error:
+                return {"status": "error", "error": f"{error}; retry later."}
+            if _found:
+                arguments["chemblId"] = _found[0][0]
+                _note = f"chemblId '{_drug}' -> {_found[0][0]} ({_found[0][1]})"
+                if _found[1:]:
+                    _note += ", also a name of " + ", ".join(
+                        f"{i} ({n})" for i, n in _found[1:]
+                    )
+                resolved_names.append(_note)
+        _gene = arguments.get("ensemblId")
+        if (
+            isinstance(_gene, str)
+            and _gene
+            and not _ENSEMBL_ID.fullmatch(_gene.strip())
+        ):
+            arguments["gene_symbol"] = arguments.pop("ensemblId")
+
         # Normalize common aliases before resolution
         if "ensemblId" not in arguments and "gene_symbol" not in arguments:
             for alias in ("target", "gene", "gene_name"):
@@ -431,41 +592,36 @@ class OpentargetTool(GraphQLTool):
                     arguments["disease_name"] = arguments.pop(alias)
                     break
 
-        # Resolve gene_symbol → ensemblId if ensemblId not provided
+        # Resolve gene_symbol → ensemblId and disease_name → efoId (or diseaseIds)
+        # when the identifier itself was not given.
+        lookups = []
         if "ensemblId" not in arguments and "gene_symbol" in arguments:
-            resolved = _ot_resolve_id(
-                self.endpoint_url, arguments.pop("gene_symbol"), "target"
-            )
-            if resolved:
-                arguments["ensemblId"] = resolved
-            else:
-                return {
-                    "status": "error",
-                    "error": f"Could not resolve gene symbol to Ensembl ID. "
-                    "Try passing ensemblId directly (e.g. ENSG00000141510 for TP53).",
-                }
-
-        # Resolve disease_name → efoId (or diseaseIds) if not provided
-        needs_disease_ids = "diseaseIds" in self.query_schema
+            lookups.append(("gene_symbol", "target", "ensemblId"))
         if (
             "efoId" not in arguments
             and "diseaseIds" not in arguments
             and "disease_name" in arguments
         ):
-            resolved = _ot_resolve_id(
-                self.endpoint_url, arguments.pop("disease_name"), "disease"
-            )
-            if resolved:
-                if needs_disease_ids:
-                    arguments["diseaseIds"] = [resolved]
-                else:
-                    arguments["efoId"] = resolved
-            else:
+            _key = "diseaseIds" if "diseaseIds" in self.query_schema else "efoId"
+            lookups.append(("disease_name", "disease", _key))
+        for _given_as, _entity, _key in lookups:
+            _name = str(arguments.pop(_given_as)).strip()
+            if _entity == "disease":
+                _name = self._normalize_ot_disease_id(_name)
+            elif _ENSEMBL_ID.fullmatch(_name):
+                _name = _name.split(".")[0]
+            try:
+                _id, _label = _ot_the_one_named(self.endpoint_url, _name, _entity, _key)
+            except NotOneRecord as error:
+                return {"status": "error", "error": str(error)}
+            except requests.exceptions.RequestException as error:
                 return {
                     "status": "error",
-                    "error": "Could not resolve disease name to a disease ID. "
-                    "Try passing efoId directly (e.g. MONDO_0005011 for Crohn disease).",
+                    "error": f"{error}. This is not a 'not found'; retry later.",
                 }
+            arguments[_key] = [_id] if _key == "diseaseIds" else _id
+            if _name.casefold() not in (_id.casefold(), str(_label).casefold()):
+                resolved_names.append(f"{_given_as} '{_name}' -> {_id} ({_label})")
 
         # Open Targets retires datasource IDs without keeping the old name as an
         # alias, so a stale ID returns a perfectly successful "count: 0" that is
@@ -506,6 +662,11 @@ class OpentargetTool(GraphQLTool):
             arguments["index"] = int(_index)
 
         result = super().run(arguments)
+
+        if resolved_names and result.get("status") == "success":
+            result.setdefault("metadata", {})["name_lookup_note"] = (
+                "Looked up by name in Open Targets: " + "; ".join(resolved_names)
+            )
 
         if renamed_datasources and result.get("status") == "success":
             result.setdefault("metadata", {})["datasource_rename_note"] = (
@@ -732,6 +893,72 @@ class OpentargetToolDrugNameMatch(GraphQLTool):
 # type OpenTarget and run against the platform endpoint, which is why they work.
 
 
+# Open Targets' own default is not to carry this source's evidence up the
+# disease ontology (`associatedTargets { datasources { id propagate } }` lists
+# it as the only one). Asking with propagate:true changes its scores.
+_OT_UNPROPAGATED_DATASOURCES = {"expression_atlas"}
+
+# One page holds at most _OT_MAX_PAGE_SIZE rows, and turning pages loses rows:
+# targets with equal scores come back in a different order each time, so one at
+# a page boundary is repeated and another never shown (cancer/eva: 16,795 rows
+# over 6 pages held 10,556 different targets). A longer answer is therefore
+# read as slices by Ensembl ID prefix, each small enough for one page.
+_OT_TARGET_ID_SLICES = [
+    "ENSG000000",
+    *(f"ENSG000001{digit}" for digit in range(10)),
+    *(f"ENSG000002{digit}" for digit in range(10)),
+    "ENSG000003",
+]
+# Open Targets refuses 7 full pages in one request as "too expensive".
+_OT_SLICES_PER_REQUEST = 6
+
+_OT_DATASOURCE_SCORES_FRAGMENT = """
+fragment scores on AssociatedTargets {
+  count
+  rows { target { approvedSymbol id } datasourceScores { id score } }
+}
+"""
+
+_OT_STRONGEST_SCORES_QUERY = (
+    """
+query strongestScores($efoId: String!, $datasources: [DatasourceSettingsInput!],
+                      $order: String!, $size: Int!) {
+  disease(efoId: $efoId) {
+    id
+    name
+    all: associatedTargets(page: {index: 0, size: 1}) { count }
+    scored: associatedTargets(datasources: $datasources, orderByScore: $order,
+                              page: {index: 0, size: $size}) { ...scores }
+  }
+}
+"""
+    + _OT_DATASOURCE_SCORES_FRAGMENT
+)
+
+_OT_DISEASE_DATASOURCES_QUERY = """
+query diseaseDatasources($efoId: String!, $size: Int!) {
+  disease(efoId: $efoId) {
+    associatedTargets(page: {index: 0, size: $size}) {
+      rows { datasourceScores { id } }
+    }
+  }
+}
+"""
+
+
+def _ot_score_slices_query(prefixes):
+    slices = "\n".join(
+        f"""slice{i}: associatedTargets(BFilter: "{prefix}", datasources: $datasources,
+              orderByScore: $order, page: {{index: 0, size: $size}}) {{ ...scores }}"""
+        for i, prefix in enumerate(prefixes)
+    )
+    return (
+        "query scoreSlices($efoId: String!, $order: String!, $size: Int!, "
+        "$datasources: [DatasourceSettingsInput!]) "
+        f"{{ disease(efoId: $efoId) {{ {slices} }} }}{_OT_DATASOURCE_SCORES_FRAGMENT}"
+    )
+
+
 @register_tool("DiseaseTargetScoreTool")
 class DiseaseTargetScoreTool(GraphQLTool):
     """Tool to extract disease-target association scores from specific data sources"""
@@ -745,15 +972,40 @@ class DiseaseTargetScoreTool(GraphQLTool):
     def _empty_result_error(self, arguments):
         return _ot_entity_not_found_message(arguments)
 
+    @staticmethod
+    def _scores_by_target(targets, datasource_id):
+        """{target id: result row} for one ``associatedTargets`` page."""
+        return {
+            row["target"]["id"]: {
+                "target_symbol": row["target"]["approvedSymbol"],
+                "target_id": row["target"]["id"],
+                "datasource": datasource_id,
+                "score": source["score"],
+            }
+            for row in targets.get("rows", [])
+            for source in row.get("datasourceScores", [])
+            if source["id"] == datasource_id
+        }
+
+    def _query_or_none(self, query, variables):
+        """A follow-up query: its failure must not lose what was already read."""
+        try:
+            response = execute_query(self.endpoint_url, query, variables)
+        except requests.RequestException:
+            return None
+        return response and response["data"].get("disease")
+
     def run(self, arguments):
         """
-        Extract disease-target scores for a specific datasource
-        Arguments should contain: efoId, datasourceId (optional), pageSize (optional)
+        Every target with a score from one datasource, strongest first.
+
+        Open Targets does the filtering and sorting. Arguments: efoId,
+        datasourceId (unless the config names one). pageSize is still accepted
+        but has no effect; it never limited the answer, only the batch size.
         """
         arguments = copy.deepcopy(arguments)
         efo_id = arguments.get("efoId")
         datasource_id = arguments.get("datasourceId", self.datasource_id)
-        page_size = arguments.get("pageSize", 100)
 
         if not efo_id:
             return {"status": "error", "error": "efoId is required"}
@@ -765,146 +1017,123 @@ class DiseaseTargetScoreTool(GraphQLTool):
             renamed_from = datasource_id
             datasource_id = _OT_RENAMED_DATASOURCES[datasource_id]
 
-        results = []
-        seen_datasources = set()
-        page_index = 0
-        total_fetched = 0
-        total_count = None
-        disease_info = None
-        truncated = False
-
+        variables = {
+            "efoId": efo_id,
+            "datasources": [
+                {
+                    "id": datasource_id,
+                    "weight": 1,
+                    "propagate": datasource_id not in _OT_UNPROPAGATED_DATASOURCES,
+                    "required": True,
+                }
+            ],
+            "order": f"{datasource_id} desc",
+            "size": _OT_MAX_PAGE_SIZE,
+        }
         deadline = time.monotonic() + _DISEASE_TARGET_SCORE_TIME_BUDGET_S
 
-        while True:
-            # Bound total wall-clock time. A disease can have >10,000
-            # associated targets; without this the loop can run for minutes.
+        response = execute_query(
+            self.endpoint_url, _OT_STRONGEST_SCORES_QUERY, variables
+        )
+        if response is None:
+            return {"status": "error", "error": "No data returned from API"}
+        # remove_none_and_empty_values() drops a null "disease" key: the ID did
+        # not resolve, which is not the same as a disease without scores (#264).
+        disease = response["data"].get("disease")
+        if not disease:
+            return {"status": "error", "error": self._empty_result_error(arguments)}
+
+        total_count = disease["all"]["count"]
+        total_scored = disease["scored"]["count"]
+        scores = self._scores_by_target(disease["scored"], datasource_id)
+        weakest_read = min((r["score"] for r in scores.values()), default=1)
+
+        # More scores than one page holds: mostly europepmc, or a broad disease.
+        # The weakest page may complete it; the slices do whatever ties hide.
+        batches = [
+            _OT_TARGET_ID_SLICES[i : i + _OT_SLICES_PER_REQUEST]
+            for i in range(0, len(_OT_TARGET_ID_SLICES), _OT_SLICES_PER_REQUEST)
+        ]
+        if total_scored <= 2 * _OT_MAX_PAGE_SIZE:
+            batches.insert(0, ["ENSG"])
+        variables["order"] = f"{datasource_id} asc"
+        stopped = None
+        for prefixes in batches:
+            if len(scores) >= total_scored:
+                break
             if time.monotonic() >= deadline:
-                truncated = True
+                stopped = "time"
                 break
-
-            variables = {"efoId": efo_id, "index": page_index, "size": page_size}
-
-            response_data = execute_query(
-                self.endpoint_url, self.query_schema, variables
-            )
-            if not response_data or "data" not in response_data:
+            slices = self._query_or_none(_ot_score_slices_query(prefixes), variables)
+            if not slices:
+                stopped = "failure"
                 break
+            for targets in slices.values():
+                scores.update(self._scores_by_target(targets, datasource_id))
 
-            # remove_none_and_empty_values() drops a null "disease" key, so use
-            # .get() rather than [] (a missing key would raise KeyError). When
-            # the ID does not resolve on the first page, report it explicitly
-            # instead of returning an empty success (issue #264).
-            disease_data = response_data["data"].get("disease")
-            if not disease_data:
-                if disease_info is None:
-                    return {
-                        "status": "error",
-                        "error": self._empty_result_error(arguments),
-                    }
-                break
-
-            if disease_info is None:
-                disease_info = {
-                    "disease_id": disease_data["id"],
-                    "disease_name": disease_data["name"],
-                }
-
-            rows = disease_data["associatedTargets"]["rows"]
-            if total_count is None:
-                total_count = disease_data["associatedTargets"]["count"]
-
-            for row in rows:
-                symbol = row["target"]["approvedSymbol"]
-                target_id = row["target"]["id"]
-                score_entry = None
-                for ds in row["datasourceScores"]:
-                    seen_datasources.add(ds["id"])
-                    if ds["id"] == datasource_id:
-                        score_entry = ds
-                if score_entry:
-                    results.append(
-                        {
-                            "target_symbol": symbol,
-                            "target_id": target_id,
-                            "datasource": datasource_id,
-                            "score": score_entry["score"],
-                        }
-                    )
-
-            total_fetched += len(rows)
-            if total_fetched >= total_count or len(rows) == 0:
-                break
-            page_index += 1
-
-        # The API returns targets in its own order, so a run cut short by the
-        # time budget used to yield an arbitrary subset in arbitrary order --
-        # "the top expression-atlas targets for this disease" was unobtainable.
-        # Sort by score so the strongest associations are always first.
-        results.sort(key=lambda r: r["score"], reverse=True)
+        # Equal scores arrive in a different order each time; the ID settles it.
+        results = sorted(scores.values(), key=lambda r: (-r["score"], r["target_id"]))
+        complete = len(results) >= total_scored
 
         data = {
-            "disease_info": disease_info,
+            "disease_info": {
+                "disease_id": disease["id"],
+                "disease_name": disease["name"],
+            },
             "datasource": datasource_id,
-            "total_targets_with_scores": len(results),
-            # The denominator. `total_targets_with_scores` is how many targets
-            # carry a score from THIS datasource, and on its own it does not
-            # say whether that is 12 of 45 or 12 of 4,500 -- which is the
-            # difference between a datasource that covers the disease and one
-            # that barely touches it. Open Targets answers the total in the
-            # same response, and it was read for pagination and then dropped.
+            # Open Targets' own count, so it holds even when target_scores is short.
+            "total_targets_with_scores": total_scored,
+            # The denominator: is that 12 of 45 targets or 12 of 4,500?
             "total_associated_targets": total_count,
-            # How many were actually examined. The scan can stop early on the
-            # time budget, and a short answer then looked the same as a
-            # complete one.
-            "targets_examined": total_fetched,
-            "scan_complete": total_count is not None and total_fetched >= total_count,
+            # Open Targets looks through all of them to answer; in an answer
+            # that was cut short, only the targets listed can be vouched for.
+            "targets_examined": total_count if complete else len(results),
+            "scan_complete": complete,
             "target_scores": results,
         }
-        if not data["scan_complete"]:
-            scanned = (
-                f"{total_fetched} of {total_count}"
-                if total_count is not None
-                else f"{total_fetched} of an unreported number of"
-            )
+        if not complete:
             data["coverage_warning"] = (
-                f"Examined {scanned} targets associated with this disease before "
-                f"stopping, so a target with a '{datasource_id}' score may be "
-                "missing from this answer. It is not evidence that no further "
-                "targets have one."
+                f"target_scores holds {len(results)} of the {total_scored} targets "
+                f"with a '{datasource_id}' score. The strongest are all there: a "
+                f"missing target scores {weakest_read:.4g} or less. A target's "
+                "absence is not evidence that it has no score."
             )
+            if stopped == "failure":
+                data["coverage_warning"] += (
+                    " A follow-up request to Open Targets failed; try again."
+                )
         if renamed_from:
             data["datasource_rename_note"] = (
                 f"Retired Open Targets datasource ID '{renamed_from}' remapped to "
                 f"'{datasource_id}'. Use the current name directly to avoid this "
                 "remapping."
             )
-        if not results and seen_datasources:
+        if not total_scored and total_count:
             # Distinguish "this datasource has no scores for this disease" from
             # "that datasource ID does not exist any more" -- otherwise both look
-            # like an empty success. The available IDs cost nothing: they were
-            # already present in the rows just scanned.
-            data["available_datasources"] = sorted(seen_datasources)
+            # like an empty success.
             data["note"] = (
-                f"No target has a '{datasource_id}' score for this disease among the "
-                f"{total_fetched} associated targets scanned. Datasource IDs actually "
-                "present for this disease are listed in available_datasources."
+                f"No target has a '{datasource_id}' score for this disease, which "
+                f"has {total_count} associated targets."
             )
-        if truncated:
+            strongest = self._query_or_none(
+                _OT_DISEASE_DATASOURCES_QUERY,
+                {"efoId": efo_id, "size": _OT_MAX_PAGE_SIZE},
+            )
+            if strongest:
+                rows = strongest["associatedTargets"].get("rows", [])
+                data["available_datasources"] = sorted(
+                    {ds["id"] for r in rows for ds in r.get("datasourceScores", [])}
+                )
+                data["note"] += (
+                    f" Datasource IDs present on the {len(rows)} most strongly "
+                    "associated of them are listed in available_datasources."
+                )
+        if stopped == "time":
             data["truncated"] = True
-            truncation_note = (
-                f"Stopped after {_DISEASE_TARGET_SCORE_TIME_BUDGET_S:.0f}s; "
-                f"scanned {total_fetched} of {total_count} associated targets. "
-                "Scores are sorted strongest-first within what was scanned. "
-                "Increase pageSize to scan more targets per request, or query a "
-                "more specific disease."
-            )
-            # Don't drop the "which datasources actually exist" guidance when a
-            # zero-result run also hit the time budget -- that combination is
-            # exactly when the caller most needs to know the ID was wrong.
-            existing_note = data.get("note")
             data["note"] = (
-                f"{existing_note} {truncation_note}"
-                if existing_note
-                else truncation_note
+                f"Stopped after {_DISEASE_TARGET_SCORE_TIME_BUDGET_S:.0f}s with "
+                f"{len(results)} of {total_scored} scores read. Query a more "
+                "specific disease for a complete answer."
             )
         return {"status": "success", "data": data}

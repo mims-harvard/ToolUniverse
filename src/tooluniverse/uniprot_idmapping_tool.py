@@ -17,6 +17,7 @@ import time
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
+from .species_forms import TAXID_INT, species_params
 from .tool_registry import register_tool
 
 UNIPROT_BASE_URL = "https://rest.uniprot.org"
@@ -39,9 +40,11 @@ def _entry_summary(entry: Dict[str, Any]) -> Dict[str, Any]:
     recommended = (protein.get("recommendedName") or {}).get("fullName") or {}
     submitted = protein.get("submissionNames") or []
     if not recommended and submitted:
-        recommended = (submitted[0].get("fullName") or {}) if isinstance(
-            submitted[0], dict
-        ) else {}
+        recommended = (
+            (submitted[0].get("fullName") or {})
+            if isinstance(submitted[0], dict)
+            else {}
+        )
     organism = entry.get("organism") or {}
     entry_type = entry.get("entryType")
     return {
@@ -84,6 +87,7 @@ class UniProtIDMappingTool(BaseTool):
             "endpoint_type", "convert"
         )
 
+    @species_params(tax_id=TAXID_INT(yeast=559292, pombe=284812, rice=39947))
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the UniProt ID Mapping API call."""
         try:

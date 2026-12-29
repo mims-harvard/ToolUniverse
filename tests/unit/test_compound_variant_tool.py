@@ -211,11 +211,8 @@ def test_parse_uniprot_matches_case_insensitively():
     assert out["accession"] == "P51587"
 
 
-def test_parse_uniprot_falls_back_to_top_hit_when_no_gene_matches():
-    """When none of the fetched results' gene_names match the queried gene
-    at all (the gene truly isn't among them, not just mis-ranked), the old
-    top-hit behavior is the only reasonable fallback -- must not error or
-    return nothing."""
+def test_parse_uniprot_takes_no_other_gene_when_none_matches():
+    """The protein of another gene is not an answer about the queried one."""
     t = _tool()
     real = {
         "status": "success",
@@ -226,7 +223,8 @@ def test_parse_uniprot_falls_back_to_top_hit_when_no_gene_matches():
         },
     }
     out = t._parse_uniprot(real, gene="COMPLETELY_UNRELATED_GENE")
-    assert out["accession"] == "P05091"
+    assert "accession" not in out
+    assert "COMPLETELY_UNRELATED_GENE" in out["note"]
 
 
 def test_parse_uniprot_without_gene_arg_keeps_old_top_hit_behavior():

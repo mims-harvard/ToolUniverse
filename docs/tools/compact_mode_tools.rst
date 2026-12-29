@@ -21,7 +21,7 @@ Execute a ToolUniverse tool directly with custom arguments. This is the primary 
 
    * **Name**: ``execute_tool``
    * **Type**: ``ExecuteTool``
-   * **Description**: Execute a ToolUniverse tool directly with custom arguments. This is the primary way to run any tool in the ToolUniverse system. You must get the tool definition first to figure out the arguments to pass.
+   * **Description**: Execute a ToolUniverse tool directly with custom arguments. This is the primary way to run any tool in the ToolUniverse system. After find_tools, call it directly with the inputs listed there.
 
    **Parameters:**
 

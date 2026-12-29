@@ -17,8 +17,11 @@
           "description": "The biomedical text, abstract, or paper content to be summarized."
         },
         "summary_length": {
-          "type": "string",
-          "description": "Desired length of summary (e.g., '50', '100', '200 words')."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Desired length of the summary in words, e.g. 100. A string is also accepted, including a phrase such as '200 words'."
         },
         "focus_area": {
           "type": "string",
@@ -329,8 +332,11 @@
           "description": "Field of study or research area (e.g., 'neuroscience', 'ecology', 'materials science')."
         },
         "number_of_hypotheses": {
-          "type": "string",
-          "description": "Number of hypotheses to generate (e.g., '3', '5')."
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Number of hypotheses to generate, e.g. 5. A string such as '5' is also accepted."
         },
         "hypothesis_format": {
           "type": "string",

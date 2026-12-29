@@ -10,7 +10,7 @@ from ._shared_client import get_shared_client
 
 def STRING_get_protein_interactions(
     protein_ids: list[str],
-    species: Optional[int] = 9606,
+    species: Optional[int | str] = 9606,
     confidence_score: Optional[float] = 0.4,
     limit: Optional[int] = 50,
     interaction_offset: Optional[int] = 0,
@@ -27,8 +27,8 @@ def STRING_get_protein_interactions(
     ----------
     protein_ids : list[str]
         List of protein identifiers (UniProt IDs, gene names, etc.)
-    species : int
-        NCBI taxonomy ID (default: 9606 for human)
+    species : int | str
+        NCBI taxonomy ID (default: 9606 for human). Common name ('human'), scientific...
     confidence_score : float
         Minimum confidence score (0-1, default: 0.4)
     limit : int

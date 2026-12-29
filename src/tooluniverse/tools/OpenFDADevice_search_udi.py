@@ -11,6 +11,8 @@ from ._shared_client import get_shared_client
 def OpenFDADevice_search_udi(
     query: str,
     limit: Optional[int] = None,
+    offset: Optional[int] = None,
+    newest_first: Optional[bool] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -22,9 +24,13 @@ def OpenFDADevice_search_udi(
     Parameters
     ----------
     query : str
-        Brand name, company name, or free text, e.g. 'pacemaker'.
+        Brand name, company name, or free text, e.g. 'pacemaker'. All words must matc...
     limit : int
         Max UDI records to return, 1-100. Default 20.
+    offset : int
+        Records to skip, 0-25000. Use metadata.next_offset while metadata.has_more is...
+    newest_first : bool
+        Sort by publish date, newest first. Default false: openFDA's own order, which...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -39,7 +45,16 @@ def OpenFDADevice_search_udi(
     # Handle mutable defaults to avoid B006 linting error
 
     # Strip None values so optional parameters don't trigger schema validation errors
-    _args = {k: v for k, v in {"query": query, "limit": limit}.items() if v is not None}
+    _args = {
+        k: v
+        for k, v in {
+            "query": query,
+            "limit": limit,
+            "offset": offset,
+            "newest_first": newest_first,
+        }.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "OpenFDADevice_search_udi",

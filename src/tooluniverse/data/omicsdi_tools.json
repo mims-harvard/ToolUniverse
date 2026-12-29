@@ -33,16 +33,17 @@
         "organism": {
           "type": [
             "string",
+            "integer",
             "null"
           ],
-          "description": "Filter by organism (e.g., 'Homo sapiens', 'Mus musculus')"
+          "description": "Filter by organism. Common name ('human'), scientific name ('Homo sapiens') or NCBI taxon id (9606). Data sets that name no organism are left out."
         },
         "tissue": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Filter by tissue/cell type (e.g., 'brain', 'liver', 'blood')"
+          "description": "Filter by tissue/cell type (e.g., 'brain', 'liver', 'blood'). Data sets that name no tissue are left out."
         },
         "sortfield": {
           "type": [

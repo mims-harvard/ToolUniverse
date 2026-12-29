@@ -86,9 +86,7 @@ assert sequence[position - 1] == ref_aa, "Wrong sequence or wrong isoform"
 ```python
 AlphaMissense_get_variant_score(
     uniprot_id="P04637",
-    position=175,
-    ref_aa="R",
-    alt_aa="H",
+    variant="R175H",  # one string: reference AA, position, alternate AA
 )
 # → returns score 0..1; ≥0.564 is the "likely pathogenic" threshold per the
 #   AlphaMissense paper. Above 0.9 is very confident damaging.

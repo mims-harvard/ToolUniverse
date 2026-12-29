@@ -11,9 +11,10 @@ No authentication required.
 
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from typing import Any, Dict, List
 from .base_tool import BaseTool
+from .bounded_retry import BoundedRetry
+from .species_forms import OneOf, species_params
 from .tool_registry import register_tool
 
 ENRICHR_BASE = "https://maayanlab.cloud/Enrichr"
@@ -30,6 +31,10 @@ ENRICHR_SPECIES_HOSTS = {
 }
 
 
+# Gene sets listed per library unless the caller asks for another number.
+GENESETS_PER_LIBRARY = 20
+
+
 def _base_for(params: Dict[str, Any]) -> str:
     """Resolve the Enrichr instance for the requested species.
 
@@ -38,6 +43,15 @@ def _base_for(params: Dict[str, Any]) -> str:
     """
     species = (params.get("species") or "human").lower()
     return ENRICHR_SPECIES_HOSTS.get(species, ENRICHR_BASE)
+
+
+def _unknown_library(library: str) -> str:
+    """Enrichr answers `{}` for a library it does not have, and `[]` for no hit."""
+    return (
+        f"Enrichr has no library '{library}' for this organism, so nothing was "
+        "tested. Names are case-sensitive and versioned (e.g. 'KEGG_2021_Human'); "
+        "Enrichr_list_libraries lists them."
+    )
 
 
 @register_tool("EnrichrExtTool")
@@ -58,7 +72,7 @@ class EnrichrExtTool(BaseTool):
         # Enrichr returns HTTP 429 under load on both addList (POST) and enrich
         # (GET); retry those, including POST, with backoff.
         self.session = requests.Session()
-        _retry = Retry(
+        _retry = BoundedRetry(
             total=3,
             status_forcelist=[429, 500, 502, 503, 504],
             backoff_factor=0.5,
@@ -69,6 +83,18 @@ class EnrichrExtTool(BaseTool):
         self.session.mount("https://", _adapter)
         self.session.mount("http://", _adapter)
 
+    @species_params(
+        species=OneOf(
+            {
+                "human": "human",
+                "mouse": "mouse",
+                "fruit fly": "fly",
+                "worm": "worm",
+                "yeast": "yeast",
+                "zebrafish": "fish",
+            }
+        )
+    )
     def run(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Route to the appropriate operation."""
         operation = params.get("operation", "")
@@ -109,13 +135,29 @@ class EnrichrExtTool(BaseTool):
                 for c in data.get("categories", [])
                 if isinstance(c, dict)
             }
+            total = len(libraries)
+            # The parameter is named `category`, every row reports a
+            # `category_name`, and the filter looked only at the library's
+            # name -- so asking for a category Enrichr itself publishes found
+            # nothing: "Diseases/Drugs" returned 0 of its 52 libraries,
+            # "Cell Types" 0 of 28, "Ontologies" 0 of 13, and "Pathways" the 9
+            # whose name happens to contain the word, not the 33 filed under
+            # it. The category name is matched as well as the library name.
+            by_name = by_category = 0
             if category:
                 cat_lower = category.lower()
-                libraries = [
-                    lib
-                    for lib in libraries
-                    if cat_lower in lib.get("libraryName", "").lower()
-                ]
+                kept = []
+                for lib in libraries:
+                    in_name = cat_lower in (lib.get("libraryName") or "").lower()
+                    in_category = (
+                        cat_lower
+                        in (category_names.get(lib.get("categoryId")) or "").lower()
+                    )
+                    if in_name or in_category:
+                        kept.append(lib)
+                        by_name += bool(in_name)
+                        by_category += bool(in_category)
+                libraries = kept
             result = []
             for lib in libraries:
                 result.append(
@@ -131,7 +173,34 @@ class EnrichrExtTool(BaseTool):
                         "source_url": lib.get("link") or None,
                     }
                 )
-            return {"status": "success", "data": result}
+            counts: Dict[str, int] = {}
+            for lib in data.get("statistics", []):
+                name = category_names.get(lib.get("categoryId"))
+                if name:
+                    counts[name] = counts.get(name, 0) + 1
+            metadata: Dict[str, Any] = {
+                # Without the total, a filtered answer of 9 libraries reads
+                # as the whole of Enrichr.
+                "total_libraries": total,
+                "returned": len(result),
+                "categories": [
+                    {"category_name": name, "library_count": counts[name]}
+                    for name in sorted(counts)
+                ],
+            }
+            if category:
+                metadata["filter"] = {
+                    "category": category,
+                    "matched_by_library_name": by_name,
+                    "matched_by_category_name": by_category,
+                    "note": (
+                        "The text is matched against both the library name and "
+                        "the category name Enrichr files it under; "
+                        "'categories' lists every category name and how many "
+                        "libraries each holds."
+                    ),
+                }
+            return {"status": "success", "data": result, "metadata": metadata}
         except requests.exceptions.RequestException as e:
             return {"status": "error", "error": f"Request failed: {str(e)}"}
 
@@ -170,7 +239,9 @@ class EnrichrExtTool(BaseTool):
             )
             resp.raise_for_status()
             data = resp.json()
-            raw_results = data.get(library, [])
+            if library not in data:
+                return {"status": "error", "error": _unknown_library(library)}
+            raw_results = data[library]
             enriched = []
             for r in raw_results[:top_n]:
                 enriched.append(
@@ -231,7 +302,10 @@ class EnrichrExtTool(BaseTool):
                     all_results[library] = {"error": f"HTTP {resp.status_code}"}
                     continue
                 data = resp.json()
-                raw_results = data.get(library, [])
+                if library not in data:
+                    all_results[library] = {"error": _unknown_library(library)}
+                    continue
+                raw_results = data[library]
                 enriched = []
                 for r in raw_results[:top_n]:
                     enriched.append(
@@ -274,11 +348,11 @@ class EnrichrExtTool(BaseTool):
             }
         gene = str(gene).strip()
         include_metadata = bool(params.get("include_metadata", False))
-        max_terms = params.get("max_terms_per_library", 0)
+        max_terms = params.get("max_terms_per_library")
         try:
             max_terms = int(max_terms)
         except (TypeError, ValueError):
-            max_terms = 0
+            max_terms = GENESETS_PER_LIBRARY
 
         query: Dict[str, Any] = {"gene": gene, "json": "true"}
         if include_metadata:
@@ -309,7 +383,17 @@ class EnrichrExtTool(BaseTool):
                 ),
             }
 
+        if not gene_map:
+            return {
+                "status": "error",
+                "error": (
+                    f"Enrichr has no gene set with '{gene}'. Check the symbol: it "
+                    "must be the official one, of the organism in `species`."
+                ),
+            }
+
         libraries: Dict[str, Any] = {}
+        shortened: Dict[str, int] = {}
         total_terms = 0
         for library, terms in gene_map.items():
             if not isinstance(terms, list):
@@ -317,6 +401,8 @@ class EnrichrExtTool(BaseTool):
             total_terms += len(terms)
             if max_terms > 0:
                 libraries[library] = terms[:max_terms]
+                if len(terms) > max_terms:
+                    shortened[library] = len(terms)
             else:
                 libraries[library] = terms
 
@@ -325,7 +411,15 @@ class EnrichrExtTool(BaseTool):
             "num_libraries": len(libraries),
             "total_gene_sets": total_terms,
             "libraries": libraries,
+            "truncated": bool(shortened),
         }
+        if shortened:
+            result["truncated_libraries"] = shortened
+            result["note"] = (
+                f"Only the first {max_terms} gene sets of each library are listed; "
+                "truncated_libraries gives the full number for those cut. "
+                "max_terms_per_library=0 returns all (1.2 MB for STAT3)."
+            )
 
         if include_metadata:
             descriptions = data.get("descriptions")

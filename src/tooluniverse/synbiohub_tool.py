@@ -18,6 +18,9 @@ will currently fail until synbiohub.org's policy changes or auth support
 is added.
 """
 
+import re
+from urllib.parse import quote
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -132,7 +135,7 @@ class SynBioHubTool(BaseTool):
         offset = arguments.get("offset") or 0
         limit = arguments.get("limit") or 10
 
-        url = f"{SYNBIOHUB_BASE_URL}/search/{query}"
+        url = f"{SYNBIOHUB_BASE_URL}/search/{quote(str(query), safe='')}"
         params = {"offset": offset, "limit": min(limit, 50)}
 
         response = requests.get(
@@ -229,6 +232,18 @@ class SynBioHubTool(BaseTool):
 
         # Get SBOL XML data (no Accept: application/json here -- this
         # endpoint returns XML, not JSON).
+        # part_uri becomes the address fetched, with the session token attached.
+        if not re.fullmatch(
+            re.escape(SYNBIOHUB_BASE_URL) + r"/[A-Za-z0-9._~/-]+", str(part_uri)
+        ) or ".." in str(part_uri).split("/"):
+            return {
+                "status": "error",
+                "error": (
+                    f"part_uri must be a SynBioHub address such as "
+                    f"'{SYNBIOHUB_BASE_URL}/public/igem/BBa_E0040/1'."
+                ),
+            }
+
         url = f"{part_uri}/sbol"
         response = requests.get(url, headers=self._token_header(), timeout=self.timeout)
         response.raise_for_status()

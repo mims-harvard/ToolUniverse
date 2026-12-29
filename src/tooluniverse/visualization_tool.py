@@ -64,6 +64,7 @@ class VisualizationTool(BaseTool):
     ) -> Dict[str, Any]:
         """Create a standardized error response."""
         return {
+            "status": "error",
             "success": False,
             "error": error_message,
             "error_type": error_type,

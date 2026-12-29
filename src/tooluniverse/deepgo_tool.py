@@ -17,7 +17,12 @@ class DeepGOTool(BaseTool):
     """Tool for predicting protein function using DeepGO."""
 
     BASE_URL = "https://deepgo.cbrc.kaust.edu.sa/deepgo"
-    API_VERSION = "1.0.26"
+    # "latest" is resolved by the service to its newest model and echoed back
+    # in every response, which this tool returns as data["model_version"].
+    # A hard pin goes stale and silently changes the scores: for one 65-aa
+    # sequence at threshold 0.1, 1.0.26 gave 9 Cellular Component terms (top
+    # GO:0110165 at 0.350) where 1.0.30 gave 3 (top GO:0110165 at 0.402).
+    API_VERSION = "latest"
 
     def __init__(self, tool_config):
         super().__init__(tool_config)
@@ -102,6 +107,7 @@ class DeepGOTool(BaseTool):
                         else sequence,
                         "predictions": [],
                         "threshold": threshold,
+                        "model_version": data.get("version"),
                     },
                     "message": "No predictions above threshold",
                 }
@@ -114,6 +120,10 @@ class DeepGOTool(BaseTool):
                 "sequence_name": pred.get("protein_info", protein_name),
                 "sequence_length": len(sequence),
                 "threshold": threshold,
+                # The model that produced these scores, as the service named it
+                # in its own answer -- "latest" moves, so a result is only
+                # citable with the version it resolved to.
+                "model_version": data.get("version"),
                 "predictions": {},
             }
 

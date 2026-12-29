@@ -40,7 +40,7 @@ def ClinicalCalc_Weight_BSA_Dose(
     max_single_dose : float
         Optional caller-supplied maximum single dose cap in the same dose_unit.
     max_daily_dose : float
-        Optional caller-supplied maximum 24-hour total dose cap in the same dose_unit.
+        Optional caller-supplied maximum dose in any 24 hours, in the same dose_unit....
     dose_unit : str
         Unit label for the dose (default 'mg'; e.g., 'mg', 'mcg', 'units').
     stream_callback : Callable, optional

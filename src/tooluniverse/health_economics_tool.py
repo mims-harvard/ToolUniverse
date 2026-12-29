@@ -117,6 +117,15 @@ class HealthEconomicsTool(BaseTool):
                 }
             strat.append({"name": s.get("name", f"strategy{i + 1}"), "cost": cost, "effect": effect})
 
+        # Status is kept by name, so a repeated name would merge two strategies.
+        names = [s["name"] for s in strat]
+        repeated = sorted({str(n) for n in names if names.count(n) > 1})
+        if repeated:
+            return {
+                "status": "error",
+                "error": f"strategies need different names; repeated: {', '.join(repeated)}.",
+            }
+
         # 1) Strong (simple) dominance: another strategy costs no more and is no
         #    less effective, and is strictly better on at least one axis.
         status = {s["name"]: "frontier" for s in strat}
@@ -244,9 +253,28 @@ class HealthEconomicsTool(BaseTool):
                     "icer": icer,
                     "incremental_nmb": inmb,
                     "cost_effective_at_wtp": bool(inmb > 0),
+                    "icer_interpretation": self._quadrant(dc, de),
                 }
             )
         return {"status": "success", "data": data}
+
+    @staticmethod
+    def _quadrant(dc: float, de: float) -> str:
+        """An ICER alone does not say which way it counts: the same 20000 is a
+        price per QALY gained or a saving per QALY lost, and a negative one is
+        either dominance or being dominated."""
+        if dc <= 0 and de >= 0 and (dc < 0 or de > 0):
+            return "dominant: costs no more and is at least as effective; the ICER is not a price"
+        if dc >= 0 and de <= 0 and (dc > 0 or de < 0):
+            return "dominated: costs no less and is no more effective; the ICER is not a price"
+        if dc > 0:
+            return "costs more, more effective: the ICER is the cost per unit of effect gained"
+        if dc < 0:
+            return (
+                "costs less, less effective: the ICER is the saving per unit of effect "
+                "lost, so it is acceptable when ABOVE the threshold"
+            )
+        return "same cost and same effect as the comparator"
 
     # ------------------------------------------------------------------
     # Discounting
@@ -358,11 +386,15 @@ class HealthEconomicsTool(BaseTool):
         total_cost = 0.0
         total_qaly = 0.0
         trace = []
-        for t in range(cycles):
+        # Half-cycle correction is the trapezoidal rule over the cycles + 1 cycle
+        # boundaries 0..cycles. Halving the first and last of only `cycles`
+        # start-of-cycle memberships would leave out one whole cycle.
+        points = cycles + 1 if half_cycle else cycles
+        for t in range(points):
             cost_t = sum(d * c for d, c in zip(dist, state_costs))
             # Utilities are per-cycle QALY weights scaled by the cycle length in years.
             qaly_t = sum(d * u for d, u in zip(dist, state_utils)) * cycle_years
-            w = 0.5 if (half_cycle and (t == 0 or t == cycles - 1)) else 1.0
+            w = 0.5 if (half_cycle and (t == 0 or t == cycles)) else 1.0
             time_years = t * cycle_years
             dc = cost_t * w / ((1.0 + r_cost) ** time_years)
             dq = qaly_t * w / ((1.0 + r_eff) ** time_years)

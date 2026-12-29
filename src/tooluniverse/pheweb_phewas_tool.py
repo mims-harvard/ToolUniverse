@@ -149,6 +149,27 @@ def _resolve_rsid(
     return candidates, None, record
 
 
+def _number(value):
+    """A PheWeb numeric field as a number, with its blank reading as "absent".
+
+    These instances write a statistic they do not have as an empty string
+    rather than leaving it out or sending null: BioBank Japan answers
+    ``"r2": ""`` on 71 of the 322 phenotypes of 10:114758349:C:T, and that
+    empty string reached the caller where the schema promises a number. An
+    agent that filters or sorts on such a field gets a string it cannot
+    compare, so a blank is read here as "not reported" and returned as null.
+    """
+    if value is None or isinstance(value, (int, float)):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
 def _filter_and_sort_by_pval(
     associations: List[Dict[str, Any]], max_pval: Optional[float]
 ) -> List[Dict[str, Any]]:
@@ -253,19 +274,18 @@ class PheWebPheWASTool(BaseTool):
                 data = payload
                 break
 
-        # Only surface an error if every candidate failed to fetch (none reached
-        # a usable 200/404 response).
-        if (
-            data is None
-            and candidate_errors
-            and len(candidate_errors) == len(candidates)
-        ):
+        # An allele that could not be checked may be the one the biobank holds,
+        # so its failure must not read as "variant not present".
+        if data is None and candidate_errors:
             return {
                 "status": "error",
                 "error": (
-                    f"{self.cfg['label']} PheWAS lookup failed for all candidates: "
+                    f"{self.cfg['label']} PheWAS lookup failed for "
+                    f"{len(candidate_errors)} of {len(candidates)} candidate "
+                    "alleles, so whether the variant is present is unknown: "
                     + "; ".join(candidate_errors)
                 ),
+                "retriable": True,
             }
 
         if data is None:
@@ -290,37 +310,37 @@ class PheWebPheWASTool(BaseTool):
                 "phenocode": p.get("phenocode"),
                 "phenostring": p.get("phenostring"),
                 "category": p.get("category"),
-                "pval": p.get("pval"),
-                "beta": p.get("beta"),
-                "sebeta": p.get("sebeta"),
-                "af": p.get("af"),
+                "pval": _number(p.get("pval")),
+                "beta": _number(p.get("beta")),
+                "sebeta": _number(p.get("sebeta")),
+                "af": _number(p.get("af")),
                 # Case- and control-specific allele frequencies, where the
                 # instance reports them. UKB-TOPMed answers both on binary
                 # phenotypes; the per-group frequencies ARE the association
                 # signal and are not recoverable from the pooled `af`, yet
                 # every one was dropped.
-                "case_af": p.get("case_af"),
-                "control_af": p.get("control_af"),
-                "num_cases": p.get("num_cases"),
-                "num_controls": p.get("num_controls"),
+                "case_af": _number(p.get("case_af")),
+                "control_af": _number(p.get("control_af")),
+                "num_cases": _number(p.get("num_cases")),
+                "num_controls": _number(p.get("num_controls")),
                 # The n for a QUANTITATIVE trait. These PheWeb instances
                 # differ: BioBank Japan and UKB-TOPMed answer `num_samples`
                 # where there are no cases and controls to count, so a
                 # quantitative association came back with a p-value and no
                 # sample size at all -- 1,419 of them on one UKB-TOPMed
                 # variant.
-                "num_samples": p.get("num_samples"),
+                "num_samples": _number(p.get("num_samples")),
                 # Allele count and number, where the instance reports them
                 # instead of a frequency.
-                "ac": p.get("ac"),
-                "an": p.get("an"),
+                "ac": _number(p.get("ac")),
+                "an": _number(p.get("an")),
                 # The association test statistic and, for a QUANTITATIVE
                 # trait, the imputation quality r-squared. UKB-TOPMed reports
                 # `tstat`; BioBank Japan reports `r2` -- a p-value from a
                 # poorly-imputed variant (low r2) is unreliable, and it was
                 # dropped on every row.
-                "tstat": p.get("tstat"),
-                "r2": p.get("r2"),
+                "tstat": _number(p.get("tstat")),
+                "r2": _number(p.get("r2")),
                 # The instance's own phenotype code before harmonisation, for
                 # mapping back to the biobank's native coding (BioBank Japan).
                 "original_phenocode": p.get("original_phenocode"),
@@ -484,6 +504,7 @@ class GenebassTool(BaseTool):
             return self._desc_cache
         cache: Dict[str, Dict[str, Any]] = {}
         try:
+            # 4 MB; it can take a minute when the server is busy.
             resp = requests.get(
                 f"{self.BASE_URL}/phenotypes",
                 headers=_JSON_HEADERS,
@@ -507,8 +528,9 @@ class GenebassTool(BaseTool):
                     "analysis_id": p.get("analysis_id"),
                 }
         except (requests.RequestException, ValueError):
-            # Descriptions are a nicety; absence must not fail the main lookup.
-            pass
+            # Must not fail the main lookup; not cached, so the next call asks
+            # again.
+            return {}
         self._desc_cache = cache
         return cache
 
@@ -602,7 +624,13 @@ class GenebassTool(BaseTool):
         # Phewas rows carry no human-readable phenotype name; join the top hits
         # against the phenotype catalogue (one cached lookup) for readability.
         page = associations[offset : offset + limit]
-        desc_map = self._phenotype_descriptions()
+        desc_map = self._phenotype_descriptions() if page else {}
+        if page and not desc_map:
+            warnings.append(
+                "Genebass did not answer with its phenotype list, so descriptions, "
+                "case and control counts and heritability are missing here. "
+                "Ask again."
+            )
         for a in page:
             record = desc_map.get(a.pop("_key")) or {}
             # The cache held a bare description string before it held the

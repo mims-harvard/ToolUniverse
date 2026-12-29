@@ -73,6 +73,10 @@
       "type": "object",
       "description": "Tool listing results. Format varies by mode: 'names' returns {total_tools, limit, offset, has_more, tools: string[]}, 'basic' returns {total_tools, limit, offset, has_more, tools: [{name, description}]}, 'categories' returns {categories: {category: count}}, 'by_category' returns {total_tools, limit, offset, has_more, tools_by_category: {category: [tool_names]}}, 'summary' returns {total_tools, limit, offset, has_more, tools: [{name, description, type, has_parameters}]}, 'custom' returns {total_tools, limit, offset, has_more, tools: [...]}.",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "total_tools": {
           "type": "integer",
           "description": "Total number of tools"
@@ -202,6 +206,10 @@
       "type": "object",
       "description": "Search results containing matching tools with pagination metadata",
       "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
         "total_matches": {
           "type": "integer",
           "description": "Total number of matching tools"
@@ -275,7 +283,7 @@
       "readOnlyHint": true,
       "destructiveHint": false
     },
-    "description": "Get tool information with configurable detail level. Supports single tool (string) or multiple tools (list). Use detail_level='description' to get only the description field, or detail_level='full' to get complete tool definition including parameter schema.",
+    "description": "Get tool definitions: inputs and shape of the answer (detail_level='full'), or only the description. Takes one name or a list. Use it for names from list_tools or grep_tools; find_tools already returns the inputs, so call execute_tool directly after it.",
     "use_case": "Get tool information when you need either just the description or the full definition. Supports both single and batch queries.",
     "workflow_hint": "Use detail_level='description' for quick overviews, detail_level='full' when you need complete parameter details. Can query single tool (string) or multiple tools (list).",
     "related_tools": [
@@ -319,7 +327,7 @@
     ],
     "return_schema": {
       "type": "object",
-      "description": "Tool information. For single tool query, returns the tool info directly. For batch query, returns an object with total_requested, total_found, and tools array."
+      "description": "Tool information. For single tool query, returns the tool info directly. For batch query, returns an object with total_requested, total_found, and tools array. Either shape carries `status`, \"success\" when the call worked."
     },
     "test_examples": [
       {
@@ -347,9 +355,9 @@
       "readOnlyHint": false,
       "destructiveHint": true
     },
-    "description": "Execute a ToolUniverse tool directly with custom arguments. This is the primary way to run any tool in the ToolUniverse system. You must get the tool definition first to figure out the arguments to pass.",
+    "description": "Execute a ToolUniverse tool directly with custom arguments. This is the primary way to run any tool in the ToolUniverse system. After find_tools, call it directly with the inputs listed there.",
     "use_case": "Execute any ToolUniverse tool by name with custom arguments. Use after discovering tools via find_tools or list_tools.",
-    "workflow_hint": "First use find_tools or list_tools to discover available tools, then use execute_tool to run them with your specific parameters.",
+    "workflow_hint": "After find_tools, call execute_tool directly with the inputs it returned. For a name from list_tools or grep_tools, get the inputs with get_tool_info first.",
     "related_tools": [
       "list_tools",
       "find_tools",

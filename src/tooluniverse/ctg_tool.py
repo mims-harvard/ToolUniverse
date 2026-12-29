@@ -743,6 +743,23 @@ class ClinicalTrialsTool(RESTfulTool):
                 for loc in all_locations[:LOCATIONS_PER_SEARCH_ROW]
                 if isinstance(loc, dict)
             ]
+            # The trial's own publications. `pmid` and `type` are the handles a
+            # search result is followed by; `citation` is the whole formatted
+            # reference string, and `references` was the one list in a search
+            # row with neither a slice nor a count -- a trial with twenty
+            # publications sent all twenty citations verbatim. Measured live
+            # 2026-12-28, {"condition": "type 2 diabetes", "page_size": 50}
+            # answered 101,709 characters of which the citations were 18.7%,
+            # across 14 of the 50 studies; the description promises NCT IDs,
+            # titles, status, phase, enrollment and interventions, and names
+            # neither references nor citations. ClinicalTrials_get_study
+            # returns `references` verbatim beside its own `reference_count`,
+            # so no citation becomes unreachable.
+            all_references = [
+                ref
+                for ref in (proto.get("referencesModule", {}).get("references") or [])
+                if isinstance(ref, dict)
+            ]
             studies.append(
                 {
                     "nct_id": proto.get("identificationModule", {}).get("nctId"),
@@ -810,19 +827,11 @@ class ClinicalTrialsTool(RESTfulTool):
                     "arm_count": len(
                         proto.get("armsInterventionsModule", {}).get("armGroups") or []
                     ),
-                    # The trial's own publications. A search result with no
-                    # PMID cannot be followed to what was published.
                     "references": [
-                        {
-                            "pmid": ref.get("pmid"),
-                            "type": ref.get("type"),
-                            "citation": ref.get("citation"),
-                        }
-                        for ref in (
-                            proto.get("referencesModule", {}).get("references") or []
-                        )
-                        if isinstance(ref, dict)
+                        {"pmid": ref.get("pmid"), "type": ref.get("type")}
+                        for ref in all_references
                     ],
+                    "reference_count": len(all_references),
                     "sponsor": (
                         proto.get("sponsorCollaboratorsModule", {}).get("leadSponsor")
                         or {}
@@ -867,6 +876,16 @@ class ClinicalTrialsTool(RESTfulTool):
                 "studies on a paged response, so total_count is null here. The "
                 "figure from the FIRST page of this same query is still the "
                 "total; re-run without next_page_token to read it."
+            )
+        # State the one field a search row leaves out of a list it reports in
+        # full, so the omission is disclosed the way every other cut here is.
+        if any(study.get("reference_count") for study in studies):
+            result_data["references_note"] = (
+                "Each study's references carry pmid and type for every "
+                "publication, counted by reference_count, but not the "
+                "formatted citation string: the citations were 18.7% of a "
+                "measured 50-study answer. ClinicalTrials_get_study returns "
+                "each trial's references in full, citations included."
             )
         self._attach_disclosure(result_data, params, query_rewrites)
 

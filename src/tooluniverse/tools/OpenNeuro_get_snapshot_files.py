@@ -1,7 +1,7 @@
 """
 OpenNeuro_get_snapshot_files
 
-List the files in a specific version (snapshot) of an OpenNeuro dataset, with direct keyless down...
+List the files of a specific version (snapshot) of an OpenNeuro dataset, in every folder below th...
 """
 
 from typing import Any, Optional, Callable
@@ -11,13 +11,17 @@ from ._shared_client import get_shared_client
 def OpenNeuro_get_snapshot_files(
     datasetId: str,
     tag: str,
+    folder: Optional[str] = None,
+    path_contains: Optional[str] = None,
+    limit: Optional[int] = 200,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    List the files in a specific version (snapshot) of an OpenNeuro dataset, with direct keyless down...
+    List the files of a specific version (snapshot) of an OpenNeuro dataset, in every folder below th...
 
     Parameters
     ----------
@@ -25,6 +29,14 @@ def OpenNeuro_get_snapshot_files(
         OpenNeuro dataset ID (e.g., 'ds000001')
     tag : str
         Snapshot tag / version, as returned by OpenNeuro_get_dataset_snapshots (e.g.,...
+    folder : str
+        List only this folder and everything below it, e.g. 'sub-01' or 'sub-01/func'...
+    path_contains : str
+        Keep only files whose path contains this text (case-insensitive), e.g. 'sub-0...
+    limit : int
+        Files to return (default 200).
+    offset : int
+        Zero-based position to continue from (metadata.next_offset).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -40,7 +52,16 @@ def OpenNeuro_get_snapshot_files(
 
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
-        k: v for k, v in {"datasetId": datasetId, "tag": tag}.items() if v is not None
+        k: v
+        for k, v in {
+            "datasetId": datasetId,
+            "tag": tag,
+            "folder": folder,
+            "path_contains": path_contains,
+            "limit": limit,
+            "offset": offset,
+        }.items()
+        if v is not None
     }
     return get_shared_client().run_one_function(
         {

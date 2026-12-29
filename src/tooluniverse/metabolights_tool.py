@@ -105,30 +105,91 @@ class MetaboLightsRESTTool(BaseTool):
 
         return params
 
-    def _samples_from_sample_table(self, study_id: str) -> Dict[str, Any]:
-        """Read the study's ISA-Tab sample table (s_<id>.txt) from the public archive.
+    def _sample_filename(self, study_id: str) -> str:
+        """The study's ISA-Tab sample sheet name, from its own file listing.
 
-        The /studies/{id}/samples endpoint answers HTTP 400 ("not a valid TSV or CSV
-        file") for every study, and the study record carries no sample rows, so the
-        archive copy of the sample sheet is the only place the samples can be read.
+        Defaults to s_<id>.txt, which is the convention, but the listing is
+        authoritative.
+        """
+        default = f"s_{study_id}.txt"
+        try:
+            response = self.session.get(
+                f"{self.base_url}/studies/{study_id}/files", timeout=self.timeout
+            )
+            response.raise_for_status()
+            entries = response.json().get("study") or []
+        except Exception:
+            return default
+        for entry in entries:
+            name = (entry or {}).get("file", "") if isinstance(entry, dict) else ""
+            if name.startswith("s_") and name.endswith(".txt"):
+                return name
+        return default
+
+    def _parse_sample_table(self, text: str) -> list:
+        return list(csv.DictReader(io.StringIO(text), delimiter="\t"))
+
+    def _samples_from_sample_table(self, study_id: str) -> Dict[str, Any]:
+        """Read the study's ISA-Tab sample table (s_<id>.txt).
+
+        /studies/{id}/samples answers HTTP 400 ("The file samples is not a
+        valid TSV or CSV file") for every study: the web service spells this
+        endpoint /studies/{id}/sample and wants the sheet's own filename as
+        `sample_filename` (verified live 2026-12-24, MTBLS1 -> 28 KB of TSV).
+        The public archive copy over ftp.ebi.ac.uk is kept as a second route
+        because that host is not reachable from every network -- it was the
+        only route, which is why this tool answered "Could not read the sample
+        table ... Max retries exceeded" instead of the samples.
         """
         if not re.fullmatch(r"MTBLS\d+", study_id):
             return {"error": f"'{study_id}' is not a MetaboLights study ID like MTBLS1"}
-        url = f"{SAMPLE_TABLE_BASE}/{study_id}/s_{study_id}.txt"
+
+        filename = self._sample_filename(study_id)
+        attempts = []
+
+        api_url = f"{self.base_url}/studies/{study_id}/sample"
         try:
-            response = self.session.get(url, timeout=self.timeout)
+            response = self.session.get(
+                api_url, params={"sample_filename": filename}, timeout=self.timeout
+            )
             response.raise_for_status()
-            rows = list(csv.DictReader(io.StringIO(response.text), delimiter="\t"))
+            rows = self._parse_sample_table(response.text)
+            if not rows:
+                raise ValueError("sample table carried no rows")
         except Exception as e:
-            return {"error": f"Could not read the sample table {url}: {e}"}
+            attempts.append(f"{api_url}?sample_filename={filename}: {e}")
+            rows = None
+            archive_url = f"{SAMPLE_TABLE_BASE}/{study_id}/{filename}"
+            try:
+                response = self.session.get(archive_url, timeout=self.timeout)
+                response.raise_for_status()
+                rows = self._parse_sample_table(response.text)
+                if not rows:
+                    raise ValueError("sample table carried no rows")
+                source_url = archive_url
+                source_note = (
+                    "Samples read from the study's public ISA-Tab sample sheet "
+                    "in the EBI archive"
+                )
+            except Exception as archive_error:
+                attempts.append(f"{archive_url}: {archive_error}")
+                return {
+                    "error": "Could not read the sample table. Tried "
+                    + "; ".join(attempts)
+                }
+        else:
+            source_url = f"{api_url}?sample_filename={filename}"
+            source_note = (
+                "Samples read from the MetaboLights web service sample-sheet "
+                "endpoint (/studies/{id}/sample); the /samples endpoint "
+                "answers HTTP 400 for every study"
+            )
+
         return {
             "samples": rows[:MAX_SAMPLE_ROWS],
             "total_count": len(rows),
-            "url": url,
-            "note": (
-                "Samples read from the study's public ISA-Tab sample sheet "
-                "(the /samples API endpoint is unavailable)"
-            ),
+            "url": source_url,
+            "note": source_note,
         }
 
     def _extract_files_from_study(self, study_id: str) -> Dict[str, Any]:

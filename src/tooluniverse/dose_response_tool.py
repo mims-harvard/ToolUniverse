@@ -16,7 +16,6 @@ from .tool_registry import register_tool
 try:
     import numpy as np
     from scipy.optimize import curve_fit
-    from scipy.stats import pearsonr
 
     HAS_SCIPY = True
 except ImportError:

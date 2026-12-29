@@ -23,7 +23,7 @@ def search_trials_by_disease(tu, disease_name, status_filter=None, phase_filter=
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Biomarker-Specific Search
@@ -41,7 +41,7 @@ def search_trials_by_biomarker(tu, gene_symbol, alteration, disease_name=None, p
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Intervention-Based Search
@@ -58,7 +58,7 @@ def search_trials_by_intervention(tu, drug_name, disease_name=None, page_size=10
 
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Alternative Search (ClinicalTrials_search_studies)
@@ -75,7 +75,7 @@ def search_trials_alternative(tu, condition, intervention=None, limit=10):
         params['intervention'] = intervention
 
     result = tu.tools.ClinicalTrials_search_studies(**params)
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ### Deduplication
@@ -186,7 +186,7 @@ def search_basket_trials(tu, biomarker, page_size=10):
     for query in query_terms:
         result = tu.tools.search_clinical_trials(query_term=query, pageSize=page_size)
         if not isinstance(result, str):
-            all_trials.extend(result.get('studies', []))
+            all_trials.extend(result.get('data', {}).get('studies', []))
 
     return deduplicate_trials([all_trials])
 ```
@@ -198,7 +198,7 @@ def search_expanded_access(tu, drug_name):
     result = tu.tools.search_clinical_trials(query_term=f'{drug_name} expanded access', pageSize=5)
     if isinstance(result, str):
         return []
-    return result.get('studies', [])
+    return result.get('data', {}).get('studies', [])
 ```
 
 ## Parallelization Opportunities
@@ -248,7 +248,7 @@ For each tool call:
 
 ### Pattern 1: Targeted Therapy Matching (Most Common)
 **Input**: "NSCLC patient with EGFR L858R, failed platinum chemotherapy"
-1. Resolve: NSCLC -> EFO_0003060, EGFR -> ENSG00000146648
+1. Resolve: NSCLC -> MONDO_0005233, EGFR -> ENSG00000146648
 2. Search: "non-small cell lung cancer" + "EGFR mutation" + "EGFR L858R"
 3. Filter: Recruiting trials with EGFR molecular requirements
 4. Match: Score trials by EGFR L858R specificity
@@ -258,7 +258,7 @@ For each tool call:
 
 ### Pattern 2: Immunotherapy Selection
 **Input**: "Melanoma, TMB-high, PD-L1 positive, failed ipilimumab"
-1. Resolve: Melanoma -> EFO_0000756
+1. Resolve: Melanoma -> MONDO_0005105
 2. Search: "melanoma" + "TMB" + "PD-L1" + "immunotherapy"
 3. Filter: Trials requiring PD-L1 or TMB testing
 4. Match: Score by TMB/PD-L1 requirements
@@ -278,7 +278,7 @@ For each tool call:
 
 ### Pattern 4: Post-Progression Options
 **Input**: "Breast cancer, failed CDK4/6 inhibitors, ESR1 mutation"
-1. Resolve: Breast cancer -> EFO_0000305, ESR1 -> ENSG00000091831
+1. Resolve: Breast cancer -> MONDO_0004989, ESR1 -> ENSG00000091831
 2. Search: "breast cancer" + "ESR1" + "CDK4/6 resistance"
 3. Filter: Trials for post-CDK4/6 setting
 4. Match: Score by ESR1 mutation and prior treatment requirements

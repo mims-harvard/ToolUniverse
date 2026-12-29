@@ -12,6 +12,7 @@ def OmniPath_get_tf_target_interactions(
     tf_gene: Optional[str | list[Any]] = None,
     target_gene: Optional[str | list[Any]] = None,
     confidence_level: Optional[str] = None,
+    limit: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -28,6 +29,8 @@ def OmniPath_get_tf_target_interactions(
         Target gene symbol to find regulating TFs (e.g., 'CDKN1A', 'BCL2'). Mutually ...
     confidence_level : str
         DoRothEA confidence level filter: A=highest (1-2 sources), B=high (3+ sources...
+    limit : int
+        Return only this many, best curated first; metadata has the total. A well-stu...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +51,7 @@ def OmniPath_get_tf_target_interactions(
             "tf_gene": tf_gene,
             "target_gene": target_gene,
             "confidence_level": confidence_level,
+            "limit": limit,
         }.items()
         if v is not None
     }

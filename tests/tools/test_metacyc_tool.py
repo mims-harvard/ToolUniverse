@@ -13,19 +13,22 @@ class TestMetaCycTool:
     def tool(self):
         """A tool past the BioCyc login.
 
-        Every operation needs a BioCyc account, and since 60d9031b the login
-        runs before argument checks, so the argument tests bypass it here.
+        A BioCyc account is optional -- its web services answer anonymous
+        requests -- but the login still runs before argument checks when
+        credentials are configured, so the argument tests bypass it here.
         """
         tool = MetaCycTool({"timeout": 10})
         with patch.object(tool, "_ensure_login", return_value=None):
             yield tool
 
-    def test_without_credentials_reports_the_account_requirement(self, monkeypatch):
+    def test_without_credentials_the_arguments_are_still_checked(self, monkeypatch):
+        """No account is no reason to stop: BioCyc answers anonymously."""
         monkeypatch.delenv("BIOCYC_EMAIL", raising=False)
         monkeypatch.delenv("BIOCYC_PASSWORD", raising=False)
         result = MetaCycTool({"timeout": 10}).run({"operation": "search_pathways"})
         assert result["status"] == "error"
-        assert "BIOCYC_EMAIL" in result["error"]
+        assert "query" in result["error"]
+        assert "BIOCYC_EMAIL" not in result["error"]
 
     def test_missing_query(self, tool):
         """Test error when query is missing for search."""
@@ -83,7 +86,8 @@ class TestMetaCycToolInterface:
         """Test that MetaCycTool is properly registered."""
         from tooluniverse import ToolUniverse
 
-        # Key-gated tools are only loaded when their credentials are present.
+        # The BioCyc credentials are optional, so these tools load without
+        # them; they are set here only to cover the authenticated path too.
         monkeypatch.setenv("BIOCYC_EMAIL", "test@example.org")
         monkeypatch.setenv("BIOCYC_PASSWORD", "x")
         tu = ToolUniverse()

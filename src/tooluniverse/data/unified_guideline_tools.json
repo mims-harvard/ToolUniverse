@@ -34,7 +34,73 @@
               "type": "array",
               "description": "List of NICE clinical guidelines.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Guideline title as NICE publishes it."
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "NICE page for this guideline. Pass it to NICE_Guideline_Full_Text for the text."
+                  },
+                  "summary": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Short summary from the NICE record or its page, not the guideline text."
+                  },
+                  "content": {
+                    "type": "null",
+                    "description": "Always null. This is a search: it does not read guideline text. The text this row has is in `summary`; for the full guideline use NICE_Guideline_Full_Text with this row's `url`. The key is kept, null, so callers that read it do not break, matching WHO_Guidelines_Search."
+                  },
+                  "date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Last-updated date, or the publication date where NICE reports no update."
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "NICE result or guidance type, e.g. 'Guidance', 'Quality standard'."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'NICE'."
+                  },
+                  "is_guideline": {
+                    "type": "boolean",
+                    "description": "True when `type` names a guideline, quality standard or technology appraisal."
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'Clinical Guidelines', 'Quality Standards' or 'Technology Appraisal', read off `type`."
+                  },
+                  "content_unavailable": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Present only when the summary page was not fetched, saying why (time budget, or the page refused)."
+                  }
+                }
               }
             },
             "metadata": {
@@ -142,7 +208,87 @@
               "type": "array",
               "description": "List of guidelines from PubMed.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "pmid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PubMed ID. The PubMed page is https://pubmed.ncbi.nlm.nih.gov/{pmid}/, also given as `url`."
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Article title, or the book title for NCBI Bookshelf records."
+                  },
+                  "abstract": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Abstract text, empty where PubMed publishes none."
+                  },
+                  "content": {
+                    "type": "null",
+                    "description": "Always null. This is a search: it does not read guideline text. The text this row has is in `abstract`; for the full guideline use PubMed_get_article, or the publisher's site. The key is kept, null, so callers that read it do not break, matching WHO_Guidelines_Search."
+                  },
+                  "authors": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First authors, comma-separated, with ', et al.' when cut; the publisher name for Bookshelf records."
+                  },
+                  "journal": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Journal name as PubMed abbreviates it."
+                  },
+                  "publication_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PubMed publication date, e.g. '2024 Mar 12'."
+                  },
+                  "publication_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "PubMed publication types, e.g. 'Practice Guideline'."
+                  },
+                  "is_guideline": {
+                    "type": "boolean",
+                    "description": "True when one of `publication_types` contains 'guideline'."
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PubMed page for this record."
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bare DOI where PubMed records one, else empty. The resolver link is https://doi.org/{doi}."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'PubMed'."
+                  }
+                }
               }
             },
             "metadata": {
@@ -247,7 +393,94 @@
               "type": "array",
               "description": "List of guidelines from Europe PMC.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Article title."
+                  },
+                  "pmid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PubMed ID where Europe PMC has one."
+                  },
+                  "pmcid": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "PMC ID where the record is in PubMed Central, e.g. 'PMC1234567'."
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bare DOI. The resolver link is https://doi.org/{doi}."
+                  },
+                  "authors": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Europe PMC author string."
+                  },
+                  "journal": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Journal title."
+                  },
+                  "publication_date": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First publication date, YYYY-MM-DD."
+                  },
+                  "publication_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Europe PMC publication types, comma-separated."
+                  },
+                  "abstract": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Abstract as plain text, HTML markup stripped; empty where the record has none."
+                  },
+                  "content": {
+                    "type": "null",
+                    "description": "Always null. This is a search: it does not read guideline text. The text this row has is in `abstract`; for the full guideline use EuropePMC_get_fulltext. The key is kept, null, so callers that read it do not break, matching WHO_Guidelines_Search."
+                  },
+                  "is_guideline": {
+                    "type": "boolean",
+                    "description": "Always true: the query admits only guideline-typed or consensus-titled records."
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Europe PMC page, built from pmid, else pmcid, else doi."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'Europe PMC'."
+                  }
+                }
               }
             },
             "metadata": {
@@ -357,7 +590,80 @@
               "type": "array",
               "description": "List of guidelines from the TRIP Database.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Guideline title as TRIP indexes it."
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Link to the guideline at its publisher."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whatever text this row has: TRIP's own snippet, or text fetched from `url`. Empty for the PDF-only guidelines, which carry `content_unavailable` instead."
+                  },
+                  "content": {
+                    "type": "null",
+                    "description": "Always null. This is a search: it does not read guideline text. The text this row has is in `description`; for the full guideline use the publisher's own page at `url`. The key is kept, null, so callers that read it do not break, matching WHO_Guidelines_Search."
+                  },
+                  "publication": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publishing body or journal."
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "TRIP category for the record."
+                  },
+                  "is_guideline": {
+                    "type": "boolean",
+                    "description": "Always true: non-guideline categories are dropped before this list."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'TRIP Database'."
+                  },
+                  "key_recommendations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Recommendation sentences found in the fetched text. Absent when none were found."
+                  },
+                  "evidence_strength": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Evidence-grade statements found in the fetched text. Absent when none were found."
+                  },
+                  "content_unavailable": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Present when no text could be read, saying why - most often that the guideline is a PDF a search does not read."
+                  }
+                }
               }
             },
             "metadata": {
@@ -431,7 +737,7 @@
   {
     "type": "WHOGuidelinesTool",
     "name": "WHO_Guidelines_Search",
-    "description": "Search WHO (World Health Organization) official clinical guidelines and health recommendations. Provides access to authoritative global health guidelines published by WHO. Searches WHO's curated health-topic pages when the query names a WHO health topic, falling back to the query's first significant word (so 'malaria vaccine' can be answered by the whole malaria topic page), and otherwise searches the WHO IRIS institutional repository for the query term. Each result reports which answered it in 'matched_via', including the topic slug actually used, so a broadened match is visible. Both backends return WHO publications generally, not guidelines only, so 'is_guideline' is set only where the record's title or document type says so -- expect many results with 'is_guideline': false, including on topics where WHO does publish guidance under another name (handbooks, toolkits, operational manuals). A term WHO has no documents for returns an empty list.",
+    "description": "Search WHO (World Health Organization) official clinical guidelines and health recommendations. Provides access to authoritative global health guidelines published by WHO. A query that is only a WHO health topic ('malaria') is answered from WHO's curated page for it. Any narrower query ('malaria vaccine') is searched as a whole in WHO's document repository, IRIS: publications from the topic page whose title has every word of the query come first, then documents with 'guideline' and a word of the query in the title (up to half of the rows), then the other matches. Each result reports where it came from in 'matched_via'. Both backends return WHO publications generally, not guidelines only, so 'is_guideline' is set only where the record's title or document type says so -- expect many results with 'is_guideline': false, including on topics where WHO does publish guidance under another name (handbooks, toolkits, operational manuals). A term WHO has no documents for returns an empty list.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -484,10 +790,8 @@
                     ]
                   },
                   "content": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": "null",
+                    "description": "Always null. WHOGuidelinesTool._result sets it unconditionally and neither backend returns guideline text, so a caller must read `description` and follow `url` for the document itself. This was declared as a string, which it has never been."
                   },
                   "source": {
                     "type": [
@@ -640,7 +944,85 @@
               "type": "array",
               "description": "List of guidelines from OpenAlex.",
               "items": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Work title."
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "First five author names."
+                  },
+                  "institutions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Up to three affiliations of the first three authors."
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "string",
+                      "null"
+                    ],
+                    "description": "Publication year, or 'N/A' where OpenAlex records none."
+                  },
+                  "doi": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Bare DOI, e.g. '10.1001/jama.2024.1'; empty where OpenAlex has none. The resolver link is `url`."
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "https://doi.org/{doi} where there is a DOI, otherwise the OpenAlex landing page (the same string as `openalex_id`, which is the only link such a record has)."
+                  },
+                  "openalex_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "OpenAlex work ID as a URL, e.g. 'https://openalex.org/W2741809807'."
+                  },
+                  "cited_by_count": {
+                    "type": "integer",
+                    "description": "Citations OpenAlex counts for this work."
+                  },
+                  "is_guideline": {
+                    "type": "boolean",
+                    "description": "Always true: rows that match no guideline keyword, concept or topic are dropped before this list."
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "'OpenAlex'."
+                  },
+                  "abstract": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Abstract reconstructed from OpenAlex's inverted index, cut to 500 characters; null where the work has none."
+                  },
+                  "content": {
+                    "type": "null",
+                    "description": "Always null. This is a search: it does not read guideline text. The text this row has is in `abstract`; for the full guideline use the publisher's own page at `url`. The key is kept, null, so callers that read it do not break, matching WHO_Guidelines_Search."
+                  }
+                }
               }
             },
             "metadata": {

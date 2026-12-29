@@ -70,7 +70,7 @@
       },
       "required": ["drug_name"]
     },
-    "fields": {"operation": "resolve_drug"},
+    "fields": {"operation": "resolve_drug", "drug_name_params": ["drug_name"]},
     "return_schema": {
       "oneOf": [
         {

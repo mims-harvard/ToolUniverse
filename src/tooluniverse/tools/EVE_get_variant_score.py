@@ -14,7 +14,7 @@ def EVE_get_variant_score(
     pos: Optional[int] = None,
     ref: Optional[str] = None,
     alt: Optional[str] = None,
-    species: Optional[str] = "human",
+    species: Optional[str | int] = "human",
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -35,8 +35,8 @@ def EVE_get_variant_score(
         Reference allele
     alt : str
         Alternate allele
-    species : str
-        Species (default: human)
+    species : str | int
+        Species (default: human). Common name ('human'), scientific name ('Homo sapie...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

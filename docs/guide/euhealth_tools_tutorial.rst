@@ -64,13 +64,13 @@ To enable embedding/hybrid search in Codex, configure the MCP server:
    [mcp_servers.tooluniverse]
    command = "/path/to/your/.venv/bin/tooluniverse-smcp-stdio"
    args = []
-   env = {
-     "AZURE_OPENAI_API_KEY" = "your-key-here",
-     "AZURE_OPENAI_ENDPOINT" = "https://your-endpoint.openai.azure.com",
-     "EMBED_PROVIDER" = "azure",
-     "EMBED_MODEL" = "text-embedding-3-small",
-     "OPENAI_API_VERSION" = "2024-12-01-preview"
-   }
+
+   [mcp_servers.tooluniverse.env]
+   AZURE_OPENAI_API_KEY = "your-key-here"
+   AZURE_OPENAI_ENDPOINT = "https://your-endpoint.openai.azure.com"
+   EMBED_PROVIDER = "azure"
+   EMBED_MODEL = "text-embedding-3-small"
+   OPENAI_API_VERSION = "2024-12-01-preview"
 
 3. Restart Codex.
 

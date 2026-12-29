@@ -27,7 +27,7 @@ def CellModelPassports_get_model_datafiles(
     model_id : str
         Sanger model accession (SIDM...), e.g. 'SIDM00001'. Use this OR model_name.
     model_name : str
-        Cell-line / organoid name to resolve via the API name search, e.g. 'MEC-1'. A...
+        Cell-line / organoid name to resolve via the API name search, e.g. 'MEC-1'. M...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

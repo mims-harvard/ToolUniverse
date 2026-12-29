@@ -28,7 +28,7 @@ def download_file(
     url : str
         HTTP or HTTPS URL to download from (e.g., https://example.com/file.txt)
     output_path : str
-        Optional path to save the file. If not specified, file will be saved to syste...
+        Optional path to save the file. If not specified, it is saved in a new folder...
     timeout : int
         Request timeout in seconds
     return_content : bool

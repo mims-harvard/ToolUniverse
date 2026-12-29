@@ -118,6 +118,7 @@ Configure ToolFinderLLM to use OpenRouter models:
     
     # Register and use (requires OPENROUTER_API_KEY)
     tu.register_custom_tool(ToolFinderLLM, tool_config=tool_finder_config)
+    # noqa: skill-call -- the name this custom tool is registered under
     result = tu.run({"name": "Tool_Finder_OpenRouter", "arguments": {
         "description": "tools for protein analysis",
         "limit": 5

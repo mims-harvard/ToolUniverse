@@ -10,31 +10,10 @@ biological study information.
 """
 
 import requests
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from .base_tool import BaseTool
+from .lazy_markitdown import MARKITDOWN_AVAILABLE, MarkItDown
 from .tool_registry import register_tool
-
-
-def _iter_file_dicts(entries):
-    """Yield file dicts from a BioStudies "files" value of any nesting depth.
-
-    BioStudies nests a subsection's file entries one level deeper as a list of
-    lists ("files": [[{...}, {...}]]), so a plain isinstance(entry, dict) check
-    skipped every file.
-    """
-    for entry in entries:
-        if isinstance(entry, dict):
-            yield entry
-        elif isinstance(entry, list):
-            yield from _iter_file_dicts(entry)
-
-
-try:
-    from markitdown import MarkItDown
-
-    MARKITDOWN_AVAILABLE = True
-except ImportError:
-    MARKITDOWN_AVAILABLE = False
 
 
 @register_tool("BioStudiesRESTTool")
@@ -77,8 +56,15 @@ class BioStudiesRESTTool(BaseTool):
         elif tool_name == "biostudies_get_study_files":
             accession = args.get("accession", "")
             if accession:
-                # Note: files endpoint doesn't exist, we get files from study details
-                return f"{self.base_url}/studies/{accession}"
+                # The study record is NOT the file manifest. A study whose files
+                # are described by a file list (every BioImage Archive S-BIAD
+                # study, among others) carries no file entries in its sections
+                # at all, so reading them returned an empty list as a fact:
+                # measured 2026-12-28, S-BIAD144 has 223 files and answered 0,
+                # S-BIAD570 118 and answered 0, S-BIAD1024 52 and answered 0.
+                # /files/{accession} is the manifest endpoint, with its own
+                # recordsTotal, and it covers the section-file studies too.
+                return f"{self.base_url}/files/{accession}"
 
         elif tool_name == "biostudies_search_by_collection":
             # Collection goes in URL path per API docs: /api/v1/{collection}/search
@@ -119,7 +105,136 @@ class BioStudiesRESTTool(BaseTool):
             if "sortOrder" in args:
                 params["sortOrder"] = args["sortOrder"]
 
+        elif tool_name == "biostudies_get_study_files":
+            # /files/{accession} pages with DataTables-style start/length.
+            params["start"] = self._file_offset(args)
+            params["length"] = self._file_limit(args)
+
         return params
+
+    @staticmethod
+    def _file_limit(args: Dict[str, Any]) -> int:
+        value = args.get("limit")
+        if value is None:
+            return 100
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("limit must be an integer between 1 and 500")
+        if not 1 <= value <= 500:
+            raise ValueError("limit must be an integer between 1 and 500")
+        return value
+
+    @staticmethod
+    def _file_offset(args: Dict[str, Any]) -> int:
+        value = args.get("offset")
+        if value is None:
+            return 0
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("offset must be a non-negative integer")
+        return value
+
+    @staticmethod
+    def _file_record(row: Dict[str, Any]) -> Dict[str, Any]:
+        """One /files row as a {path, size, type, attributes} record.
+
+        Everything beyond the structural columns is a per-file annotation the
+        depositor attached (staining, treatment, channels, figure number...),
+        which the study-section reading used to surface as ``attributes``.
+        """
+        structural = {"Name", "Size", "Section", "path", "type", "size"}
+        attributes = [
+            {"name": key, "value": str(value)}
+            for key, value in row.items()
+            if key not in structural and value not in (None, "")
+        ]
+        return {
+            "path": row.get("path") or row.get("Name") or "",
+            "name": row.get("Name"),
+            "size": row.get("size") if row.get("size") is not None else row.get("Size"),
+            "type": row.get("type") or row.get("file_type") or "",
+            "section": row.get("Section"),
+            "attributes": attributes,
+        }
+
+    def _study_file_count(self, accession: str):
+        """What /studies/{accession}/info says, so "no files" can be checked.
+
+        BioStudies answers /files/<unknown accession> with HTTP 200 and
+        ``recordsTotal: 0``, which is the same body as a real study with no
+        files. /studies/<unknown>/info answers ``{}``, so the two can be told
+        apart. Returns (study_exists, declared_file_count), or (None, None) when
+        the probe itself fails.
+        """
+        try:
+            response = self.session.get(
+                f"{self.base_url}/studies/{accession}/info", timeout=self.timeout
+            )
+            if response.status_code == 404:
+                return False, None
+            response.raise_for_status()
+            info = response.json()
+        except Exception:
+            return None, None
+        if not isinstance(info, dict) or not info:
+            return False, None
+        count = info.get("files")
+        return True, count if isinstance(count, int) else None
+
+    def _files_from_manifest(
+        self, data: Any, params: Dict[str, Any], url: str, accession: str = ""
+    ) -> Dict[str, Any]:
+        """Shape the /files/{accession} answer, disclosing the page it is."""
+        rows = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            rows = []
+        files = [self._file_record(row) for row in rows if isinstance(row, dict)]
+
+        total = data.get("recordsTotal") if isinstance(data, dict) else None
+        filtered = data.get("recordsFiltered") if isinstance(data, dict) else None
+        paging_total = filtered if isinstance(filtered, int) else total
+        start = params.get("start", 0)
+        has_more = bool(
+            isinstance(paging_total, int) and start + len(files) < paging_total
+        )
+        metadata = {
+            "source": "EBI BioStudies file manifest (/files/{accession})",
+            "records_total": total,
+            "records_filtered": filtered,
+            "returned": len(files),
+            "offset": start,
+            "limit": params.get("length"),
+            "has_more": has_more,
+            "truncated": has_more or start > 0,
+            "next_offset": start + len(files) if has_more and files else None,
+        }
+
+        if not files and start == 0 and accession:
+            exists, declared = self._study_file_count(accession)
+            if exists is False:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"No BioStudies study with accession '{accession}'. An "
+                        "accession it does not hold is answered with an empty file "
+                        "manifest, not an error, so this was checked against "
+                        "/studies/{accession}/info."
+                    ),
+                    "url": url,
+                }
+            metadata["study_exists"] = exists
+            metadata["declared_file_count"] = declared
+            if isinstance(declared, int) and declared > 0:
+                metadata["warning"] = (
+                    f"BioStudies reports {declared} files for {accession} but its "
+                    "file manifest returned none; the manifest may be rebuilding."
+                )
+
+        return {
+            "status": "success",
+            "data": files,
+            "count": len(files),
+            "url": url,
+            "metadata": metadata,
+        }
 
     def _convert_html_to_markdown(self, html_content: str, url: str) -> str:
         """Convert HTML content to Markdown using markitdown"""
@@ -156,6 +271,17 @@ class BioStudiesRESTTool(BaseTool):
                         "status": "error",
                         "error": "page must be a positive 1-based integer",
                     }
+            if tool_name == "biostudies_get_study_files":
+                if not arguments.get("accession"):
+                    return {
+                        "status": "error",
+                        "error": "accession is required, e.g. 'S-BIAD144'",
+                    }
+                try:
+                    self._file_limit(arguments)
+                    self._file_offset(arguments)
+                except ValueError as exc:
+                    return {"status": "error", "error": str(exc)}
             url = self._build_url(arguments)
             params = self._build_params(arguments)
 
@@ -222,14 +348,12 @@ class BioStudiesRESTTool(BaseTool):
                     }
 
                 elif tool_name == "biostudies_get_study_files":
-                    # Extract file list from response
-                    files = self._extract_files(data)
-                    return {
-                        "status": "success",
-                        "data": files,
-                        "count": len(files),
-                        "url": response.url,
-                    }
+                    return self._files_from_manifest(
+                        data,
+                        params,
+                        response.url,
+                        accession=str(arguments.get("accession", "")),
+                    )
 
                 else:
                     # Generic response
@@ -292,64 +416,3 @@ class BioStudiesRESTTool(BaseTool):
                 "error": f"Unexpected error: {str(e)}",
                 "url": url if "url" in locals() else None,
             }
-
-    def _extract_files(self, data: Any) -> list:
-        """Extract file list from BioStudies response"""
-        files = []
-
-        if isinstance(data, dict):
-            # If data has a section, extract files from it
-            if "section" in data:
-                files = self._extract_files_from_section(data["section"])
-            # If data has direct files array
-            elif "files" in data and isinstance(data["files"], list):
-                for file_obj in _iter_file_dicts(data["files"]):
-                    files.append(
-                        {
-                            "path": file_obj.get("path", file_obj.get("name", "")),
-                            "size": file_obj.get("size", 0),
-                            "type": file_obj.get("type", ""),
-                            "attributes": file_obj.get("attributes", []),
-                        }
-                    )
-        elif isinstance(data, list):
-            # If data is directly a list of files
-            for file_obj in data:
-                if isinstance(file_obj, dict):
-                    files.append(
-                        {
-                            "path": file_obj.get("path", file_obj.get("name", "")),
-                            "size": file_obj.get("size", 0),
-                            "type": file_obj.get("type", ""),
-                        }
-                    )
-
-        return files
-
-    def _extract_files_from_section(self, section: Dict[str, Any]) -> list:
-        """Extract files from a BioStudies section (recursive)"""
-        files = []
-
-        # Add files from current section
-        if "files" in section and isinstance(section["files"], list):
-            for file_obj in _iter_file_dicts(section["files"]):
-                files.append(
-                    {
-                        "path": file_obj.get("path", file_obj.get("name", "")),
-                        "size": file_obj.get("size", 0),
-                        "type": file_obj.get("type", ""),
-                        "attributes": file_obj.get("attributes", []),
-                    }
-                )
-
-        # Recursively extract from subsections
-        if "subsections" in section and isinstance(section["subsections"], list):
-            for subsection_group in section["subsections"]:
-                if isinstance(subsection_group, list):
-                    for subsection in subsection_group:
-                        if isinstance(subsection, dict):
-                            files.extend(self._extract_files_from_section(subsection))
-                elif isinstance(subsection_group, dict):
-                    files.extend(self._extract_files_from_section(subsection_group))
-
-        return files

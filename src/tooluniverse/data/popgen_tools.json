@@ -353,7 +353,7 @@
   {
     "name": "PopGen_haplotype_count",
     "type": "PopGenTool",
-    "description": "Estimate distinct haplotypes after recombination across generations for a region with multiple biallelic SNPs. Reports maximum theoretical haplotypes (2^n), expected crossovers per gamete, probability of at least one recombination event, and estimated haplotype diversity based on LD decay. Useful for understanding recombination impact on genetic variation.",
+    "description": "Haplotypes that recombination can create in a region with several biallelic SNPs, starting from two founder haplotypes. Always reports the maximum (2^n), the expected crossovers per gamete and the probability of at least one recombination. Give population_size to also get the expected number of different haplotypes, from a seeded random-mating simulation, and the bound min(2^n, 2 x population_size); without it that number is null. For theory and teaching; it does not infer haplotypes from genotypes.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -376,6 +376,13 @@
         "recomb_rate": {
           "type": "number",
           "description": "Per-adjacent-interval recombination rate [0, 1] per generation (default 0.5)"
+        },
+        "population_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of diploid individuals, e.g. 100. Needed for estimated_distinct_haplotypes. Large inputs (2 x population_size x n_snps x (generations + 1) above 8 million) get only the upper bound."
         }
       },
       "required": [
@@ -394,7 +401,27 @@
                   "type": "integer"
                 },
                 "estimated_distinct_haplotypes": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Mean number of different haplotypes in the simulated population, e.g. 45.8. Null when population_size is missing or the simulation would be too large; note says which."
+                },
+                "population_size": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "max_possible_haplotypes": {
+                  "type": "integer",
+                  "description": "min(2^n_snps, 2 x population_size), or 2^n_snps without a population size."
+                },
+                "simulation_runs": {
                   "type": "integer"
+                },
+                "note": {
+                  "type": "string"
                 },
                 "p_at_least_one_recombination": {
                   "type": "number"
@@ -464,7 +491,8 @@
         "operation": "haplotype_count",
         "n_snps": 5,
         "generations": 3,
-        "recomb_rate": 0.5
+        "recomb_rate": 0.5,
+        "population_size": 100
       }
     ],
     "fields": {

@@ -25,6 +25,8 @@ No authentication required for public metadata.
 import requests
 from typing import Dict, Any, List
 from .base_tool import BaseTool
+from .http_utils import split_timeout
+from .species_forms import TAXID, species_params
 from .tool_registry import register_tool
 
 DDBJ_BASE_URL = "https://ddbj.nig.ac.jp/search/entry"
@@ -188,9 +190,11 @@ class DDBJTool(BaseTool):
 
     def __init__(self, tool_config: Dict[str, Any]):
         super().__init__(tool_config)
-        self.timeout = tool_config.get("timeout", 60)
+        # DDBJ answers in about a second.
+        self.timeout = tool_config.get("timeout", 30)
         self.operation = tool_config.get("fields", {}).get("operation", "get_entry")
 
+    @species_params(organism_taxid=TAXID)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Execute the DDBJ API call."""
         try:
@@ -248,7 +252,7 @@ class DDBJTool(BaseTool):
             }
 
         url = f"{DDBJ_BASE_URL}/{entry_type}/{accession}.json"
-        response = requests.get(url, timeout=self.timeout)
+        response = requests.get(url, timeout=split_timeout(self.timeout))
         if response.status_code == 404:
             return {
                 "status": "error",
@@ -407,7 +411,7 @@ class DDBJTool(BaseTool):
             params["organism"] = str(organism).strip()
 
         response = requests.get(
-            f"{DDBJ_SEARCH_URL}/{entry_type}", params=params, timeout=self.timeout
+            f"{DDBJ_SEARCH_URL}/{entry_type}", params=params, timeout=split_timeout(self.timeout)
         )
         response.raise_for_status()
         payload = response.json()

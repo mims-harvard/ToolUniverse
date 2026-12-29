@@ -1,7 +1,7 @@
 """
 FDA_OrangeBook_get_te_code
 
-Get therapeutic equivalence (TE) codes for drug products. AB=bioequivalent/substitutable, AT=topi...
+Get therapeutic equivalence (TE) codes for drug products, from every matching Drugs@FDA applicati...
 """
 
 from typing import Any, Optional, Callable
@@ -12,13 +12,15 @@ def FDA_OrangeBook_get_te_code(
     operation: Optional[str] = "get_te_code",
     brand_name: Optional[str] = None,
     generic_name: Optional[str] = None,
+    limit: Optional[int] = 50,
+    offset: Optional[int] = 0,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Get therapeutic equivalence (TE) codes for drug products. AB=bioequivalent/substitutable, AT=topi...
+    Get therapeutic equivalence (TE) codes for drug products, from every matching Drugs@FDA applicati...
 
     Parameters
     ----------
@@ -28,6 +30,10 @@ def FDA_OrangeBook_get_te_code(
         Brand name to check TE codes
     generic_name : str
         Generic name to check TE codes
+    limit : int
+        Products to list. Default 50.
+    offset : int
+        Products to skip; use next_offset while has_more is true.
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -48,6 +54,8 @@ def FDA_OrangeBook_get_te_code(
             "operation": operation,
             "brand_name": brand_name,
             "generic_name": generic_name,
+            "limit": limit,
+            "offset": offset,
         }.items()
         if v is not None
     }

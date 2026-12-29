@@ -94,8 +94,36 @@ print("Loading ToolUniverse...")
 t0 = time.time()
 
 from tooluniverse import ToolUniverse
+
+
+def fail_on_tool_error(tu):
+    """Make a tool error a failure instead of a passing answer.
+
+    A ToolUniverse tool reports an error as a value, so a check like
+    ``result is not None`` or ``"data" in result`` counts a failed call as a
+    pass. This wraps the one method every call path goes through and turns an
+    error answer into an exception, which this script already reports.
+    """
+    inner = tu.run_one_function
+
+    def checked(function_call, *args, **kwargs):
+        result = inner(function_call, *args, **kwargs)
+        name = (
+            function_call.get("name", "tool")
+            if isinstance(function_call, dict)
+            else "tool"
+        )
+        if isinstance(result, dict) and result.get("status") == "error":
+            raise AssertionError(f"{name} returned an error: {result.get('error')}")
+        return result
+
+    tu.run_one_function = checked
+    return tu
+
+
 tu = ToolUniverse()
 tu.load_tools()
+fail_on_tool_error(tu)
 print(f"Loaded {len(tu.all_tool_dict)} tools in {time.time()-t0:.1f}s")
 print()
 
@@ -129,8 +157,7 @@ def test_resolve_compound_pubchem():
     """Test PubChem CID resolution for metformin."""
     r = tu.tools.PubChem_get_CID_by_compound_name(name="metformin")
     assert_not_none(r)
-    assert_in('IdentifierList', r)
-    cids = r['IdentifierList']['CID']
+    cids = r['data']['IdentifierList']['CID']
     assert_gt(len(cids), 0, "No CID for metformin")
     RESOLVED['metformin_cid'] = cids[0]
 
@@ -293,7 +320,7 @@ def test_disease_targets_opentargets():
     """Test disease target identification from OpenTargets."""
     disease_id = RESOLVED.get('alzheimer_id', 'MONDO_0004975')
     r = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
-        efoId=disease_id, limit=30
+        efoId=disease_id, size=30
     )
     assert_not_none(r)
     assert_in('data', r)
@@ -311,11 +338,11 @@ def test_disease_drugs_opentargets():
     """Test disease-associated drugs from OpenTargets."""
     disease_id = RESOLVED.get('alzheimer_id', 'MONDO_0004975')
     r = tu.tools.OpenTargets_get_associated_drugs_by_disease_efoId(
-        efoId=disease_id, size=10
+        efoId=disease_id
     )
     assert_not_none(r)
     assert_in('data', r)
-    drugs = r['data']['disease']['knownDrugs']
+    drugs = r['data']['disease']['drugAndClinicalCandidates']
     assert_gt(drugs['count'], 0, "No drugs investigated for Alzheimer")
     NETWORK_DATA['alzheimer_drugs'] = drugs['rows']
 
@@ -347,7 +374,7 @@ def test_drug_indications():
     """Test drug indication retrieval."""
     chembl_id = RESOLVED.get('metformin_chembl', 'CHEMBL1431')
     r = tu.tools.OpenTargets_get_drug_indications_by_chemblId(
-        chemblId=chembl_id, size=20
+        chemblId=chembl_id,
     )
     assert_not_none(r)
     assert_in('data', r)
@@ -383,7 +410,8 @@ def test_string_ppi():
     """Test STRING protein-protein interaction retrieval."""
     genes = NETWORK_DATA.get('alzheimer_genes', ['PSEN1', 'APP', 'APOE'])[:5]
     r = tu.tools.STRING_get_interaction_partners(
-        protein_ids=genes, species=9606, limit=20
+        # One string; the proteins are separated by a carriage return.
+        identifiers="\r".join(genes), species=9606, limit=20
     )
     assert_not_none(r)
     assert_isinstance(r, dict)
@@ -401,16 +429,16 @@ def test_string_ppi():
 
 def test_string_network():
     """Test STRING network retrieval."""
-    genes = NETWORK_DATA.get('alzheimer_genes', ['PSEN1', 'APP', 'APOE'])[:5]
-    r = tu.tools.STRING_get_network(protein_ids=genes, species=9606)
-    assert_not_none(r)
+    genes = NETWORK_DATA.get("alzheimer_genes", ["PSEN1", "APP", "APOE"])[:5]
+    r = tu.tools.STRING_get_network(identifiers="\r".join(genes), species=9606)
+    assert_gt(len(r["data"]), 0, "No STRING network")
 
 
 def test_opentargets_ppi():
     """Test OpenTargets target interactions (PPI)."""
     ensembl_id = RESOLVED.get('psen1_ensembl', 'ENSG00000080815')
     r = tu.tools.OpenTargets_get_target_interactions_by_ensemblID(
-        ensemblId=ensembl_id, size=10
+        ensemblId=ensembl_id,
     )
     assert_not_none(r)
     assert_in('data', r)
@@ -431,9 +459,11 @@ def test_drug_disease_clinical_trials():
         query_term="metformin", condition="Alzheimer", pageSize=5
     )
     assert_not_none(r)
-    assert_in('studies', r)
-    assert_gt(len(r['studies']), 0, "No clinical trials for metformin + Alzheimer")
-    NETWORK_DATA['metformin_alzheimer_trials'] = r['studies']
+    assert_in("studies", r["data"])
+    assert_gt(
+        len(r["data"]["studies"]), 0, "No clinical trials for metformin + Alzheimer"
+    )
+    NETWORK_DATA["metformin_alzheimer_trials"] = r["data"]["studies"]
 
 
 def test_ctd_chemical_diseases():
@@ -445,7 +475,7 @@ def test_ctd_chemical_diseases():
         if isinstance(data, list):
             assert_gt(len(data), 0, "No CTD chemical-disease data")
             # Check for therapeutic entries
-            therapeutic = [d for d in data if d.get('DirectEvidence') == 'therapeutic']
+            therapeutic = [d for d in data if d.get('direct_evidence') == 'therapeutic']
             assert_gt(len(therapeutic), 0, "No therapeutic CTD entries for metformin")
 
 
@@ -455,7 +485,7 @@ def test_pubmed_comention():
         query="metformin Alzheimer disease", max_results=10
     )
     assert_not_none(r)
-    assert_isinstance(r, list)
+    r = r["data"]
     assert_gt(len(r), 0, "No PubMed papers for metformin + Alzheimer")
     # Verify structure
     first = r[0]
@@ -468,7 +498,8 @@ def test_target_disease_evidence():
     """Test OpenTargets target-disease evidence."""
     disease_id = RESOLVED.get('alzheimer_id', 'MONDO_0004975')
     r = tu.tools.OpenTargets_target_disease_evidence(
-        efoId=disease_id, ensemblId='ENSG00000080815'  # PSEN1
+        efoId=disease_id,
+        ensemblId="ENSG00000080815",  # PSEN1
     )
     assert_not_none(r)
 
@@ -639,16 +670,19 @@ def test_repurposing_candidates_for_disease():
         ensembl = target['target']['id']
         # Find drugs for this target
         r = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-            ensemblId=ensembl, size=5
+            ensemblId=ensembl
         )
         if r and 'data' in r:
-            drugs_data = r['data']['target'].get('knownDrugs', {})
-            for drug_row in drugs_data.get('rows', []):
+            drugs_data = r['data']['target'].get('drugAndClinicalCandidates', {})
+            for drug_row in drugs_data.get('rows', [])[:5]:
+                drug = drug_row['drug']
+                mechanisms = (drug.get('mechanismsOfAction') or {}).get('rows') or [{}]
                 candidates.append({
-                    'drug': drug_row['drug']['name'],
+                    'drug': drug['name'],
                     'target': gene,
-                    'phase': drug_row.get('phase', 0),
-                    'mechanism': drug_row.get('mechanismOfAction', 'unknown')
+                    # furthest stage for any disease, not for the one asked about
+                    'stage': drug.get('maximumClinicalStage'),
+                    'mechanism': mechanisms[0].get('mechanismOfAction', 'unknown')
                 })
 
     assert_gt(len(candidates), 0, "No repurposing candidates found")
@@ -746,10 +780,10 @@ def test_aspirin_disease_coverage():
     """Test aspirin target coverage across diseases."""
     chembl_id = RESOLVED.get('aspirin_chembl', 'CHEMBL25')
     r = tu.tools.OpenTargets_get_associated_diseases_by_drug_chemblId(
-        chemblId=chembl_id, size=30
+        chemblId=chembl_id
     )
     assert_not_none(r)
-    diseases = r['data']['drug']['linkedDiseases']
+    diseases = r['data']['drug']['indications']
     assert_gt(diseases['count'], 10, "Aspirin should be linked to many diseases")
 
 
@@ -798,7 +832,7 @@ print("-" * 70)
 def test_faers_adverse_events():
     """Test FAERS adverse event reports for metformin."""
     r = tu.tools.FAERS_search_reports_by_drug_and_reaction(
-        drug_name="metformin", limit=10
+        medicinalproduct="metformin", reactionmeddrapt="lactic acidosis", limit=10
     )
     assert_not_none(r)
 
@@ -807,11 +841,9 @@ def test_faers_death_reports():
     """Test FAERS death-related reports for metformin."""
     r = tu.tools.FAERS_count_death_related_by_drug(medicinalproduct="metformin")
     assert_not_none(r)
-    assert_isinstance(r, list)
-    assert_gt(len(r), 0, "No FAERS death data for metformin")
-    # Should have alive and death counts
-    terms = [item['term'] for item in r]
-    assert_true('death' in terms or 'alive' in terms, "No death/alive terms in FAERS")
+    assert_gt(len(r["results"]), 0, "No FAERS death data for metformin")
+    terms = [item['term'] for item in r["results"]]
+    assert_in('death criterion met', terms)
 
 
 def test_faers_disproportionality():
@@ -819,7 +851,7 @@ def test_faers_disproportionality():
     r = tu.tools.FAERS_calculate_disproportionality(
         operation="calculate_disproportionality",
         drug_name="metformin",
-        adverse_event="lactic acidosis"
+        adverse_event="lactic acidosis",
     )
     assert_not_none(r)
     assert_isinstance(r, dict)
@@ -899,7 +931,7 @@ def test_clinical_trial_details():
         r = tu.tools.search_clinical_trials(
             query_term="metformin", condition="Alzheimer", pageSize=3
         )
-        trials = r.get('studies', [])
+        trials = r.get("data", {}).get("studies", [])
 
     if trials:
         nct_id = trials[0]['NCT ID']
@@ -913,7 +945,7 @@ def test_literature_evidence_pubmed():
         query="metformin Alzheimer disease repurposing", max_results=20
     )
     assert_not_none(r)
-    assert_isinstance(r, list)
+    r = r["data"]
     assert_gt(len(r), 0, "No PubMed papers found")
     # Check article structure
     for article in r[:3]:
@@ -931,15 +963,20 @@ def test_literature_evidence_europepmc():
 
 def test_pharmacogenomics_evidence():
     """Test PharmGKB pharmacogenomics data."""
-    r = tu.tools.PharmGKB_get_drug_details(drug_name="metformin")
+    # drug_id is a PharmGKB Chemical ID (metformin is PA450395), not a name.
+    found = tu.tools.PharmGKB_search_drugs(query="metformin")
+    ids = [d.get("id") for d in (found.get("data") or []) if d.get("id")]
+    assert ids, "PharmGKB found no chemical id for metformin"
+    r = tu.tools.PharmGKB_get_drug_details(drug_id=ids[0])
     assert_not_none(r)
+    assert r.get("status") != "error", f"PharmGKB_get_drug_details: {r.get('error')}"
 
 
 def test_opentargets_publications():
     """Test OpenTargets publication data for drug."""
     chembl_id = RESOLVED.get('metformin_chembl', 'CHEMBL1431')
     r = tu.tools.OpenTargets_get_publications_by_drug_chemblId(
-        chemblId=chembl_id, size=10
+        entityId=chembl_id,
     )
     assert_not_none(r)
 
@@ -976,8 +1013,8 @@ def test_statin_inflammation():
     # Should include HMGCR inhibitor
     mech_names = [m['mechanismOfAction'] for m in mechanisms]
     assert_true(
-        any('hmg' in m.lower() or 'reductase' in m.lower() for m in mech_names),
-        f"Expected HMG-CoA reductase inhibition, got: {mech_names}"
+        any("hmg" in m.lower() or "reductase" in m.lower() for m in mech_names),
+        f"Expected HMG-CoA reductase inhibition, got: {mech_names}",
     )
 
 
@@ -985,12 +1022,12 @@ def test_statin_diseases():
     """Test statin associated diseases (looking for inflammation)."""
     chembl_id = RESOLVED.get('atorvastatin_chembl', 'CHEMBL1487')
     r = tu.tools.OpenTargets_get_associated_diseases_by_drug_chemblId(
-        chemblId=chembl_id, size=30
+        chemblId=chembl_id
     )
     assert_not_none(r)
-    diseases = r['data']['drug']['linkedDiseases']['rows']
+    diseases = r['data']['drug']['indications']['rows']
     assert_gt(len(diseases), 5, "Expected many diseases for atorvastatin")
-    disease_names = [d['name'].lower() for d in diseases]
+    disease_names = [d['disease']['name'].lower() for d in diseases]
     # Statins are investigated for many conditions beyond hypercholesterolemia
     assert_gt(len(disease_names), 5, "Atorvastatin should have diverse indications")
 
@@ -1008,8 +1045,8 @@ def test_rapamycin_mechanism():
         for t in m.get('targets', []):
             all_targets.append(t.get('approvedSymbol', ''))
     assert_true(
-        'MTOR' in all_targets or 'FKBP1A' in all_targets,
-        f"Expected MTOR or FKBP1A in targets, got: {all_targets}"
+        "MTOR" in all_targets or "FKBP1A" in all_targets,
+        f"Expected MTOR or FKBP1A in targets, got: {all_targets}",
     )
 
 
@@ -1036,8 +1073,11 @@ def test_rapamycin_mtor_pathway():
     # Check for mTOR-related pathways
     pathway_names = [p['name'].lower() for p in pathways[:20]]
     assert_true(
-        any('mtor' in name or 'pi3k' in name or 'signaling' in name for name in pathway_names),
-        f"Expected mTOR-related pathways, got: {pathway_names[:5]}"
+        any(
+            "mtor" in name or "pi3k" in name or "signaling" in name
+            for name in pathway_names
+        ),
+        f"Expected mTOR-related pathways, got: {pathway_names[:5]}",
     )
 
 
@@ -1054,7 +1094,7 @@ def test_disease_to_compound_mode():
 
     # Get disease targets
     targets = tu.tools.OpenTargets_get_associated_targets_by_disease_efoId(
-        efoId=lupus_id, limit=10
+        efoId=lupus_id, size=10
     )
     assert_not_none(targets)
     target_rows = targets['data']['disease']['associatedTargets']['rows']
@@ -1063,7 +1103,7 @@ def test_disease_to_compound_mode():
     # Get drugs for top target
     top_target = target_rows[0]['target']['id']
     drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId=top_target, size=5
+        ensemblId=top_target,
     )
     assert_not_none(drugs)
 
@@ -1077,29 +1117,31 @@ def test_target_centric_mode():
 
     # Get drugs targeting EGFR
     drugs = tu.tools.OpenTargets_get_associated_drugs_by_target_ensemblID(
-        ensemblId=egfr_id, size=10
+        ensemblId=egfr_id
     )
     assert_not_none(drugs)
     assert_gt(
-        drugs['data']['target']['knownDrugs']['count'], 10,
-        "EGFR should have many drugs"
+        drugs["data"]["target"]["drugAndClinicalCandidates"]["count"],
+        10,
+        "EGFR should have many drugs",
     )
 
     # Get PPI neighbors
     ppi = tu.tools.OpenTargets_get_target_interactions_by_ensemblID(
-        ensemblId=egfr_id, size=10
+        ensemblId=egfr_id,
     )
     assert_not_none(ppi)
     assert_gt(
-        ppi['data']['target']['interactions']['count'], 0,
-        "EGFR should have PPI interactions"
+        ppi["data"]["target"]["interactions"]["count"],
+        0,
+        "EGFR should have PPI interactions",
     )
 
 
 def test_edge_case_novel_target():
     """Test edge case: less-studied target (Tdark)."""
     # Try a less common gene
-    r = tu.tools.Pharos_get_target(target_name="GPR151")
+    r = tu.tools.Pharos_get_target(gene="GPR151")
     assert_not_none(r)  # Should return something even for less-studied targets
 
 
@@ -1177,7 +1219,7 @@ def test_scoring_clinical_evidence():
         r = tu.tools.search_clinical_trials(
             query_term="metformin", condition="Alzheimer", pageSize=5
         )
-        if r and r.get('studies'):
+        if r and r.get("data", {}).get("studies"):
             score = 15
         else:
             score = 5  # Preclinical only
@@ -1209,12 +1251,12 @@ def test_scoring_safety():
     # Metformin is FDA-approved with known safety
     score = 7  # Known manageable AEs (lactic acidosis warning but rare)
 
-    # Check black box
+    # Check black box and withdrawal; drugWarnings is left out when there are none
     chembl_id = RESOLVED.get('metformin_chembl', 'CHEMBL1431')
     r = tu.tools.OpenTargets_get_drug_blackbox_status_by_chembl_ID(chemblId=chembl_id)
     if r and isinstance(r, dict):
-        has_bbox = r.get('data', {}).get('drug', {}).get('hasBeenWithdrawn', False)
-        if has_bbox:
+        warnings = r.get('data', {}).get('drug', {}).get('drugWarnings') or []
+        if any(w.get('warningType') in ('Black Box Warning', 'Withdrawn') for w in warnings):
             score = max(score - 3, 0)
 
     assert_true(0 <= score <= 10, f"Safety score out of range: {score}")
@@ -1302,8 +1344,9 @@ def test_full_pipeline_aspirin_polypharmacology():
     assert_true('aspirin_targets' in NETWORK_DATA, "Missing aspirin targets")
     # Aspirin should have multiple targets (polypharmacology)
     assert_gt(
-        len(NETWORK_DATA.get('aspirin_targets', [])), 1,
-        "Aspirin should have multiple targets"
+        len(NETWORK_DATA.get("aspirin_targets", [])),
+        1,
+        "Aspirin should have multiple targets",
     )
 
 

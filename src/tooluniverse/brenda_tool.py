@@ -19,7 +19,9 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .base_tool import BaseTool
-from .sabiork_tool import parse_solr_kinetic_law
+from .http_utils import quote_value
+from .sabiork_tool import SABIO_ORGANISM, parse_solr_kinetic_law
+from .species_forms import SCIENTIFIC, species_params
 from .tool_registry import register_tool
 
 BRENDA_WSDL = "https://www.brenda-enzymes.org/soap/brenda_zeep.wsdl"
@@ -65,6 +67,37 @@ def _parse_rows(raw) -> List[Dict[str, Any]]:
     return result
 
 
+def _literature(value: Any) -> List[str]:
+    """BRENDA's reference ids for one measurement.
+
+    Every value-bearing response type in BRENDA's WSDL carries
+    ``<xsd:element name="literature" type="typens:ArrayOfIntegers"/>`` -- the
+    references the Km, kcat, Ki or inhibitor record came from -- and none of
+    them was read, so every number the tool reported arrived without the paper
+    it was measured in. zeep hands an ArrayOfIntegers back as a list, or as an
+    object wrapping one, depending on the binding.
+    """
+    if value is None:
+        return []
+    if hasattr(value, "_value_1"):
+        value = getattr(value, "_value_1")
+    if hasattr(value, "integer"):
+        value = getattr(value, "integer")
+    if value is None:
+        return []
+    if not isinstance(value, (list, tuple)):
+        value = [value]
+    return [str(v).strip() for v in value if str(v).strip()]
+
+
+# BRENDA's reference ids are its own internal numbers, not PubMed ids.
+_LITERATURE_NOTE = (
+    "`literature` holds BRENDA's own reference ids, not PubMed ids. They "
+    "identify the papers each value was measured in and resolve through "
+    "BRENDA's getReferenceById / getReferenceByPubmedId operations."
+)
+
+
 @register_tool("BRENDATool")
 class BRENDATool(BaseTool):
     """
@@ -95,6 +128,7 @@ class BRENDATool(BaseTool):
             ),
         }
 
+    @species_params(organism=SCIENTIFIC)
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         # Feature-111B-006: enzyme_id as alias for ec_number
         if not arguments.get("ec_number") and arguments.get("enzyme_id"):
@@ -142,12 +176,19 @@ class BRENDATool(BaseTool):
                 literature="",
             )
             rows = _parse_rows(raw)
+            # kmValueMaximum is the upper bound of a reported RANGE. Dropping it
+            # turned "Km 0.5 - 2.3 mM" into a flat "0.5", understating the
+            # measurement by whatever the range spans, and `literature` is the
+            # paper it came from.
             km_values = [
                 {
                     "km_value": str(r.get("kmValue", "")),
+                    "km_value_maximum": str(r.get("kmValueMaximum") or "") or None,
                     "substrate": str(r.get("substrate", "")),
                     "organism": str(r.get("organism", "")),
                     "comment": str(r.get("commentary", "")),
+                    "literature": _literature(r.get("literature")),
+                    "ligand_structure_id": r.get("ligandStructureId"),
                 }
                 for r in rows
                 if r.get("kmValue")
@@ -160,7 +201,16 @@ class BRENDATool(BaseTool):
                     "km_values": km_values,
                     "count": len(km_values),
                 },
-                "metadata": {"source": "BRENDA SOAP", "parameter": "Km", "unit": "mM"},
+                "metadata": {
+                    "source": "BRENDA SOAP",
+                    "parameter": "Km",
+                    "unit": "mM",
+                    "range_note": (
+                        "km_value_maximum is the upper bound when BRENDA reports "
+                        "a range; it is null for a single value."
+                    ),
+                    "literature_note": _LITERATURE_NOTE,
+                },
             }
         except Fault as f:
             msg = str(f)
@@ -201,9 +251,13 @@ class BRENDATool(BaseTool):
             kcat_values = [
                 {
                     "kcat_value": str(r.get("turnoverNumber", "")),
+                    "kcat_value_maximum": str(r.get("turnoverNumberMaximum") or "")
+                    or None,
                     "substrate": str(r.get("substrate", "")),
                     "organism": str(r.get("organism", "")),
                     "comment": str(r.get("commentary", "")),
+                    "literature": _literature(r.get("literature")),
+                    "ligand_structure_id": r.get("ligandStructureId"),
                 }
                 for r in rows
                 if r.get("turnoverNumber")
@@ -220,6 +274,11 @@ class BRENDATool(BaseTool):
                     "source": "BRENDA SOAP",
                     "parameter": "kcat",
                     "unit": "1/s",
+                    "range_note": (
+                        "kcat_value_maximum is the upper bound when BRENDA "
+                        "reports a range; it is null for a single value."
+                    ),
+                    "literature_note": _LITERATURE_NOTE,
                 },
             }
         except Fault as f:
@@ -261,10 +320,66 @@ class BRENDATool(BaseTool):
                     "inhibitor": str(r.get("inhibitor", "")),
                     "organism": str(r.get("organism", "")),
                     "comment": str(r.get("commentary", "")),
+                    "literature": _literature(r.get("literature")),
+                    "ligand_structure_id": r.get("ligandStructureId"),
                 }
                 for r in rows
                 if r.get("inhibitor")
             ]
+            # The tool's description promises "Ki (inhibition constant) values
+            # in mM". getInhibitors does not return one: its response type is
+            # inhibitor, commentary, organism, ecNumber, ligandStructureId and
+            # literature, with no value anywhere (BRENDA's own WSDL). Ki lives
+            # behind getKiValue, which was never called, so every reply
+            # answered the question "which compounds inhibit this enzyme" and
+            # silently dropped "how strongly".
+            ki_values = []
+            ki_error = None
+            try:
+                ki_raw = client.service.getKiValue(
+                    email=email,
+                    password=pw_hash,
+                    ecNumber=ec_number,
+                    organism=organism,
+                    kiValue="",
+                    kiValueMaximum="",
+                    inhibitor="",
+                    commentary="",
+                    ligandStructureId="",
+                    literature="",
+                )
+                ki_values = [
+                    {
+                        "inhibitor": str(r.get("inhibitor", "")),
+                        "ki_value": str(r.get("kiValue", "")),
+                        "ki_value_maximum": str(r.get("kiValueMaximum") or "") or None,
+                        "organism": str(r.get("organism", "")),
+                        "comment": str(r.get("commentary", "")),
+                        "literature": _literature(r.get("literature")),
+                        "ligand_structure_id": r.get("ligandStructureId"),
+                    }
+                    for r in _parse_rows(ki_raw)
+                    if r.get("kiValue")
+                ]
+            except Exception as e:  # noqa: BLE001
+                # Reported, never swallowed: an empty ki_values list must not
+                # read as "BRENDA records no Ki for this enzyme".
+                ki_error = f"{type(e).__name__}: {e}"
+            metadata = {
+                "source": "BRENDA SOAP",
+                "ki_unit": "mM",
+                "literature_note": _LITERATURE_NOTE,
+                "note": (
+                    "`inhibitors` is BRENDA's inhibitor list, which carries no "
+                    "potency. `ki_values` is its separate Ki table, in mM; an "
+                    "inhibitor can appear in one and not the other."
+                ),
+            }
+            if ki_error:
+                metadata["ki_error"] = (
+                    f"The Ki lookup failed ({ki_error}), so ki_values is empty "
+                    "for that reason and not because BRENDA records none."
+                )
             return {
                 "status": "success",
                 "data": {
@@ -272,8 +387,10 @@ class BRENDATool(BaseTool):
                     "organism": organism or "all",
                     "inhibitors": inhibitors,
                     "count": len(inhibitors),
+                    "ki_values": ki_values,
+                    "ki_count": len(ki_values),
                 },
-                "metadata": {"source": "BRENDA SOAP"},
+                "metadata": metadata,
             }
         except Fault as f:
             msg = str(f)
@@ -313,14 +430,88 @@ class BRENDATool(BaseTool):
                 for r in rows
                 if r.get("systematicName")
             ]
+            # The description promises "enzyme name, systematic name, and
+            # catalyzed reaction". Only the systematic name was ever fetched;
+            # BRENDA serves the other two through getRecommendedName and
+            # getReaction, which were never called, so an enzyme with no
+            # systematic name came back as "No systematic name data found"
+            # while BRENDA held its recommended name and its reaction all along.
+            failures = []
+            recommended_names = []
+            reactions = []
+            for key, call, build in (
+                (
+                    "recommended name",
+                    lambda: client.service.getRecommendedName(
+                        email=email,
+                        password=pw_hash,
+                        ecNumber=ec_number,
+                        organism="",
+                        recommendedName="",
+                        goNumber="",
+                    ),
+                    lambda r: (
+                        {
+                            "recommended_name": str(r.get("recommendedName", "")),
+                            "go_number": str(r.get("goNumber") or "") or None,
+                        }
+                        if r.get("recommendedName")
+                        else None
+                    ),
+                ),
+                (
+                    "reaction",
+                    lambda: client.service.getReaction(
+                        email=email,
+                        password=pw_hash,
+                        ecNumber=ec_number,
+                        organism="",
+                        reaction="",
+                        commentary="",
+                        literature="",
+                    ),
+                    lambda r: (
+                        {
+                            "reaction": str(r.get("reaction", "")),
+                            "organism": str(r.get("organism") or "") or None,
+                            "comment": str(r.get("commentary") or "") or None,
+                            "literature": _literature(r.get("literature")),
+                        }
+                        if r.get("reaction")
+                        else None
+                    ),
+                ),
+            ):
+                target = recommended_names if key == "recommended name" else reactions
+                try:
+                    for row in _parse_rows(call()):
+                        entry = build(row)
+                        if entry:
+                            target.append(entry)
+                except Exception as e:  # noqa: BLE001
+                    failures.append(f"{key}: {type(e).__name__}: {e}")
+
+            metadata = {"source": "BRENDA SOAP"}
+            if failures:
+                # An empty list because a lookup failed is not an empty list
+                # because BRENDA holds nothing.
+                metadata["partial_failures"] = failures
+            found_anything = bool(info or recommended_names or reactions)
             return {
                 "status": "success",
                 "data": {
                     "ec_number": ec_number,
-                    "info": info or [{"note": "No systematic name data found"}],
+                    "recommended_names": recommended_names,
+                    "reactions": reactions,
+                    "info": info
+                    or (
+                        []
+                        if found_anything
+                        else [{"note": "No systematic name data found"}]
+                    ),
                     "count": len(info),
                 },
-                "metadata": {"source": "BRENDA SOAP"},
+                "metadata": metadata,
             }
         except Fault as f:
             msg = str(f)
@@ -348,7 +539,7 @@ class BRENDATool(BaseTool):
         try:
             url = (
                 "https://rest.uniprot.org/uniprotkb/search"
-                f"?query=protein_name:{enzyme_name}+AND+ec:*"
+                f"?query=protein_name:{quote_value(enzyme_name)}+AND+ec:*"
                 "&fields=ec&format=json&size=5"
             )
             resp = requests.get(url, timeout=15)
@@ -394,7 +585,7 @@ class BRENDATool(BaseTool):
         return data
 
     def _fetch_sabiork_kinetics(
-        self, ec_number: str, organism: str = "", limit: int = 20
+        self, ec_number: str, organism: str = "", limit: int = 20, offset: int = 0
     ) -> Dict[str, Any]:
         """Fetch kinetic parameters from SABIO-RK (no auth).
 
@@ -414,6 +605,7 @@ class BRENDATool(BaseTool):
         """
         query_parts = [f"ECNumber:{ec_number}"]
         if organism:
+            organism = SABIO_ORGANISM.convert(organism)[0]
             query_parts.append(f'Organism:"{organism}"')
         query = " AND ".join(query_parts)
 
@@ -424,6 +616,7 @@ class BRENDATool(BaseTool):
                 "df": "Everything",
                 "wt": "json",
                 "rows": limit,
+                "start": offset,
                 "fl": "EntryID,ECNumber,EnzymeName,Organism,Tissue,Substrate,"
                 "Product,ParameterType,PubMedID,Json",
             },
@@ -474,6 +667,7 @@ class BRENDATool(BaseTool):
         enzyme_name = arguments.get("enzyme_name", "")
         organism = arguments.get("organism", "")
         limit = int(arguments.get("limit", 20))
+        offset = max(0, int(arguments.get("offset") or 0))
 
         # Resolve enzyme name to EC number if needed
         if not ec_number and enzyme_name:
@@ -528,9 +722,22 @@ class BRENDATool(BaseTool):
         # SABIO-RK was even attempted, let alone that it failed. Record the
         # failure instead of erasing all trace of it.
         try:
-            sabio = self._fetch_sabiork_kinetics(ec_number, organism, limit)
-            result["kinetic_parameters"] = sabio.get("kinetic_laws", [])
-            result["sabiork_total_entries"] = sabio.get("total_count", 0)
+            sabio = self._fetch_sabiork_kinetics(ec_number, organism, limit, offset)
+            laws = sabio.get("kinetic_laws", [])
+            total = sabio.get("total_count", 0)
+            result["kinetic_parameters"] = laws
+            result["sabiork_total_entries"] = total
+            # SABIO-RK holds 768 kinetic-law entries for EC 1.1.1.1 and the
+            # default page is 20. The total was reported but no argument could
+            # reach past it, so parameter_summary below -- the statistics the
+            # description promises "across all reported values" -- was computed
+            # from whichever 20 entries came first.
+            result["sabiork_offset"] = offset
+            result["sabiork_returned"] = len(laws)
+            has_more = offset + len(laws) < total
+            result["sabiork_has_more"] = has_more
+            result["sabiork_next_offset"] = offset + len(laws) if has_more else None
+            result["summary_covers_all_entries"] = not has_more and offset == 0
             if sabio.get("kinetic_laws"):
                 sources_used.append("SABIO-RK")
 
@@ -576,9 +783,18 @@ class BRENDATool(BaseTool):
                     summary[ptype] = entry
                 if summary:
                     result["parameter_summary"] = summary
+                    result["parameter_summary_scope"] = (
+                        f"Computed from the {len(laws)} SABIO-RK entries in this "
+                        f"page, not from all {total}."
+                        if has_more or offset
+                        else f"Computed from all {total} SABIO-RK entries."
+                    )
         except Exception as e:
             result.setdefault("kinetic_parameters", [])
             result.setdefault("sabiork_total_entries", 0)
+            result.setdefault("sabiork_returned", 0)
+            result.setdefault("sabiork_has_more", False)
+            result.setdefault("summary_covers_all_entries", False)
             sabiork_error = (
                 "SABIO-RK kinetics fetch timed out"
                 if isinstance(e, requests.exceptions.Timeout)

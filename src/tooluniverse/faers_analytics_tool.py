@@ -4,7 +4,7 @@ import requests
 import math
 from typing import Dict, Any, List, Tuple, Optional
 from .base_tool import BaseTool
-from .http_utils import request_with_retry
+from .http_utils import quote_value, redact_url_secrets, request_with_retry
 from .openfda_adv_tool import (
     COUNT_MAX_LIMIT,
     COUNT_MAX_LIMIT_ANONYMOUS,
@@ -306,7 +306,7 @@ def _drug_clause(drug_name: str) -> str:
     tool's numerator stays comparable with the FAERS count/detail tools' -- see
     FAERS_DRUG_NAME_FIELDS there for the full measured table.
     """
-    return faers_drug_name_clause(drug_name)
+    return faers_drug_name_clause(quote_value(drug_name))
 
 
 def _reported_name_clause(drug_name: str) -> str:
@@ -336,7 +336,7 @@ def _reported_name_clause(drug_name: str) -> str:
     to MEASURE how much of it named the queried product, so the caller can see
     which of those two situations they are in. See `_cohort_scope`.
     """
-    return f'{FAERS_REPORTED_NAME_FIELD}:"{drug_name}"'
+    return f'{FAERS_REPORTED_NAME_FIELD}:"{quote_value(drug_name)}"'
 
 
 def _ranked_terms_truncation_note(label: str, returned: int, observed: bool) -> str:
@@ -396,7 +396,7 @@ def _faers_search_query(
             else _drug_clause(drug_name)
         )
     if adverse_event:
-        parts.append(f'{PT_SEARCH_FIELD}:"{adverse_event}"')
+        parts.append(f'{PT_SEARCH_FIELD}:"{quote_value(adverse_event)}"')
     return "+AND+".join(parts)
 
 
@@ -422,6 +422,8 @@ def _api_request_failed_error(exc: Exception) -> Dict[str, Any]:
     marker = " for url:"
     if marker in message:
         message = message.split(marker, 1)[0].rstrip()
+    # A refused or timed-out connection names the address in another way.
+    message = redact_url_secrets(message)
     return {
         "status": "error",
         "error": (
@@ -729,7 +731,7 @@ class FAERSAnalyticsTool(BaseTool):
 
         try:
             url = self._with_api_key(
-                f'{FDA_BASE_URL}?search={PT_ANALYSED_FIELD}:"{adverse_event}"'
+                f'{FDA_BASE_URL}?search={PT_ANALYSED_FIELD}:"{quote_value(adverse_event)}"'
                 f"&count={PT_COUNT_FIELD}&limit={min(50, self._count_limit())}"
             )
             response = request_with_retry(requests, "GET", url, timeout=30)

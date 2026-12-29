@@ -10,7 +10,7 @@ Gather complete target intelligence by exploring 9 parallel research paths. Supp
 
 **KEY PRINCIPLES**:
 1. **Report-first approach** - Create report file FIRST, then populate progressively
-2. **Tool parameter verification** - Verify params via `get_tool_info` before calling unfamiliar tools
+2. **Tool parameter verification** - Use the inputs `find_tools` returned; check with `get_tool_info` only a tool whose inputs you have not seen
 3. **Evidence grading** - Grade all claims by evidence strength (T1-T4)
 4. **Citation requirements** - Every fact must have inline source attribution
 5. **Mandatory completeness** - All sections must exist with data minimums or explicit "No data" notes
@@ -64,7 +64,7 @@ A target with approved drugs may already be validated but competitive; a target 
 
 ## Phase 0: Tool Parameter Verification (CRITICAL)
 
-**BEFORE calling ANY tool for the first time**, verify its parameters:
+A tool found with `find_tools` came with its inputs: call it directly. For a tool named in this skill whose inputs you have not seen and that is not listed below, look them up once (`tool_names` also takes a list):
 
 ```python
 tool_info = tu.tools.get_tool_info(tool_names="Reactome_map_uniprot_to_pathways")
@@ -245,7 +245,7 @@ Separate SNVs from CNVs in ClinVar results. Integrate DisGeNET for curated gene-
 
 ## Retry Logic & Fallback Chains
 
-- `ChEMBL_get_target_activities` fails → `GtoPdb_search_ligands` *(needs `GTOPDB_API_KEY`; skip this hop if unset)* → `OpenTargets drugs`
+- `ChEMBL_get_target_activities` fails → `GtoPdb_search_ligands` → `OpenTargets drugs`
 - `intact_get_interactions` fails → `STRING_get_protein_interactions` → `OpenTargets interactions`
 - `GO_get_annotations_for_gene` fails → `OpenTargets GO` → `MyGene GO`
 - `GTEx_get_median_gene_expression` fails → `HPA_get_rna_expression_by_source` → document as unavailable
@@ -305,5 +305,5 @@ Total score guides recommendation: strong target (all dimensions favorable), pro
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | Detailed code for identifier resolution, GPCR detection, each PATH implementation, retry logic |
 | [EVIDENCE_GRADING.md](EVIDENCE_GRADING.md) | T1-T4 tier definitions, citation format, completeness audit checklist, data minimums |
 | [REPORT_FORMAT.md](REPORT_FORMAT.md) | Full report template with all 15 sections, table formats, section-specific guidance |
-| [REFERENCE.md](REFERENCE.md) | Complete tool reference (225+ tools) organized by category with parameters |
+| [REFERENCE.md](REFERENCE.md) | Tool reference organized by category with parameters |
 | [EXAMPLES.md](EXAMPLES.md) | Worked examples: EGFR full profile, KRAS druggability, target comparison, CDK4 validation, Alzheimer's targets |

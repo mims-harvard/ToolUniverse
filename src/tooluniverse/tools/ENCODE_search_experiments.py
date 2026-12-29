@@ -11,9 +11,10 @@ from ._shared_client import get_shared_client
 def ENCODE_search_experiments(
     assay_title: Optional[str] = None,
     target: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     status: Optional[str] = "released",
     limit: Optional[int] = 10,
+    fields: Optional[list[str] | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -25,15 +26,17 @@ def ENCODE_search_experiments(
     Parameters
     ----------
     assay_title : str
-        Assay name filter (e.g., 'TF ChIP-seq', 'Histone ChIP-seq', 'ATAC-seq', 'RNA-...
+        Assay name. ENCODE's own assay_title values are narrow ('TF ChIP-seq', 'Histo...
     target : str
         Target protein/factor filter (e.g., 'CTCF', 'H3K4me3', 'POLR2A'). Use for TF ...
-    organism : str
+    organism : str | int
         Organism filter — maps to ENCODE's organism scientific name field (e.g., 'Hom...
     status : str
         Record status filter. Use 'released' for public data (default), 'archived' fo...
     limit : int
         Maximum number of results to return (1–100).
+    fields : list[str] | str
+        Which fields each record carries, as ENCODE's own field paths (e.g. 'accessio...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -56,6 +59,7 @@ def ENCODE_search_experiments(
             "organism": organism,
             "status": status,
             "limit": limit,
+            "fields": fields,
         }.items()
         if v is not None
     }

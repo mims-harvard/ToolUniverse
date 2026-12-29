@@ -12,6 +12,7 @@ import urllib.request
 from typing import Any, Dict
 
 from .base_tool import BaseTool
+from .credentials import get_credential, has_credential_context
 from .remote_connections import BORROWER_KEY_ENV, api_keys_page, global_env_file
 from .tool_registry import register_tool
 
@@ -157,7 +158,7 @@ class PlatformRemoteTool(BaseTool):
     @staticmethod
     def _api_key_and_source() -> tuple[str, str]:
         for name in (BORROWER_KEY_ENV, "TOOLUNIVERSE_SERVICE_KEY"):
-            value = (os.getenv(name) or "").strip()
+            value = (get_credential(name) or "").strip()
             if value:
                 return value, name
         return "", ""
@@ -167,6 +168,12 @@ class PlatformRemoteTool(BaseTool):
         return cls._api_key_and_source()[0]
 
     def _missing_key_message(self) -> str:
+        if has_credential_context():
+            return (
+                f"This connected platform tool requires {BORROWER_KEY_ENV}, which was not "
+                f"supplied with this request. Create a connection key at "
+                f"{api_keys_page(self.base_url)} and pass it as a request credential."
+            )
         # The old text said to "set the variable", which in practice means export it in one
         # shell -- and the tool is then missing again from the next terminal. The global .env
         # is loaded on every start without overriding the shell, so saving it there once works.

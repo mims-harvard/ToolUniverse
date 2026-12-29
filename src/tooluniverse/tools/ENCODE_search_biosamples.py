@@ -9,10 +9,11 @@ from ._shared_client import get_shared_client
 
 
 def ENCODE_search_biosamples(
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     biosample_type: Optional[str] = None,
     treatment: Optional[str] = None,
     limit: Optional[int] = 10,
+    fields: Optional[list[str] | str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -23,14 +24,16 @@ def ENCODE_search_biosamples(
 
     Parameters
     ----------
-    organism : str
-        Organism filter (e.g., 'Homo sapiens', 'Mus musculus').
+    organism : str | int
+        Organism filter, matched on the biosample's own organism. Common name ('human...
     biosample_type : str
         Biosample classification filter — maps to ENCODE's biosample_ontology.classif...
     treatment : str
-        Treatment filter (e.g., 'interferon gamma', 'ethanol'). Use '*' to find any t...
+        Treatment filter, matched on the biosample's treatment term name (e.g. 'dexam...
     limit : int
         Maximum number of results to return (1–100).
+    fields : list[str] | str
+        Which fields each record carries, as ENCODE's own field paths (e.g. 'accessio...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -52,6 +55,7 @@ def ENCODE_search_biosamples(
             "biosample_type": biosample_type,
             "treatment": treatment,
             "limit": limit,
+            "fields": fields,
         }.items()
         if v is not None
     }

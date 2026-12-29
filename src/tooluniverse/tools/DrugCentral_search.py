@@ -1,7 +1,7 @@
 """
 DrugCentral_search
 
-Search for drugs in DrugCentral by name, returning DrugCentral-curated data including drug names ...
+Search for drugs in DrugCentral by name, brand name or identifier, returning DrugCentral-curated ...
 """
 
 from typing import Any, Optional, Callable
@@ -17,12 +17,12 @@ def DrugCentral_search(
     validate: bool = True,
 ) -> list[Any] | dict[str, Any]:
     """
-    Search for drugs in DrugCentral by name, returning DrugCentral-curated data including drug names ...
+    Search for drugs in DrugCentral by name, brand name or identifier, returning DrugCentral-curated ...
 
     Parameters
     ----------
     query : str
-        Drug name or identifier to search for. Examples: 'metformin', 'aspirin', 'ima...
+        Drug name, brand name or identifier to search for. Examples: 'metformin', 'as...
     size : int
         Maximum number of results to return (default: 10, max: 50).
     stream_callback : Callable, optional

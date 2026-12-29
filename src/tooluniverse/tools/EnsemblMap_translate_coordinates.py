@@ -1,7 +1,7 @@
 """
 EnsemblMap_translate_coordinates
 
-Map protein or cDNA positions to genomic coordinates using Ensembl. Converts positions from trans...
+Map positions in a transcript or protein to genomic coordinates (GRCh38) using Ensembl. For a tra...
 """
 
 from typing import Any, Optional, Callable
@@ -12,18 +12,21 @@ def EnsemblMap_translate_coordinates(
     ensembl_id: str,
     start: int,
     end: int,
+    coordinate_type: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
     validate: bool = True,
 ) -> dict[str, Any]:
     """
-    Map protein or cDNA positions to genomic coordinates using Ensembl. Converts positions from trans...
+    Map positions in a transcript or protein to genomic coordinates (GRCh38) using Ensembl. For a tra...
 
     Parameters
     ----------
     ensembl_id : str
         Ensembl transcript ID (ENST*) for cDNA mapping, or Ensembl protein ID (ENSP*)...
+    coordinate_type : str
+        What positions on a transcript count from: 'cdna' (default), the first base o...
     start : int
         Start position in transcript/protein coordinates (1-based). For cDNA: nucleot...
     end : int
@@ -44,7 +47,12 @@ def EnsemblMap_translate_coordinates(
     # Strip None values so optional parameters don't trigger schema validation errors
     _args = {
         k: v
-        for k, v in {"ensembl_id": ensembl_id, "start": start, "end": end}.items()
+        for k, v in {
+            "ensembl_id": ensembl_id,
+            "coordinate_type": coordinate_type,
+            "start": start,
+            "end": end,
+        }.items()
         if v is not None
     }
     return get_shared_client().run_one_function(

@@ -59,7 +59,7 @@ Quick Start
                }
            },
            "hook_config": {
-               "temp_dir": "/tmp/my_outputs",
+               "temp_dir": "~/.cache/tooluniverse/outputs",
                "file_prefix": "my_tool_output",
                "include_metadata": True,
                "auto_cleanup": True,
@@ -77,6 +77,8 @@ Configuration Options
 - Directory where files are saved
 - Default: System temporary directory
 - Use absolute paths for custom locations
+- A new folder is made for you alone; each output gets a file of its own. If it cannot be made, the hook does not start; below ``~`` it is replaced as follows
+- A folder that another user made in a place like ``/tmp``, in which everybody can replace files, or that cannot be written to, is not used: a new private folder in the system temporary directory takes its place, and a warning names both
 
 **File Prefix**
 - Prefix for generated filenames
@@ -89,14 +91,16 @@ Configuration Options
 - Provides file information and context
 
 **Auto Cleanup**
-- Automatically remove old files
-- Default: False
-- Helps manage disk space
+- Automatically remove old files this hook made; other files and links are left alone
+- Default: on in the system temporary directory, off when ``temp_dir`` is set
+- Set to ``False`` to keep every file, or ``True`` to clean up your own ``temp_dir`` too
 
 **Cleanup Age Hours**
-- Age threshold for automatic cleanup
-- Default: 24 hours
-- Files older than this are removed
+- How long a file is kept
+- Default: 168 hours (a week)
+- The age is part of the file's name, so another process never removes it earlier; files saved without clean-up are never removed
+- The answer names the time in ``file_kept_until``; copy a file you need for longer
+- Old files are removed when a later output is saved; the directory is checked at most once an hour
 
 Data Format Detection
 ---------------------
@@ -161,7 +165,7 @@ Examples
            "type": "FileSaveHook",
            "enabled": True,
            "hook_config": {
-               "temp_dir": "/tmp/research_outputs",
+               "temp_dir": "~/.cache/tooluniverse/research_outputs",
                "file_prefix": "research_data",
                "auto_cleanup": True,
                "cleanup_age_hours": 6
@@ -171,7 +175,7 @@ Examples
 
    tu = ToolUniverse(hooks_enabled=True, hook_config=hook_config)
 
-   # Files will be saved to /tmp/research_outputs/
+   # Files will be saved to ~/.cache/tooluniverse/research_outputs/
    # and automatically cleaned up after 6 hours
 
 **External Tool Integration**

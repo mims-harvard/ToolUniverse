@@ -27,18 +27,16 @@ def main():
     # Pathway Commons Tool: Search for pathways
     print("\nRunning Pathway Commons Tool: Searching for 'p53' pathways...")
     try:
-        result = tu.tools.pc_search_pathways(
-            action="search_pathways",
-            keyword="p53",
-            limit=2
+        result = tu.tools.PathwayCommons_search(
+            query="p53",
+            type="Pathway"
         )
         print_result("Pathway Commons Search", result)
         
-        # Get interaction graph
-        print("\nRunning Pathway Commons Tool: Getting interactions for TP53 and MDM2...")
-        result = tu.tools.pc_get_interactions(
-            action="get_interaction_graph",
-            gene_list=["TP53", "MDM2"]
+        # Get the interaction neighbourhood of one gene
+        print("\nRunning Pathway Commons Tool: Getting interactions for TP53...")
+        result = tu.tools.PathwayCommons_get_neighborhood(
+            gene="TP53"
         )
         print_result("Pathway Commons Interactions", result)
     except AttributeError as e:

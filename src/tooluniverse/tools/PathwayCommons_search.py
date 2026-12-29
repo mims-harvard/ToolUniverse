@@ -12,7 +12,7 @@ def PathwayCommons_search(
     query: str,
     type_: Optional[str] = None,
     datasource: Optional[str] = None,
-    organism: Optional[str] = None,
+    organism: Optional[str | int] = None,
     page: Optional[int] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
@@ -30,8 +30,8 @@ def PathwayCommons_search(
         BioPAX entity type filter (default: all types)
     datasource : str
         Data source filter: reactome, kegg, wikipathways, pid, biogrid, intact, hprd,...
-    organism : str
-        Organism filter: taxonomy ID (9606 for human, 10090 for mouse) or organism name
+    organism : str | int
+        Organism filter: taxonomy ID (9606 for human, 10090 for mouse) or organism na...
     page : int
         Zero-based page number. Pathway Commons fixes the page size at 100; use metad...
     stream_callback : Callable, optional

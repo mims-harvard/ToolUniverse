@@ -68,8 +68,10 @@ class TestFilterFolding:
 
         sent_params = mock_request.call_args.kwargs["params"]
         assert sent_params["query"] == (
-            'insulin AND omics_type:"Proteomics" AND organism:"Mus musculus" '
-            'AND tissue:"liver"'
+            '(insulin AND omics_type:"Proteomics" AND TAXONOMY:"10090" '
+            'AND tissue:"liver") '
+            'NOT (insulin AND omics_type:"Proteomics" AND TAXONOMY:"99999999") '
+            'NOT (insulin AND omics_type:"Proteomics" AND tissue:"no_such_tissue")'
         )
         assert "organism" not in sent_params
         assert "tissue" not in sent_params

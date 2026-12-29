@@ -9,9 +9,10 @@ from ._shared_client import get_shared_client
 
 
 def BRENDA_get_km(
-    operation: str,
-    ec_number: str,
-    organism: Optional[str] = None,
+    operation: Optional[str] = "get_km",
+    ec_number: Optional[str] = None,
+    organism: Optional[str | int] = None,
+    enzyme_id: Optional[str] = None,
     *,
     stream_callback: Optional[Callable[[str], None]] = None,
     use_cache: bool = False,
@@ -26,8 +27,10 @@ def BRENDA_get_km(
         Operation type (fixed: get_km)
     ec_number : str
         EC number (e.g., 1.1.1.1 for alcohol dehydrogenase, 2.7.1.1 for hexokinase)
-    organism : str
-        Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli')
+    organism : str | int
+        Optional organism filter (e.g., 'Homo sapiens', 'Escherichia coli'). Common n...
+    enzyme_id : str
+        Alias for ec_number. Enzyme identifier in EC notation (e.g., 1.1.1.1).
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False
@@ -41,14 +44,21 @@ def BRENDA_get_km(
     """
     # Handle mutable defaults to avoid B006 linting error
 
+    # Strip None values so optional parameters don't trigger schema validation errors
+    _args = {
+        k: v
+        for k, v in {
+            "operation": operation,
+            "ec_number": ec_number,
+            "organism": organism,
+            "enzyme_id": enzyme_id,
+        }.items()
+        if v is not None
+    }
     return get_shared_client().run_one_function(
         {
             "name": "BRENDA_get_km",
-            "arguments": {
-                "operation": operation,
-                "ec_number": ec_number,
-                "organism": organism,
-            },
+            "arguments": _args,
         },
         stream_callback=stream_callback,
         use_cache=use_cache,

@@ -171,8 +171,21 @@
         },
         "species": {
           "type": "string",
-          "description": "Species to search: 'rat' (default), 'human', 'mouse'",
+          "description": "Species to search: 'rat' (default), 'human', 'mouse', 'zebrafish', 'fly', 'worm', 'yeast'",
           "default": "rat"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Maximum number of genes to return."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Zero-based offset. Use metadata.next_offset while metadata.has_more is true; metadata.total_alliance_results is the number of matching genes of that species."
         }
       },
       "required": [
@@ -336,7 +349,7 @@
   },
   {
     "name": "RGD_get_annotations",
-    "description": "Get disease, phenotype, pathway, GO, and expression annotations for an RGD gene with limit/offset pagination and explicit total/has_more metadata. Returns ontology terms, evidence codes, qualifiers, data sources, and complete annotation notes; notes are not shortened. Filter by aspect: D=Disease, P=Pathway, W=Phenotype, F=Molecular Function, C=Cellular Component, E=Expression.",
+    "description": "Get disease, phenotype, pathway, GO, and chemical-interaction annotations for an RGD gene with limit/offset pagination and explicit total/has_more metadata. Returns ontology terms, evidence codes, qualifiers, data sources, and complete annotation notes; notes are not shortened. Filter by aspect, using RGD's letters: D=Disease, W=Pathway, N=Mammalian Phenotype, H=Human Phenotype, P=GO Biological Process, F=GO Molecular Function, C=GO Cellular Component, E=Chemical-gene interaction; QTL and strain records also use V=Vertebrate Trait, S=Rat Strain, L=Clinical Measurement, M=Measurement Method and X=Experimental Condition. metadata.aspect_counts always counts every aspect.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -346,7 +359,7 @@
         },
         "aspect": {
           "type": "string",
-          "description": "Filter by annotation type: 'D' (Disease), 'P' (Pathway), 'W' (Phenotype), 'F' (Function), 'C' (Component), 'E' (Expression). Leave empty for all.",
+          "description": "Filter by annotation type: 'D' (Disease), 'W' (Pathway), 'N' (Mammalian Phenotype), 'H' (Human Phenotype), 'P' (GO Biological Process), 'F' (GO Molecular Function), 'C' (GO Cellular Component), 'E' (Chemical-gene interaction). The words 'disease', 'pathway' and 'phenotype' (both phenotype ontologies) also work. Leave empty for all.",
           "default": ""
         },
         "limit": {
@@ -663,7 +676,7 @@
   },
   {
     "name": "RGD_get_qtls_in_region",
-    "description": "Get QTLs (Quantitative Trait Loci) overlapping a genomic region from RGD with limit/offset pagination and explicit total/has_more metadata. Returns QTL symbol, name, RGD ID, LOD score, p-value, variance, and inheritance type. Requires chromosome, coordinates, and an assembly map_key such as 360 for rat rn7/GRCr8.",
+    "description": "Get QTLs (Quantitative Trait Loci) overlapping a genomic region from RGD with limit/offset pagination and explicit total/has_more metadata. Returns QTL symbol, name, RGD ID, LOD score, p-value, variance, and inheritance type. Requires chromosome, coordinates, and the assembly map_key those coordinates are in (380 for rat GRCr8, 372 for rat rn7).",
     "parameter": {
       "type": "object",
       "properties": {
@@ -681,7 +694,7 @@
         },
         "map_key": {
           "type": "integer",
-          "description": "Assembly map key. 360=rat rn7/GRCr8, 372=rat mRatBN7.2, 38=human GRCh38, 17=human GRCh37, 35=mouse GRCm39, 18=mouse GRCm38."
+          "description": "RGD's key of the assembly the coordinates are in. 380=rat GRCr8 (rn8), 372=rat mRatBN7.2 (rn7), 360=rat Rnor_6.0 (rn6), 70=rat Rnor_5.0 (rn5), 60=rat RGSC_v3.4 (rn4), 38=human GRCh38, 17=human GRCh37, 37=human T2T-CHM13v2.0, 239=mouse GRCm39, 35=mouse GRCm38 (mm10), 18=mouse MGSCv37 (mm9)."
         },
         "limit": {
           "type": "integer",
@@ -714,7 +727,7 @@
         "chromosome": "10",
         "start": 1,
         "stop": 50000000,
-        "map_key": 360
+        "map_key": 372
       }
     ],
     "return_schema": {
@@ -906,7 +919,7 @@
             "integer",
             "null"
           ],
-          "description": "Assembly map key for region mode (e.g. 360 for rat rn7)."
+          "description": "RGD's key of the assembly the coordinates are in (region mode). 380=rat GRCr8 (rn8), 372=rat mRatBN7.2 (rn7), 360=rat Rnor_6.0 (rn6), 70=rat Rnor_5.0 (rn5), 60=rat RGSC_v3.4 (rn4), 38=human GRCh38, 17=human GRCh37, 37=human T2T-CHM13v2.0, 239=mouse GRCm39, 35=mouse GRCm38 (mm10), 18=mouse MGSCv37 (mm9)."
         },
         "limit": {
           "type": "integer",
@@ -937,7 +950,7 @@
         "chromosome": "10",
         "start": 1,
         "stop": 5000000,
-        "map_key": 360
+        "map_key": 372
       }
     ],
     "return_schema": {

@@ -30,26 +30,27 @@ ls .cursor/skills/tooluniverse-drug-research/SKILL.md 2>/dev/null \
 ## Installation
 
 ```bash
-# 1. Download skills from GitHub (shallow, sparse — only skills/ folder)
-git clone --depth 1 --filter=blob:none --sparse \
-  https://github.com/mims-harvard/ToolUniverse.git /tmp/tu-skills
-cd /tmp/tu-skills && git sparse-checkout set skills
+# 1. The directory of the detected client:
+skills_dir=.cursor/skills     # Cursor
+# skills_dir=.agents/skills   # Codex/OpenAI
+# skills_dir=.windsurf/skills # Windsurf
+# skills_dir=.gemini/skills   # Gemini CLI
+# skills_dir=.claude/skills   # Claude Code
+# skills_dir=.opencode/skills # OpenCode
+# skills_dir=.trae/skills     # Trae
+# skills_dir=.skills          # Cline/VS Code
 
-# 2. Copy to the correct directory for the detected client:
-mkdir -p .cursor/skills  && cp -r /tmp/tu-skills/skills/* .cursor/skills/   # Cursor
-# mkdir -p .agents/skills  && cp -r /tmp/tu-skills/skills/* .agents/skills/  # Codex/OpenAI
-# mkdir -p .windsurf/skills && cp -r /tmp/tu-skills/skills/* .windsurf/skills/ # Windsurf
-# mkdir -p .gemini/skills  && cp -r /tmp/tu-skills/skills/* .gemini/skills/  # Gemini CLI
-# mkdir -p .claude/skills  && cp -r /tmp/tu-skills/skills/* .claude/skills/  # Claude Code
-# mkdir -p .opencode/skills && cp -r /tmp/tu-skills/skills/* .opencode/skills/ # OpenCode
-# mkdir -p .trae/skills    && cp -r /tmp/tu-skills/skills/* .trae/skills/    # Trae
-# mkdir -p .skills         && cp -r /tmp/tu-skills/skills/* .skills/         # Cline/VS Code
-
-# 3. Clean up
-rm -rf /tmp/tu-skills
+# 2. Download the skills from GitHub (shallow, sparse — only skills/ folder), copy
+#    them if that worked, and clean up
+tmp=$(mktemp -d) &&
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/mims-harvard/ToolUniverse.git "$tmp" &&
+  git -C "$tmp" sparse-checkout set skills &&
+  mkdir -p "$skills_dir" && cp -r "$tmp"/skills/* "$skills_dir"/ &&
+  echo "Skills installed" || echo "Skills NOT installed"
+rm -rf "$tmp"
 ```
 
-If the client cannot be detected automatically, ask the user which one they use before running step 2.
+If the client cannot be detected automatically, ask the user which one they use before running these commands.
 
 ## Client Detection
 
