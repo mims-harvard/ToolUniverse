@@ -1934,7 +1934,7 @@
   "RCSBData_get_entry": "fd676711d76d039f05e13aa866b37f16",
   "RCSBData_get_nonpolymer_entity": "1836cb91da2712bfa3c08fcfbf8f0005",
   "RCSBGraphQL_get_ligand_info": "a97922af85895078ecd0788217242e46",
-  "RCSBGraphQL_get_polymer_entity": "15be0a87634869b2bad1250c8b3631a3",
+  "RCSBGraphQL_get_polymer_entity": "7d691d049ad74903939b3705113ead6f",
   "RCSBGraphQL_get_structure_summary": "7626f0d1d75cf69c067f0ba12ba47ea3",
   "RCSB_get_chemical_component": "bcefec1932dc45b317fd478af430dcc2",
   "RDKit_matched_molecular_pair": "a899cfe42ee2779c413b4826426ca753",

@@ -290,16 +290,140 @@ class RCSBGraphQLTool(BaseTool):
             },
         }
 
+    #: The per-entity selection, shared by the whole-entry and the
+    #: explicit-entity queries so both return identical records.
+    _ENTITY_SELECTION = """
+                rcsb_id
+                rcsb_polymer_entity {
+                    pdbx_description
+                }
+                entity_poly {
+                    pdbx_strand_id
+                    rcsb_entity_polymer_type
+                    type
+                    pdbx_seq_one_letter_code_can
+                }
+                rcsb_polymer_entity_annotation {
+                    annotation_id
+                    type
+                    description
+                }
+                rcsb_entity_source_organism {
+                    scientific_name
+                    ncbi_taxonomy_id
+                }
+    """
+
+    @staticmethod
+    def _polymer_record(entity: Dict[str, Any]) -> Dict[str, Any]:
+        """One polymer entity, flattened."""
+        desc_obj = entity.get("rcsb_polymer_entity") or {}
+        poly = entity.get("entity_poly") or {}
+        annotations_raw = entity.get("rcsb_polymer_entity_annotation") or []
+        organisms_raw = entity.get("rcsb_entity_source_organism") or []
+
+        annotations = [
+            {
+                "id": a.get("annotation_id"),
+                "type": a.get("type"),
+                "description": a.get("description"),
+            }
+            for a in annotations_raw
+        ]
+        organisms = [
+            {
+                "scientific_name": o.get("scientific_name"),
+                "ncbi_taxonomy_id": o.get("ncbi_taxonomy_id"),
+            }
+            for o in organisms_raw
+        ]
+        sequence = poly.get("pdbx_seq_one_letter_code_can", "")
+
+        return {
+            "entity_id": entity.get("rcsb_id"),
+            "description": desc_obj.get("pdbx_description"),
+            "chain_ids": poly.get("pdbx_strand_id"),
+            "polymer_type": poly.get("rcsb_entity_polymer_type"),
+            "entity_type": poly.get("type"),
+            "sequence": sequence,
+            "sequence_length": len(sequence) if sequence else 0,
+            "annotations": annotations,
+            "source_organisms": organisms,
+        }
+
+    @staticmethod
+    def _entity_sort_key(record: Dict[str, Any]):
+        """Order records by their numeric entity suffix (RCSB returns 3, 2, 1)."""
+        entity_id = record.get("entity_id") or ""
+        suffix = entity_id.rsplit("_", 1)[-1]
+        return (0, int(suffix)) if suffix.isdigit() else (1, 0)
+
+    def _get_all_polymer_entities(self, pdb_id: str) -> Dict[str, Any]:
+        """Every polymer entity of one PDB entry.
+
+        A caller who names only a PDB entry is asking about the entry, and
+        reading entity 1 alone answers a different question: 1TUP's entity 1 is
+        a 21-nucleotide DNA strand, and the p53 protein the entry is known for
+        is entity 3 of 3. Returning entity 1 as the answer handed back the wrong
+        molecule with no sign that two more existed.
+        """
+        entry_id = pdb_id.upper().strip()
+        query_str = f"""{{
+            entries(entry_ids: ["{entry_id}"]) {{
+                rcsb_id
+                polymer_entities {{{self._ENTITY_SELECTION}}}
+            }}
+        }}"""
+
+        result = self._execute_graphql(query_str)
+        if "error" in result:
+            return result
+
+        entries = result.get("data", {}).get("entries") or []
+        entry = next((e for e in entries if e), None)
+        if entry is None:
+            return {
+                "status": "error",
+                "error": f"PDB entry '{entry_id}' not found in RCSB",
+            }
+
+        polymer_list = sorted(
+            (
+                self._polymer_record(entity)
+                for entity in (entry.get("polymer_entities") or [])
+                if entity
+            ),
+            key=self._entity_sort_key,
+        )
+
+        return {
+            "status": "success",
+            "data": polymer_list,
+            "metadata": {
+                "source": "RCSB PDB GraphQL Data API",
+                "entry_id": entry.get("rcsb_id") or entry_id,
+                "requested_ids": [record["entity_id"] for record in polymer_list],
+                "entity_count": len(polymer_list),
+                "returned": len(polymer_list),
+                "scope": "all polymer entities of the entry",
+                "truncated": False,
+            },
+        }
+
     def _get_polymer_entity(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Get polymer entity details (sequence, annotations, etc.)."""
         entity_ids = arguments.get("entity_ids")
         pdb_id = arguments.get("pdb_id")
-        entity_num = arguments.get("entity_num") or 1
+        entity_num = arguments.get("entity_num")
 
-        if pdb_id and not entity_ids:
+        if isinstance(entity_ids, str):
+            entity_ids = [e.strip() for e in entity_ids.split(",") if e.strip()]
+
+        if not entity_ids and pdb_id:
+            # Only an entry was named: answer about the whole entry.
+            if entity_num is None:
+                return self._get_all_polymer_entities(pdb_id)
             entity_ids = [f"{pdb_id.upper().strip()}_{entity_num}"]
-        elif isinstance(entity_ids, str):
-            entity_ids = [e.strip() for e in entity_ids.split(",")]
 
         if not entity_ids:
             return {
@@ -308,29 +432,9 @@ class RCSBGraphQLTool(BaseTool):
             }
 
         ids_str = '", "'.join(entity_ids)
-        query_str = f'''{{
-            polymer_entities(entity_ids: ["{ids_str}"]) {{
-                rcsb_id
-                rcsb_polymer_entity {{
-                    pdbx_description
-                }}
-                entity_poly {{
-                    pdbx_strand_id
-                    rcsb_entity_polymer_type
-                    type
-                    pdbx_seq_one_letter_code_can
-                }}
-                rcsb_polymer_entity_annotation {{
-                    annotation_id
-                    type
-                    description
-                }}
-                rcsb_entity_source_organism {{
-                    scientific_name
-                    ncbi_taxonomy_id
-                }}
-            }}
-        }}'''
+        query_str = f"""{{
+            polymer_entities(entity_ids: ["{ids_str}"]) {{{self._ENTITY_SELECTION}}}
+        }}"""
 
         result = self._execute_graphql(query_str)
         if "error" in result:
@@ -348,49 +452,9 @@ class RCSBGraphQLTool(BaseTool):
                 },
             }
 
-        polymer_list = []
-        for entity in entities:
-            if entity is None:
-                continue
-            desc_obj = entity.get("rcsb_polymer_entity") or {}
-            poly = entity.get("entity_poly") or {}
-            annotations_raw = entity.get("rcsb_polymer_entity_annotation") or []
-            organisms_raw = entity.get("rcsb_entity_source_organism") or []
-
-            annotations = []
-            for a in annotations_raw:
-                annotations.append(
-                    {
-                        "id": a.get("annotation_id"),
-                        "type": a.get("type"),
-                        "description": a.get("description"),
-                    }
-                )
-
-            organisms = []
-            for o in organisms_raw:
-                organisms.append(
-                    {
-                        "scientific_name": o.get("scientific_name"),
-                        "ncbi_taxonomy_id": o.get("ncbi_taxonomy_id"),
-                    }
-                )
-
-            sequence = poly.get("pdbx_seq_one_letter_code_can", "")
-
-            polymer_list.append(
-                {
-                    "entity_id": entity.get("rcsb_id"),
-                    "description": desc_obj.get("pdbx_description"),
-                    "chain_ids": poly.get("pdbx_strand_id"),
-                    "polymer_type": poly.get("rcsb_entity_polymer_type"),
-                    "entity_type": poly.get("type"),
-                    "sequence": sequence,
-                    "sequence_length": len(sequence) if sequence else 0,
-                    "annotations": annotations,
-                    "source_organisms": organisms,
-                }
-            )
+        polymer_list = [
+            self._polymer_record(entity) for entity in entities if entity is not None
+        ]
 
         return {
             "status": "success",
@@ -399,5 +463,6 @@ class RCSBGraphQLTool(BaseTool):
                 "source": "RCSB PDB GraphQL Data API",
                 "requested_ids": entity_ids,
                 "returned": len(polymer_list),
+                "scope": "the named polymer entities only",
             },
         }
