@@ -28,15 +28,32 @@ _HEADERS = {
 
 # Maps friendly argument names to CTIS searchCriteria keys. List-valued
 # CTIS filters take arrays of string codes; the rest take scalars.
+#
+# CTIS ignores a searchCriteria key it does not know, without an error and
+# without a warning: the answer is exactly the answer to the same search with
+# the key left out. Three of the keys this map used to send were such keys,
+# measured live 2026-12-29 against the baseline containAll="breast cancer"
+# (557 matching trials):
+#
+#   sent key            total     the key CTIS acts on   total
+#   genderCode:[1..3]     557     gender:[1]               427
+#   genderCode:["ZZZ"]    557     gender:[2]               553
+#   trialRegionCode:[1]   557     trialRegion:[1]          294
+#   therapeuticArea:[9]   557     therapeuticAreaCode:[4] 4168 (alone)
+#   zzzBogusKey:[1]       557
+#
+# So "breast-cancer trials in women" and "oncology trials" were answered with
+# every breast-cancer trial and every trial in CTIS, reported as a filtered
+# count. The names below are the keys that were measured to change the result.
 _CTIS_LIST_FILTERS = {
     "status": "status",
     "trial_phase_code": "trialPhaseCode",
     "age_group_code": "ageGroupCode",
-    "gender_code": "genderCode",
-    "therapeutic_area": "therapeuticArea",
+    "gender_code": "gender",
+    "therapeutic_area": "therapeuticAreaCode",
     "msc": "msc",
     "country": "msc",
-    "trial_region_code": "trialRegionCode",
+    "trial_region_code": "trialRegion",
     "sponsor_type_code": "sponsorTypeCode",
 }
 _CTIS_SCALAR_FILTERS = {
@@ -69,6 +86,223 @@ _CTIS_STATUS_CODES = {
     11: "Not authorised",
     12: "Cancelled",
 }
+
+
+# CTIS `gender`, with the label its own records carry. Measured live
+# 2026-12-29: containAll "prostate cancer" with gender [1] returns 290 trials
+# whose gender field reads "Male"; gender [2] returns 52 reading
+# "Female, Male". 3 and above match nothing.
+_CTIS_GENDER_CODES = {1: "Male", 2: "Female"}
+
+# CTIS `ageGroupCode`, the public portal's age-range categories. Measured live
+# 2026-12-29: on containAll "breast cancer", code 2 returns trials whose
+# ageGroup field reads "18-64 years, 0-17 years" and code 3 trials reading
+# "18-64 years, 65+ years", while code 1 (in utero) matches none of them. This
+# tool's own description used to call code 2 "preterm/newborn through
+# children" -- preterm newborn is a value of the separate age-range SECONDARY
+# identifier, not of this facet.
+_CTIS_AGE_GROUP_CODES = {
+    1: "In Utero",
+    2: "0-17 years",
+    3: "18-64 years",
+    4: "65+ years",
+}
+
+# CTIS `trialRegion`, with the public portal's own wording. Measured live:
+# containAll "breast cancer" gives 294 for [1] (every returned row's
+# trialRegion field reads 1) and 0 for [2]; the remaining rows read 3.
+_CTIS_TRIAL_REGION_CODES = {
+    1: "EEA only",
+    2: "Non-EEA only",
+    3: "In both EEA and non-EEA",
+}
+
+# CTIS `therapeuticAreaCode`: a position in the public portal's therapeutic
+# area list, NOT the MeSH code in the label. Each entry below is
+# (CTIS code, MeSH bracket code, label). The labels are the ones CTIS itself
+# publishes; codes 1, 4, 33, 45, 46, 47, 56, 57 and 58 were each confirmed
+# live by searching on the code and reading back the therapeuticAreas field of
+# the matching trials, which is why codes 45 and 46 (MeSH G11 and G12) sit
+# where the portal's published label list has a gap.
+_CTIS_THERAPEUTIC_AREAS = (
+    (1, "C01", "Diseases [C] - Bacterial Infections and Mycoses [C01]"),
+    (2, "C02", "Diseases [C] - Virus Diseases [C02]"),
+    (3, "C03", "Diseases [C] - Parasitic Diseases [C03]"),
+    (4, "C04", "Diseases [C] - Neoplasms [C04]"),
+    (5, "C05", "Diseases [C] - Musculoskeletal Diseases [C05]"),
+    (6, "C06", "Diseases [C] - Digestive System Diseases [C06]"),
+    (7, "C07", "Diseases [C] - Stomatognathic Diseases [C07]"),
+    (8, "C08", "Diseases [C] - Respiratory Tract Diseases [C08]"),
+    (9, "C09", "Diseases [C] - Otorhinolaryngologic Diseases [C09]"),
+    (10, "C10", "Diseases [C] - Nervous System Diseases [C10]"),
+    (11, "C11", "Diseases [C] - Eye Diseases [C11]"),
+    (12, "C12", "Diseases [C] - Male Urogenital Diseases [C12]"),
+    (
+        13,
+        "C13",
+        "Diseases [C] - Female Urogenital Diseases and Pregnancy Complications [C13]",
+    ),
+    (14, "C14", "Diseases [C] - Cardiovascular Diseases [C14]"),
+    (15, "C15", "Diseases [C] - Hemic and Lymphatic Diseases [C15]"),
+    (
+        16,
+        "C16",
+        "Diseases [C] - Congenital, Hereditary, and Neonatal Diseases and "
+        "Abnormalities [C16]",
+    ),
+    (17, "C17", "Diseases [C] - Skin and Connective Tissue Diseases [C17]"),
+    (18, "C18", "Diseases [C] - Nutritional and Metabolic Diseases [C18]"),
+    (19, "C19", "Diseases [C] - Hormonal diseases [C19]"),
+    (20, "C20", "Diseases [C] - Immune System Diseases [C20]"),
+    (21, "C21", "Diseases [C] - Disorders of Environmental Origin [C21]"),
+    (22, "C22", "Diseases [C] - Animal Diseases [C22]"),
+    (23, "C23", "Diseases [C] - Pathological Conditions, Signs and Symptoms [C23]"),
+    (24, "E01", "Analytical, Diagnostic and Therapeutic Techniques [E] - Diagnosis"),
+    (25, "E02", "Analytical, Diagnostic and Therapeutic Techniques [E] - Therapeutics"),
+    (
+        26,
+        "E03",
+        "Analytical, Diagnostic and Therapeutic Techniques [E] - Anesthesia and "
+        "Analgesia",
+    ),
+    (
+        27,
+        "E04",
+        "Analytical, Diagnostic and Therapeutic Techniques [E] - Surgical "
+        "Procedures, Operative",
+    ),
+    (
+        28,
+        "E05",
+        "Analytical, Diagnostic and Therapeutic Techniques [E] - Investigative "
+        "Techniques",
+    ),
+    (29, "E06", "Analytical, Diagnostic and Therapeutic Techniques [E] - Dentistry"),
+    (
+        30,
+        "E07",
+        "Analytical, Diagnostic and Therapeutic Techniques [E] - Equipment and "
+        "Supplies",
+    ),
+    (31, "F01", "Psychiatry and Psychology [F] - Behavior and Behavior Mechanisms"),
+    (32, "F02", "Psychiatry and Psychology [F] - Psychological Phenomena"),
+    (33, "F03", "Psychiatry and Psychology [F] - Mental Disorders"),
+    (
+        34,
+        "F04",
+        "Psychiatry and Psychology [F] - Behavioral Disciplines and Activities",
+    ),
+    (35, "G01", "Phenomena and Processes [G] - Physical Phenomena [G01]"),
+    (36, "G02", "Phenomena and Processes [G] - Physical Phenomena [G02]"),
+    (37, "G03", "Phenomena and Processes [G] - Metabolism"),
+    (38, "G04", "Phenomena and Processes [G] - Cell Physiological Phenomena"),
+    (39, "G05", "Phenomena and Processes [G] - Genetic Phenomena"),
+    (40, "G06", "Phenomena and Processes [G] - Microbiological Phenomena"),
+    (41, "G07", "Phenomena and Processes [G] - Physiological processes"),
+    (
+        42,
+        "G08",
+        "Phenomena and Processes [G] - Reproductive and Urinary Physiological "
+        "Phenomena",
+    ),
+    (
+        43,
+        "G09",
+        "Phenomena and Processes [G] - Circulatory and Respiratory Physiological "
+        "Phenomena",
+    ),
+    (
+        44,
+        "G10",
+        "Phenomena and Processes [G] - Digestive System and Oral Physiological "
+        "Phenomena",
+    ),
+    (
+        45,
+        "G11",
+        "Phenomena and Processes [G] - Musculoskeletal and Neural Physiological "
+        "Phenomena",
+    ),
+    (46, "G12", "Phenomena and Processes [G] - Immune system processes"),
+    (47, "G13", "Phenomena and Processes [G] - Immune System Phenomena"),
+    (48, "G14", "Phenomena and Processes [G] - Ocular Physiological Phenomena"),
+    (49, "G15", "Phenomena and Processes [G] - Plant Physiological Phenomena"),
+    (50, "G16", "Phenomena and Processes [G] - Biological Phenomena"),
+    (51, "G17", "Phenomena and Processes [G] - Mathematical Concepts"),
+    (52, "N01", "Health Care [N] - Population Characteristics"),
+    (53, "N02", "Health Care [N] - Health Care Facilities, Manpower, and Services"),
+    (54, "N03", "Health Care [N] - Health Care Economics and Organizations"),
+    (55, "N04", "Health Care [N] - Health Services Administration"),
+    (56, "N05", "Health Care [N] - Health Care Quality, Access, and Evaluation"),
+    (57, "N06", "Health Care [N] - Environment and Public Health"),
+    (58, None, "Not possible to specify"),
+)
+
+_THERAPEUTIC_AREA_BY_CODE = {
+    code: label for code, _mesh, label in _CTIS_THERAPEUTIC_AREAS
+}
+_THERAPEUTIC_AREA_BY_NAME = {}
+for _code, _mesh, _label in _CTIS_THERAPEUTIC_AREAS:
+    if _mesh:
+        _THERAPEUTIC_AREA_BY_NAME[_mesh.lower()] = _code
+    _THERAPEUTIC_AREA_BY_NAME[_label.lower()] = _code
+del _code, _mesh, _label
+
+# CTIS `msc` is a Member State Concerned, given as an ISO 3166-1 NUMERIC
+# country code. Measured live 2026-12-29 on containAll "breast cancer"
+# (557 trials): "276" returns 163, "250" 256, "724" 292, "56" 144, "578" 14,
+# "352" 1 -- while "DE", "DEU", "de", "Germany", "1", "10" and "80" each
+# return 0, which a caller reads as "CTIS has no breast-cancer trial in
+# Germany". Only the EEA states can be a Member State Concerned, so the table
+# is the EEA and a value outside it is an error rather than a silent zero.
+_EEA_COUNTRIES = (
+    ("040", "AT", "AUT", "Austria"),
+    ("056", "BE", "BEL", "Belgium"),
+    ("100", "BG", "BGR", "Bulgaria"),
+    ("191", "HR", "HRV", "Croatia"),
+    ("196", "CY", "CYP", "Cyprus"),
+    ("203", "CZ", "CZE", "Czechia"),
+    ("208", "DK", "DNK", "Denmark"),
+    ("233", "EE", "EST", "Estonia"),
+    ("246", "FI", "FIN", "Finland"),
+    ("250", "FR", "FRA", "France"),
+    ("276", "DE", "DEU", "Germany"),
+    ("300", "GR", "GRC", "Greece"),
+    ("348", "HU", "HUN", "Hungary"),
+    ("352", "IS", "ISL", "Iceland"),
+    ("372", "IE", "IRL", "Ireland"),
+    ("380", "IT", "ITA", "Italy"),
+    ("428", "LV", "LVA", "Latvia"),
+    ("438", "LI", "LIE", "Liechtenstein"),
+    ("440", "LT", "LTU", "Lithuania"),
+    ("442", "LU", "LUX", "Luxembourg"),
+    ("470", "MT", "MLT", "Malta"),
+    ("528", "NL", "NLD", "Netherlands"),
+    ("578", "NO", "NOR", "Norway"),
+    ("616", "PL", "POL", "Poland"),
+    ("620", "PT", "PRT", "Portugal"),
+    ("642", "RO", "ROU", "Romania"),
+    ("703", "SK", "SVK", "Slovakia"),
+    ("705", "SI", "SVN", "Slovenia"),
+    ("724", "ES", "ESP", "Spain"),
+    ("752", "SE", "SWE", "Sweden"),
+)
+
+_MSC_BY_NAME = {}
+for _num, _a2, _a3, _name in _EEA_COUNTRIES:
+    for _alias in (_num, str(int(_num)), _a2, _a3, _name):
+        _MSC_BY_NAME[_alias.lower()] = _num
+# Names CTIS or everyday use spells differently from the ISO short name.
+_MSC_BY_NAME.update(
+    {
+        "czech republic": "203",
+        "the netherlands": "528",
+        "holland": "528",
+        "greece (hellas)": "300",
+    }
+)
+_MSC_NAMES = {num: name for num, _a2, _a3, name in _EEA_COUNTRIES}
+del _num, _a2, _a3, _name, _alias
 
 
 def _status_code_help() -> str:
@@ -107,6 +341,99 @@ def _validate_status(value: Any):
             )
         codes.append(code)
     return codes, None
+
+
+def _as_int(item: Any) -> Optional[int]:
+    """``item`` as an integer code, or None when it is not one."""
+    if isinstance(item, bool):
+        return None
+    if isinstance(item, int):
+        return item
+    if isinstance(item, str) and item.strip().lstrip("+-").isdigit():
+        return int(item.strip())
+    return None
+
+
+def _validate_codes(
+    value: Any,
+    codes: Dict[int, str],
+    what: str,
+    argument: str,
+    consequence: str = (
+        "CTIS ignores an unknown code on this filter instead of refusing it, so the "
+        "answer would otherwise be the unfiltered result set reported as a filtered one."
+    ),
+):
+    """Validate a list of CTIS numeric codes against ``codes``.
+
+    Returns ``(codes, None)`` or ``(None, error_message)``. CTIS never refuses a
+    value here: on ``gender``, ``trialRegion`` and ``therapeuticAreaCode`` it
+    ignores the filter and answers with everything, and on ``ageGroupCode`` it
+    answers with nothing. Either way an unchecked value is a confident wrong
+    count, so ``consequence`` says which it would have been.
+    """
+    out = []
+    for item in _coerce_list(value):
+        code = _as_int(item)
+        if code is None and isinstance(item, str):
+            wanted = item.strip().lower()
+            for known, label in codes.items():
+                if label.lower() == wanted:
+                    code = known
+                    break
+        if code not in codes:
+            allowed = ", ".join(f"{c}={label}" for c, label in sorted(codes.items()))
+            return None, (
+                f"Invalid CTIS {what} value {item!r}. '{argument}' takes CTIS "
+                f"numeric {what} code(s). Valid codes: {allowed}. {consequence}"
+            )
+        out.append(code)
+    return out, None
+
+
+def _validate_therapeutic_area(value: Any):
+    """Validate ``therapeutic_area`` and return CTIS therapeuticAreaCode ints."""
+    out = []
+    for item in _coerce_list(value):
+        code = _as_int(item)
+        if code is None and isinstance(item, str):
+            code = _THERAPEUTIC_AREA_BY_NAME.get(item.strip().lower())
+        if code not in _THERAPEUTIC_AREA_BY_CODE:
+            examples = ", ".join(
+                f"{c}={mesh}" for c, mesh, _label in _CTIS_THERAPEUTIC_AREAS[:6] if mesh
+            )
+            return None, (
+                f"Invalid CTIS therapeutic area {item!r}. 'therapeutic_area' takes a "
+                f"CTIS therapeutic area code 1-{len(_CTIS_THERAPEUTIC_AREAS)}, or the "
+                f"MeSH bracket code in its label (e.g. 'C04' for neoplasms). The code "
+                f"is a position in the CTIS list, not the MeSH number: {examples}. "
+                f"CTIS ignores an unknown therapeutic area filter instead of refusing "
+                f"it, so the answer would otherwise be every trial in the register."
+            )
+        out.append(code)
+    return out, None
+
+
+def _validate_msc(value: Any, argument: str):
+    """Validate ``msc``/``country`` and return ISO 3166-1 numeric code strings."""
+    out = []
+    for item in _coerce_list(value):
+        key = str(item).strip().lower()
+        numeric = _MSC_BY_NAME.get(key)
+        if numeric is None and key.isdigit():
+            numeric = _MSC_BY_NAME.get(str(int(key)))
+        if numeric is None:
+            return None, (
+                f"Unknown CTIS Member State Concerned {item!r}. '{argument}' takes an "
+                f"EEA country as its ISO 3166-1 numeric code (e.g. '276'), its "
+                f"two- or three-letter code ('DE', 'DEU') or its name ('Germany'); "
+                f"CTIS itself only accepts the numeric form, which this tool fills "
+                f"in. Only the 30 EEA states can be a Member State Concerned: "
+                f"{', '.join(sorted(_MSC_NAMES.values()))}. CTIS answers an "
+                f"unrecognised code with zero trials rather than an error."
+            )
+        out.append(numeric)
+    return out, None
 
 
 def _pagination(
@@ -158,16 +485,43 @@ def _build_search_criteria(arguments: Dict[str, Any]):
         items = _coerce_list(arguments.get(arg_name))
         if not items:
             continue
-        # status codes are integers in the CTIS API; other filters are strings.
+        # Every value CTIS acts on is validated first: CTIS ignores a value it
+        # does not recognise on gender, trialRegion and therapeuticAreaCode,
+        # and answers an unknown msc with zero trials, so an unchecked typo
+        # becomes a confident wrong count either way.
         if api_key == "status":
-            codes, error = _validate_status(items)
-            if error:
-                return None, error
-            criteria.setdefault(api_key, [])
-            criteria[api_key].extend(codes)
+            values, error = _validate_status(items)
+        elif api_key == "gender":
+            values, error = _validate_codes(
+                items, _CTIS_GENDER_CODES, "gender", arg_name
+            )
+        elif api_key == "ageGroupCode":
+            values, error = _validate_codes(
+                items,
+                _CTIS_AGE_GROUP_CODES,
+                "age group",
+                arg_name,
+                consequence=(
+                    "CTIS answers an unknown age group code with zero trials rather "
+                    "than an error, which reads as 'there are no such trials'."
+                ),
+            )
+        elif api_key == "trialRegion":
+            values, error = _validate_codes(
+                items, _CTIS_TRIAL_REGION_CODES, "trial region", arg_name
+            )
+        elif api_key == "therapeuticAreaCode":
+            values, error = _validate_therapeutic_area(items)
+        elif api_key == "msc":
+            values, error = _validate_msc(items, arg_name)
         else:
-            criteria.setdefault(api_key, [])
-            criteria[api_key].extend(str(it) for it in items)
+            values, error = [str(it) for it in items], None
+        if error:
+            return None, error
+        criteria.setdefault(api_key, [])
+        for value in values:
+            if value not in criteria[api_key]:
+                criteria[api_key].append(value)
     return criteria, None
 
 
@@ -205,7 +559,34 @@ class CTISSearchTrialsTool(BaseTool):
                     "trial_phase_code, age_group_code, sponsor)."
                 ),
             }
-        return self._search(arguments, criteria, {"search_criteria": criteria})
+        meta: Dict[str, Any] = {"search_criteria": criteria}
+        resolved = {}
+        if criteria.get("msc"):
+            resolved["msc"] = [
+                f"{code}={_MSC_NAMES.get(code, 'unknown')}" for code in criteria["msc"]
+            ]
+        if criteria.get("gender"):
+            resolved["gender"] = [
+                f"{code}={_CTIS_GENDER_CODES.get(code)}" for code in criteria["gender"]
+            ]
+        if criteria.get("trialRegion"):
+            resolved["trial_region"] = [
+                f"{code}={_CTIS_TRIAL_REGION_CODES.get(code)}"
+                for code in criteria["trialRegion"]
+            ]
+        if criteria.get("ageGroupCode"):
+            resolved["age_group"] = [
+                f"{code}={_CTIS_AGE_GROUP_CODES.get(code)}"
+                for code in criteria["ageGroupCode"]
+            ]
+        if criteria.get("therapeuticAreaCode"):
+            resolved["therapeutic_area"] = [
+                f"{code}={_THERAPEUTIC_AREA_BY_CODE.get(code)}"
+                for code in criteria["therapeuticAreaCode"]
+            ]
+        if resolved:
+            meta["filters_resolved"] = resolved
+        return self._search(arguments, criteria, meta)
 
     def _run_freetext(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = (arguments.get("query") or "").strip()

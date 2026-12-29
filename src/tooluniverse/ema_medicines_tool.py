@@ -93,12 +93,27 @@ def _load_ema_catalog(timeout: int = 30) -> tuple[List[Dict[str, Any]], Dict[str
 
 
 def _summarize_row(row: Dict[str, Any]) -> Dict[str, Any]:
-    """Return a concise, faithful summary of an EMA medicine record."""
+    """Return a concise, faithful summary of an EMA medicine record.
+
+    Every field below is already in the catalog row this tool downloads. The
+    summary used to stop after ``medicine_status`` and four of the nine
+    regulatory flags, so a search answer could not say who holds the
+    authorisation, when the Commission decided, or that an authorisation had
+    been refused, suspended or revoked. Measured 2026-12-29 on the live
+    catalog (2,778 records): 89 records carry a refusal date, 352 a
+    withdrawal/expiry/revocation/lapse date and 1 a suspension date, and
+    ``medicine_status`` does not always show it -- Menveo
+    (EMEA/H/C/001095) and Zavesca both read "Authorised" while carrying a
+    refusal date, because the refusal was of a later application on the same
+    product. ``marketing_authorisation_developer_applicant_holder`` is
+    populated on every record and was never surfaced.
+    """
     return {
         "name_of_medicine": row.get("name_of_medicine"),
         "ema_product_number": row.get("ema_product_number"),
         "category": row.get("category"),
         "medicine_status": row.get("medicine_status"),
+        "opinion_status": row.get("opinion_status"),
         "active_substance": row.get("active_substance"),
         "inn_common_name": row.get("international_non_proprietary_name_common_name"),
         "atc_code": row.get("atc_code_human") or row.get("atcvet_code_veterinary"),
@@ -108,13 +123,40 @@ def _summarize_row(row: Dict[str, Any]) -> Dict[str, Any]:
         ),
         "therapeutic_area_mesh": row.get("therapeutic_area_mesh"),
         "therapeutic_indication": row.get("therapeutic_indication"),
+        "marketing_authorisation_holder": row.get(
+            "marketing_authorisation_developer_applicant_holder"
+        ),
+        "species_veterinary": row.get("species_veterinary"),
         "orphan_medicine": row.get("orphan_medicine"),
         "conditional_approval": row.get("conditional_approval"),
+        "exceptional_circumstances": row.get("exceptional_circumstances"),
+        "accelerated_assessment": row.get("accelerated_assessment"),
+        "advanced_therapy": row.get("advanced_therapy"),
+        "prime_priority_medicine": row.get("prime_priority_medicine"),
         "additional_monitoring": row.get("additional_monitoring"),
         "patient_safety": row.get("patient_safety"),
         "biosimilar": row.get("biosimilar"),
         "generic": row.get("generic"),
         "marketing_authorisation_date": row.get("marketing_authorisation_date"),
+        "european_commission_decision_date": row.get(
+            "european_commission_decision_date"
+        ),
+        "opinion_adopted_date": row.get("opinion_adopted_date"),
+        "refusal_of_marketing_authorisation_date": row.get(
+            "refusal_of_marketing_authorisation_date"
+        ),
+        "suspension_of_marketing_authorisation_date": row.get(
+            "suspension_of_marketing_authorisation_date"
+        ),
+        "withdrawal_expiry_revocation_lapse_date": row.get(
+            "withdrawal_expiry_revocation_lapse_of_marketing_authorisation_date"
+        ),
+        "withdrawal_of_application_date": row.get("withdrawal_of_application_date"),
+        "latest_procedure_affecting_product_information": row.get(
+            "latest_procedure_affecting_product_information"
+        ),
+        "revision_number": row.get("revision_number"),
+        "first_published_date": row.get("first_published_date"),
         "last_updated_date": row.get("last_updated_date"),
         "medicine_url": row.get("medicine_url"),
     }
@@ -180,6 +222,18 @@ class EMAMedicinesTool(BaseTool):
             }
         max_results = max(1, min(max_results, 50))
 
+        # The catalog is already in memory, so every match is reachable -- but
+        # only through an offset. Without one, `orphan_only=true` could show 50
+        # of the 254 EU orphan medicines and the other 204 could not be reached
+        # at all, with nothing in the answer saying the list was cut.
+        offset_raw = arguments.get("offset")
+        try:
+            offset = int(offset_raw) if offset_raw is not None else 0
+        except (TypeError, ValueError):
+            return {"status": "error", "error": "'offset' must be a whole number >= 0"}
+        if isinstance(offset_raw, bool) or offset < 0:
+            return {"status": "error", "error": "'offset' must be a whole number >= 0"}
+
         rows, meta = _load_ema_catalog(timeout=30)
         q_tokens = [t for t in q_norm.split() if len(t) >= 2] if q_norm else []
 
@@ -231,13 +285,24 @@ class EMAMedicinesTool(BaseTool):
             scored.append((rank, row))
 
         scored.sort(key=lambda pair: (-pair[0], _norm(pair[1].get("name_of_medicine"))))
-        matches = [_summarize_row(r) for _, r in scored[:max_results]]
+        total = len(scored)
+        window = scored[offset : offset + max_results]
+        matches = [_summarize_row(r) for _, r in window]
+        has_more = offset + len(matches) < total
         return {
             "status": "success",
             "data": matches,
             "metadata": {
-                "total_matches": len(scored),
+                "total_matches": total,
+                "total_matches_is_exact": True,
                 "returned": len(matches),
+                "offset": offset,
+                "limit": max_results,
+                "has_more": has_more,
+                "next_offset": offset + len(matches) if has_more else None,
+                "truncated": has_more,
+                "result_set_complete": offset == 0 and not has_more,
+                "offset_past_last_match": bool(total and offset >= total),
                 "catalog_total_records": meta.get("total_records", len(rows)),
                 "catalog_timestamp": meta.get("timestamp"),
                 "source": "European Medicines Agency (EMA) EPAR Medicines JSON",
@@ -258,17 +323,27 @@ class EMAMedicinesTool(BaseTool):
 
         rows, meta = _load_ema_catalog(timeout=30)
         best: Optional[Dict[str, Any]] = None
+        # How the record was found, and what else it could have been. The
+        # substring step below answers with the FIRST row whose name or
+        # substance merely contains the text asked for: medicine_name="insulin"
+        # returns "Kyinsu", one of 104 catalog records containing "insulin",
+        # and nothing in the answer used to say the match was approximate or
+        # that there were others.
+        matched_by: Optional[str] = None
+        other_candidates: List[str] = []
 
         if p_norm:
             for row in rows:
                 if _norm(row.get("ema_product_number")) == p_norm:
                     best = row
+                    matched_by = "ema_product_number"
                     break
         if best is None and n_norm:
             # Exact medicine name or active substance match first, then substring
             for row in rows:
                 if _norm(row.get("name_of_medicine")) == n_norm:
                     best = row
+                    matched_by = "exact_medicine_name"
                     break
             if best is None:
                 for row in rows:
@@ -280,14 +355,21 @@ class EMAMedicinesTool(BaseTool):
                         == n_norm
                     ):
                         best = row
+                        matched_by = "exact_active_substance_or_inn"
                         break
             if best is None:
-                for row in rows:
-                    if n_norm in _norm(row.get("name_of_medicine")) or n_norm in _norm(
-                        row.get("active_substance")
-                    ):
-                        best = row
-                        break
+                partial = [
+                    row
+                    for row in rows
+                    if n_norm in _norm(row.get("name_of_medicine"))
+                    or n_norm in _norm(row.get("active_substance"))
+                ]
+                if partial:
+                    best = partial[0]
+                    matched_by = "substring_fallback"
+                    other_candidates = [
+                        str(row.get("name_of_medicine")) for row in partial[1:21]
+                    ]
 
         if best is None:
             return {
@@ -300,11 +382,27 @@ class EMAMedicinesTool(BaseTool):
                 ),
             }
 
+        metadata: Dict[str, Any] = {
+            "requested_ema_product_number": prod_num,
+            "requested_medicine_name": med_name,
+            "resolved_medicine": best.get("name_of_medicine"),
+            "resolved_ema_product_number": best.get("ema_product_number"),
+            "matched_by": matched_by,
+            "is_exact_match": matched_by != "substring_fallback",
+            "catalog_timestamp": meta.get("timestamp"),
+            "source": "European Medicines Agency (EMA) EPAR Medicines JSON",
+        }
+        if matched_by == "substring_fallback":
+            metadata["other_matching_medicines"] = other_candidates
+            metadata["note"] = (
+                f"No EMA record is named {med_name!r} exactly. This is the first of "
+                f"{len(other_candidates) + 1}+ records whose name or active substance "
+                f"contains it; other_matching_medicines lists the next ones. Use "
+                f"EMA_search_medicines to see them all, or an exact name or EMA "
+                f"product number for one record."
+            )
         return {
             "status": "success",
             "data": dict(best),
-            "metadata": {
-                "catalog_timestamp": meta.get("timestamp"),
-                "source": "European Medicines Agency (EMA) EPAR Medicines JSON",
-            },
+            "metadata": metadata,
         }
