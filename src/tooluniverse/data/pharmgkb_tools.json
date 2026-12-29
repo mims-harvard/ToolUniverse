@@ -676,7 +676,7 @@
   },
   {
     "name": "PharmGKB_search_variants",
-    "description": "Search for genetic variants in PharmGKB by rsID or name. Returns variant IDs and associated gene info.",
+    "description": "Search for genetic variants in PharmGKB (ClinPGx) by rsID or name. Each result carries the variant's PharmGKB id and the genes PharmGKB relates it to (`genes`), its position on EVERY genome build PharmGKB holds it on with the build named on each row (`genome_coordinates`, 1-based, listing every alternate allele at that position rather than one), and its genomic, transcript and protein HGVS names (`hgvs_names`) -- so an rsID, a coordinate tuple and an HGVS string can be checked against each other. PharmGKB's own `relatedGenes`, `locations`, `altNames` and `crossReferences` are returned unaltered beside those. Passing a gene symbol instead of an rsID returns an empty list with a note naming the gene's PharmGKB accession.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -743,11 +743,243 @@
           "type": {
             "type": "string"
           },
-          "location": {
-            "type": "object"
+          "genes": {
+            "type": "array",
+            "description": "The genes PharmGKB relates the variant to. Plural because one variant really can have several: rs9923231, the warfarin dosing variant, is related to BCKDK, PRSS53 and VKORC1.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "symbol": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "HGNC symbol, e.g. 'CYP2D6'."
+                },
+                "pharmgkb_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "PharmGKB gene accession, e.g. 'PA128'. Pass it to PharmGKB_get_gene_details."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
           },
-          "gene": {
-            "type": "object"
+          "genome_coordinates": {
+            "type": "array",
+            "description": "The variant's position on each genome build PharmGKB holds it on, usually both GRCh38 and GRCh37. Empty when PharmGKB has placed the variant on no genome build.",
+            "items": {
+              "type": "object",
+              "description": "One position of the variant, on one reference sequence. Every row names the build its numbers are in, because PharmGKB holds the same variant at two different positions.",
+              "properties": {
+                "assembly": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The genome build these coordinates are in: 'GRCh38' or 'GRCh37'. Null only in non_assembly_coordinates."
+                },
+                "chromosome": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "e.g. 'chr22'."
+                },
+                "reference_sequence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The RefSeq accession the coordinates are on, e.g. 'NC_000022.11' for GRCh38 chr22."
+                },
+                "begin": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Start position, 1-based."
+                },
+                "end": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "End position, 1-based and inclusive."
+                },
+                "coordinate_system": {
+                  "type": "string",
+                  "description": "States the convention explicitly, so a position is never read in the wrong frame."
+                },
+                "reference_allele": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "variant_alleles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "EVERY alternate allele PharmGKB records at this position, not one of them. A different alternate allele is a different variant: rs1065852 carries both A and C at chr22:42,130,692."
+                },
+                "variant_hgvs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The HGVS names of those alternate alleles on this reference sequence."
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Who placed the variant here, e.g. 'dbSnp', 'Pharmacogene Variation Consortium', 'ClinPGx Haplotype'. PharmGKB stores one row per source; rows at the same position are merged here, keeping the union of their alleles."
+                }
+              }
+            }
+          },
+          "assemblies_reported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Which builds genome_coordinates covers, e.g. ['GRCh37', 'GRCh38']. Absent when there are none."
+          },
+          "non_assembly_coordinates": {
+            "type": "array",
+            "description": "Positions on sequences that are not a genome build -- RefSeqGene (NG_), contigs (NT_, NW_). Real positions, kept apart so they are not mistaken for genomic ones. Absent when there are none.",
+            "items": {
+              "type": "object",
+              "description": "One position of the variant, on one reference sequence. Every row names the build its numbers are in, because PharmGKB holds the same variant at two different positions.",
+              "properties": {
+                "assembly": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The genome build these coordinates are in: 'GRCh38' or 'GRCh37'. Null only in non_assembly_coordinates."
+                },
+                "chromosome": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "e.g. 'chr22'."
+                },
+                "reference_sequence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The RefSeq accession the coordinates are on, e.g. 'NC_000022.11' for GRCh38 chr22."
+                },
+                "begin": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Start position, 1-based."
+                },
+                "end": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "End position, 1-based and inclusive."
+                },
+                "coordinate_system": {
+                  "type": "string",
+                  "description": "States the convention explicitly, so a position is never read in the wrong frame."
+                },
+                "reference_allele": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "variant_alleles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "EVERY alternate allele PharmGKB records at this position, not one of them. A different alternate allele is a different variant: rs1065852 carries both A and C at chr22:42,130,692."
+                },
+                "variant_hgvs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The HGVS names of those alternate alleles on this reference sequence."
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Who placed the variant here, e.g. 'dbSnp', 'Pharmacogene Variation Consortium', 'ClinPGx Haplotype'. PharmGKB stores one row per source; rows at the same position are merged here, keeping the union of their alleles."
+                }
+              }
+            }
+          },
+          "hgvs_names": {
+            "type": "object",
+            "description": "The variant's HGVS spellings grouped by what they name, so an rsID, an HGVS string and a coordinate tuple can be shown to be the same variant. Reference-allele spellings ('...G=') are excluded.",
+            "properties": {
+              "genomic": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "NC_ names, i.e. on a genome build, e.g. 'NC_000022.11:g.42130692G>A' (GRCh38) and 'NC_000022.10:g.42526694G>A' (GRCh37)."
+              },
+              "refseqgene": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "NG_ names, relative to a RefSeqGene record."
+              },
+              "transcript": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "NM_ c. names, e.g. 'NM_000106.5:c.100C>T'."
+              },
+              "protein": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "NP_ p. names, e.g. 'NP_000097.3:p.Pro34Ser'."
+              }
+            }
+          },
+          "relatedGenes": {
+            "type": "array",
+            "description": "PharmGKB's own related-gene records, exactly as the service sent them. `genes` above is the digest."
+          },
+          "locations": {
+            "type": "array",
+            "description": "PharmGKB's own location records, exactly as sent: one per source, so the same position appears several times. `genome_coordinates` above is the merged, build-labelled digest."
+          },
+          "altNames": {
+            "type": "object",
+            "description": "PharmGKB's own synonym block; `hgvs_names` above is the grouped digest of altNames.synonym."
+          },
+          "crossReferences": {
+            "type": "array",
+            "description": "Identifiers for the variant in other resources, e.g. dbSNP."
           }
         },
         "additionalProperties": true

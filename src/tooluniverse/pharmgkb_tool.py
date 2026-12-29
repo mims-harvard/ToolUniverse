@@ -7,6 +7,7 @@ of genetic variation on drug response for clinicians and researchers.
 API Documentation: https://api.pharmgkb.org/v1/
 """
 
+import re
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -16,6 +17,176 @@ from .http_utils import request_with_retry
 
 # Base URL for PharmGKB/ClinPGx REST API
 PHARMGKB_BASE_URL = "https://api.clinpgx.org/v1"
+
+# The projection each entity search asks for. ClinPGx offers exactly three
+# fixed views -- min, base and max -- and refuses a field list outright
+# (`&fields=locations,relatedGenes` -> HTTP 400), so there is no way to ask for
+# a few extra fields: a search either takes `base` or takes the whole `max`
+# record.
+#
+# For a VARIANT, `base` is the wrong one. It carries no `locations` and no
+# `relatedGenes`, so `PharmGKB_search_variants {"query":"rs1065852"}` came back
+# as 334 bytes with no gene, no chromosome, no position, no assembly and no
+# HGVS name -- while the tool's own description promised "associated gene info"
+# and its return_schema declared `location` and `gene`. ClinPGx holds all of it
+# under `max` (5,904 bytes for the same rsID): relatedGenes [CYP2D6], and
+# `locations` on BOTH builds -- chr22:42,130,692 on GRCh38 and
+# chr22:42,526,694 on GRCh37 -- each labelled with its own `assembly`. For a
+# variant that is the answer, not an extra: a position without its build is not
+# a position.
+#
+# Scoped to Variant on purpose. The Gene entity's `base` view already carries
+# chr, chrStartPosB37, chrStartPosB38, chrStopPosB37/38 and buildVersion
+# (confirmed live for CYP2D6), and a Chemical needs no coordinates at all, so
+# widening those would multiply the payload for nothing. Variant `max` records
+# measured 3.8-5.9 KB each (rs1065852, rs1799853, rs9923231, rs4149056).
+_SEARCH_VIEWS = {"Variant": "max"}
+_DEFAULT_SEARCH_VIEW = "base"
+
+# What kind of HGVS name a string is, read off the RefSeq accession prefix.
+# PharmGKB's own `altHgvs` keys cannot be used for this: on rs1065852 its "c"
+# key holds the GENOMIC name NC_000022.11:g.42130692G>A and its "g" key holds
+# the RefSeqGene name NG_008376.4:g.5119C>T, i.e. the labels are swapped
+# relative to HGVS's own meaning of c. and g. The accession prefix is RefSeq's
+# convention and does not move.
+_HGVS_KINDS = (
+    ("NC_", "genomic"),
+    ("NG_", "refseqgene"),
+    ("NM_", "transcript"),
+    ("NP_", "protein"),
+)
+
+# PharmGKB's `begin`/`end` are 1-based. Established from the records
+# themselves rather than from documentation: `begin` equals the position in the
+# location's own HGVS name on every variant and every build checked --
+# rs1065852 GRCh38 begin 42130692 == NC_000022.11:g.42130692G>A and GRCh37
+# begin 42526694 == NC_000022.10:g.42526694G>A; rs1799853 GRCh38 94942290 ==
+# NC_000010.11:g.94942290C>T and GRCh37 96702047 == NC_000010.10:g.96702047C>T;
+# rs9923231 likewise on both.
+_PHARMGKB_COORDINATE_SYSTEM = (
+    "1-based, both endpoints inclusive: `begin` is the same position as the "
+    "one in this row's HGVS name."
+)
+
+
+def _hgvs_by_kind(record: Dict[str, Any]) -> Dict[str, list]:
+    """Group a variant's HGVS synonyms by what they name.
+
+    `altNames.synonym` carries the genomic, transcript and protein spellings of
+    the same variant on both builds -- for rs1065852, NC_000022.10:g.42526694G>A
+    (GRCh37), NC_000022.11:g.42130692G>A (GRCh38), NM_000106.5:c.100C>T and
+    NP_000097.3:p.Pro34Ser. The band's rule that an rsID, an HGVS string and a
+    VCF tuple must resolve to the same variant is unanswerable without them,
+    and `base` carries none.
+
+    The reference-allele spellings ("...G=") are dropped: they name the
+    reference, not the variant that was asked about.
+    """
+    grouped: Dict[str, list] = {}
+    for name in (record.get("altNames") or {}).get("synonym") or []:
+        text = str(name)
+        if text.endswith("="):
+            continue
+        for prefix, kind in _HGVS_KINDS:
+            if text.startswith(prefix):
+                grouped.setdefault(kind, []).append(text)
+                break
+    return grouped
+
+
+def _variant_coordinates(record: Dict[str, Any]) -> tuple[list, list]:
+    """``(positions on a genome build, positions on another sequence)``.
+
+    Every row names the build its numbers are in, because PharmGKB holds the
+    same variant at two different positions and nothing in the old answer said
+    which one a number was. Rows are merged across PharmGKB's duplicate
+    `locations` entries -- the same position arrives separately from dbSNP,
+    PharmVar and the ClinPGx haplotype builder -- keeping the UNION of the
+    alternate alleles, never one of them: rs1065852's dbSNP row lists both A
+    and C at chr22:42,130,692, and a different alternate allele is a different
+    variant.
+
+    Locations with no `assembly` (NG_008376.3, NT_187682.1, NW_...) are
+    RefSeqGene and contig coordinates -- real positions, but not on a genome
+    build -- so they are returned separately instead of being passed off as
+    one. rs1065852 has three of them.
+    """
+    merged: Dict[tuple, Dict[str, Any]] = {}
+    other: Dict[tuple, Dict[str, Any]] = {}
+    for loc in record.get("locations") or []:
+        if not isinstance(loc, dict):
+            continue
+        sequence = loc.get("sequence") or {}
+        accession = sequence.get("resourceId")
+        assembly = loc.get("assembly")
+        key = (assembly, accession, loc.get("begin"), loc.get("end"))
+        bucket = merged if assembly else other
+        row = bucket.get(key)
+        if row is None:
+            row = {
+                "assembly": assembly,
+                # "[GRCh38]chr22" -> "chr22"; PharmGKB puts the build in front
+                # of the chromosome name, which is already in `assembly`.
+                "chromosome": re.sub(
+                    r"^\[[^\]]*\]", "", str(sequence.get("name") or "")
+                )
+                or None,
+                "reference_sequence": accession,
+                "begin": loc.get("begin"),
+                "end": loc.get("end"),
+                "coordinate_system": _PHARMGKB_COORDINATE_SYSTEM,
+                "reference_allele": loc.get("referenceAllele"),
+                "variant_alleles": [],
+                "variant_hgvs": [],
+                "sources": [],
+            }
+            bucket[key] = row
+        for allele in loc.get("variantAlleles") or []:
+            if allele not in row["variant_alleles"]:
+                row["variant_alleles"].append(allele)
+        for name in loc.get("variantHgvs") or []:
+            if name not in row["variant_hgvs"]:
+                row["variant_hgvs"].append(name)
+        source = loc.get("source")
+        if source and source not in row["sources"]:
+            row["sources"].append(source)
+    return list(merged.values()), list(other.values())
+
+
+def _summarize_variant(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Add the gene, the per-build coordinates and the HGVS names to a record.
+
+    PharmGKB's own keys (`relatedGenes`, `locations`, `altNames`,
+    `crossReferences`) are left exactly as the service sent them; this is a
+    digest beside them, because the raw form takes five near-duplicate
+    `locations` rows and a 36-entry synonym list to answer "where is it, on
+    which build, in which gene".
+    """
+    genes = [
+        {
+            "symbol": gene.get("symbol"),
+            "pharmgkb_id": gene.get("id"),
+            "name": gene.get("name"),
+        }
+        for gene in record.get("relatedGenes") or []
+        if isinstance(gene, dict)
+    ]
+    assemblies, other_sequences = _variant_coordinates(record)
+    summary: Dict[str, Any] = {
+        # Plural because PharmGKB really does relate one variant to several
+        # genes: rs9923231 (the warfarin dosing variant) is related to BCKDK,
+        # PRSS53 and VKORC1, so a singular `gene` would have to pick one.
+        "genes": genes,
+        "genome_coordinates": assemblies,
+        "hgvs_names": _hgvs_by_kind(record),
+    }
+    if other_sequences:
+        summary["non_assembly_coordinates"] = other_sequences
+    if assemblies:
+        summary["assemblies_reported"] = sorted(
+            {str(row["assembly"]) for row in assemblies}
+        )
+    return {**record, **summary}
 
 
 @register_tool("PharmGKBTool")
@@ -126,7 +297,7 @@ class PharmGKBTool(BaseTool):
         if not query:
             return self._error("query parameter is required")
 
-        params = {"view": "base"}
+        params = {"view": _SEARCH_VIEWS.get(entity_type, _DEFAULT_SEARCH_VIEW)}
         if entity_type == "Gene":
             params["symbol"] = query
         else:
@@ -169,6 +340,10 @@ class PharmGKBTool(BaseTool):
             return self._error(error)
 
         results = api_response.get("data", api_response)
+        if entity_type == "Variant" and isinstance(results, list):
+            results = [
+                _summarize_variant(r) if isinstance(r, dict) else r for r in results
+            ]
         return {"status": "success", "data": results}
 
     def _get_entity_details(
@@ -295,15 +470,41 @@ class PharmGKBTool(BaseTool):
             metadata["view"] = "min"
             # The projection is disclosed rather than discovered: `min` keeps
             # the fields a caller triages on and drops the annotation's prose.
+            # The list is the measured difference between the two projections,
+            # not a recollection: a key-by-key diff of
+            # /data/summaryAnnotation?location.genes.symbol=CYP2C19 under `min`
+            # (106 KB, 77 records) and under `base` (629 KB, same 77 records)
+            # gives exactly these ten. Three of them -- overrideLevel,
+            # conflictingVariantAnnotationIds and objCls -- were missing from
+            # this list, so the disclosure named 7 of 10 and read as complete.
             metadata["omitted_fields"] = [
                 "allelePhenotypes",
+                "conflictingVariantAnnotationIds",
+                "history",
+                "objCls",
+                "overrideLevel",
+                "pediatric",
                 "relatedAlleles",
                 "relatedDiseases",
                 "score",
                 "scoreDetails",
-                "pediatric",
-                "history",
             ]
+            # conflictingVariantAnnotationIds is the one a clinical reader
+            # cannot afford to be unaware of, so it is named rather than left
+            # inside a list: it is the handle on evidence that CONTRADICTS the
+            # annotation, and an annotation that has it reads, without it, as
+            # an unopposed verdict. It is populated in practice -- 3 of CYP2D6's
+            # 122 annotations carry one (PA166222341, PA166237901, PA166135140)
+            # -- though none of CYP2C19's 77 do. Switching this listing to
+            # `base` to carry it would sextuple the payload, so the pointer is
+            # given instead.
+            metadata["conflicting_annotations_note"] = (
+                "This 'min' listing cannot show whether an annotation has "
+                "conflicting evidence: `conflictingVariantAnnotationIds` is one "
+                "of the omitted fields. Fetch an annotation with "
+                "annotation_id=<id> before reporting its level of evidence as "
+                "an undisputed verdict."
+            )
             return {
                 "status": "success",
                 "data": page,
@@ -488,8 +689,7 @@ class PharmGKBTool(BaseTool):
         }
         if drug_name and total == 0:
             out["note"] = (
-                f"No {source} drug-label annotations matched "
-                f"drug_name='{drug_name}'."
+                f"No {source} drug-label annotations matched drug_name='{drug_name}'."
             )
         elif has_more:
             out["note"] = (
