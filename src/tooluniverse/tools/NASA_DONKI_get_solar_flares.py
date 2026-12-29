@@ -24,7 +24,7 @@ def NASA_DONKI_get_solar_flares(
     startDate : str
         Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days bef...
     endDate : str
-        End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today.
+        End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today. The ra...
     stream_callback : Callable, optional
         Callback for streaming output
     use_cache : bool, default False

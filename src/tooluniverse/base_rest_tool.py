@@ -419,6 +419,50 @@ class BaseRESTTool(BaseTool):
                 current = current[step]
         return current
 
+    def _apply_unrequested_scope_note(
+        self, result: Dict[str, Any], arguments: Dict[str, Any]
+    ) -> None:
+        """Say so when the service, not the caller, chose the answer's scope.
+
+        Opt-in via ``fields.unrequested_scope_note``; tools without the key are
+        untouched. The row axis as #824 closed it is about a page of a known
+        total. This is the other shape: the service applied a default FILTER --
+        a date window, a region, a release -- that bounds the answer, and
+        neither the caller's arguments nor the response says what it was. The
+        answer is complete for a scope nobody stated.
+
+        Config::
+
+            {
+              "parameters": ["startDate", "endDate"],
+              "note": "What the service does when they are absent."
+            }
+
+        Fires when any named parameter was not supplied, and names the ones that
+        were not, so a partially bounded request is reported as such. Nothing is
+        inferred about what the scope WAS: a window computed here from the local
+        clock would be a claim the service never made.
+        """
+        config = self.tool_config.get("fields", {}).get("unrequested_scope_note")
+        if not config or not isinstance(config, dict):
+            return
+        if result.get("status") != "success":
+            return
+        names = config.get("parameters") or []
+        note = config.get("note")
+        if not names or not note:
+            return
+        supplied = arguments if isinstance(arguments, dict) else {}
+        absent = [
+            name
+            for name in names
+            if supplied.get(name) is None or supplied.get(name) == ""
+        ]
+        if not absent:
+            return
+        result["scope_note"] = note
+        result["scope_defaulted_by_service"] = absent
+
     def _apply_pagination_disclosure(self, result: Dict[str, Any]) -> None:
         """
         Surface upstream truncation at the top level of the response.
@@ -4441,6 +4485,18 @@ class BaseRESTTool(BaseTool):
                 and not result["data"]
             ):
                 result["note"] = empty_note
+
+            # A service can bound an answer by a default the caller never chose
+            # and the response never states. NASA DONKI is the measured case:
+            # with no startDate/endDate, NASA_DONKI_get_solar_flares answered 7
+            # flares spanning 2026-12-02 to 2026-12-29 -- DONKI's own ~30-day
+            # window -- as status success with count 7 and nothing bounding it,
+            # so "how many X-class flares have there been" was answered for one
+            # month. Five of the six DONKI tools did not mention the window in
+            # their descriptions either. `fields.unrequested_scope_note` lets a
+            # config say so on the answer itself, naming which scope parameters
+            # the caller left to the service.
+            self._apply_unrequested_scope_note(result, arguments)
 
             return result
 

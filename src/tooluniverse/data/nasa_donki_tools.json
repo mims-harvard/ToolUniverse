@@ -1,7 +1,7 @@
 [
   {
     "name": "NASA_DONKI_get_coronal_mass_ejections",
-    "description": "Search NASA DONKI (Database Of Notifications, Knowledge, Information) for Coronal Mass Ejection (CME) events. Returns CME observations including start time, source location, active region, speed, direction, half-angle, and linked geomagnetic storms. No API key required. Date range defaults to last 30 days if not specified. Essential for space weather research, satellite operations planning, and aurora forecasting.",
+    "description": "Search NASA DONKI (Database Of Notifications, Knowledge, Information) for Coronal Mass Ejection (CME) events. Returns CME observations including start time, source location, active region, speed, direction, half-angle, and linked geomagnetic storms. No API key required. Essential for space weather research, satellite operations planning, and aurora forecasting. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -10,20 +10,27 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/CME"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/CME",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -222,7 +229,11 @@
                   "null"
                 ],
                 "items": {
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
                 },
                 "description": "Space-weather notifications issued for the event, each with its messageID. Measured on 5 of 36 events. Whether anyone was actually warned."
               },
@@ -239,6 +250,36 @@
                   "null"
                 ],
                 "description": "Which revision of the record this is, e.g. 2. An earlier version may have reported a different speed."
+              },
+              "generalNoteKeywords": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "DONKI's controlled keywords from the analyst's general note, e.g. a filament eruption or a data gap. Measured: plain strings, e.g. 'Faint event; may affect type assignment'.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "morphologyKeywords": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Controlled keywords for the CME's shape, e.g. halo or partial halo -- which is what decides whether it is Earth-directed. Measured: plain strings, e.g. 'Halo', 'Partial Halo', 'Other'.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sourceSignatureKeywords": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Controlled keywords for the solar signature the CME was associated with, e.g. a flare or a dimming. Measured: plain strings, e.g. 'Flare', 'Dimming'.",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -259,7 +300,7 @@
   },
   {
     "name": "NASA_DONKI_get_solar_flares",
-    "description": "Search NASA DONKI for Solar Flare (FLR) events. Returns flare observations including class (C/M/X), begin/peak/end times, source location, and active region. Solar flares are classified by X-ray peak brightness: C-class (small), M-class (medium, can cause brief radio blackouts), X-class (major, can cause global radio blackouts). No API key required.",
+    "description": "Search NASA DONKI for Solar Flare (FLR) events. Returns flare observations including class (C/M/X), begin/peak/end times, source location, and active region. Solar flares are classified by X-ray peak brightness: C-class (small), M-class (medium, can cause brief radio blackouts), X-class (major, can cause global radio blackouts). No API key required. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -268,20 +309,27 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-01-31'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/FLR"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/FLR",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -388,6 +436,20 @@
                   "null"
                 ],
                 "description": "Which revision of the record this is, e.g. 2. An earlier version may have reported a different speed."
+              },
+              "sentNotifications": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "The space-weather notifications NASA issued for this event, each with its messageID, type and issue time. Present on every record; whether an alert went out is part of what an event was.",
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
+                }
               }
             }
           }
@@ -408,7 +470,7 @@
   },
   {
     "name": "NASA_DONKI_get_geomagnetic_storms",
-    "description": "Search NASA DONKI for Geomagnetic Storm (GST) events. Returns storm observations including Kp index values (measure of geomagnetic disturbance: 5=minor storm, 6=moderate, 7=strong, 8=severe, 9=extreme). Geomagnetic storms can cause aurora displays, GPS disruptions, power grid problems, and satellite drag. No API key required.",
+    "description": "Search NASA DONKI for Geomagnetic Storm (GST) events. Returns storm observations including Kp index values (measure of geomagnetic disturbance: 5=minor storm, 6=moderate, 7=strong, 8=severe, 9=extreme). Geomagnetic storms can cause aurora displays, GPS disruptions, power grid problems, and satellite drag. No API key required. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -417,20 +479,27 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/GST"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/GST",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -488,6 +557,42 @@
                   "null"
                 ],
                 "description": "Related CMEs and shocks"
+              },
+              "link": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "DONKI's own page for the event, which is where its notifications and analyses are read."
+              },
+              "sentNotifications": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "The space-weather notifications NASA issued for this event, each with its messageID, type and issue time. Present on every record; whether an alert went out is part of what an event was.",
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
+                }
+              },
+              "submissionTime": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the record was submitted to DONKI, which can be well after the event it describes."
+              },
+              "versionId": {
+                "type": [
+                  "integer",
+                  "number",
+                  "null"
+                ],
+                "description": "Which revision of the record this is. DONKI revises an event's parameters, so two answers with different versionIds are not a contradiction."
               }
             }
           }
@@ -508,7 +613,7 @@
   },
   {
     "name": "NASA_DONKI_get_solar_energetic_particles",
-    "description": "Search NASA DONKI for Solar Energetic Particle (SEP) events. SEPs are high-energy particles (protons, electrons, heavy ions) accelerated by solar flares and CME-driven shocks. They pose radiation hazards to astronauts, satellites, and high-altitude aircraft. Returns event time, associated instruments, and linked solar events. No API key required.",
+    "description": "Search NASA DONKI for Solar Energetic Particle (SEP) events. SEPs are high-energy particles (protons, electrons, heavy ions) accelerated by solar flares and CME-driven shocks. They pose radiation hazards to astronauts, satellites, and high-altitude aircraft. Returns event time, associated instruments, and linked solar events. No API key required. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -517,20 +622,27 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/SEP"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/SEP",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -587,7 +699,11 @@
                   "null"
                 ],
                 "items": {
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
                 },
                 "description": "Space-weather notifications issued for the event, each with its messageID. Measured on 5 of 36 events. Whether anyone was actually warned."
               },
@@ -624,7 +740,7 @@
   },
   {
     "name": "NASA_DONKI_get_interplanetary_shocks",
-    "description": "Search NASA DONKI for Interplanetary Shock (IPS) events detected at Earth or in the solar wind. Interplanetary shocks are sudden increases in solar wind speed, density, and magnetic field strength, often driven by CMEs or stream interaction regions. They can trigger geomagnetic storms. Returns event time, location, detecting instruments, and linked events. No API key required.",
+    "description": "Search NASA DONKI for Interplanetary Shock (IPS) events detected at Earth or in the solar wind. Interplanetary shocks are sudden increases in solar wind speed, density, and magnetic field strength, often driven by CMEs or stream interaction regions. They can trigger geomagnetic storms. Returns event time, location, detecting instruments, and linked events. No API key required. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -633,14 +749,14 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-03-31'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-03-31'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "location": {
           "type": [
@@ -653,7 +769,14 @@
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/IPS"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/IPS",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -718,7 +841,11 @@
                   "null"
                 ],
                 "items": {
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
                 },
                 "description": "Space-weather notifications issued for the event, each with its messageID. Measured on 5 of 36 events. Whether anyone was actually warned."
               },
@@ -755,7 +882,7 @@
   },
   {
     "name": "NASA_DONKI_get_high_speed_streams",
-    "description": "Search NASA DONKI for High Speed Stream (HSS) events in the solar wind. HSSs originate from coronal holes on the Sun and can cause minor to moderate geomagnetic storming when they interact with Earth's magnetosphere. They produce recurrent geomagnetic activity patterns (27-day cycle) and are a major source of space weather disturbances during solar minimum. No API key required.",
+    "description": "Search NASA DONKI for High Speed Stream (HSS) events in the solar wind. HSSs originate from coronal holes on the Sun and can cause minor to moderate geomagnetic storming when they interact with Earth's magnetosphere. They produce recurrent geomagnetic activity patterns (27-day cycle) and are a major source of space weather disturbances during solar minimum. No API key required. With no startDate or endDate, DONKI answers its own default window of approximately the most recent 30 days, and the reply carries scope_note and scope_defaulted_by_service saying so; pass both dates (YYYY-MM-DD) for an explicit period. DONKI rejects a range longer than 60 days (HTTP 400), so a longer period has to be walked in windows.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -764,20 +891,27 @@
             "string",
             "null"
           ],
-          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate."
+          "description": "Start date in YYYY-MM-DD format (e.g., '2024-01-01'). Defaults to 30 days before endDate. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         },
         "endDate": {
           "type": [
             "string",
             "null"
           ],
-          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today."
+          "description": "End date in YYYY-MM-DD format (e.g., '2024-06-30'). Defaults to today. The range startDate..endDate may not exceed 60 days; DONKI answers HTTP 400 with the day count if it does."
         }
       },
       "required": []
     },
     "fields": {
-      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/HSS"
+      "endpoint": "https://ccmc.gsfc.nasa.gov/DONKI/WS/get/HSS",
+      "unrequested_scope_note": {
+        "parameters": [
+          "startDate",
+          "endDate"
+        ],
+        "note": "No startDate and/or endDate was given, so DONKI applied its own default window -- approximately the most recent 30 days, ending today -- and this answer is bounded by it. It is NOT the full event history, and a count over it, zero included, is a count for one month and not for the record. Pass startDate and endDate (YYYY-MM-DD) to state the period; DONKI rejects a range longer than 60 days with HTTP 400, so a longer period has to be walked in windows. The event times in the rows are the only statement of the window actually served."
+      }
     },
     "type": "BaseRESTTool",
     "test_examples": [
@@ -841,6 +975,20 @@
                   "null"
                 ],
                 "description": "Which revision of the record this is, e.g. 2. An earlier version may have reported a different speed."
+              },
+              "sentNotifications": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "The space-weather notifications NASA issued for this event, each with its messageID, type and issue time. Present on every record; whether an alert went out is part of what an event was.",
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "One notification: messageID, messageIssueTime and messageURL. DONKI sends a null element where it has no record for a slot."
+                }
               }
             }
           }
