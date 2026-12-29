@@ -62,13 +62,17 @@ def test_a_server_error_is_sent_again():
 
 def test_a_request_error_is_not_sent_again():
     get, sent = _answers(404)
-    assert get_through_server_errors(get, "https://example.invalid/x").status_code == 404
+    assert (
+        get_through_server_errors(get, "https://example.invalid/x").status_code == 404
+    )
     assert len(sent) == 1
 
 
 def test_it_gives_up_and_hands_the_server_error_back():
     get, sent = _answers(500)
-    assert get_through_server_errors(get, "https://example.invalid/x").status_code == 500
+    assert (
+        get_through_server_errors(get, "https://example.invalid/x").status_code == 500
+    )
     assert len(sent) == len(SERVER_ERROR_WAITS) + 1 == ATTEMPTS
 
 
@@ -116,4 +120,8 @@ def test_the_caller_is_told_whose_fault_a_500_is(monkeypatch, tool, arguments):
     assert "fault in EBI's Expression Atlas service" in answer["error"]
     assert "SCXA_* tools" in answer["error"]
     assert "a few minutes later" in answer["error"]
-    assert len(sent) == ATTEMPTS, "the 500 was sent again before being reported"
+    # The baseline search also starts the experiment catalogue downloading, in
+    # its own thread and against the same failing service; count the attempts
+    # on the path whose failure this answer reports.
+    reported = [url for url in sent if not url.endswith("/json/experiments")] or sent
+    assert len(reported) == ATTEMPTS, "the 500 was sent again before being reported"

@@ -14,7 +14,7 @@
         },
         "category": {
           "type": "string",
-          "description": "Optional keyword to filter libraries (e.g., 'GO', 'KEGG', 'Reactome', 'disease', 'drug')"
+          "description": "Optional filter, matched against both the library name and the name of the category Enrichr files it under. The eight category names are Cell Types, Crowd, Diseases/Drugs, Legacy, Misc, Ontologies, Pathways and Transcription, and the answer's metadata.categories lists them with how many libraries each holds. Examples: 'Pathways' (38 libraries), 'Diseases/Drugs' (52), 'KEGG' (7 by name)."
         },
         "species": {
           "type": [

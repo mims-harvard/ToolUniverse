@@ -69,9 +69,7 @@ class GTExGeneResolutionError(ValueError):
     """Raised when a gene cannot be mapped to the requested GTEx dataset."""
 
 
-def _resolve_gencode_ids(
-    gene_inputs: Any, dataset_id: str = "gtex_v8"
-) -> tuple:
+def _resolve_gencode_ids(gene_inputs: Any, dataset_id: str = "gtex_v8") -> tuple:
     """Resolve each id and say which ones were changed on the way.
 
     ``_resolve_gencode_id`` strips any version suffix the caller gave and
@@ -108,6 +106,34 @@ def _gene_resolution_note(dataset_id: str, substitutions: Dict[str, str]) -> str
         "another version returns an empty result with HTTP 200, which reads "
         "as 'no data for this gene' rather than as a version mismatch."
     )
+
+
+def _gene_query(
+    requested: Any,
+    used: Any,
+    dataset_id: str,
+    substitutions: Dict[str, str],
+    **extra: Any,
+) -> Dict[str, Any]:
+    """The ``metadata`` block that says which gene ids were actually asked for.
+
+    The endpoints that take a list of genes resolved every id against the
+    dataset's own GENCODE release and then said nothing about it. Each row
+    they return does carry the resolved ``gencodeId``, so the substitution was
+    visible while there were rows -- but an answer with none carries no id at
+    all, and that is the answer a version mismatch produces: asking gtex_v8
+    for ENSG00000141510.18 in Kidney_Medulla came back ``num_eqtls: 0`` with
+    nothing to say the question had been about .16.
+    """
+    query: Dict[str, Any] = {
+        "gene_ids_requested": list(requested or []),
+        "gene_ids_used": list(used or []),
+        "dataset_id": dataset_id,
+    }
+    query.update(extra)
+    if substitutions:
+        query["gene_id_resolution"] = _gene_resolution_note(dataset_id, substitutions)
+    return {"query": query}
 
 
 def _with_gene_resolution(
@@ -399,6 +425,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = [gencode_ids]
         dataset_id = arguments.get("dataset_id", "gtex_v8")
         # Resolve gene symbols/Ensembl IDs to the GENCODE version this dataset uses
+        requested_gene_ids = list(gencode_ids or [])
         gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id", [])
@@ -429,6 +456,13 @@ class GTExV2Tool(BaseTool):
                 "data": data.get("data", []),
                 "paging_info": data.get("paging_info", {}),
                 "num_results": len(data.get("data", [])),
+                "metadata": _gene_query(
+                    requested_gene_ids,
+                    gencode_ids,
+                    dataset_id,
+                    _substitutions,
+                    tissue_site_detail_ids=list(tissue_ids) or None,
+                ),
             }
         else:
             return {
@@ -538,6 +572,7 @@ class GTExV2Tool(BaseTool):
         if isinstance(gencode_ids, str):
             gencode_ids = [gencode_ids]
         # Resolve gene symbols/Ensembl IDs to the GENCODE version this dataset uses
+        requested_gene_ids = list(gencode_ids or [])
         gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
         if isinstance(variant_ids, str):
             variant_ids = [variant_ids]
@@ -567,6 +602,14 @@ class GTExV2Tool(BaseTool):
                 "data": data.get("data", []),
                 "paging_info": data.get("paging_info", {}),
                 "num_eqtls": len(data.get("data", [])),
+                "metadata": _gene_query(
+                    requested_gene_ids,
+                    gencode_ids,
+                    dataset_id,
+                    _substitutions,
+                    variant_ids=list(variant_ids) or None,
+                    tissue_site_detail_ids=list(tissue_ids) or None,
+                ),
             }
         elif response.status_code == 400:
             return {
@@ -794,6 +837,9 @@ class GTExV2Tool(BaseTool):
         if tissue_ids:
             params["tissueSiteDetailId"] = tissue_ids
 
+        requested_gene_ids: list = []
+        gencode_ids: list = []
+        _substitutions: Dict[str, str] = {}
         if result_type == "sgene":
             url = f"{GTEX_BASE_URL}/association/sgene"
             count_key = "num_sgenes"
@@ -801,6 +847,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = arguments.get("gencode_id") or []
             if isinstance(gencode_ids, str):
                 gencode_ids = [gencode_ids]
+            requested_gene_ids = list(gencode_ids)
             gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
             variant_ids = arguments.get("variant_id") or []
             if isinstance(variant_ids, str):
@@ -821,6 +868,14 @@ class GTExV2Tool(BaseTool):
                 "data": results,
                 "paging_info": data.get("paging_info", {}),
                 count_key: len(results),
+                "metadata": _gene_query(
+                    requested_gene_ids,
+                    gencode_ids,
+                    dataset_id,
+                    _substitutions,
+                    result_type=result_type,
+                    tissue_site_detail_ids=list(tissue_ids) or None,
+                ),
             }
         elif response.status_code == 400:
             return {
@@ -849,6 +904,7 @@ class GTExV2Tool(BaseTool):
         if isinstance(gencode_ids, str):
             gencode_ids = [gencode_ids]
         dataset_id = arguments.get("dataset_id", "gtex_v8")
+        requested_gene_ids = list(gencode_ids or [])
         gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id") or []
@@ -874,6 +930,13 @@ class GTExV2Tool(BaseTool):
                 "data": results,
                 "paging_info": data.get("paging_info", {}),
                 "num_results": len(results),
+                "metadata": _gene_query(
+                    requested_gene_ids,
+                    gencode_ids,
+                    dataset_id,
+                    _substitutions,
+                    tissue_site_detail_ids=list(tissue_ids) or None,
+                ),
             }
         else:
             return {
@@ -904,6 +967,7 @@ class GTExV2Tool(BaseTool):
             gencode_ids = [gencode_ids]
         # snRNA-seq data lives only in the pilot dataset.
         dataset_id = arguments.get("dataset_id", "gtex_snrnaseq_pilot")
+        requested_gene_ids = list(gencode_ids or [])
         gencode_ids, _substitutions = _resolve_gencode_ids(gencode_ids, dataset_id)
 
         tissue_ids = arguments.get("tissue_site_detail_id") or []
@@ -934,6 +998,14 @@ class GTExV2Tool(BaseTool):
                 "data": results,
                 "paging_info": data.get("paging_info", {}),
                 "num_results": len(results),
+                "metadata": _gene_query(
+                    requested_gene_ids,
+                    gencode_ids,
+                    dataset_id,
+                    _substitutions,
+                    result_type=result_type,
+                    tissue_site_detail_ids=list(tissue_ids) or None,
+                ),
             }
         else:
             return {
