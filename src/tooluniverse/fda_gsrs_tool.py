@@ -18,6 +18,8 @@ UNII = Unique Ingredient Identifier. Official FDA identifier for drug ingredient
 Cross-references include DrugBank, WHO-ATC, CAS, CFR, EC/EINECS, and more.
 """
 
+import re
+
 import requests
 from typing import Dict, Any
 from .base_tool import BaseTool
@@ -30,6 +32,28 @@ GSRS_BASE = "https://gsrs.ncats.nih.gov/api/v1"
 # to 15 references each, so a cap keeps one heavily-cited name from dwarfing
 # the record.
 CITATIONS_PER_ENTRY = 10
+
+# GSRS narrows a search by facet, not by the ``fdim`` dimension parameter this
+# tool used to send: ``fdim=substanceClass:chemical`` makes the search endpoint
+# answer HTTP 500, so every call that passed ``substance_class`` failed. The
+# facet is named "Substance Class" and its values are spelled exactly as below
+# (measured from the search response's own facets block).
+SUBSTANCE_CLASS_FACET = "Substance Class"
+SUBSTANCE_CLASSES = {
+    "chemical": "chemical",
+    "protein": "protein",
+    "nucleicacid": "nucleicAcid",
+    "mixture": "mixture",
+    "polymer": "polymer",
+    "structurallydiverse": "structurallyDiverse",
+    "specifiedsubstanceg1": "specifiedSubstanceG1",
+    "concept": "concept",
+}
+
+
+def _substance_class(value):
+    """GSRS's own spelling of a substance class, or None when there is no such class."""
+    return SUBSTANCE_CLASSES.get(re.sub(r"[^a-z0-9]", "", str(value or "").lower()))
 
 
 def _reference_index(record: dict) -> dict:
@@ -173,7 +197,16 @@ class FDAGSRSTool(BaseTool):
             or arguments.get("name")
             or arguments.get("drug_name")
         )
-        substance_class = arguments.get("substance_class", "")
+        requested_class = arguments.get("substance_class") or ""
+        substance_class = _substance_class(requested_class)
+        if requested_class and not substance_class:
+            return {
+                "status": "error",
+                "error": "Unknown substance_class "
+                f"'{requested_class}'. GSRS classes are: "
+                + ", ".join(sorted(set(SUBSTANCE_CLASSES.values())))
+                + ".",
+            }
         limit = arguments.get("limit", 10)
         offset = arguments.get("offset", 0)
         if limit is None:
@@ -211,7 +244,7 @@ class FDAGSRSTool(BaseTool):
             "view": "full",
         }
         if substance_class:
-            params["fdim"] = f"substanceClass:{substance_class}"
+            params["facet"] = f"{SUBSTANCE_CLASS_FACET}/{substance_class}"
 
         # GSRS pins an exact-name hit to every nonzero skip page. Probe the
         # first hit so that repeated pins can be removed without dropping one

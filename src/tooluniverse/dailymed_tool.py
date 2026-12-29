@@ -17,6 +17,31 @@ except ImportError:
 DAILYMED_BASE = "https://dailymed.nlm.nih.gov/dailymed/services/v2"
 
 
+def _ndc_format_note(ndc: str) -> str:
+    """Why an NDC search came back empty, when the NDC is not in DailyMed's form.
+
+    DailyMed matches only the hyphenated NDC exactly as printed on the package
+    (58151-155-77, or its product part 58151-155). The zero-padded 11-digit form
+    that RxNorm, openFDA and NADAC return -- 58151015577 -- matches nothing, and
+    so does its hyphenated version 58151-0155-77: measured live on 2026-12-29.
+    Padding cannot be undone here, because 00071015523 is both 0071-0155-23 and
+    00071-0155-23 and only a lookup says which.
+    """
+    if "-" not in ndc:
+        return (
+            f"No SPL matched ndc={ndc!r}. DailyMed matches only the hyphenated NDC as "
+            "printed on the package ('58151-155-77', or the product part "
+            "'58151-155'); a digits-only or zero-padded 11-digit NDC never matches, "
+            "whatever product it names. RxNorm_get_ndc_properties returns the "
+            "hyphenated 'ndc10' for an 11-digit NDC."
+        )
+    return (
+        f"No SPL matched ndc={ndc!r}. DailyMed holds the NDC exactly as printed on the "
+        "package, with no zero padding: '58151-155-77' matches and '58151-0155-77' "
+        "does not. Check the segments, or search by drug_name or rxcui instead."
+    )
+
+
 @register_tool("SearchSPLTool")
 class SearchSPLTool(BaseTool):
     """
@@ -140,6 +165,9 @@ class SearchSPLTool(BaseTool):
                 "pagination_scope": "dailymed_exact_one_based_page",
             }
         )
+
+        if arguments.get("ndc") and not records:
+            metadata["ndc_format_note"] = _ndc_format_note(str(arguments["ndc"]))
 
         # Return with standard status envelope
         return {

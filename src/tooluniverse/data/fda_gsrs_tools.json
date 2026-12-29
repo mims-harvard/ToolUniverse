@@ -15,7 +15,7 @@
             "string",
             "null"
           ],
-          "description": "Filter by substance class. Options: 'chemical', 'protein', 'mixture', 'polymer', 'nucleicAcid', 'structurallyDiverse', 'specifiedSubstanceG1'. Default: no filter (all classes)."
+          "description": "Narrow the search to one GSRS substance class, spelled exactly: 'chemical', 'protein', 'mixture', 'polymer', 'nucleicAcid', 'structurallyDiverse', 'specifiedSubstanceG1' or 'concept' (case and punctuation are normalised; any other value is rejected). Default: no filter (all classes)."
         },
         "limit": {
           "type": [

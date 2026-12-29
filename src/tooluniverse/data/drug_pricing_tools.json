@@ -37,7 +37,7 @@
                 "drug": {"type": "string", "description": "Brand or generic drug name to search (keyword across name fields), e.g. 'Eliquis', 'apixaban', 'insulin'."},
                 "program": {"type": ["string", "null"], "description": "Spending program: 'part_d' (default), 'part_b', or 'medicaid'. Normally leave unset for this tool."},
                 "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
-                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0. One keyword can match far more rows than one page holds ('metformin' matches 128 Part D rows); metadata.total_matching_rows is the exact count and metadata.next_offset continues while metadata.has_more is true."}
             }
         },
         "return_schema": {
@@ -63,7 +63,7 @@
                 "drug": {"type": "string", "description": "Brand/generic/HCPCS-description term to search (keyword), e.g. 'pembrolizumab', 'Keytruda', 'infliximab'."},
                 "program": {"type": ["string", "null"], "description": "Spending program; defaults to 'part_b' for this tool. 'part_d' or 'medicaid' also accepted."},
                 "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
-                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0. One keyword can match far more rows than one page holds ('metformin' matches 128 Part D rows); metadata.total_matching_rows is the exact count and metadata.next_offset continues while metadata.has_more is true."}
             }
         },
         "return_schema": {
@@ -89,7 +89,7 @@
                 "drug": {"type": "string", "description": "Brand or generic drug name to search (keyword), e.g. 'Biktarvy', 'adalimumab', 'albuterol'."},
                 "program": {"type": ["string", "null"], "description": "Spending program; defaults to 'medicaid' for this tool. 'part_d' or 'part_b' also accepted."},
                 "limit": {"type": ["integer", "null"], "description": "Maximum records to return (1-100). Default 20."},
-                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0."}
+                "offset": {"type": ["integer", "null"], "description": "Zero-based record offset for pagination. Default 0. One keyword can match far more rows than one page holds ('metformin' matches 128 Part D rows); metadata.total_matching_rows is the exact count and metadata.next_offset continues while metadata.has_more is true."}
             }
         },
         "return_schema": {

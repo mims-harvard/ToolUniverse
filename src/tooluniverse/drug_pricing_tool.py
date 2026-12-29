@@ -94,6 +94,29 @@ def _req_error(name: str, exc: Exception) -> Dict[str, Any]:
     }
 
 
+def _spending_pagination(found_rows: Any, offset: int, returned: int) -> Dict[str, Any]:
+    """Disclose how much of a CMS spending result set this page covers."""
+    if not isinstance(found_rows, int):
+        return {
+            "total_matching_rows": None,
+            "total_matching_rows_is_exact": False,
+            "has_more": None,
+            "next_offset": None,
+            "truncated": None,
+            "note_on_total": "CMS did not answer the row-count request, so how many "
+            "rows this keyword matches in total is unknown for this call.",
+        }
+    has_more = offset + returned < found_rows
+    return {
+        "total_matching_rows": found_rows,
+        "total_matching_rows_is_exact": True,
+        "has_more": has_more,
+        "next_offset": offset + returned if has_more else None,
+        "truncated": offset > 0 or has_more,
+        "result_set_complete": offset == 0 and returned == found_rows,
+    }
+
+
 @register_tool("MedicaidNADACTool")
 class MedicaidNADACTool(BaseTool):
     """Medicaid NADAC per-unit pharmacy acquisition cost by drug name or NDC."""
@@ -207,9 +230,7 @@ class MedicaidNADACTool(BaseTool):
             if key and key not in latest_by_ndc:
                 # rows are sorted by effective_date desc, so first seen is latest
                 enriched = dict(row)
-                enriched["nadac_per_unit_value"] = _to_float(
-                    row.get("nadac_per_unit")
-                )
+                enriched["nadac_per_unit_value"] = _to_float(row.get("nadac_per_unit"))
                 latest_by_ndc[key] = enriched
         records = list(latest_by_ndc.values())[:limit]
 
@@ -252,6 +273,26 @@ class CMSDrugSpendingTool(BaseTool):
         super().__init__(tool_config)
         self.timeout = tool_config.get("timeout", TIMEOUT)
         self.program = tool_config.get("program", "part_d")
+
+    def _found_rows(self, dataset_id: str, drug: str) -> Any:
+        """How many rows the keyword matches, from the dataset's stats endpoint.
+
+        Returns None when CMS does not answer: the page is still worth serving,
+        and the metadata says the total is unknown rather than guessing one.
+        """
+        try:
+            resp = requests.get(
+                f"{CMS_DATA_API}/{dataset_id}/data/stats",
+                params={"keyword": drug},
+                headers={"accept": "application/json"},
+                timeout=self.timeout,
+            )
+            if resp.status_code != 200:
+                return None
+            found = resp.json().get("found_rows")
+        except (requests.exceptions.RequestException, ValueError, AttributeError):
+            return None
+        return found if isinstance(found, int) and not isinstance(found, bool) else None
 
     def run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         program = (arguments.get("program") or self.program or "part_d").strip()
@@ -306,6 +347,12 @@ class CMSDrugSpendingTool(BaseTool):
             }
 
         rows = payload if isinstance(payload, list) else []
+        # ``size`` caps the page at 100 rows and the data endpoint says nothing
+        # about how many rows the keyword matched: 'metformin' matches 128 Part D
+        # rows, so a default call returned 20 of them and disclosed neither the
+        # total nor that there were more. The dataset's own stats endpoint
+        # reports it.
+        found_rows = self._found_rows(dataset_id, drug)
         if not rows:
             return {
                 "status": "success",
@@ -313,10 +360,16 @@ class CMSDrugSpendingTool(BaseTool):
                 "metadata": {
                     "source": f"{CMS_PROGRAM_LABEL[program]} (data year 2024)",
                     "program": program,
-                    "query": {"drug": drug},
-                    "note": "No drug matched the keyword in this dataset. The keyword "
-                    "matches brand/generic name text (and, for Part B, the HCPCS "
-                    "description); try the active-ingredient generic name.",
+                    "query": {"drug": drug, "limit": limit, "offset": offset},
+                    **_spending_pagination(found_rows, offset, 0),
+                    "note": (
+                        f"Offset {offset} is past the last of the {found_rows} rows "
+                        "this keyword matches; lower the offset."
+                        if found_rows and offset >= found_rows
+                        else "No drug matched the keyword in this dataset. The keyword "
+                        "matches brand/generic name text (and, for Part B, the HCPCS "
+                        "description); try the active-ingredient generic name."
+                    ),
                 },
             }
         return {
@@ -327,6 +380,7 @@ class CMSDrugSpendingTool(BaseTool):
                 "program": program,
                 "query": {"drug": drug, "limit": limit, "offset": offset},
                 "rows_returned": len(rows),
+                **_spending_pagination(found_rows, offset, len(rows)),
                 "field_note": "Each record carries Tot_Spndng_YYYY (total program "
                 "spending, USD), Tot_Dsg_Unts_YYYY (dosage units), Tot_Clms_YYYY "
                 "(claims) and Avg_Spnd_Per_Dsg_Unt / _Per_Clm / _Per_Bene for 2020-2024, "
