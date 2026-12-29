@@ -14,7 +14,7 @@
       }
     },
     "name": "openalex_literature_search",
-    "description": "Search for academic literature using OpenAlex. Supports optional full-text-index filtering (has_fulltext + fulltext.search) when you need body-only term discovery, but note: OpenAlex full-text indexing is incomplete, and a work can be open-access elsewhere (e.g., PMC) while still having has_fulltext=false in OpenAlex. Returns paper metadata and (when available) OA links/content URLs.",
+    "description": "Search for academic literature using OpenAlex. Supports optional full-text-index filtering (has_fulltext + fulltext.search) when you need body-only term discovery, but note: OpenAlex full-text indexing is incomplete, and a work can be open-access elsewhere (e.g., PMC) while still having has_fulltext=false in OpenAlex. Returns paper metadata and (when available) OA links/content URLs. Every returned paper carries the same search_pagination envelope with OpenAlex's own total_results, so you can tell a complete answer from the top of a long one; this tool returns one page only (max_results up to 200) -- use openalex_search_works with cursor to page past it.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -180,6 +180,56 @@
               "openalex_id": {
                 "type": "string",
                 "description": "OpenAlex identifier (URL format)"
+              },
+              "has_fulltext": {
+                "type": "boolean",
+                "description": "Whether OpenAlex has a full-text index for this work. False does not mean the work is closed: it can be open access elsewhere, e.g. in PMC."
+              },
+              "content_urls": {
+                "type": ["object", "array", "null"],
+                "description": "OpenAlex content URLs for the work, when it sends any."
+              },
+              "search_pagination": {
+                "type": "object",
+                "description": "The same page envelope on every row: OpenAlex's own total_results for the query, how many rows this page returned, the 200-per-page cap, has_more, result_set_complete, and records_skipped when a work OpenAlex sent could not be parsed.",
+                "properties": {
+                  "total_results": {
+                    "type": ["integer", "null"],
+                    "description": "How many works match the query in OpenAlex, not how many were returned."
+                  },
+                  "returned": {
+                    "type": "integer",
+                    "description": "Rows in this answer."
+                  },
+                  "requested": {
+                    "type": "integer",
+                    "description": "Rows asked for, after the 200-per-page cap."
+                  },
+                  "per_page_cap": {
+                    "type": "integer",
+                    "description": "Most rows OpenAlex returns in one page."
+                  },
+                  "has_more": {
+                    "type": "boolean",
+                    "description": "Whether matches exist beyond this page."
+                  },
+                  "result_set_complete": {
+                    "type": "boolean",
+                    "description": "Whether this answer holds every match."
+                  },
+                  "paging_note": {
+                    "type": "string",
+                    "description": "How to reach the rest."
+                  },
+                  "records_skipped": {
+                    "type": "integer",
+                    "description": "Works OpenAlex returned that could not be parsed and are missing from this page."
+                  },
+                  "records_skipped_note": {
+                    "type": "string",
+                    "description": "Present with records_skipped."
+                  }
+                }
               },
               "url": {
                 "type": "string",

@@ -219,17 +219,53 @@ class OpenAlexTool(BaseTool):
             data = response.json()
 
             papers = []
+            skipped = 0
             for work in data.get("results", []):
                 try:
                     paper_info = self._extract_paper_info(work)
                     papers.append(paper_info)
                 except Exception:
                     # Skip papers with missing data rather than failing completely
+                    skipped += 1
                     continue
 
             logger.info(
                 "Retrieved %d papers for keywords: '%s'", len(papers), search_keywords
             )
+
+            # OpenAlex reports how many works match; this tool used to discard
+            # that and return a bare list, so a caller who asked for 10 papers
+            # out of the 253,996 matching "CRISPR base editing" had no way to
+            # tell a complete answer from the top of a very long one, nor that
+            # this tool cannot reach past its first page. Carry the page
+            # envelope on every row, the way PMC_search_papers does, so the
+            # historical list return type is unchanged.
+            meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+            total = meta.get("count")
+            total = total if isinstance(total, int) else None
+            requested = min(max_results, 200)
+            page = {
+                "total_results": total,
+                "returned": len(papers),
+                "requested": requested,
+                "per_page_cap": 200,
+                "has_more": (total is not None and len(papers) < total),
+                "result_set_complete": total is not None and len(papers) >= total,
+                "paging_note": (
+                    "This tool returns one page only: raise max_results (up to "
+                    "200) for a larger slice, and use openalex_search_works "
+                    "with cursor='*' to page past it."
+                ),
+            }
+            if skipped:
+                page["records_skipped"] = skipped
+                page["records_skipped_note"] = (
+                    f"{skipped} work(s) OpenAlex returned could not be parsed "
+                    "and are missing from this page, so `returned` is lower "
+                    "than the page OpenAlex sent."
+                )
+            for paper in papers:
+                paper["search_pagination"] = page
             return papers
 
         except requests.exceptions.RequestException as e:
@@ -253,15 +289,28 @@ class OpenAlexTool(BaseTool):
         # Extract title
         title = work.get("title", "No title available")
 
-        # Extract abstract (display_name from abstract_inverted_index if available)
+        # Extract abstract (OpenAlex ships it as an inverted index).
+        # The buffer used to be a fixed 500 slots, so every word positioned at
+        # 500 or beyond was dropped and the abstract ended mid-sentence with
+        # nothing saying so -- and `data_quality.has_abstract` still read true.
+        # Measured against api.openalex.org on 2026-12-29, 200 works per query:
+        # 1 of 169 for "cancer immunotherapy review" ran past position 500, and
+        # 12 of 172 for "guideline consensus statement management", the longest
+        # ending at position 9,507. Size the buffer from the positions the
+        # record actually carries instead.
         abstract = None
-        if work.get("abstract_inverted_index"):
-            # Reconstruct abstract from inverted index
-            abstract_dict = work["abstract_inverted_index"]
-            abstract_words = [""] * 500  # Assume max 500 words
-            for word, positions in abstract_dict.items():
-                for pos in positions:
-                    if pos < len(abstract_words):
+        abstract_dict = work.get("abstract_inverted_index")
+        if abstract_dict:
+            positions = [
+                pos
+                for word_positions in abstract_dict.values()
+                for pos in word_positions
+                if isinstance(pos, int) and pos >= 0
+            ]
+            abstract_words = [""] * ((max(positions) + 1) if positions else 0)
+            for word, word_positions in abstract_dict.items():
+                for pos in word_positions:
+                    if isinstance(pos, int) and 0 <= pos < len(abstract_words):
                         abstract_words[pos] = word
             abstract = " ".join([word for word in abstract_words if word]).strip()
 

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, List, Any, Optional, Tuple
 from .base_tool import BaseTool
 from .http_utils import request_with_retry
-from .ncbi_eutils_tool import wait_for_ncbi
+from .ncbi_eutils_tool import esearch_query_disclosure, wait_for_ncbi
 from .tool_registry import register_tool
 
 
@@ -23,6 +23,13 @@ class PMCTool(BaseTool):
     # Live NCBI eSearch behavior: offsets 0..9998 are accessible; retstart
     # 9999+ returns a non-JSON error body even when count is much larger.
     ESEARCH_RETRIEVAL_WINDOW = 9999
+
+    # Earliest date PubMed Central indexes anything under, used to backfill the
+    # lower bound of an open-ended "up to this date" range. NCBI's [PDAT] range
+    # operator has no one-sided form: `(:2008/12/31[PDAT])` is not parsed at
+    # all -- measured live, esearch echoed the term back untranslated and
+    # answered count 0, while the same query bounded below returned 12,910.
+    EARLIEST_PUBLICATION_DATE = "1000/01/01"
 
     def __init__(self, tool_config=None):
         super().__init__(tool_config)
@@ -236,6 +243,45 @@ class PMCTool(BaseTool):
             List of paper dictionaries
         """
         try:
+            if article_type:
+                # NCBI's `pmc` database has no publication-type field. einfo
+                # lists 45 searchable fields for db=pmc and PT is not among
+                # them, so esearch silently rewrites `review[PT]` to
+                # `"review"[All Fields]` -- measured live: "malaria vaccine"
+                # returns 74,156 records, "malaria vaccine AND review[PT]"
+                # returns 55,455 of them (every record with the word "review"
+                # anywhere in its full text, not every review), and
+                # "research-article[PT]", the value this parameter's own
+                # description suggested, returns the 10,713 records whose text
+                # contains the literal string "research-article". Nothing in
+                # the response says the restriction was dropped: errorlist
+                # comes back with empty `fieldsnotfound`. Nor can it be applied
+                # afterwards -- PMC esummary does not return PubType, which is
+                # why every row here carries `article_type: null`. Refusing is
+                # the only answer that is not wrong.
+                return [
+                    {
+                        "title": "Error",
+                        "abstract": None,
+                        "authors": [],
+                        "year": None,
+                        "url": None,
+                        "source": "PMC",
+                        "error": (
+                            "PMC cannot filter by article type: NCBI's `pmc` "
+                            "database has no publication-type field, and "
+                            f"'{article_type}[PT]' would be silently matched as "
+                            "free text against the whole article instead. Use "
+                            "PubMed_search_articles, whose database does index "
+                            "it, e.g. query='<topic> AND review[pt]' (also "
+                            "'case reports[pt]', 'clinical trial[pt]', "
+                            "'systematic review[pt]'), or drop article_type and "
+                            "read the article_type field of PubMed results."
+                        ),
+                        "parameter": "article_type",
+                        "retryable": False,
+                    }
+                ]
             if offset < 0 or offset >= self.ESEARCH_RETRIEVAL_WINDOW:
                 return [
                     {
@@ -269,20 +315,12 @@ class PMCTool(BaseTool):
                 "sort": "relevance",
             }
 
-            # Add date filters if provided
+            # Add date filters if provided. Both bounds must be present: see
+            # EARLIEST_PUBLICATION_DATE for the measurement.
             if date_from or date_to:
-                date_filter = []
-                if date_from:
-                    date_filter.append(
-                        f"({date_from}[PDAT]:{date_to or '3000/12/31'}[PDAT])"
-                    )
-                else:
-                    date_filter.append(f"(:{date_to}[PDAT])")
-                search_params["term"] += f" AND {' '.join(date_filter)}"
-
-            # Add article type filter if provided
-            if article_type:
-                search_params["term"] += f" AND {article_type}[PT]"
+                low = date_from or self.EARLIEST_PUBLICATION_DATE
+                high = date_to or "3000/12/31"
+                search_params["term"] += f" AND ({low}[PDAT]:{high}[PDAT])"
 
             # Make search request
             wait_for_ncbi()
@@ -303,6 +341,15 @@ class PMCTool(BaseTool):
                 total_results = int(search_result["count"])
             except (KeyError, TypeError, ValueError):
                 total_results = None
+
+            # NCBI drops search terms it cannot match and answers the remaining
+            # query, reporting the substitution in the response rather than
+            # failing. Measured live through this tool: query "zzqqxx
+            # nonexistent topic 7781" returned 8 articles about intimate
+            # partner violence -- `errorlist.phrasesnotfound: ["zzqqxx"]` --
+            # presented as matches for the submitted query. Carry the
+            # disclosure in the page envelope every row already gets.
+            disclosure = esearch_query_disclosure(search_result, source="PMC")
 
             if not pmc_ids:
                 return []
@@ -390,6 +437,8 @@ class PMCTool(BaseTool):
                 and total_results > self.ESEARCH_RETRIEVAL_WINDOW
                 and not has_more,
             }
+            if disclosure:
+                pagination["query_disclosure"] = disclosure
             if (
                 total_results is not None
                 and total_results > self.ESEARCH_RETRIEVAL_WINDOW
