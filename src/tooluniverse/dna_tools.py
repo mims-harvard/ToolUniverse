@@ -9,6 +9,7 @@ primer design, Gibson assembly design, and Golden Gate assembly design.
 No external API calls required. Pure Python implementation.
 """
 
+import itertools
 import math
 import re
 from typing import Dict, Any, List, Optional
@@ -2777,12 +2778,18 @@ class DNATool(BaseTool):
             "ATTC",
             "ATTG",
         ]
+
+        def hamming_dist(a: str, b: str) -> int:
+            return sum(c1 != c2 for c1, c2 in zip(a, b))
+
         # Filter to non-palindromic, non-RC-complement overhangs.
         # Two conditions must hold for safe Golden Gate assembly:
         #   (1) oh != rev_comp(oh)  — palindromic overhangs self-ligate
         #   (2) no two selected overhangs are RC complements of each other
         #       — if oh_A == rev_comp(oh_B), junction A can mis-ligate to
         #         junction B, producing incorrect assembly products
+        # Prefer a subset where every pair (including reverse complements) also
+        # differs by at least 2 bases to reduce single-mismatch mis-ligation.
         rc_free_overhangs: List[str] = []
         used_set: set = set()
         for oh in candidate_overhangs:
@@ -2812,7 +2819,51 @@ class DNATool(BaseTool):
                 ),
             }
 
-        overhangs = rc_free_overhangs[: n_parts + 1]
+        well_spaced_overhangs: List[str] = []
+        for oh in rc_free_overhangs:
+            if any(
+                hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                for prev in well_spaced_overhangs
+            ):
+                continue
+            well_spaced_overhangs.append(oh)
+
+        # Every overhang written out above begins with A, so the first base
+        # never separates two of them and the screened set runs out at 11, i.e.
+        # 10 parts. That is a property of the list, not of the >= 2 bp rule: the
+        # same rule reaches 25 overhangs over all 4-bp sequences, which is 24
+        # parts. Keep going there rather than drop to 1-bp-apart overhangs,
+        # which mis-ligate. The sequences above are tried first and in order, so
+        # an assembly the list already covered picks exactly what it picked
+        # before.
+        if len(well_spaced_overhangs) < n_parts + 1:
+            blocked = {
+                form for oh in well_spaced_overhangs for form in (oh, rev_comp(oh))
+            }
+            for oh in map("".join, itertools.product("ACGT", repeat=4)):
+                if len(well_spaced_overhangs) >= n_parts + 1:
+                    break
+                if oh in blocked or oh == rev_comp(oh):
+                    continue
+                if any(
+                    hamming_dist(oh, prev) < 2 or hamming_dist(oh, rev_comp(prev)) < 2
+                    for prev in well_spaced_overhangs
+                ):
+                    continue
+                well_spaced_overhangs.append(oh)
+                blocked.add(oh)
+                blocked.add(rev_comp(oh))
+
+        min_distance_met = len(well_spaced_overhangs) >= n_parts + 1
+        if min_distance_met:
+            overhangs = well_spaced_overhangs[: n_parts + 1]
+        else:
+            overhangs = list(well_spaced_overhangs)
+            for oh in rc_free_overhangs:
+                if len(overhangs) >= n_parts + 1:
+                    break
+                if oh not in overhangs:
+                    overhangs.append(oh)
 
         if enzyme == "BSAI":
             # BsaI site: GGTCTCN where N is 1 bp spacer before the overhang
@@ -2911,13 +2962,22 @@ class DNATool(BaseTool):
             f"Final: 50°C 5 min, 80°C 10 min. "
             f"Overhangs are 4 bp non-palindromic sequences ensuring directional assembly."
         )
+        if not min_distance_met:
+            protocol_note += (
+                " Note: 24 parts is the most that 4-bp overhangs can carry while every "
+                "pair, each against the others and their reverse complements, differs "
+                "by at least 2 bp. This set is larger than that and so contains pairs "
+                "differing by 1 bp, which are the ones that mis-ligate. Assemble in two "
+                "steps instead, or move to longer overhangs."
+            )
 
+        data: Dict[str, Any] = {
+            "parts_with_overhangs": parts_with_overhangs,
+            "overhangs": overhangs,
+            "enzyme": enzyme_display,
+            "protocol_note": protocol_note,
+        }
         return {
             "status": "success",
-            "data": {
-                "parts_with_overhangs": parts_with_overhangs,
-                "overhangs": overhangs,
-                "enzyme": enzyme_display,
-                "protocol_note": protocol_note,
-            },
+            "data": data,
         }
