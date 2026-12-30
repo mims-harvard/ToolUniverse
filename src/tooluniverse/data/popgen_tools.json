@@ -255,7 +255,7 @@
   {
     "name": "PopGen_inbreeding",
     "type": "PopGenTool",
-    "description": "Compute inbreeding coefficient F for a known pedigree type over one or more generations. Supports: self, full-sib, half-sib, first-cousin, double-first-cousin, uncle-niece, aunt-nephew, half-first-cousin, second-cousin. Uses the recurrence F_t = base_F + (1-base_F)*F_{t-1} for iterated inbreeding. Reports F per generation, cumulative F, and retained heterozygosity.",
+    "description": "Compute inbreeding coefficient F for a known pedigree type over one or more generations. Supports: self, full-sib, half-sib, first-cousin, double-first-cousin, uncle-niece, aunt-nephew, half-first-cousin, second-cousin. Repeated matings use the exact recurrences for self, full-sib (F_t = (1 + 2F_{t-1} + F_{t-2})/4), half-sib and double-first-cousin, and F_t = base_F + (1-base_F)*F_{t-1} for the other types. Reports F per generation, cumulative F, and retained heterozygosity.",
     "parameter": {
       "type": "object",
       "properties": {
@@ -308,7 +308,7 @@
                     "number",
                     "null"
                   ],
-                  "description": "Inbreeding coefficient added by one mating of the given type, e.g. 0.125 for full sibs. The per-generation increment the cumulative figure is built from."
+                  "description": "Inbreeding coefficient after one mating of the given type between unrelated, non-inbred lines, e.g. 0.25 for full sibs."
                 },
                 "generations": {
                   "type": [
