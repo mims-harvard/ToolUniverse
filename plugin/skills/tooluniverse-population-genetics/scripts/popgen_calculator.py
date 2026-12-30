@@ -152,13 +152,27 @@ PEDIGREE_BASE_F = {
     "second-cousin": 0.015625,
 }
 
+# Repeated mating of the same type: H_t = sum(w_k * H_{t-k}) with H = 1 - F and
+# H = 1 before the first mating. A sib pair shares its grandparents as well as its
+# parents, so F_t needs more than F_{t-1} (Wright 1921; Falconer & Mackay, ch. 5):
+#   full-sib F_t = (1 + 2 F_{t-1} + F_{t-2}) / 4
+#   half-sib F_t = (1 + 6 F_{t-1} + F_{t-2}) / 8 (one male, his half sisters)
+# A type not listed here uses F_t = base_F + (1 - base_F) * F_{t-1}.
+REPEATED_MATING_WEIGHTS = {
+    "self": (0.5,),
+    "full-sib": (0.5, 0.25),
+    "half-sib": (0.75, 0.125),
+    "double-first-cousin": (0.5, 0.25, 0.125),
+}
+
 
 def inbreeding_coefficient(pedigree: str, generations: int = 1) -> dict:
     """Compute inbreeding coefficient F for a known pedigree type.
 
-    For iterated mating (generations > 1) uses the recurrence:
-        F_t = base_F + (1 - base_F) * F_{t-1}
-    which converges toward 1 with repeated inbreeding.
+    For iterated mating (generations > 1) uses the recurrence in
+    REPEATED_MATING_WEIGHTS for self, full-sib, half-sib and double-first-cousin,
+    and F_t = base_F + (1 - base_F) * F_{t-1} for the other types.
+    Both converge toward 1 with repeated inbreeding.
 
     Args:
         pedigree:    One of the pedigree type strings (e.g., "half-sib").
@@ -177,13 +191,13 @@ def inbreeding_coefficient(pedigree: str, generations: int = 1) -> dict:
     base_f = PEDIGREE_BASE_F[pedigree_key]
 
     # Compute F for each generation using the recurrence
+    weights = REPEATED_MATING_WEIGHTS.get(pedigree_key, (1.0 - base_f,))
     f_per_gen = []
-    f_prev = 0.0
-    for g in range(1, generations + 1):
-        # Each generation: offspring of two relatives with F = f_prev
-        f_g = base_f + (1 - base_f) * f_prev
-        f_per_gen.append(round(f_g, 6))
-        f_prev = f_g
+    previous_h = [1.0] * len(weights)  # H_{t-1}, H_{t-2}, ...
+    for _ in range(generations):
+        h = sum(w * h_k for w, h_k in zip(weights, previous_h))
+        f_per_gen.append(round(1.0 - h, 6))
+        previous_h = [h] + previous_h[:-1]
 
     cumulative_f = f_per_gen[-1]
 

@@ -92,6 +92,19 @@ PEDIGREE_BASE_F = {
     "second-cousin": 0.015625,
 }
 
+# Repeated mating of the same type: H_t = sum(w_k * H_{t-k}) with H = 1 - F and
+# H = 1 before the first mating. A sib pair shares its grandparents as well as its
+# parents, so F_t needs more than F_{t-1} (Wright 1921; Falconer & Mackay, ch. 5):
+#   full-sib F_t = (1 + 2 F_{t-1} + F_{t-2}) / 4
+#   half-sib F_t = (1 + 6 F_{t-1} + F_{t-2}) / 8 (one male, his half sisters)
+# A type not listed here uses F_t = base_F + (1 - base_F) * F_{t-1}.
+REPEATED_MATING_WEIGHTS = {
+    "self": (0.5,),
+    "full-sib": (0.5, 0.25),
+    "half-sib": (0.75, 0.125),
+    "double-first-cousin": (0.5, 0.25, 0.125),
+}
+
 
 def _sig(value: float, digits: int = 6) -> float:
     """Round a p-value to significant figures; round(p, 6) reported every p
@@ -341,12 +354,13 @@ class PopGenTool(BaseTool):
             return {"status": "error", "error": "generations must be >= 1."}
 
         base_f = PEDIGREE_BASE_F[key]
+        weights = REPEATED_MATING_WEIGHTS.get(key, (1.0 - base_f,))
         f_per_gen = []
-        f_prev = 0.0
+        previous_h = [1.0] * len(weights)  # H_{t-1}, H_{t-2}, ...
         for _ in range(generations):
-            f_g = base_f + (1 - base_f) * f_prev
-            f_per_gen.append(round(f_g, 6))
-            f_prev = f_g
+            h = sum(w * h_k for w, h_k in zip(weights, previous_h))
+            f_per_gen.append(round(1.0 - h, 6))
+            previous_h = [h] + previous_h[:-1]
 
         cumulative_f = f_per_gen[-1]
 
