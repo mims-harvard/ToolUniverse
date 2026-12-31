@@ -514,6 +514,9 @@ default_tool_files = {
     "mcp_auto_loader_mymol": os.path.join(
         current_dir, "data", "mcp_auto_loader_mymol.json"
     ),
+    "mcp_auto_loader_labweave": os.path.join(
+        current_dir, "data", "mcp_auto_loader_labweave.json"
+    ),
     "cryoet": os.path.join(current_dir, "data", "cryoet_tools.json"),
     "esm": os.path.join(current_dir, "data", "esm_tools.json"),
     "structure_annotation": os.path.join(

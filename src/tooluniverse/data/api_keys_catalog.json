@@ -536,6 +536,18 @@
     ]
   },
   {
+    "name": "LABWEAVE_MCP_URL",
+    "requirement": "required",
+    "type": "endpoint",
+    "domain": "Molecular Cloning & Lab Methods",
+    "register_url": "https://labweave.co/assistants",
+    "purpose": "Endpoint URL for the opt-in Labweave MCP connection (contract labs, published lab prices and research groups).",
+    "without": "Leave blank to keep this third-party MCP connection disabled. To enable, set this to https://labweave.co/api/mcp: the public endpoint needs no account or authentication.",
+    "used_by": [
+      "mcp_auto_loader_labweave.json"
+    ]
+  },
+  {
     "name": "LDLINK_TOKEN",
     "requirement": "required",
     "type": "secret",
