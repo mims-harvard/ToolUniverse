@@ -73,6 +73,11 @@ ToolUniverse supports these AI providers:
  - Configuration: Set ``OPENROUTER_API_KEY``
  - See :doc:`../guide/openrouter_support` for details
 
+**Atlas Cloud**
+ - OpenAI-compatible gateway at ``https://api.atlascloud.ai/v1``
+ - Models: DeepSeek, Kimi, GLM, Qwen, and more (model IDs such as ``deepseek-ai/deepseek-v4.1-flash``)
+ - Configuration: Set ``ATLASCLOUD_API_KEY`` (get a key from `Atlas Cloud <https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=tooluniverse>`_)
+
 **vLLM (Self-Hosted)**
  - Run models on your own infrastructure
  - Models: Any model supported by vLLM (Llama, Mistral, Qwen, etc.)
@@ -196,7 +201,7 @@ Set up AI model settings:
 
 **Configuration Options**:
 
-- ``api_type``: "CHATGPT", "OPENAI", "GEMINI", "OPENROUTER", "VLLM", or "BEDROCK"
+- ``api_type``: "CHATGPT", "OPENAI", "GEMINI", "OPENROUTER", "ATLASCLOUD", "VLLM", or "BEDROCK"
 - ``model_id``: Choose your model (see Step 2)
 
   - For vLLM: Must match the model name loaded on your vLLM server

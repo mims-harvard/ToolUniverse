@@ -31,7 +31,7 @@ cache:
 # ── LLM configuration ───────────────────────────────────────────────────────
 # Required only for agentic tools (AgenticTool). Set your API key in .env.
 # llm_config:
-#   default_provider: CHATGPT   # CHATGPT, GEMINI, OPENROUTER, VLLM
+#   default_provider: CHATGPT   # CHATGPT, GEMINI, OPENROUTER, ATLASCLOUD, VLLM
 #   models:
 #     default: gpt-4o
 #   temperature: 0.2

@@ -136,7 +136,8 @@
     },
     "optional_api_keys": [
       "GEMINI_API_KEY",
-      "OPENROUTER_API_KEY"
+      "OPENROUTER_API_KEY",
+      "ATLASCLOUD_API_KEY"
     ],
     "api_key_info": {
       "GEMINI_API_KEY": {
@@ -152,6 +153,13 @@
         "register_url": "https://openrouter.ai/keys",
         "purpose": "Use OpenRouter-hosted models for LLM-backed (agentic) tools.",
         "without": "Only needed if you select OpenRouter as the agentic LLM provider."
+      },
+      "ATLASCLOUD_API_KEY": {
+        "domain": "Models & Infrastructure",
+        "type": "secret",
+        "register_url": "https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=tooluniverse",
+        "purpose": "Use Atlas Cloud-hosted models for LLM-backed (agentic) tools.",
+        "without": "Only needed if you select Atlas Cloud as the agentic LLM provider."
       }
     }
   },

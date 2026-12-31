@@ -1060,6 +1060,43 @@ class OpenAICompatibleClient(BaseLLMClient):
         )
 
 
+class AtlasCloudClient(OpenAICompatibleClient):
+    """
+    Atlas Cloud client: an OpenAI-compatible gateway at a fixed base URL.
+
+    Reuses the OpenAI-compatible request and retry logic; only the credential
+    (ATLASCLOUD_API_KEY) and the endpoint differ. Model IDs keep their vendor
+    prefix, e.g. ``deepseek-ai/deepseek-v4.1-flash``; the live list is at
+    https://api.atlascloud.ai/v1/models.
+    """
+
+    BASE_URL = "https://api.atlascloud.ai/v1"
+
+    def __init__(self, model_id: str, logger):
+        api_key = get_credential("ATLASCLOUD_API_KEY")
+        if not api_key:
+            raise ValueError("ATLASCLOUD_API_KEY not set")
+        try:
+            from openai import OpenAI as _OpenAI  # type: ignore
+            import openai as _openai  # type: ignore
+        except Exception as e:  # pragma: no cover
+            raise RuntimeError("openai client is not available") from e
+
+        self._OpenAI = _OpenAI
+        self._openai = _openai
+        self.model_name = model_id
+        self.logger = logger
+        self._default_limits: Dict[str, Dict[str, int]] = {}
+        self.client = self._OpenAI(
+            base_url=self.BASE_URL, api_key=api_key, max_retries=0
+        )
+
+    def _resolve_default_max_tokens(self, model_id: str) -> Optional[int]:
+        # The OpenAI limits tables do not describe Atlas Cloud models; leave the
+        # output length to the gateway unless the caller sets max_tokens.
+        return None
+
+
 class OpenRouterClient(BaseLLMClient):
     """
     OpenRouter client using OpenAI SDK with custom base URL.
