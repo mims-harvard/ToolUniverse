@@ -60,6 +60,18 @@
     ]
   },
   {
+    "name": "ATLASCLOUD_API_KEY",
+    "requirement": "optional",
+    "type": "secret",
+    "domain": "Models & Infrastructure",
+    "register_url": "https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=tooluniverse",
+    "purpose": "Use Atlas Cloud-hosted models for LLM-backed (agentic) tools.",
+    "without": "Only needed if you select Atlas Cloud as the agentic LLM provider.",
+    "used_by": [
+      "agentic_tools.json"
+    ]
+  },
+  {
     "name": "AZURE_OPENAI_API_KEY",
     "requirement": "optional",
     "type": "secret",

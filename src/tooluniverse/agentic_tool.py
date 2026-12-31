@@ -11,6 +11,7 @@ from .credentials import get_credential, is_credential_name
 from .tool_registry import register_tool
 from .logging_config import get_logger
 from .llm_clients import (
+    AtlasCloudClient,
     AzureOpenAIClient,
     BedrockClient,
     GeminiClient,
@@ -34,6 +35,7 @@ API_KEY_ENV_VARS = {
     "CHATGPT": ["AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT"],
     "OPENAI": ["OPENAI_API_KEY"],
     "OPENROUTER": ["OPENROUTER_API_KEY"],
+    "ATLASCLOUD": ["ATLASCLOUD_API_KEY"],
     "GEMINI": ["GEMINI_API_KEY"],
     "VLLM": ["VLLM_SERVER_URL"],
     # Bedrock has no key of its own: boto3 resolves the credentials. BEDROCK_REGION
@@ -373,6 +375,8 @@ class AgenticTool(BaseTool):
                 self._llm_client = OpenAICompatibleClient(model_id, self.logger)
             elif api_type == "OPENROUTER":
                 self._llm_client = OpenRouterClient(model_id, self.logger)
+            elif api_type == "ATLASCLOUD":
+                self._llm_client = AtlasCloudClient(model_id, self.logger)
             elif api_type == "GEMINI":
                 self._llm_client = GeminiClient(model_id, self.logger)
             elif api_type == "VLLM":
@@ -420,6 +424,7 @@ class AgenticTool(BaseTool):
             "CHATGPT",
             "OPENAI",
             "OPENROUTER",
+            "ATLASCLOUD",
             "GEMINI",
             "VLLM",
             "BEDROCK",
@@ -725,6 +730,8 @@ class AgenticTool(BaseTool):
                 self._llm_client = OpenAICompatibleClient(self._model_id, self.logger)
             elif self._api_type == "OPENROUTER":
                 self._llm_client = OpenRouterClient(self._model_id, self.logger)
+            elif self._api_type == "ATLASCLOUD":
+                self._llm_client = AtlasCloudClient(self._model_id, self.logger)
             elif self._api_type == "GEMINI":
                 self._llm_client = GeminiClient(self._gemini_model_id, self.logger)
             elif self._api_type == "VLLM":

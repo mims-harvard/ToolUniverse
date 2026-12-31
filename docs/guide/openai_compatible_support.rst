@@ -62,5 +62,9 @@ Provider Notes
 --------------
 
 Use ``OPENAI`` for OpenAI-compatible chat completions endpoints. Use
-``OPENROUTER`` when you want OpenRouter-specific headers and model naming, and
-use ``VLLM`` for self-hosted vLLM servers.
+``OPENROUTER`` when you want OpenRouter-specific headers and model naming, use
+``ATLASCLOUD`` for the Atlas Cloud gateway (set ``ATLASCLOUD_API_KEY``; the
+endpoint is fixed to ``https://api.atlascloud.ai/v1`` and model IDs look like
+``deepseek-ai/deepseek-v4.1-flash``), and use ``VLLM`` for self-hosted vLLM
+servers. Get an Atlas Cloud key at
+`console.atlascloud.ai <https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=tooluniverse>`_.

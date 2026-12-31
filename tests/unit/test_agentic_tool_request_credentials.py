@@ -24,6 +24,7 @@ _LLM_ENV_VARS = (
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "OPENROUTER_API_KEY",
+    "ATLASCLOUD_API_KEY",
     "GEMINI_API_KEY",
     "VLLM_SERVER_URL",
     "TOOLUNIVERSE_LLM_DEFAULT_PROVIDER",
@@ -168,3 +169,48 @@ def test_request_scope_overrides_and_masks_process_openai_key(fake_openai, monke
     assert local_tool._is_available
     assert fake_openai.instances[-1].kwargs["api_key"] == "sk-process"
     assert os.environ["OPENAI_API_KEY"] == "sk-process"
+
+
+@pytest.mark.unit
+def test_atlascloud_key_selects_the_fixed_atlas_endpoint(fake_openai, monkeypatch):
+    monkeypatch.setenv("ATLASCLOUD_API_KEY", "atlas-process")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://example.invalid/v1")
+    config = {key: value for key, value in _AGENTIC_CONFIG.items() if key != "type"}
+    config["configs"] = {
+        **config["configs"],
+        "api_type": "ATLASCLOUD",
+        "model_id": "deepseek-ai/deepseek-v4.1-flash",
+    }
+
+    assert AgenticTool.has_any_api_keys() is True
+    tool = AgenticTool(config)
+
+    assert tool._is_available
+    client = fake_openai.instances[-1]
+    assert client.kwargs["api_key"] == "atlas-process"
+    assert client.kwargs["base_url"] == "https://api.atlascloud.ai/v1"
+    result = tool.run({"text": "hello"})
+    assert result == "summary"
+    assert client.calls[-1]["model"] == "deepseek-ai/deepseek-v4.1-flash"
+    assert "max_tokens" not in client.calls[-1]
+
+
+@pytest.mark.unit
+def test_request_atlascloud_key_is_not_copied_to_the_environment(fake_openai):
+    config = {key: value for key, value in _AGENTIC_CONFIG.items() if key != "type"}
+    config["configs"] = {
+        **config["configs"],
+        "api_type": "ATLASCLOUD",
+        "model_id": "deepseek-ai/deepseek-v4.1-flash",
+    }
+
+    with credential_context({"ATLASCLOUD_API_KEY": "atlas-tenant"}):
+        tool = AgenticTool(config)
+    assert tool._is_available
+    assert fake_openai.instances[-1].kwargs["api_key"] == "atlas-tenant"
+    assert "ATLASCLOUD_API_KEY" not in os.environ
+
+    with credential_context({}):
+        masked = AgenticTool(config)
+    assert not masked._is_available
+    assert "ATLASCLOUD_API_KEY not set" in masked._initialization_error
