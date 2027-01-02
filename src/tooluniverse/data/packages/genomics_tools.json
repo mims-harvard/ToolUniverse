@@ -2596,5 +2596,155 @@
         }
       }
     }
+  },
+  {
+    "type": "PackageTool",
+    "name": "get_biodbcore_info",
+    "description": "Get information about BioDbCoRe - finds and downloads genomes, sequencing reads, variants, proteins and structures with checksum or gzip checks, and runs local BLAST+. Installing it with the extra tooluniverse adds four ToolUniverse tools: BioDbCoRe_find_data, BioDbCoRe_fetch_data, BioDbCoRe_blast_local and BioDbCoRe_list_sources",
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "include_examples": {
+          "type": "boolean",
+          "description": "Whether to include usage examples and quick start guide",
+          "default": true
+        }
+      },
+      "required": []
+    },
+    "package_name": "biodbcore",
+    "local_info": {
+      "name": "BioDbCoRe",
+      "description": "Finds and downloads public biological data for an organism or an accession: genome assemblies (NCBI Datasets), sequencing runs and VCF analyses (ENA), proteins (UniProt) and structures (AlphaFold database, RCSB PDB). Where the source gives an MD5 (NCBI, ENA), it checks each file against it and resumes a download that stopped. Files from UniProt, AlphaFold and RCSB have no MD5 from the source and are checked as gzip. It refuses downloads above a size limit (default 2 GB) and searches downloaded FASTA files with local BLAST+. It is also a ToolUniverse plugin and an MCP server.",
+      "category": "Genomics Data Access",
+      "license": "MIT",
+      "python_versions": [
+        "3.11+"
+      ],
+      "import_name": "biodbcore",
+      "keywords": [
+        "data download",
+        "genome assemblies",
+        "sequencing reads",
+        "checksum",
+        "local BLAST"
+      ],
+      "documentation": "https://github.com/Lupphes/BioDbCoRe#readme",
+      "repository": "https://github.com/Lupphes/BioDbCoRe",
+      "installation": {
+        "pip": "pip install 'biodbcore[tooluniverse]'",
+        "conda": "conda install -c luppo -c conda-forge biodbcore",
+        "additional": {
+          "docker": "docker pull luppo/biodbcore:1.0.1"
+        }
+      },
+      "usage_example": "# After pip install 'biodbcore[tooluniverse]', ToolUniverse loads four BioDbCoRe tools.\n# BioDbCoRe_blast_local needs BLAST+ on PATH: conda install -c bioconda blast\nimport os\nfrom tooluniverse import ToolUniverse\n\nos.environ.setdefault('BIODBCORE_DATA_DIR', os.path.abspath('biodata'))\ntu = ToolUniverse()\ntu.load_tools()\n\n# Find the reference genome of baker's yeast. This downloads nothing.\nfound = tu.run({'name': 'BioDbCoRe_find_data', 'arguments': {'kind': 'genome', 'organism': 'Saccharomyces cerevisiae', 'max_results': 1}})\nprint(found)\n\n# Download one protein and all reviewed yeast proteins, then search one against the other.\ntu.run({'name': 'BioDbCoRe_fetch_data', 'arguments': {'item': 'uniprot:P00330'}})\ntu.run({'name': 'BioDbCoRe_fetch_data', 'arguments': {'item': 'uniprot:reviewed-559292'}})\nhits = tu.run({'name': 'BioDbCoRe_blast_local', 'arguments': {'query': 'protein/P00330/P00330.fasta.gz', 'database': 'protein/reviewed-559292/reviewed-559292.fasta.gz', 'max_hits': 3}})\nprint(hits)",
+      "quick_start": [
+        "Install: pip install 'biodbcore[tooluniverse]'",
+        "Set the data folder: export BIODBCORE_DATA_DIR=$HOME/biodata",
+        "Find: BioDbCoRe_find_data with kind and organism, or with accession",
+        "Download: BioDbCoRe_fetch_data with an item from find_data",
+        "Search: BioDbCoRe_blast_local with a query file and a database file from fetch_data"
+      ]
+    },
+    "test_examples": [
+      {
+        "include_examples": true
+      }
+    ],
+    "return_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "\"success\" when the call worked. A failure carries \"error\" here instead, with the reason under `error`."
+        },
+        "package_name": {
+          "type": "string",
+          "description": "Name of the package"
+        },
+        "description": {
+          "type": "string",
+          "description": "Brief summary of the package"
+        },
+        "version": {
+          "type": "string",
+          "description": "Latest version number"
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Author or maintainer"
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "License type"
+        },
+        "home_page": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Home page URL"
+        },
+        "documentation": {
+          "type": "string",
+          "description": "Documentation URL"
+        },
+        "repository": {
+          "type": "string",
+          "description": "Source code repository"
+        },
+        "python_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Supported Python versions (classifiers)"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Keywords associated with the package"
+        },
+        "installation": {
+          "type": "object",
+          "properties": {
+            "pip": {
+              "type": "string"
+            },
+            "conda": {
+              "type": "string"
+            },
+            "pip_upgrade": {
+              "type": "string"
+            }
+          },
+          "description": "Installation commands"
+        },
+        "source": {
+          "type": "string",
+          "description": "Source of information (pypi or local)"
+        },
+        "usage_example": {
+          "type": "string",
+          "description": "Code snippet demonstrating basic usage"
+        },
+        "quick_start": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Step-by-step guide to get started"
+        }
+      }
+    }
   }
 ]
