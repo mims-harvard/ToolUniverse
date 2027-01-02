@@ -2571,6 +2571,7 @@
   "get_assembly_summary": "1b657476f2f15073b195bbee0df0c3d6",
   "get_astropy_info": "ae2df6e3758615a7dea688e5b009b0b0",
   "get_binding_affinity_by_pdb_id": "162067970b3244ff2e3f03a5a37ae15c",
+  "get_biodbcore_info": "6b0b0a4d51ede81a7f25e50addeaded8",
   "get_biopandas_info": "33589d742c245fe5015aea8cdd317427",
   "get_biopython_info": "3d4d9b6044748eb2a6ca7a4bf4d50449",
   "get_bioservices_info": "8028effcc14fd2a8294e23416935cb50",

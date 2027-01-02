@@ -1,7 +1,7 @@
 """
 ToolUniverse Tools
 
-Type-safe Python interface to 3099 scientific tools.
+Type-safe Python interface to 3100 scientific tools.
 Each tool is in its own module for minimal import overhead.
 
 Usage:
@@ -3399,6 +3399,7 @@ if TYPE_CHECKING:
     from .get_associated_documents_metadata import get_associated_documents_metadata
     from .get_astropy_info import get_astropy_info
     from .get_binding_affinity_by_pdb_id import get_binding_affinity_by_pdb_id
+    from .get_biodbcore_info import get_biodbcore_info
     from .get_biopandas_info import get_biopandas_info
     from .get_biopython_info import get_biopython_info
     from .get_bioservices_info import get_bioservices_info
@@ -6538,6 +6539,7 @@ __all__ = [
     "get_associated_documents_metadata",
     "get_astropy_info",
     "get_binding_affinity_by_pdb_id",
+    "get_biodbcore_info",
     "get_biopandas_info",
     "get_biopython_info",
     "get_bioservices_info",
